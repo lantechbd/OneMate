@@ -109,7 +109,7 @@ internal fun numberTheoryKinds(): List<ToolKind> = listOf(
 
 /** Electrical, mechanical and civil formulas. */
 internal fun engineeringKinds(): List<ToolKind> = listOf(
-    ToolKind(t("Ohm", "ওম"), listOf("V", "I"), Engineering::ohm, hint = t("Resistance and power from volts and amps", "ভোল্ট ও অ্যাম্পিয়ার থেকে রোধ ও ক্ষমতা")),
+    ToolKind(t("Ohm", "ওম"), listOf("V", "I"), Engineering::ohm, hint = t("Resistance and power from volts and amps", "ভোল্ট ও অ্যাম্পিয়ার থেকে রোধ ও ক্ষমতা"), mainRow = "R", signed = false, panel = "resistor"),
     ToolKind(t("AC power", "এসি ক্ষমতা"), listOf("V", "I", "pf"), Engineering::acPower, hint = t("Apparent, real and reactive power; pf = power factor", "আপাত, প্রকৃত ও রিয়্যাকটিভ ক্ষমতা; pf = পাওয়ার ফ্যাক্টর"), defaults = listOf("", "", "1")),
     ToolKind("R ∥ ‒", listOf("R1", "R2", "R3", "R4"), Engineering::resistors, hint = t("Series and parallel total; 0 skips a box", "সিরিজ ও প্যারালাল মোট; 0 দিলে বাক্স বাদ"), defaults = listOf("", "", "0", "0")),
     ToolKind("RC", listOf("R Ω", "C µF"), Engineering::rcCircuit, hint = t("Time constant and cut-off frequency", "সময় ধ্রুবক ও কাট-অফ ফ্রিকোয়েন্সি")),
@@ -186,5 +186,5 @@ internal fun engineeringKinds(): List<ToolKind> = listOf(
     ToolKind(t("Colour bands", "রঙের ব্যান্ড"), listOf("bands", "band 1", "band 2", "band 3", "band 4", "band 5"), Electronics::colourBands, hint = t("Bands 4 or 5, then each colour: 0 black, 1 brown, 2 red, 3 orange, 4 yellow, 5 green, 6 blue, 7 violet, 8 grey, 9 white, 10 gold, 11 silver", "bands ৪ বা ৫, তারপর প্রতিটি রং: ০ কালো, ১ বাদামি, ২ লাল, ৩ কমলা, ৪ হলুদ, ৫ সবুজ, ৬ নীল, ৭ বেগুনি, ৮ ধূসর, ৯ সাদা, ১০ সোনালি, ১১ রুপালি"), defaults = listOf("4", "", "", "", "10", "0"), columns = 3),
     ToolKind("R · C · L", listOf("kind", "1", "2", "3", "4"), Electronics::combine, hint = t("Series and parallel totals. Kind 1 resistors, 2 capacitors, 3 inductors; 0 skips a box", "সিরিজ ও প্যারালাল মোট। kind ১ রোধ, ২ ক্যাপাসিটর, ৩ ইন্ডাক্টর; 0 দিলে বাক্স বাদ"), defaults = listOf("1", "", "", "0", "0"), columns = 5),
     ToolKind("RC · RL", listOf("R Ω", "C µF", "L mH"), Electronics::rcRl, hint = t("Time constant and cut-off of an RC and an RL circuit; 0 skips C or L", "RC ও RL সার্কিটের সময় ধ্রুবক ও কাট-অফ; 0 দিলে C বা L বাদ"), defaults = listOf("", "0", "0")),
-    ToolKind(t("Battery pack", "ব্যাটারি প্যাক"), listOf("cell V", "cell mAh", "series", "parallel", "load mA", "usable %"), Electronics::batteryPack, hint = t("Voltage, capacity, energy and run time of a pack", "প্যাকের ভোল্টেজ, ক্যাপাসিটি, শক্তি ও চলার সময়"), defaults = listOf("3.7", "", "1", "1", "0", "85"), columns = 3),
+    ToolKind(t("Battery pack", "ব্যাটারি প্যাক"), listOf("cell V", "cell mAh", "series", "parallel", "load mA", "usable %"), Electronics::batteryPack, hint = t("Voltage, capacity, energy and run time of a pack", "প্যাকের ভোল্টেজ, ক্যাপাসিটি, শক্তি ও চলার সময়"), defaults = listOf("3.7", "", "1", "1", "0", "85"), columns = 3, mainRow = "run time", signed = false),
 ) + mechanicalAdvancedKinds() + civilAdvancedKinds() + engineeringExtraKinds()

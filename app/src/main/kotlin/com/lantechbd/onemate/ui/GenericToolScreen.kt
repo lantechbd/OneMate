@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lantechbd.onemate.engine.CalcException
@@ -52,6 +54,12 @@ internal class ToolKind(
     val columns: Int = Math.min(labels.size, 4),
     /** Name of the result drawing for this kind (see ResultScenes.diagram), or null when it has none. */
     val diagram: String? = null,
+    /** Start of the name of the answer shown large in the result card; null means the first answer. */
+    val mainRow: String? = null,
+    /** False when the boxes never take a negative number: the keypad then has no plus/minus key. */
+    val signed: Boolean = true,
+    /** Name of an extra part drawn inside the result card ("resistor" on the Ohm page), or null. */
+    val panel: String? = null,
 )
 
 /** What was typed in the boxes of each tool, kept while the app runs so a tool opens as it was left. */
@@ -134,9 +142,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     fun edit(change: (String) -> String) {
         current[active] = change(current[active])
     }
-    fun fillBlanks() {
-        for (i in 0 until count) if (parseToolNumber(current[i]) == null) current[i] = "0"
-    }
+    // The resistor part of the Ohm page: its choices, and the resistance and power it draws from
+    val resistor = remember { ResistorState() }
+    val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
+        val volt = numbers[0]?.toDouble() ?: Double.NaN
+        val amp = numbers[1]?.toDouble() ?: Double.NaN
+        Math.abs(volt / amp)
+    } else Double.NaN
+    val resWatts = if (!resOhms.isNaN()) Math.abs((numbers[0]?.toDouble() ?: 0.0) * (numbers[1]?.toDouble() ?: 0.0)) else 0.0
+    val hasResistor = !resOhms.isNaN() && !resOhms.isInfinite() && resOhms > 0.0
 
     val picture = if (result != null && result.rows.isNotEmpty()) {
         ResultData(
@@ -203,8 +217,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             if (result == null) {
                 BasicText(t("Type all the numbers", "সব সংখ্যা লিখুন"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
             } else {
-                val big = result.rows.size <= 2
-                result.rows.forEach { row -> ToolResultLine(row, onUse, big = big) }
+                // v0.1.222: the answers sit in one card, the main one large with a RESULT badge
+                if (result.rows.isNotEmpty()) {
+                    val mainOverride: Pair<String, String>? = if (hasResistor) resistorMain(resOhms, resistor.unit) else null
+                    val headerEnd: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorUnitSeg(resistor) }) else null
+                    val cardExtra: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorPanel(resistor, resOhms, resWatts) }) else null
+                    ToolResultCard(k, result, onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
+                }
                 val note = result.note
                 if (note != null) {
                     val problem = result.rows.isEmpty()
@@ -234,39 +253,47 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 
         // The picture arrow sits above the value boxes
         PicturePeek()
-        // Number boxes
+        // Number boxes (v0.1.222): the name stands inside the box, above the typed number
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText(t("INPUTS", "ইনপুট"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontFamily = InterFamily))
+            BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        }
         val columns = Math.max(1, k.columns)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val many = count > 6
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (rowStart in 0 until count step columns) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     for (i in rowStart until Math.min(rowStart + columns, count)) {
-                        Column(Modifier.weight(1f)) {
-                            BasicText(k.labels[i], maxLines = 1, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
-                            val shape = RoundedCornerShape(12.dp)
-                            Box(
-                                Modifier.fillMaxWidth().height(if (count > 6) 42.dp else 52.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .then(if (i == active) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
-                                    .clickable { active = i },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                BasicText(current[i], maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
-                            }
+                        val shape = RoundedCornerShape(12.dp)
+                        val on = i == active
+                        Column(
+                            Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
+                                .then(if (on) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
+                                .clickable { active = i }
+                                .padding(horizontal = 10.dp, vertical = if (many) 4.dp else 6.dp),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
+                            val len = current[i].length
+                            val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
+                            BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         }
                     }
+                    // An unfinished last row keeps the box width of the full rows
+                    val used = Math.min(rowStart + columns, count) - rowStart
+                    repeat(columns - used) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
 
-        ToolKeypad(
+        ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },
-            onSign = { edit { ToolEdit.sign(it) } },
             onNext = { active = (active + 1) % count },
-            lastLabel = "=",
-            onLast = { fillBlanks() },
             onClearAll = { for (i in 0 until count) current[i] = ""; active = 0 },
             onClearField = { edit { "" } },
+            onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
         )
     }
 }

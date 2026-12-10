@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.lantechbd.onemate.engine.ChipGrid
 import java.math.BigDecimal
 
@@ -92,48 +93,56 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
     // The extra bottom padding doubles the gap between the header and the first row of the page
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ToolArrowButton("M15 6l-6 6 6 6", ambText, ring, true, onBack)
-            BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
-            // Optional extra control (for example the language switch) just before the crop button
+            // v0.1.222: the back arrow and the icons of the box use the text colour (white on the dark theme)
+            val iconInk = GColors.TextPrimary
+            ToolArrowButton("M15 6l-6 6 6 6", iconInk, ring, true, onBack)
+            // The title always stays on one line: a long name gets smaller letters, then an ellipsis
+            val titleSize = if (title.length <= 12) 20 else if (title.length <= 16) 18 else 16
+            BasicText(
+                title, modifier = Modifier.weight(1f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(color = GColors.TextPrimary, fontSize = titleSize.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+            )
+            // Optional extra control (for example the language switch) just before the icon box
             extra?.invoke()
-            if (onSearch != null) {
-                val searchShape = RoundedCornerShape(14.dp)
-                Box(
-                    Modifier.size(36.dp).clip(searchShape).background(GColors.Surface).clickable(onClick = onSearch),
-                    contentAlignment = Alignment.Center,
-                ) { SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 19.dp, ambText, 2f) }
-            }
-            // One box with the page capture, the help (?) and the language switch, thin lines between them
+            // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
+            // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
             val boxShape = RoundedCornerShape(14.dp)
             val line = GColors.TextSecondary.copy(alpha = 0.5f)
+            val hasSearch = onSearch != null
+            val hasVideo = videos.isNotEmpty()
+            val hasHelp = !help.isNullOrEmpty()
             Row(
                 Modifier.height(36.dp).clip(boxShape).background(GColors.Surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FullSnapPart(Modifier.size(width = 32.dp, height = 36.dp))
-                // The how-to videos of this page (drawn in code): between the capture button and the help (?)
-                if (videos.isNotEmpty()) {
-                    Box(Modifier.width(1.dp).height(18.dp).background(line))
-                    Box(Modifier.size(width = 32.dp, height = 36.dp).clickable { videoOpen = true }, contentAlignment = Alignment.Center) {
-                        SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 19.dp, ambText, 1.8f)
+                if (onSearch != null) {
+                    Box(Modifier.size(width = 32.dp, height = 36.dp).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 19.dp, iconInk, 2f)
                     }
                 }
-                if (!help.isNullOrEmpty()) {
-                    Box(Modifier.width(1.dp).height(18.dp).background(line))
+                // The how-to videos of this page (drawn in code)
+                if (hasVideo) {
+                    if (hasSearch) Box(Modifier.width(1.dp).height(18.dp).background(line))
+                    Box(Modifier.size(width = 32.dp, height = 36.dp).clickable { videoOpen = true }, contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 19.dp, iconInk, 1.8f)
+                    }
+                }
+                if (hasHelp) {
+                    if (hasSearch || hasVideo) Box(Modifier.width(1.dp).height(18.dp).background(line))
                     Box(
                         Modifier.size(width = 32.dp, height = 36.dp).background(if (open) GColors.Amber else Color.Transparent).clickable { open = !open },
                         contentAlignment = Alignment.Center,
                     ) {
-                        BasicText("?", style = TextStyle(color = if (open) GColors.Ink else ambText, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        BasicText("?", style = TextStyle(color = if (open) GColors.Ink else iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                     }
                 }
-                Box(Modifier.width(1.dp).height(18.dp).background(line))
+                if (hasSearch || hasVideo || hasHelp) Box(Modifier.width(1.dp).height(18.dp).background(line))
                 // Switches the language of this page only, between English and Bangla
                 Box(
                     Modifier.size(width = 32.dp, height = 36.dp).clickable { UiSettings.pageLang = !UiSettings.shownBangla },
                     contentAlignment = Alignment.Center,
                 ) {
-                    SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 19.dp, ambText, 1.8f)
+                    SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 19.dp, iconInk, 1.8f)
                 }
             }
         }
@@ -159,43 +168,42 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     val onPicker: (Boolean) -> Unit = { pickerState.value = it }
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     var pickQuery by remember { mutableStateOf("") }
-    val cells = ChipGrid.visible(titles.size, selected) + (if (ChipGrid.hasPicker(titles.size)) listOf(-1) else emptyList())
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        cells.chunked(ChipGrid.COLUMNS).forEach { rowCells ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                rowCells.forEach { idx ->
-                    val shape = RoundedCornerShape(12.dp)
-                    if (idx < 0) {
-                        Box(
-                            Modifier.weight(1f).height(36.dp).clip(shape).background(GColors.Surface).border(1.5.dp, GColors.Amber, shape)
-                                .clickable { onPicker(true) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            BasicText(
-                                t("More", "আরও"), maxLines = 1,
-                                style = TextStyle(color = GColors.AmberText, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily, textAlign = TextAlign.Center),
-                            )
-                        }
-                    } else {
-                        val on = idx == selected
-                        Box(
-                            Modifier.weight(1f).height(36.dp).clip(shape).background(if (on) GColors.Amber else GColors.Surface)
-                                .then(if (on) Modifier else Modifier)
-                                .clickable { onSelect(idx) }
-                                .padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            BasicText(
-                                titles[idx], maxLines = 2,
-                                style = TextStyle(
-                                    color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 12.sp, lineHeight = 13.sp,
-                                    fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, textAlign = TextAlign.Center,
-                                ),
-                            )
-                        }
+    val cells = ChipGrid.visible(titles.size, selected)
+    // v0.1.222: the options sit together in one capsule; the full list opens from a separate icon button
+    if (cells.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val capsule = RoundedCornerShape(14.dp)
+            Row(
+                Modifier.weight(1f).height(40.dp).clip(capsule).background(GColors.Surface).padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                cells.forEach { idx ->
+                    val on = idx == selected
+                    val shape = RoundedCornerShape(11.dp)
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (on) GColors.Amber else Color.Transparent)
+                            .clickable { onSelect(idx) }
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(
+                            titles[idx], maxLines = 2,
+                            style = TextStyle(
+                                color = if (on) GColors.Ink else GColors.TextPrimary.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 13.sp,
+                                fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, textAlign = TextAlign.Center,
+                            ),
+                        )
                     }
                 }
-                repeat(ChipGrid.COLUMNS - rowCells.size) { Spacer(Modifier.weight(1f)) }
+            }
+            if (ChipGrid.hasPicker(titles.size)) {
+                // "More": four small squares, opens the full list
+                Box(
+                    Modifier.size(40.dp).clip(capsule).background(GColors.Surface).clickable { onPicker(true) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, GColors.AmberText, 2f)
+                }
             }
         }
     }
@@ -270,6 +278,58 @@ internal fun ToolKeypad(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The lower number keypad of the typed-number tools (v0.1.222): digits, dot and 00 in three columns and a fourth column
+ * with delete, AC and a tall Next key. With [onSign] the AC key shares its place with a plus/minus key.
+ * The keys are laid out column by column, so all four columns get exactly the same width.
+ */
+@Composable
+internal fun ToolKeypadCompact(
+    onDigit: (String) -> Unit, onDot: () -> Unit, onBack: () -> Unit, onNext: () -> Unit,
+    onClearAll: () -> Unit, onClearField: () -> Unit, onSign: (() -> Unit)? = null,
+) {
+    val ambText = GColors.AmberText
+    val opBg = if (UiSettings.shownDark) Color(0xFF1E1E1E) else GColors.KeyOperator
+    val keyHeight = 46.dp
+    val gap = 8.dp
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", "."), listOf("9", "6", "3", "00")).forEach { column ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
+                column.forEach { key ->
+                    Key(modifier = Modifier.fillMaxWidth(), container = GColors.KeyDigit, shape = shape, height = keyHeight, onClick = { if (key == ".") onDot() else onDigit(key) }) {
+                        KeyLabel(key, 22, FontWeight.Medium, GColors.Ink)
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
+            // Delete one sign; held: the whole box
+            Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onBack, onLongClick = onClearField) {
+                KeyLabel("⌫", 18, FontWeight.Medium, ambText)
+            }
+            if (onSign == null) {
+                Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onClearAll) {
+                    KeyLabel("AC", 15, FontWeight.Bold, ambText)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 3.dp, bottomEnd = 3.dp), height = keyHeight, onClick = onClearAll) {
+                        KeyLabel("AC", 14, FontWeight.Bold, ambText)
+                    }
+                    Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 12.dp, bottomEnd = 12.dp), height = keyHeight, onClick = onSign) {
+                        KeyLabel("±", 20, FontWeight.Medium, GColors.TextPrimary)
+                    }
+                }
+            }
+            // Next: as tall as two keys and the gap between them
+            Key(modifier = Modifier.fillMaxWidth(), container = GColors.Amber, shape = shape, height = keyHeight * 2 + gap, onClick = onNext) {
+                KeyLabel(t("Next", "পরের"), 16, FontWeight.Bold, GColors.Ink)
             }
         }
     }
