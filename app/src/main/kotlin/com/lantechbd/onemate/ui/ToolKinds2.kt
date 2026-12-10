@@ -109,7 +109,8 @@ internal fun numberTheoryKinds(): List<ToolKind> = listOf(
 
 /** Electrical, mechanical and civil formulas. */
 internal fun engineeringKinds(): List<ToolKind> = listOf(
-    ToolKind(t("Ohm", "ওম"), listOf("V", "I"), Engineering::ohm, hint = t("Resistance and power from volts and amps", "ভোল্ট ও অ্যাম্পিয়ার থেকে রোধ ও ক্ষমতা"), mainRow = "R", signed = false, panel = "resistor"),
+    ToolKind(t("Ohm", "ওম"), listOf(t("Voltage", "ভোল্টেজ"), t("Current", "কারেন্ট")), Engineering::ohm, hint = t("Resistance and power from volts and amps", "ভোল্ট ও অ্যাম্পিয়ার থেকে রোধ ও ক্ষমতা"), mainRow = "R", signed = false, panel = "resistor",
+        units = listOf(listOf("mV" to "0.001", "V" to "1", "kV" to "1000"), listOf("µA" to "0.000001", "mA" to "0.001", "A" to "1")), unitStart = listOf(1, 2)),
     ToolKind(t("AC power", "এসি ক্ষমতা"), listOf("V", "I", "pf"), Engineering::acPower, hint = t("Apparent, real and reactive power; pf = power factor", "আপাত, প্রকৃত ও রিয়্যাকটিভ ক্ষমতা; pf = পাওয়ার ফ্যাক্টর"), defaults = listOf("", "", "1")),
     ToolKind("R ∥ ‒", listOf("R1", "R2", "R3", "R4"), Engineering::resistors, hint = t("Series and parallel total; 0 skips a box", "সিরিজ ও প্যারালাল মোট; 0 দিলে বাক্স বাদ"), defaults = listOf("", "", "0", "0")),
     ToolKind("RC", listOf("R Ω", "C µF"), Engineering::rcCircuit, hint = t("Time constant and cut-off frequency", "সময় ধ্রুবক ও কাট-অফ ফ্রিকোয়েন্সি")),

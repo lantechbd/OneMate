@@ -500,7 +500,8 @@ internal fun SciKeypad(
             FunctionPanel(
                 state = state, pages = pages, compact = compact, page = shownPage, inv = inv, ambText = ambText, ring = ring, shown = panelShown,
                 onMore = onMore, full = full, onExpand = onExpand,
-                onPage = { page = it.coerceIn(0, pages.size - 1) },
+                // v0.1.223: the pages go round: after the last page comes the first, before the first comes the last
+                onPage = { page = ((it % pages.size) + pages.size) % pages.size },
                 onAngle = { onAction(CalcAction.SetAngle(it)) },
                 onInv = { SciUi.inv = !SciUi.inv },
                 onFraction = { onAction(CalcAction.ToggleFraction) },
@@ -1039,14 +1040,15 @@ internal fun LandSciScreen(
         Box(
             Modifier.align(if (panelAtStart) Alignment.TopStart else Alignment.TopEnd).width(panelW).fillMaxHeight()
                 .clip(shape).background(GColors.Surface)
-                .wheelPages { page = (shownPage + it).coerceIn(0, pageCount - 1) }
+                .wheelPages { page = ((shownPage + it) % pageCount + pageCount) % pageCount }
                 .pointerInput(shownPage, pageCount) {
                     var total = 0f
                     val threshold = 48.dp.toPx()
                     detectHorizontalDragGestures(
                         onDragStart = { total = 0f },
                         onDragEnd = {
-                            if (total < -threshold) page = (shownPage + 1).coerceAtMost(pageCount - 1) else if (total > threshold) page = (shownPage - 1).coerceAtLeast(0)
+                            // The pages go round in both directions
+                            if (total < -threshold) page = (shownPage + 1) % pageCount else if (total > threshold) page = (shownPage - 1 + pageCount) % pageCount
                             total = 0f
                         },
                         onDragCancel = { total = 0f },

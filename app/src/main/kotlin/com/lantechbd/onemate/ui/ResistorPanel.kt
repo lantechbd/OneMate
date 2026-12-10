@@ -27,13 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,8 +59,15 @@ internal class ResistorState {
     var watt by mutableStateOf(0.0)
 }
 
-/** One kind of resistor: its names, a short note, the body colour and its look (0 leaded, 1 cement block, 2 SMD chip). */
-internal class ResType(val en: String, val bn: String, val noteEn: String, val noteBn: String, val body: Long, val look: Int)
+/**
+ * One kind of resistor: its names, a short note, the body colour, its look and its group.
+ * Looks: 0 leaded with bands, 1 cement block, 2 SMD chip, 3 MELF, 4 case with pins, 5 metal strip (shunt), 6 potentiometer,
+ * 7 trimmer, 8 rheostat, 9 disc on two legs, 10 light-dependent disc. Groups: 0 fixed, 1 variable, 2 special.
+ */
+internal class ResType(
+    val en: String, val bn: String, val noteEn: String, val noteBn: String, val body: Long, val look: Int,
+    val group: Int = 0, val pins: Int = 2, val infoEn: String = "", val infoBn: String = "",
+)
 
 internal val RES_TYPES = listOf(
     ResType("Carbon film", "কার্বন ফিল্ম", "General use · ±5%", "সাধারণ কাজ · ±5%", 0xFFD9BC8F, 0),
@@ -68,6 +78,33 @@ internal val RES_TYPES = listOf(
     ResType("Fusible", "ফিউজিবল", "Opens like a fuse on overload", "বেশি লোডে ফিউজের মতো কাটে", 0xFFC9C3B6, 0),
     ResType("Cement", "সিমেন্ট", "Power, ceramic case", "পাওয়ার, সিরামিক খোল", 0xFFE9E6DC, 1),
     ResType("SMD chip", "এসএমডি চিপ", "Surface mount on a PCB", "পিসিবির গায়ে বসে", 0xFF101010, 2),
+    ResType("MELF", "মেলফ", "Round SMD with colour bands", "গোল এসএমডি, রঙের ব্যান্ডসহ", 0xFF8EC5E8, 3),
+    ResType("Metal foil", "মেটাল ফয়েল", "Very precise and stable", "খুব নিখুঁত ও স্থির", 0xFF1F3A5F, 4),
+    ResType("Resistor network", "রেজিস্টর নেটওয়ার্ক", "Several resistors in one case", "এক খোলে কয়েকটা রেজিস্টর", 0xFF2B2B2B, 4, pins = 6),
+    ResType("Current sense (shunt)", "কারেন্ট সেন্স (শান্ট)", "Very low ohms, measures current", "খুব কম ওম, কারেন্ট মাপে", 0xFFB9BDC4, 5),
+    ResType("Potentiometer", "পটেনশিওমিটার", "Adjust by knob", "নব ঘুরিয়ে বদলানো যায়", 0xFF5B6570, 6, group = 1),
+    ResType("Trimmer", "ট্রিমার", "Adjust by screwdriver", "স্ক্রু-ড্রাইভারে বদলানো যায়", 0xFF2D6CDF, 7, group = 1),
+    ResType("Rheostat", "রিওস্ট্যাট", "High-power adjustable", "বেশি ক্ষমতার, বদলানো যায়", 0xFF3E7C4F, 8, group = 1),
+    ResType(
+        "Thermistor (NTC)", "থার্মিস্টর (NTC)", "Resistance falls with heat", "গরমে রোধ কমে", 0xFFE07A2C, 9, group = 2,
+        infoEn = "Its resistance falls as it warms up, so the value here is one working point only. Pick the part by its resistance at 25 °C.",
+        infoBn = "গরম হলে এর রোধ কমে, তাই এখানকার মান শুধু একটা অবস্থার। ২৫ °C-এর রোধ দেখে পার্ট বাছুন।",
+    ),
+    ResType(
+        "Thermistor (PTC)", "থার্মিস্টর (PTC)", "Resistance rises with heat", "গরমে রোধ বাড়ে", 0xFFD9B23A, 9, group = 2,
+        infoEn = "Its resistance rises as it warms up, so the value here is one working point only. Pick the part by its resistance at 25 °C.",
+        infoBn = "গরম হলে এর রোধ বাড়ে, তাই এখানকার মান শুধু একটা অবস্থার। ২৫ °C-এর রোধ দেখে পার্ট বাছুন।",
+    ),
+    ResType(
+        "LDR", "এলডিআর", "Changes with light", "আলোতে রোধ বদলায়", 0xFFC9463D, 10, group = 2,
+        infoEn = "Its resistance falls in light and rises in the dark. Pick the part by its light and dark resistance.",
+        infoBn = "আলোতে এর রোধ কমে, অন্ধকারে বাড়ে। আলো ও অন্ধকারের রোধ দেখে পার্ট বাছুন।",
+    ),
+    ResType(
+        "Varistor", "ভ্যারিস্টর", "Clamps voltage surges", "ভোল্টেজের ঝাপটা আটকায়", 0xFF2D6CDF, 9, group = 2,
+        infoEn = "It stays at a very high resistance until its voltage is reached, then it conducts. Pick it by its clamping voltage, not by ohms.",
+        infoBn = "নির্দিষ্ট ভোল্টেজ না আসা পর্যন্ত এর রোধ খুব বেশি থাকে, তারপর কারেন্ট যেতে দেয়। ওম নয়, ক্ল্যাম্পিং ভোল্টেজ দেখে বাছুন।",
+    ),
 )
 
 /** Power ratings in watts of leaded resistors and of SMD chips (with their case sizes). */
@@ -264,56 +301,141 @@ private fun DropChip(text: String, modifier: Modifier = Modifier, enabled: Boole
     }
 }
 
-/** Drawing of one resistor: a leaded body with its bands, a cement block or an SMD chip. */
+private fun DrawScope.legs(xs: List<Float>, top: Float, color: Color) {
+    xs.forEach { x -> drawLine(color, Offset(x, top), Offset(x, size.height), strokeWidth = size.height * 0.06f, cap = StrokeCap.Round) }
+}
+
+/** Drawing of one resistor in the look of its type; leaded and MELF bodies carry their colour [bands]. */
 @Composable
 private fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<ResistorMath.Band>?, count: Int) {
     val lead = GColors.TextSecondary
     Canvas(modifier) {
         val w = size.width
         val h = size.height
+        val cx = w / 2f
         val body = Color(type.body)
-        if (type.look != 2) drawLine(lead, Offset(0f, h / 2f), Offset(w, h / 2f), strokeWidth = h * 0.07f, cap = StrokeCap.Round)
-        if (type.look == 0) {
-            val left = w * 0.18f
-            val right = w * 0.82f
-            val cap = w * 0.15f
-            drawRoundRect(body, Offset(left + cap * 0.5f, h * 0.14f), Size(right - left - cap, h * 0.72f), CornerRadius(h * 0.2f))
-            drawRoundRect(body, Offset(left, 0f), Size(cap, h), CornerRadius(h * 0.32f))
-            drawRoundRect(body, Offset(right - cap, 0f), Size(cap, h), CornerRadius(h * 0.32f))
-            if (bands != null) {
-                val bandWidth = w * 0.034f
-                // Bands before the tolerance band (figures and multiplier)
-                val leading = bands.size - (if (count >= 4) 1 else 0) - (if (count == 6) 1 else 0)
-                bands.forEachIndexed { i, band ->
-                    val sixthInBody = count == 6 && i == leading
-                    val inCap = i == 0 || (i >= leading && !sixthInBody)
-                    val x = when {
-                        i == 0 -> left + cap * 0.5f
-                        i < leading -> left + cap + w * 0.05f + (i - 1) * w * 0.075f
-                        sixthInBody -> right - cap - w * 0.05f
-                        else -> right - cap * 0.5f
+        val metal = Color(0xFFC9CDD3)
+        if (type.look == 0 || type.look == 1) drawLine(lead, Offset(0f, h / 2f), Offset(w, h / 2f), strokeWidth = h * 0.07f, cap = StrokeCap.Round)
+        when (type.look) {
+            0, 3 -> {
+                val melf = type.look == 3
+                val left = if (melf) w * 0.2f else w * 0.18f
+                val right = if (melf) w * 0.8f else w * 0.82f
+                val cap = if (melf) w * 0.06f else w * 0.15f
+                val top = if (melf) h * 0.1f else h * 0.14f
+                val tall = if (melf) h * 0.8f else h * 0.72f
+                if (melf) {
+                    drawRoundRect(body, Offset(left, top), Size(right - left, tall), CornerRadius(h * 0.2f))
+                    drawRoundRect(metal, Offset(left, top), Size(cap, tall), CornerRadius(h * 0.12f))
+                    drawRoundRect(metal, Offset(right - cap, top), Size(cap, tall), CornerRadius(h * 0.12f))
+                } else {
+                    drawRoundRect(body, Offset(left + cap * 0.5f, top), Size(right - left - cap, tall), CornerRadius(h * 0.2f))
+                    drawRoundRect(body, Offset(left, 0f), Size(cap, h), CornerRadius(h * 0.32f))
+                    drawRoundRect(body, Offset(right - cap, 0f), Size(cap, h), CornerRadius(h * 0.32f))
+                }
+                if (bands != null) {
+                    val bandWidth = w * 0.034f
+                    // Bands before the tolerance band (figures and multiplier)
+                    val leading = bands.size - (if (count >= 4) 1 else 0) - (if (count == 6) 1 else 0)
+                    bands.forEachIndexed { i, band ->
+                        val innerSixth = count == 6 && i == leading
+                        val x: Float
+                        val inCap: Boolean
+                        if (melf) {
+                            inCap = false
+                            x = when {
+                                i < leading -> left + cap + w * 0.07f + i * w * 0.075f
+                                innerSixth -> right - cap - w * 0.145f
+                                else -> right - cap - w * 0.07f
+                            }
+                        } else {
+                            inCap = i == 0 || (i >= leading && !innerSixth)
+                            x = when {
+                                i == 0 -> left + cap * 0.5f
+                                i < leading -> left + cap + w * 0.05f + (i - 1) * w * 0.075f
+                                innerSixth -> right - cap - w * 0.05f
+                                else -> right - cap * 0.5f
+                            }
+                        }
+                        drawRect(band.color, Offset(x - bandWidth / 2f, if (inCap) 0f else top), Size(bandWidth, if (inCap) h else tall))
                     }
-                    drawRect(band.color, Offset(x - bandWidth / 2f, if (inCap) 0f else h * 0.14f), Size(bandWidth, if (inCap) h else h * 0.72f))
+                }
+                // A soft light line along the top of the body
+                drawRoundRect(Color.White.copy(alpha = 0.2f), Offset(left + cap * 1.1f, top + h * 0.06f), Size(right - left - cap * 2.2f, h * 0.08f), CornerRadius(h * 0.04f))
+            }
+            1 -> drawRoundRect(body, Offset(w * 0.2f, h * 0.08f), Size(w * 0.6f, h * 0.84f), CornerRadius(h * 0.06f))
+            2 -> {
+                val left = w * 0.27f
+                val chip = w * 0.46f
+                drawRoundRect(body, Offset(left, h * 0.06f), Size(chip, h * 0.88f), CornerRadius(h * 0.08f))
+                drawRoundRect(metal, Offset(left, h * 0.06f), Size(chip * 0.18f, h * 0.88f), CornerRadius(h * 0.08f))
+                drawRoundRect(metal, Offset(left + chip * 0.82f, h * 0.06f), Size(chip * 0.18f, h * 0.88f), CornerRadius(h * 0.08f))
+                drawRoundRect(Color(0xFF555555), Offset(left, h * 0.06f), Size(chip, h * 0.88f), CornerRadius(h * 0.08f), style = Stroke(width = 1.dp.toPx()))
+            }
+            4 -> {
+                // A flat case standing on its pins
+                val left = if (type.pins > 2) w * 0.2f else w * 0.3f
+                val wide = w - left * 2f
+                val pins = type.pins.coerceAtLeast(2)
+                legs(List(pins) { left + wide * (0.14f + 0.72f * it / (pins - 1)) }, h * 0.6f, lead)
+                drawRoundRect(body, Offset(left, 0f), Size(wide, h * 0.72f), CornerRadius(h * 0.06f))
+            }
+            5 -> {
+                // A bare metal strip between two solder pads
+                drawRoundRect(Color(0xFFB87333), Offset(w * 0.2f, h * 0.14f), Size(w * 0.1f, h * 0.72f), CornerRadius(h * 0.06f))
+                drawRoundRect(Color(0xFFB87333), Offset(w * 0.7f, h * 0.14f), Size(w * 0.1f, h * 0.72f), CornerRadius(h * 0.06f))
+                drawRoundRect(body, Offset(w * 0.26f, h * 0.26f), Size(w * 0.48f, h * 0.48f), CornerRadius(h * 0.05f))
+            }
+            6 -> {
+                val r = h * 0.4f
+                legs(listOf(cx - r * 0.6f, cx, cx + r * 0.6f), h * 0.7f, lead)
+                drawCircle(body, r, Offset(cx, r))
+                drawCircle(metal, r * 0.42f, Offset(cx, r))
+                drawLine(Color(0xFF333333), Offset(cx, r), Offset(cx + r * 0.3f, r - r * 0.3f), strokeWidth = h * 0.05f, cap = StrokeCap.Round)
+            }
+            7 -> {
+                val side = h * 0.78f
+                legs(listOf(cx - side * 0.3f, cx + side * 0.3f), h * 0.7f, lead)
+                drawRoundRect(body, Offset(cx - side / 2f, 0f), Size(side, side), CornerRadius(h * 0.1f))
+                drawCircle(Color(0xFFF2F2EE), side * 0.3f, Offset(cx, side / 2f))
+                drawLine(Color(0xFF555555), Offset(cx - side * 0.2f, side / 2f), Offset(cx + side * 0.2f, side / 2f), strokeWidth = h * 0.05f, cap = StrokeCap.Round)
+                drawLine(Color(0xFF555555), Offset(cx, side * 0.3f), Offset(cx, side * 0.7f), strokeWidth = h * 0.05f, cap = StrokeCap.Round)
+            }
+            8 -> {
+                // A wound tube with a slider on a rail above it
+                val left = w * 0.2f
+                val wide = w * 0.6f
+                drawLine(lead, Offset(left, h * 0.12f), Offset(left + wide, h * 0.12f), strokeWidth = h * 0.06f, cap = StrokeCap.Round)
+                drawRoundRect(body, Offset(left, h * 0.38f), Size(wide, h * 0.56f), CornerRadius(h * 0.2f))
+                for (i in 1..7) {
+                    val x = left + wide * i / 8f
+                    drawLine(Color.Black.copy(alpha = 0.25f), Offset(x, h * 0.4f), Offset(x, h * 0.92f), strokeWidth = h * 0.03f)
+                }
+                drawRoundRect(metal, Offset(left + wide * 0.58f, h * 0.02f), Size(wide * 0.07f, h * 0.42f), CornerRadius(h * 0.04f))
+            }
+            else -> {
+                val r = h * 0.4f
+                legs(listOf(cx - r * 0.4f, cx + r * 0.4f), h * 0.7f, lead)
+                drawCircle(body, r, Offset(cx, r))
+                if (type.look == 10) {
+                    // The winding track of a light-dependent resistor
+                    val ink = Color(0xFFF2E3B0)
+                    val a = r * 0.55f
+                    val line = h * 0.045f
+                    drawLine(ink, Offset(cx - a, r - a * 0.6f), Offset(cx + a, r - a * 0.6f), strokeWidth = line, cap = StrokeCap.Round)
+                    drawLine(ink, Offset(cx + a, r - a * 0.6f), Offset(cx + a, r), strokeWidth = line, cap = StrokeCap.Round)
+                    drawLine(ink, Offset(cx + a, r), Offset(cx - a, r), strokeWidth = line, cap = StrokeCap.Round)
+                    drawLine(ink, Offset(cx - a, r), Offset(cx - a, r + a * 0.6f), strokeWidth = line, cap = StrokeCap.Round)
+                    drawLine(ink, Offset(cx - a, r + a * 0.6f), Offset(cx + a, r + a * 0.6f), strokeWidth = line, cap = StrokeCap.Round)
                 }
             }
-            // A soft light line along the top of the body
-            drawRoundRect(Color.White.copy(alpha = 0.2f), Offset(left + cap * 0.6f, h * 0.2f), Size(right - left - cap * 1.2f, h * 0.08f), CornerRadius(h * 0.04f))
-        } else if (type.look == 1) {
-            drawRoundRect(body, Offset(w * 0.2f, h * 0.08f), Size(w * 0.6f, h * 0.84f), CornerRadius(h * 0.06f))
-        } else {
-            val left = w * 0.27f
-            val chip = w * 0.46f
-            drawRoundRect(body, Offset(left, h * 0.06f), Size(chip, h * 0.88f), CornerRadius(h * 0.08f))
-            drawRoundRect(Color(0xFFC9CDD3), Offset(left, h * 0.06f), Size(chip * 0.18f, h * 0.88f), CornerRadius(h * 0.08f))
-            drawRoundRect(Color(0xFFC9CDD3), Offset(left + chip * 0.82f, h * 0.06f), Size(chip * 0.18f, h * 0.88f), CornerRadius(h * 0.08f))
-            drawRoundRect(Color(0xFF555555), Offset(left, h * 0.06f), Size(chip, h * 0.88f), CornerRadius(h * 0.08f), style = Stroke(width = 1.dp.toPx()))
         }
     }
 }
 
 /** A list to pick one row from, in its own window. [row] draws the inside of row i. */
 @Composable
-private fun PickDialog(title: String, note: String?, count: Int, selected: Int, onPick: (Int) -> Unit, onClose: () -> Unit, row: @Composable (Int) -> Unit) {
+private fun PickDialog(title: String, note: String?, count: Int, selected: Int, onPick: (Int) -> Unit, onClose: () -> Unit, header: (Int) -> String? = { null }, row: @Composable (Int) -> Unit) {
     MouseDialog(onClose, sidePadding = 12.dp) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(12.dp),
@@ -327,6 +449,8 @@ private fun PickDialog(title: String, note: String?, count: Int, selected: Int, 
             }
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (i in 0 until count) {
+                    val head = header(i)
+                    if (head != null) CapLabel(head)
                     val on = i == selected
                     val shape = RoundedCornerShape(10.dp)
                     Row(
@@ -359,77 +483,162 @@ private fun RowStat(name: String, value: String, modifier: Modifier) {
     }
 }
 
+/** The power ratings as a grid of four columns: the drawing grows with the rating, too-small ratings are dimmed. */
+@Composable
+private fun WattDialog(
+    type: ResType, sample: List<ResistorMath.Band>?, list: List<Double>, chosen: Double, recommended: Double, watts: Double,
+    onPick: (Double) -> Unit, onClose: () -> Unit,
+) {
+    val smd = type.look == 2
+    val need = try { ToolFmt.row("", watts, 3).text } catch (e: ArithmeticException) { "?" }
+    MouseDialog(onClose, sidePadding = 12.dp) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText(t("Power rating (watt)", "পাওয়ার রেটিং (ওয়াট)"), style = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GColors.Background).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                BasicText(
+                    if (UiSettings.shownBangla) "এই সার্কিটে লাগে " + need + " W। গরম না হতে " + wattText(recommended) + " বা তার বেশি নিন।"
+                    else "This circuit needs " + need + " W. Pick " + wattText(recommended) + " or more so it does not overheat.",
+                    style = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontFamily = InterFamily),
+                )
+            }
+            list.chunked(4).forEachIndexed { line, items ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items.forEachIndexed { at, w ->
+                        val i = line * 4 + at
+                        val small = w < watts
+                        val on = w == chosen
+                        val shape = RoundedCornerShape(12.dp)
+                        Column(
+                            Modifier.weight(1f).height(70.dp).clip(shape).background(if (on) GColors.Amber.copy(alpha = 0.14f) else GColors.Background)
+                                .then(if (on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                                .clickable { onPick(w) }.padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Box(Modifier.height(22.dp), contentAlignment = Alignment.Center) {
+                                ResistorDrawing(
+                                    Modifier.size(width = (24 + i * 3).coerceAtMost(54).dp, height = (8f + i * 1.4f).coerceAtMost(22f).dp)
+                                        .then(if (small) Modifier.alpha(0.4f) else Modifier),
+                                    type, sample, 4,
+                                )
+                            }
+                            BasicText(wattText(w), maxLines = 1, style = TextStyle(color = GColors.TextPrimary.copy(alpha = if (small) 0.45f else 1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            BasicText(
+                                if (small) t("too small", "ছোট") else if (smd) SMD_SIZES[i.coerceAtMost(SMD_SIZES.size - 1)] else if (w == recommended) t("best", "উপযুক্ত") else "",
+                                maxLines = 1, style = TextStyle(color = if (small) Color(0xFFE5645A) else GColors.TextSecondary, fontSize = 9.sp, fontFamily = InterFamily),
+                            )
+                        }
+                    }
+                    repeat(4 - items.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/** The smallest common track value (1, 2 or 5 times a power of ten) that is not below [ohms]. */
+private fun trackValue(ohms: Double): Double {
+    val base = Math.pow(10.0, Math.floor(Math.log10(ohms)))
+    for (m in doubleArrayOf(1.0, 2.0, 5.0)) if (m * base >= ohms * 0.999) return m * base
+    return 10.0 * base
+}
+
 /**
- * The resistor part of the Ohm page (v0.1.222): a drawing of the resistor with its colour bands (or printed code),
- * what each band means, and the choices of type, power rating, number of bands and tolerance.
+ * The resistor part of the Ohm page: a drawing of the resistor in the look of its type, its colour bands or printed
+ * code with what they mean, and the choices of type, power rating, number of bands and tolerance.
  * [ohms] is the calculated resistance and [watts] the power it has to carry.
  */
 @Composable
 internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
     val typeIndex = state.type.coerceIn(0, RES_TYPES.size - 1)
     val type = RES_TYPES[typeIndex]
-    val leaded = type.look == 0
+    val banded = type.look == 0 || type.look == 3
     val smd = type.look == 2
-    val threeBands = leaded && state.bands == 3
+    val fixed = type.group == 0
+    val threeBands = banded && state.bands == 3
     val tol = if (threeBands) 20.0 else state.tol
-    val figures = if (leaded) (if (state.bands >= 5) 3 else 2) else (if (tol <= 2.0) 3 else 2)
-    val standard = ResistorMath.nearest(ohms, tol, figures)
+    val figures = if (banded) (if (state.bands >= 5) 3 else 2) else (if (tol <= 2.0) 3 else 2)
+    val standard = if (fixed) ResistorMath.nearest(ohms, tol, figures) else Double.NaN
     val wattList = if (smd) SMD_WATTS else LEAD_WATTS
     val recommended = wattList.firstOrNull { it >= watts * 1.5 } ?: wattList.last()
     val watt = if (state.watt > 0.0 && wattList.contains(state.watt)) state.watt else recommended
-    // 0 nothing open, 1 type list, 2 power list, 3 tolerance list
+    // 0 nothing open, 1 type list, 2 power grid, 3 tolerance list
     var pick by remember { mutableStateOf(0) }
     val sampleBands = remember(UiSettings.shownBangla) { ResistorMath.bands(240.0, 4, 5.0) }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!standard.isNaN()) {
-            val bands = if (leaded) ResistorMath.bands(standard, state.bands, tol) else null
-            val code = when (type.look) {
-                2 -> ResistorMath.smdCode(standard, figures)
-                1 -> wattText(watt).replace(" ", "") + " " + Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
-                else -> null
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val bands = if (banded && !standard.isNaN()) ResistorMath.bands(standard, state.bands, tol) else null
+        // What is printed on the body of the types that carry text instead of bands
+        val code = if (standard.isNaN()) null else when (type.look) {
+            2 -> ResistorMath.smdCode(standard, figures)
+            1 -> wattText(watt).replace(" ", "") + " " + Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
+            4, 5 -> Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
+            else -> null
+        }
+        Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
+            ResistorDrawing(Modifier.fillMaxWidth(0.78f).fillMaxHeight(), type, bands, state.bands)
+            if (code != null) {
+                BasicText(
+                    code, maxLines = 1, modifier = if (type.look == 4) Modifier.padding(bottom = 10.dp) else Modifier,
+                    style = TextStyle(
+                        color = if (Color(type.body).luminance() < 0.4f) Color.White else Color(0xFF222222),
+                        fontSize = if (smd) 20.sp else 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (smd) 2.sp else 0.sp, fontFamily = InterFamily,
+                    ),
+                )
             }
-            Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
-                ResistorDrawing(Modifier.fillMaxWidth(0.78f).fillMaxHeight(), type, bands, state.bands)
-                if (code != null) {
-                    BasicText(code, maxLines = 1, style = TextStyle(color = if (smd) Color.White else Color(0xFF222222), fontSize = if (smd) 22.sp else 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (smd) 2.sp else 0.sp, fontFamily = InterFamily))
-                }
-            }
-            if (bands != null) {
-                // What each band stands for, left to right
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    bands.forEach { band ->
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(GColors.Background).padding(vertical = 5.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Box(Modifier.size(width = 22.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(band.color))
-                            BasicText(band.value, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = if (bands.size >= 5) 11.sp else 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                            BasicText(band.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 9.sp, fontFamily = InterFamily))
-                        }
+        }
+        if (bands != null) {
+            // What each band stands for, left to right
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                bands.forEach { band ->
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(GColors.Background).padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp),
+                    ) {
+                        Box(Modifier.size(width = 22.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(band.color))
+                        BasicText(band.value, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = if (bands.size >= 5) 11.sp else 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        BasicText(band.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 9.sp, fontFamily = InterFamily))
                     }
                 }
-            } else if (leaded || (smd && code == null)) {
-                BasicText(t("This value is outside what the code can show", "এই মান কোডে দেখানো যায় না"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
             }
+        } else if (fixed && (banded || smd) && code == null) {
+            BasicText(t("This value is outside what the code can show", "এই মান কোডে দেখানো যায় না"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+        }
+        if (type.group == 1) {
+            // An adjustable part is set to the value; its track only has to be large enough
+            val track = Electronics.ohmText(trackValue(ohms))
+            val set = Electronics.ohmText(ohms)
+            BasicText(
+                if (UiSettings.shownBangla) set + "-এ ঠিক করুন; " + track + " বা তার বেশি মানের পার্ট নিন।" else "Set it to " + set + "; use a " + track + " part or larger.",
+                style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
+            )
+        }
+        if (type.group == 2) {
+            BasicText(t(type.infoEn, type.infoBn), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
         }
         // Type and power rating
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CapLabel(t("TYPE", "ধরন"))
             DropChip(t(type.en, type.bn), Modifier.weight(1f, fill = false)) { pick = 1 }
-            Spacer(Modifier.width(2.dp))
-            CapLabel(if (smd) t("SIZE", "সাইজ") else t("WATT", "ওয়াট"))
-            DropChip(if (smd) SMD_SIZES[SMD_WATTS.indexOf(watt).coerceAtLeast(0)] + " · " + wattText(watt) else wattText(watt)) { pick = 2 }
+            if (type.group != 2) {
+                Spacer(Modifier.width(2.dp))
+                CapLabel(if (smd) t("SIZE", "সাইজ") else t("WATT", "ওয়াট"))
+                DropChip(if (smd) SMD_SIZES[SMD_WATTS.indexOf(watt).coerceAtLeast(0)] + " · " + wattText(watt) else wattText(watt)) { pick = 2 }
+            }
         }
         // Number of bands and tolerance
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (leaded) {
-                CapLabel(t("BANDS", "ব্যান্ড"))
-                SmallSeg(listOf("3", "4", "5", "6"), state.bands - 3) { state.bands = it + 3 }
+        if (fixed) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (banded) {
+                    CapLabel(t("BANDS", "ব্যান্ড"))
+                    SmallSeg(listOf("3", "4", "5", "6"), state.bands - 3) { state.bands = it + 3 }
+                }
+                Spacer(Modifier.weight(1f))
+                CapLabel(t("TOLERANCE", "টলারেন্স"))
+                DropChip("±" + ResistorMath.percentText(tol) + "%", enabled = !threeBands) { pick = 3 }
             }
-            Spacer(Modifier.weight(1f))
-            CapLabel(t("TOLERANCE", "টলারেন্স"))
-            DropChip("±" + ResistorMath.percentText(tol) + "%", enabled = !threeBands) { pick = 3 }
         }
         if (!standard.isNaN()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -437,7 +646,7 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
                 RowStat(t("Range", "সীমা"), Electronics.ohmText(standard * (1.0 - tol / 100.0)) + " – " + Electronics.ohmText(standard * (1.0 + tol / 100.0)), Modifier.weight(1.4f))
             }
         }
-        if (watt < watts) {
+        if (type.group != 2 && watt < watts) {
             BasicText(
                 t("This rating is too small for the power here; it will overheat", "এই ওয়াট এখানকার ক্ষমতার জন্য ছোট; গরম হয়ে যাবে"),
                 style = TextStyle(color = Color(0xFFE5645A), fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
@@ -446,31 +655,23 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
     }
 
     if (pick == 1) {
-        PickDialog(t("Resistor type", "রেজিস্টারের ধরন"), null, RES_TYPES.size, typeIndex, { state.type = it; pick = 0 }, { pick = 0 }) { i ->
+        PickDialog(
+            t("Resistor type", "রেজিস্টারের ধরন"), null, RES_TYPES.size, typeIndex, { state.type = it; pick = 0 }, { pick = 0 },
+            header = { i ->
+                if (i == 0 || RES_TYPES[i].group != RES_TYPES[i - 1].group) when (RES_TYPES[i].group) {
+                    0 -> t("FIXED", "স্থির মানের")
+                    1 -> t("VARIABLE", "বদলানো যায়")
+                    else -> t("SPECIAL", "বিশেষ")
+                } else null
+            },
+        ) { i ->
             val item = RES_TYPES[i]
-            ResistorDrawing(Modifier.size(width = 46.dp, height = 20.dp), item, if (item.look == 0) sampleBands else null, 4)
+            ResistorDrawing(Modifier.size(width = 46.dp, height = 20.dp), item, if (item.look == 0 || item.look == 3) sampleBands else null, 4)
             PickText(t(item.en, item.bn), t(item.noteEn, item.noteBn))
         }
     }
     if (pick == 2) {
-        val need = try { ToolFmt.row("", watts, 3).text } catch (e: ArithmeticException) { "?" }
-        PickDialog(
-            t("Power rating (watt)", "পাওয়ার রেটিং (ওয়াট)"),
-            t("This circuit needs ", "এই সার্কিটে লাগে ") + need + " W. " + t("Pick ", "বাছুন ") + wattText(recommended) + t(" or more so it does not overheat.", " বা তার বেশি, যাতে গরম না হয়।"),
-            wattList.size, wattList.indexOf(watt), { state.watt = wattList[it]; pick = 0 }, { pick = 0 },
-        ) { i ->
-            val w = wattList[i]
-            val small = w < watts
-            // The drawing grows with the rating
-            Box(Modifier.size(width = 50.dp, height = 22.dp), contentAlignment = Alignment.Center) {
-                ResistorDrawing(Modifier.size(width = (22 + i * 3).coerceAtMost(50).dp, height = (8 + i * 1.4f).coerceAtMost(22f).dp), type, if (leaded) sampleBands else null, 4)
-            }
-            PickText(
-                if (smd) SMD_SIZES[i] + " · " + wattText(w) else wattText(w),
-                if (small) t("too small", "ছোট") else if (w == recommended) t("recommended", "প্রস্তাবিত") else "",
-                dim = small, warn = small,
-            )
-        }
+        WattDialog(type, if (banded) sampleBands else null, wattList, watt, recommended, watts, { state.watt = it; pick = 0 }, { pick = 0 })
     }
     if (pick == 3) {
         PickDialog(t("Tolerance", "টলারেন্স"), null, TOLERANCES.size, TOLERANCES.indexOf(state.tol), { state.tol = TOLERANCES[it]; pick = 0 }, { pick = 0 }) { i ->

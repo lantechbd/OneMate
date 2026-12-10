@@ -60,6 +60,10 @@ internal class ToolKind(
     val signed: Boolean = true,
     /** Name of an extra part drawn inside the result card ("resistor" on the Ohm page), or null. */
     val panel: String? = null,
+    /** Units a box can be typed in: for each box a list of (name, factor to the base unit); empty when the box has none. */
+    val units: List<List<Pair<String, String>>> = emptyList(),
+    /** The unit each box starts with (index in its list of [units]). */
+    val unitStart: List<Int> = emptyList(),
 )
 
 /** What was typed in the boxes of each tool, kept while the app runs so a tool opens as it was left. */
@@ -120,14 +124,34 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         ToolMemory.read(context, memoryKey)?.let { old -> old.forEachIndexed { i, list -> if (i < values.size) list.forEachIndexed { j, v -> if (j < values[i].size) values[i][j] = v } } }
         true
     }
-    DisposableEffect(memoryKey) { onDispose { ToolMemory.write(context, memoryKey, values.map { it.toList() }) } }
+    // The unit chosen in each box of each kind (v0.1.223); kept with the typed values so a number keeps its meaning
+    val unitSel = remember {
+        List(kinds.size) { i -> mutableStateListOf<Int>().apply { repeat(16) { j -> add(kinds[i].unitStart.getOrElse(j) { 0 }) } } }
+    }
+    val hasUnits = kinds.any { it.units.isNotEmpty() }
+    remember {
+        if (hasUnits) ToolMemory.read(context, memoryKey + "#units")?.let { old -> old.forEachIndexed { i, list -> if (i < unitSel.size) list.forEachIndexed { j, v -> if (j < unitSel[i].size) unitSel[i][j] = v.toIntOrNull() ?: 0 } } }
+        true
+    }
+    DisposableEffect(memoryKey) {
+        onDispose {
+            ToolMemory.write(context, memoryKey, values.map { it.toList() })
+            if (hasUnits) ToolMemory.write(context, memoryKey + "#units", unitSel.map { list -> list.map { it.toString() } })
+        }
+    }
     val clipboard = LocalClipboardManager.current
     val k = kinds[kind]
     val current = values[kind]
     val count = k.labels.size
     val texts = current.take(count)
-    val numbers = texts.map { parseToolNumber(it) }
-    val result = remember(kind, texts.joinToString("|")) {
+    val unitNow = unitSel[kind]
+    // A box with a unit gives its number in the base unit (50 mA becomes 0.05)
+    val numbers = texts.mapIndexed { i, text ->
+        val n = parseToolNumber(text)
+        val options = k.units.getOrNull(i)
+        if (n == null || options.isNullOrEmpty()) n else n.multiply(BigDecimal(options[unitNow[i].coerceIn(0, options.size - 1)].second))
+    }
+    val result = remember(kind, texts.joinToString("|"), unitNow.take(count).joinToString(",")) {
         if (numbers.all { it != null }) {
             try {
                 k.solve(numbers.map { it!! })
@@ -266,17 +290,33 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     for (i in rowStart until Math.min(rowStart + columns, count)) {
                         val shape = RoundedCornerShape(12.dp)
                         val on = i == active
-                        Column(
+                        Row(
                             Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
                                 .then(if (on) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
                                 .clickable { active = i }
-                                .padding(horizontal = 10.dp, vertical = if (many) 4.dp else 6.dp),
-                            verticalArrangement = Arrangement.Center,
+                                .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
-                            val len = current[i].length
-                            val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
-                            BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
+                                val len = current[i].length
+                                val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
+                                BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            }
+                            // The unit of the box: a tap moves on to the next unit of its list
+                            val options = k.units.getOrNull(i)
+                            if (!options.isNullOrEmpty()) {
+                                val at = unitNow[i].coerceIn(0, options.size - 1)
+                                Row(
+                                    Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.Background)
+                                        .clickable { unitNow[i] = (at + 1) % options.size }
+                                        .padding(horizontal = 7.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    BasicText(options[at].first, maxLines = 1, style = TextStyle(color = ambText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                                    SvgIcon(listOf("M8 10l4-4 4 4", "M8 14l4 4 4-4"), 10.dp, GColors.TextSecondary, 2.4f)
+                                }
+                            }
                         }
                     }
                     // An unfinished last row keeps the box width of the full rows
