@@ -1,0 +1,1185 @@
+package com.lantechbd.onemate.ui
+
+import android.widget.Toast
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.imePadding
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.collectAsState
+import com.lantechbd.onemate.data.ReviewPrompt
+import com.lantechbd.onemate.engine.UsageRank
+import com.lantechbd.onemate.data.AccountViewModel
+import com.lantechbd.onemate.data.AuthUser
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lantechbd.onemate.calc.CalcAction
+import com.lantechbd.onemate.calc.CalcReducer
+import com.lantechbd.onemate.calc.CalcState
+import com.lantechbd.onemate.calc.CalcViewModel
+import com.lantechbd.onemate.calc.CheckEntry
+import com.lantechbd.onemate.calc.HistoryLine
+import com.lantechbd.onemate.calc.CheckState
+import java.math.BigDecimal
+
+@Composable
+fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel = viewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val labels by viewModel.labels.collectAsStateWithLifecycle()
+    val lineLabels by viewModel.lineLabels.collectAsStateWithLifecycle()
+    val lineNames by viewModel.lineNames.collectAsStateWithLifecycle()
+    val numberHint by viewModel.hint.collectAsStateWithLifecycle()
+    val user by account.user.collectAsState()
+    val ownerProfile by account.profile.collectAsState()
+    val appContextForNav = LocalContext.current
+    // One place that knows where the user is (page, More sheet, tool) and the path that led there, so Back returns step by step
+    val nav = remember { AppNav() }
+    // At the end of the path a Scientific keypad goes back to the Basic one first
+    nav.baseHook = { if (UiSettings.sci) { UiSettings.setSci(appContextForNav, false); true } else false }
+    // Phone Back: one step along the path; later handlers (tools, pages, sheets) take it first when they have something to close
+    BackHandler(enabled = nav.canBack || UiSettings.sci) { nav.back() }
+    // The Basic and Scientific calculators (and the More sheet over them) may turn sideways; every other page and tool stays upright.
+    // SENSOR follows the phone even when the phone's own auto-rotate is off; the top-bar rotate icon (or the Settings) switches it off.
+    val orientationActivity = LocalContext.current as? android.app.Activity
+    // The final Back (nothing left to close): Play may show its rating card first, then the app is minimised
+    BackHandler(enabled = ReviewPrompt.ready && !nav.canBack && !UiSettings.sci && orientationActivity != null) {
+        orientationActivity?.let { a -> ReviewPrompt.show(a) { a.moveTaskToBack(true) } }
+    }
+    val mayTurn = nav.screen == Screen.Calc && nav.tool == null && UiSettings.autoRotate
+    LaunchedEffect(mayTurn) {
+        orientationActivity?.requestedOrientation =
+            if (mayTurn) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+    // Opening the More sheet counts: the attention animation of the top-bar More button calms down after a few uses
+    LaunchedEffect(nav.modes) { if (nav.modes) UiSettings.noteMoreOpened(orientationActivity ?: return@LaunchedEffect) }
+    val appContext = LocalContext.current
+    // The fixed header of History / Khata / Account opens the More sheet or a tool on top of the calculator
+    fun askCalc(what: String) { if (what == "modes") nav.go(screen = Screen.Calc, modes = true) else nav.go(screen = Screen.Calc, tool = what) }
+    // Amount and note carried from the calculator into the khata ("add to khata" by long-press)
+    var khataPrefill by remember { mutableStateOf<KhataPrefill?>(null) }
+    // Pages the right-click menu of the mouse can open
+    SideEffect {
+        MouseUi.shortcuts = listOf(
+            MouseShortcut(t("History", "হিস্ট্রি"), MenuIcons.History) { nav.go(screen = Screen.History) },
+            MouseShortcut(t("Khata", "খাতা"), MenuIcons.Khata) { khataPrefill = null; nav.go(screen = Screen.Khata) },
+            MouseShortcut(t("Settings", "সেটিংস"), MenuIcons.Settings) { MouseUi.settingsAsked = true; nav.go(screen = Screen.Account) },
+            MouseShortcut(t("Scan", "স্ক্যান"), MenuIcons.Camera) { askCalc("scan") },
+            MouseShortcut(t("Measure", "মাপা"), MenuIcons.Measure) { askCalc("measure") },
+            MouseShortcut(if (UiSettings.sci) t("Basic", "বেসিক") else t("Scientific", "সায়েন্টিফিক"), MenuIcons.Keypad) {
+                UiSettings.setSci(appContext, !UiSettings.sci); nav.home()
+            },
+            MouseShortcut(t("More", "মোর"), MenuIcons.More) { askCalc("modes") },
+            MouseShortcut(t("Home", "হোম"), MenuIcons.Home) { UiSettings.setSci(appContext, false); nav.home() },
+        ).filter { Features.measure || it.label != t("Measure", "মাপা") }
+        MouseUi.openMouseSettings = { MouseUi.mouseCardAsked = true; MouseUi.settingsAsked = true; nav.go(screen = Screen.Account) }
+    }
+    // The page names and their own settings follow the place the user is in
+    SideEffect { UiSettings.nav = nav }
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    val awake = UiSettings.here.awake
+    androidx.compose.runtime.DisposableEffect(awake) {
+        if (awake) rootView.keepScreenOn = true
+        onDispose { if (awake) rootView.keepScreenOn = false }
+    }
+    val usualDensity = LocalDensity.current
+    Box(Modifier.fillMaxSize()) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalDensity provides androidx.compose.ui.unit.Density(usualDensity.density, usualDensity.fontScale * UiSettings.textFactor),
+    ) {
+    Box(
+        modifier = Modifier.fillMaxSize().onGloballyPositioned { PasteUi.rootY = it.positionInWindow().y }
+            // Remembers where the finger touched (without taking the touch) so the paste chip can sit above the cursor
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull()
+                        if (change != null && PasteUi.stage == 0) { PasteUi.touchX = change.position.x; PasteUi.touchY = change.position.y }
+                    }
+                }
+            },
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalNumberHint provides numberHint) {
+            // A keypad change takes its picture of the new keypad from this box
+            Box(Modifier.fillMaxSize().flipRecorder()) {
+            CalcContent(
+                onLeaveMode = { viewModel.saveLive() },
+                state = state, onAction = viewModel::onAction, user = user, photo = ownerProfile.photo,
+                nav = nav,
+                onHistory = { nav.go(screen = Screen.History) }, onAccount = { nav.go(screen = Screen.Account) },
+                onKhata = { khataPrefill = null; nav.go(screen = Screen.Khata) },
+                labels = labels, onLabel = viewModel::setLabel,
+                lineLabels = lineLabels, onLineLabel = viewModel::setLineLabel, lineNames = lineNames,
+                onNameLine = viewModel::nameLine,
+                onLineToKhata = { line ->
+                    khataPrefill = KhataPrefill(khataAmountFrom(line.result), "", khataDetailLine(System.currentTimeMillis(), line.expression, line.result))
+                    nav.go(screen = Screen.Khata)
+                },
+            )
+            }
+        }
+        // History, Khata and Account keep the same fixed header (OneMate name, More, Khata, camera/ruler, History, Account) on top
+        if (nav.screen != Screen.Calc) Column(Modifier.fillMaxSize().background(GColors.Background)) {
+            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp)) {
+                TopRow(
+                    user = user, photo = ownerProfile.photo,
+                    onModes = { askCalc("modes") },
+                    onKhata = { khataPrefill = null; nav.go(screen = Screen.Khata) },
+                    onHistory = { nav.go(screen = Screen.History) },
+                    onAccount = { nav.go(screen = Screen.Account) },
+                    onScan = { askCalc("scan") },
+                    onMeasure = { askCalc("measure") },
+                    onHome = { UiSettings.setSci(appContext, false); nav.home() },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.statusBars)) {
+        when (nav.screen) {
+            Screen.History -> HistoryScreen(
+                onBack = { nav.back() },
+                onUse = { text -> viewModel.onAction(CalcAction.LoadExpression(text)); nav.home() },
+                onAdd = { text -> viewModel.onAction(CalcAction.AddValue(text)); nav.home() },
+                onOpenAccount = { nav.go(screen = Screen.Account) },
+                onToKhata = { prefill ->
+                    khataPrefill = prefill
+                    nav.go(screen = Screen.Khata)
+                },
+                vm = account,
+            )
+            Screen.Khata -> KhataScreen(onBack = { khataPrefill = null; nav.back() }, prefill = khataPrefill)
+            Screen.Account -> AccountScreen(onBack = { nav.back() }, vm = account)
+            Screen.Calc -> Unit
+        }
+            }
+        }
+        // The turning page of a keypad swipe
+        if (nav.screen == Screen.Calc) PageTurnOverlay()
+        PasteOverlay()
+        InstantToastHost()
+        val onCalculator = nav.screen == Screen.Calc && PasteUi.stage == 0 && UiSettings.pageSheet == null
+        SideEffect { MouseUi.calcPage = onCalculator }
+    }
+    }
+    // The box of the gear: above the page, in the usual text size
+    PageSettingsSheet(onAllSettings = { MouseUi.settingsAsked = true; nav.go(screen = Screen.Account) })
+    }
+    // The copy message belongs to the History page: it goes away when that page is left
+    LaunchedEffect(nav.screen) { if (nav.screen != Screen.History) InstantToast.clear() }
+}
+
+enum class Screen { Calc, History, Account, Khata }
+
+/** One place the user can be: a page, the More sheet over the calculator (with its open/closed state in [sheet]), or an open tool. */
+data class Spot(val screen: Screen, val modes: Boolean, val tool: String?, val sheet: String = "")
+
+/**
+ * Where the user is now plus the exact path that led there. Every move forward remembers the place left and [back] returns to it,
+ * so Back replays the way the user came, step by step. At the end of the path the calculator goes to the Basic keypad first
+ * (see [baseHook]) and only then does the phone's Back minimise the app.
+ */
+class AppNav {
+    var screen by mutableStateOf(Screen.Calc)
+        private set
+    var modes by mutableStateOf(false)
+        private set
+    var tool by mutableStateOf<String?>(null)
+        private set
+    /** State of the More sheet: "" = not touched yet, "f" = everything open, otherwise "c" + names of the open tiles joined by "|". */
+    var sheet by mutableStateOf("")
+        private set
+    private val path = androidx.compose.runtime.mutableStateListOf<Spot>()
+    private val home = Spot(Screen.Calc, false, null)
+
+    /** Set by the screen: switches a Scientific keypad to the Basic one and tells whether it did. */
+    var baseHook: () -> Boolean = { false }
+
+    private fun here() = Spot(screen, modes, tool, sheet)
+    private fun show(s: Spot) { screen = s.screen; modes = s.modes; tool = s.tool; sheet = s.sheet }
+
+    /** True while there is a place to go back to. */
+    val canBack: Boolean get() = path.isNotEmpty() || screen != Screen.Calc || modes || tool != null
+
+    /** The More sheet reports its open/closed state here; it is kept with the place so Back brings it back as it was. */
+    fun updateSheet(code: String) { sheet = code }
+
+    /** Moves to another place; the place left is remembered. A tool stays open under a page or the More sheet, so its entries are still there on return. */
+    fun go(screen: Screen = this.screen, modes: Boolean = false, tool: String? = this.tool) {
+        // The Measure tool is switched off in this build
+        if (tool == "measure" && !Features.measure) return
+        val target = Spot(screen, modes, tool, "")
+        val now = here()
+        if (target.screen == now.screen && target.modes == now.modes && target.tool == now.tool) return
+        path.add(now)
+        if (path.size > MAX_STEPS) path.removeAt(0)
+        show(target)
+    }
+
+    /** One step back; false when nothing is left to do (the calculator is shown on the Basic keypad). */
+    fun back(): Boolean {
+        if (path.isNotEmpty()) { show(path.removeAt(path.size - 1)); return true }
+        if (screen != Screen.Calc || modes || tool != null) { show(home); return true }
+        return baseHook()
+    }
+
+    /** Shows the plain calculator as one more step, so Back can return to the place left. */
+    fun home() = go(screen = Screen.Calc, modes = false, tool = null)
+
+    companion object {
+        /** Most places remembered; the oldest is dropped beyond this. */
+        const val MAX_STEPS = 30
+    }
+}
+
+@Composable
+fun CalcContent(
+    state: CalcState,
+    onAction: (CalcAction) -> Unit,
+    user: AuthUser? = null,
+    photo: String = "",
+    onHistory: () -> Unit = {},
+    onAccount: () -> Unit = {},
+    onKhata: () -> Unit = {},
+    labels: Map<String, String> = emptyMap(),
+    onLabel: (String, String) -> Unit = { _, _ -> },
+    lineLabels: Map<Long, Map<String, String>> = emptyMap(),
+    onLineLabel: (Long, String, String) -> Unit = { _, _, _ -> },
+    lineNames: Map<Long, String> = emptyMap(),
+    onNameLine: (Long, String) -> Unit = { _, _ -> },
+    onLineToKhata: (HistoryLine) -> Unit = {},
+    nav: AppNav = remember { AppNav() },
+    onLeaveMode: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    // Where the user is: the More sheet and the open tool live in the shared navigation state
+    val showModes = nav.modes
+    val toolOpen = nav.tool
+    var lineMenu by remember { mutableStateOf<HistoryLine?>(null) }
+    var labelFor by remember { mutableStateOf<String?>(null) }
+    var labelForLine by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var removeAsk by remember { mutableStateOf<Long?>(null) }
+    // False while the keypad is folded away to read the history
+    var keypadShown by rememberSaveable { mutableStateOf(true) }
+    var showMemory by remember { mutableStateOf(false) }
+    // Scientific mode: the function panel can be folded; its arrow is drawn outside the block, so the screen needs the block's place
+    var sciPanelShown by rememberSaveable { mutableStateOf(true) }
+    var sciPanelBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    // Scientific keypad: shown page and page count, for the page marks beside the block
+    var sciPage by remember { mutableStateOf(0) }
+    var sciPageCount by remember { mutableStateOf(1) }
+    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val density = LocalDensity.current.density
+    var displayH by remember { mutableStateOf(0f) }
+    // Sideways Scientific screen: function keys on one half, display and number keys on the other
+    val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    fun toggleHand(target: HandSide) {
+        UiSettings.handSide = if (UiSettings.handSide == target) HandSide.OFF else target
+        UiSettings.saveHand(context)
+    }
+    // Keep the saved key size inside the limit when the screen is smaller than before
+    LaunchedEffect(displayH, keypadShown) {
+        if (keypadShown && displayH > 0f) UiSettings.keyScale = UiSettings.keyScale.coerceIn(UiSettings.DEFAULT_KEY_SCALE, maxKeyScale(displayH, UiSettings.keyScale))
+    }
+    // The reducer writes very large and very small results in E notation earlier in the Scientific mode
+    LaunchedEffect(UiSettings.sci) { onAction(CalcAction.SetSci(UiSettings.sci)) }
+    // Start-up values of the Scientific mode from the settings: angle unit, result style and SI letters
+    LaunchedEffect(UiSettings.angle, UiSettings.resultStyle, UiSettings.si) {
+        onAction(CalcAction.SetAngle(UiSettings.angle))
+        onAction(CalcAction.SetNorm)
+        when (UiSettings.resultStyle) {
+            1 -> onAction(CalcAction.CycleFix)
+            2 -> onAction(CalcAction.CycleSci)
+        }
+        if (state.fmt.si != UiSettings.si) onAction(CalcAction.ToggleSi)
+    }
+    // Name tap: close every sheet and tool and go to the Basic calculator
+    val goHome = { nav.home(); UiSettings.setSci(context, false) }
+    // Any key press hides the floating menu row of the full-screen Scientific keyboard
+    val keyAction: (CalcAction) -> Unit = { a -> SciUi.menu = false; onAction(a) }
+    // Mouse key: takes the mouse out, or puts it away again
+    val keyTools = KeyTools(MouseUi.on, onMore = { nav.go(modes = true) }) {
+        if (!MouseUi.on) UiSettings.noteMouseOpened(context)
+        MouseUi.on = !MouseUi.on
+    }
+    // The mouse may work on the display texts only while nothing covers them, and may paste into the calculator
+    val displayFree = !showModes && toolOpen == null && lineMenu == null && labelFor == null && labelForLine == null && removeAsk == null && !showMemory
+    SideEffect {
+        MouseUi.contentFree = displayFree
+        MouseUi.paste = { text -> onAction(CalcAction.Paste(text)) }
+        // What the mouse keys and its right-click menu can do with the calculator
+        val shown = if (state.showExpression) state.result else state.bigText
+        MouseUi.calc = MouseCalc(
+            equals = { onAction(CalcAction.Equals) },
+            undo = { onAction(CalcAction.Undo) },
+            redo = { onAction(CalcAction.Redo) },
+            clearAll = { onAction(CalcAction.AllClear) },
+            result = shown.takeIf { state.expression.isNotEmpty() && it.any { c -> c.isDigit() } },
+            toKhata = if (state.lines.isEmpty()) null else { id ->
+                (state.lines.firstOrNull { it.id == id } ?: state.lines.lastOrNull())?.let { onLineToKhata(it) }
+                Unit
+            },
+        )
+    }
+    // Tool keys of the Scientific keyboard; CALC and SOLVE first need something in the expression
+    val openTool: (String) -> Unit = { name ->
+        when {
+            name == "calc" && com.lantechbd.onemate.engine.Sci.variablesIn(com.lantechbd.onemate.calc.CalcReducer.autoClose(state.expression)).isEmpty() ->
+                Toast.makeText(context, t("Write a letter such as A or X in the expression first, then press CALC", "আগে রাশিতে A বা X-এর মতো একটা অক্ষর লিখুন, তারপর CALC চাপুন"), Toast.LENGTH_LONG).show()
+            name == "solvex" && state.expression.isEmpty() ->
+                Toast.makeText(context, t("Type an equation such as X²−4=0 first, then press SOLVE", "আগে X²−4=0-এর মতো সমীকরণ লিখুন, তারপর SOLVE চাপুন"), Toast.LENGTH_LONG).show()
+            else -> { ModeUse.note(context, "t:$name"); nav.go(tool = name) }
+        }
+    }
+    val comingSoon = { Toast.makeText(context, t("Coming soon. This feature is being worked on.", "শীঘ্রই আসছে। এই ফিচারের কাজ চলছে।"), Toast.LENGTH_SHORT).show() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (K1.active) Modifier.background(K1.design.pageBrush()) else Modifier.background(GColors.Background))
+            .windowInsetsPadding(WindowInsets.systemBars)
+            .onGloballyPositioned { rootOrigin = it.positionInRoot() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = if (landscape) 8.dp else 16.dp),
+        ) {
+            // Full-screen Scientific keyboard: the menu row is replaced by the mode words and Menu
+            if (!(UiSettings.sci && SciUi.full && !landscape)) TopRow(
+                user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = onKhata, onHistory = onHistory, onAccount = onAccount, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome,
+                showSwap = landscape,
+                onSwap = { if (UiSettings.sci) UiSettings.setLandSwap(context, !UiSettings.landSwap) else UiSettings.setLandSwapBasic(context, !UiSettings.landSwapBasic) },
+                // The More box starts where the right-hand column of the keyboard starts
+                rightColumn = { width ->
+                    if (UiSettings.sci) landSciRightWidth(width, panelAtStart = !UiSettings.landSwap)
+                    else landBasicRightWidth(width, keysAtStart = UiSettings.landSwapBasic)
+                },
+            )
+            if (landscape) {
+                // Sideways layout: the display side can move to the other side (swipe over the display, or the swap button in the top row)
+                val displaySlot = @Composable { m: Modifier ->
+                  androidx.compose.runtime.CompositionLocalProvider(LocalBigFontScale provides 0.5f) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalTagPick provides false) {
+                        DisplayArea(
+                            state = state, onAction = onAction, labels = labels,
+                            onLabelNumber = { labelFor = it }, lineLabels = lineLabels, lineNames = lineNames,
+                            onLineNumber = { id, token -> labelForLine = id to token },
+                            onAskRemove = { removeAsk = it }, onLineMenu = { lineMenu = it },
+                            modifier = m,
+                        )
+                    }
+                  }
+                }
+                // Gap under the top row equals the gap between the blocks beside it: 8 dp in Scientific (sideGap), 10 dp in Basic (key gap)
+                Box(Modifier.weight(1f).fillMaxWidth().padding(top = if (UiSettings.sci) 8.dp else 10.dp)) {
+                    if (UiSettings.sci) {
+                        LandSciScreen(
+                            state = state, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools, onMore = { nav.go(modes = true) }, onTool = openTool,
+                            displayRight = !UiSettings.landSwap, onSwipe = { right -> UiSettings.setLandSwap(context, !right) }, display = displaySlot,
+                        )
+                    } else {
+                        LandBasicScreen(
+                            onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools,
+                            displayRight = UiSettings.landSwapBasic, onSwipe = { right -> UiSettings.setLandSwapBasic(context, right) }, display = displaySlot,
+                        )
+                    }
+                }
+            } else {
+            Box(
+                Modifier.weight(1f).fillMaxWidth().onSizeChanged { displayH = it.height / density }
+                    // Double tap on any empty place of the display: back to the standard key size
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { UiSettings.resetAll(context) }) },
+            ) {
+            // Full-screen Scientific: a smaller big number and a thin gap above the box, so the typed line stays visible
+            androidx.compose.runtime.CompositionLocalProvider(LocalTagPick provides false, LocalBigFontScale provides (if (UiSettings.sci && SciUi.full) 0.72f else 1f)) {
+                DisplayArea(
+                    state = state,
+                    onAction = onAction,
+                    labels = labels,
+                    onLabelNumber = { labelFor = it },
+                    lineLabels = lineLabels,
+                    lineNames = lineNames,
+                    onLineNumber = { id, token -> labelForLine = id to token },
+                    onAskRemove = { removeAsk = it },
+                    onLineMenu = { lineMenu = it },
+                    modifier = Modifier.fillMaxSize(),
+                    // The gap above and below the answer box equals the gap at its sides (the 16 dp screen margin)
+                    cardGap = if (UiSettings.sci && SciUi.full) 6.dp else 16.dp,
+                    // Scientific: the gap under the box is half of the one above
+                    cardGapBottom = if (UiSettings.sci) 8.dp else 16.dp,
+                )
+            }
+            // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
+            if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 3.5.dp)) {
+                SciFullBar(state, onAction, onMenu = { SciUi.menu = !SciUi.menu })
+            }
+            // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result
+            if (UiSettings.sci && SciUi.full) Box(
+                Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = 4.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false },
+                contentAlignment = Alignment.CenterStart,
+            ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
+            // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
+            Box(
+                Modifier.align(Alignment.BottomEnd).offset(x = 25.dp, y = (-24).dp).size(width = 40.dp, height = 40.dp)
+                    .clip(RoundedCornerShape(12.dp)).clickable { keypadShown = !keypadShown },
+                contentAlignment = Alignment.Center,
+            ) {
+                EdgeDot(GColors.Amber)
+            }
+            // Pointing hand above the arrow: drag it up to enlarge the keys (never below the standard size). Dragging up in
+            // one-hand mode first goes back to the full keyboard. Double tap resets everything.
+            if (keypadShown && !UiSettings.sci) Box(
+                Modifier.align(Alignment.BottomEnd).offset(x = 24.dp, y = (-54).dp).size(width = 40.dp, height = 36.dp)
+                    .mouseGrab()
+                    .draggable(
+                        orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
+                        state = androidx.compose.foundation.gestures.rememberDraggableState { px ->
+                            val dy = px / density
+                            if (UiSettings.handSide != HandSide.OFF) {
+                                if (dy < 0f) { UiSettings.handSide = HandSide.OFF; UiSettings.saveHand(context) }
+                            } else {
+                                UiSettings.keyScale = (UiSettings.keyScale - dy / KeypadRowsDp).coerceIn(UiSettings.DEFAULT_KEY_SCALE, maxKeyScale(displayH, UiSettings.keyScale))
+                            }
+                        },
+                        onDragStopped = { UiSettings.saveKeyScale(context) },
+                    )
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { Toast.makeText(context, t("Drag this hand up to make the keys bigger. Double tap: standard size.", "কিবোর্ড বড় করতে হাতটি উপরে টানুন। দুইবার চাপ দিলে আগের মাপ।"), Toast.LENGTH_SHORT).show() },
+                            onDoubleTap = { UiSettings.resetAll(context) },
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(width = 40.dp, height = 34.dp),
+                    contentAlignment = Alignment.Center,
+                ) { EdgeDot(GColors.Amber) }
+            }
+            // Right-hand key: the keyboard moves to the right side (thumb side) and gets smaller; tap again to go back.
+            if (keypadShown && !UiSettings.sci) {
+                val on = UiSettings.handSide == HandSide.RIGHT
+                Box(
+                    Modifier.align(Alignment.BottomEnd).offset(x = 24.dp, y = 18.dp).size(width = 40.dp, height = 40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { toggleHand(HandSide.RIGHT) },
+                    contentAlignment = Alignment.Center,
+                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+            }
+            // Left-hand key (left side, same size): the keyboard moves to the left side; tap again to go back.
+            if (keypadShown && !UiSettings.sci) {
+                val on = UiSettings.handSide == HandSide.LEFT
+                Box(
+                    Modifier.align(Alignment.BottomStart).offset(x = (-24).dp, y = 18.dp).size(width = 40.dp, height = 40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { toggleHand(HandSide.LEFT) },
+                    contentAlignment = Alignment.Center,
+                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+            }
+            }
+            // Gap between the big result and the keys
+            Spacer(Modifier.height(2.dp))
+            androidx.compose.animation.AnimatedVisibility(
+                visible = keypadShown,
+                enter = androidx.compose.animation.expandVertically(),
+                exit = androidx.compose.animation.shrinkVertically(),
+            ) {
+                // This box stays while the keypad inside changes, so it can follow a page-turn swipe to the end
+                Box(Modifier.fillMaxWidth().pageFlip()) {
+                    val side = if (UiSettings.sci) HandSide.OFF else UiSettings.handSide
+                    if (side != HandSide.OFF) {
+                        // The one-hand keyboard sits 8 dp lower, in the bottom padding
+                        Box(Modifier.offset(y = 8.dp).keyPage()) {
+                            OneHandKeypad(side = side, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools)
+                        }
+                    } else {
+                        Box(
+                            Modifier.fillMaxWidth()
+                                // Empty space around the keys takes a double tap: back to the standard layout and size.
+                                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { UiSettings.resetAll(context) }) }
+                        ) {
+                            Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth().wrapContentHeight(unbounded = true).keyPage()) {
+                                if (UiSettings.sci) SciKeypad(
+                                    state = state, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools,
+                                    panelShown = sciPanelShown, onPanelBounds = { sciPanelBounds = it },
+                                    onPageState = { page, count -> sciPage = page; sciPageCount = count },
+                                    onMore = { nav.go(modes = true) }, onTool = openTool,
+                                    onExpand = { SciUi.full = true }, full = SciUi.full,
+                                )
+                                else Keypad(onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools)
+                            }
+                        }
+                    }
+                }
+            }
+            }
+        }
+
+        // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on; a key press hides it
+        if (UiSettings.sci && SciUi.full && SciUi.menu && !landscape) {
+            Box(
+                Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(GColors.Background),
+            ) {
+                TopRow(
+                    user = user, photo = photo, onModes = { SciUi.menu = false; nav.go(modes = true) }, onKhata = { SciUi.menu = false; onKhata() },
+                    onHistory = { SciUi.menu = false; onHistory() }, onAccount = { SciUi.menu = false; onAccount() },
+                    onScan = { SciUi.menu = false; nav.go(tool = "scan") }, onMeasure = { SciUi.menu = false; nav.go(tool = "measure") }, onHome = { SciUi.menu = false; goHome() },
+                )
+            }
+        }
+
+        labelFor?.let { token ->
+            LabelDialog(
+                token = token, expression = state.expression, existing = labels[token].orEmpty(),
+                onSave = { text -> onLabel(token, text); labelFor = null },
+                onDismiss = { labelFor = null },
+            )
+        }
+
+        removeAsk?.let { id ->
+            ConfirmDialog(
+                title = t("Not saved yet", "এখনো সেভ করা হয়নি"),
+                message = t("You have not saved the main name of this calculation (the save icon at the end of the line). Remove it from the screen anyway? It stays in History.", "এই হিসাবের মূল নাম (লাইনের শেষের সেভ আইকন) এখনো সেভ করা হয়নি। তবুও স্ক্রিন থেকে সরাবেন? এটি হিস্টোরিতে থেকে যাবে।"),
+                confirmLabel = t("Remove", "সরান"),
+                danger = true,
+                onConfirm = { onAction(CalcAction.RemoveLine(id)); removeAsk = null },
+                onDismiss = { removeAsk = null },
+            )
+        }
+
+        labelForLine?.let { (id, token) ->
+            LabelDialog(
+                token = token, expression = state.lines.firstOrNull { it.id == id }?.expression.orEmpty(), existing = lineLabels[id]?.get(token).orEmpty(),
+                onSave = { text -> onLineLabel(id, token, text); labelForLine = null },
+                onDismiss = { labelForLine = null },
+            )
+        }
+
+        lineMenu?.let { line ->
+            LineMenu(
+                line = line, initial = lineNames[line.id].orEmpty(),
+                onSaveName = { name -> onNameLine(line.id, name); lineMenu = null; Toast.makeText(context, t("Saved", "সেভ হয়েছে"), Toast.LENGTH_SHORT).show() },
+                onKhata = { lineMenu = null; onLineToKhata(line) },
+                onDismiss = { lineMenu = null },
+            )
+        }
+
+        // Fold arrow of the Scientific function panel: outside the block, on the right, in line with the arrow beside the result
+        val panelBounds = sciPanelBounds
+        if (UiSettings.sci && keypadShown && panelBounds != null && !landscape && !SciUi.full) {
+            val arrowX = (panelBounds.right - rootOrigin.x).roundToInt() - with(LocalDensity.current) { 15.dp.roundToPx() }
+            val arrowY = (panelBounds.top - rootOrigin.y).roundToInt() - with(LocalDensity.current) { 2.dp.roundToPx() }
+            Box(
+                Modifier.offset { IntOffset(arrowX, arrowY) }.size(width = 40.dp, height = 40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { sciPanelShown = !sciPanelShown },
+                contentAlignment = Alignment.Center,
+            ) {
+                // Panel open: the arrow points down (a press folds it away); folded: it points up
+                EdgeDot(GColors.Amber)
+            }
+        }
+
+        // Page marks of the compact Scientific keypad: a column of dots in the free room right of the block, level with the key rows
+        if (UiSettings.sci && keypadShown && sciPanelShown && panelBounds != null && !landscape && UiSettings.keypadStyle == 0 && sciPageCount > 1) {
+            val marksDensity = LocalDensity.current
+            val marksX = (panelBounds.right - rootOrigin.x).roundToInt() + with(marksDensity) { 5.dp.roundToPx() }
+            val keysMid = with(marksDensity) { (44.5.dp.toPx() + (panelBounds.height - 8.dp.toPx())) / 2f }
+            val marksH = with(marksDensity) { (14.dp + 11.dp * (sciPageCount - 1)).toPx() }
+            val marksY = (panelBounds.top - rootOrigin.y + keysMid - marksH / 2f).roundToInt()
+            Column(Modifier.offset { IntOffset(marksX, marksY) }, verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                for (i in 0 until sciPageCount) {
+                    Box(
+                        Modifier.size(width = 6.dp, height = if (i == sciPage) 14.dp else 6.dp).clip(CircleShape)
+                            .background(if (i == sciPage) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.5f)),
+                    )
+                }
+            }
+        }
+
+        // Tool screens keep the OneMate menu row (More, Khata, history, account) on top; the tool fills the rest
+        if (toolOpen != null) Column(Modifier.fillMaxSize().background(GColors.Background)) {
+            // The camera in full screen hides this row (the way back is on the camera itself)
+            if (!(toolOpen == "measure" && ArFull.on)) Box(Modifier.padding(start = 16.dp, end = 16.dp)) {
+                TopRow(user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() }, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome)
+            }
+            PictureHost(Modifier.weight(1f).fillMaxWidth(), toolOpen) {
+            // One Back step and one "use this answer" action for every tool page (an answer is typed into the calculator like a number)
+            BackHandler { nav.back() }
+            val toolId = toolOpen ?: ""
+            val useAnswer: (String) -> Unit = { text -> onAction(CalcAction.LogLine(toolId, text)); onAction(CalcAction.Const(text)); nav.home() }
+
+            // Every tool made only of number boxes shares this route; a catalog link such as "agri@5" opens the sixth calculator
+            androidx.compose.runtime.key(toolId) {
+                val kinds: List<ToolKind>? = remember(if (toolId == "complex") state.angle else 0) { boxKinds(toolId, state.angle) }
+                if (kinds != null) {
+                    GenericToolScreen(
+                        title = boxTitle(toolId), kinds = kinds,
+                        initialKind = remember { if (toolId in BOX_PICK) ToolPick.take()?.toIntOrNull() ?: 0 else 0 },
+                        help = toolHelp(toolId), onBack = { nav.back() }, onUse = useAnswer,
+                    )
+                }
+            }
+
+            if (toolOpen == "equation") {
+                EquationScreen(
+                    onBack = { nav.back() },
+                    // An answer is typed into the calculator like a number
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "stats") {
+                StatisticsScreen(
+                    onBack = { nav.back() },
+                    angle = state.angle,
+                    onGraph = { nav.go(tool = "graph") },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "matrix" || toolOpen == "vector") {
+                MatrixScreen(
+                    vector = toolOpen == "vector", angle = state.angle,
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "calculus" || toolOpen == "solve" || toolOpen == "table" || toolOpen == "verify") {
+                FunctionScreen(
+                    startKind = functionKindOf(toolOpen ?: ""), angle = state.angle, ans = state.ans, memory = state.vars,
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "basen") {
+                BaseNScreen(
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "sheet") {
+                SheetScreen(
+                    angle = state.angle, ans = state.ans, memory = state.vars,
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "qr") {
+                QrScreen(
+                    text = state.ans?.let { com.lantechbd.onemate.engine.ToolFmt.clean(it).toPlainString() },
+                    onBack = { nav.back() },
+                )
+            }
+
+            if (toolOpen == "convert") {
+                ConvertScreen(
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "periodic") {
+                PeriodicScreen(onBack = { nav.back() }, onUse = useAnswer)
+            }
+
+            if (toolOpen == "formulas" || toolOpen == "physics") {
+                FormulaScreen(physics = toolOpen == "physics", initialGroup = remember { ToolPick.take() }, onBack = { nav.back() }, onUse = { text -> onAction(CalcAction.LogLine("formulas", text)); onAction(CalcAction.Const(text)); nav.home() })
+            }
+
+            if (toolOpen == "chem") {
+                ChemScreen(onBack = { nav.back() }, onUse = useAnswer)
+            }
+
+            if (toolOpen == "currency") {
+                CurrencyScreen(onBack = { nav.back() }, onUse = useAnswer)
+            }
+
+            if (toolOpen == "notebook") {
+                NotebookScreen(
+                    insertText = if (state.expression.isNotBlank() && !state.result.isNullOrBlank()) state.expression + " = " + state.result else state.expression,
+                    onBack = { nav.back() },
+                )
+            }
+
+            if (toolOpen == "scan") {
+                ScanScreen(
+                    onBack = { nav.back() },
+                    onUse = { text ->
+                        onAction(CalcAction.LogLine("scan", text))
+                        onAction(CalcAction.Const(text))
+                        nav.home()
+                    },
+                )
+            }
+
+            if (toolOpen == "measure") {
+                MeasureScreen(
+                    onBack = { nav.back() },
+                    onUse = { text ->
+                        onAction(CalcAction.LogLine("measure", text))
+                        onAction(CalcAction.Const(text))
+                        nav.home()
+                    },
+                )
+            }
+
+            if (toolOpen == "manual") {
+                ManualScreen(onBack = { nav.back() })
+            }
+
+            if (toolOpen == "graph") {
+                GraphScreen(
+                    angle = state.angle, ans = state.ans, memory = state.vars,
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "cas") {
+                CasScreen(
+                    angle = state.angle, ans = state.ans, memory = state.vars,
+                    onBack = { nav.back() },
+                    onUse = useAnswer,
+                )
+            }
+
+            if (toolOpen == "program") {
+                ProgramScreen(angle = state.angle, ans = state.ans, onBack = { nav.back() })
+            }
+
+            if (toolOpen == "funcs") {
+                FunctionsScreen(angle = state.angle, ans = state.ans, memory = state.vars, onBack = { nav.back() })
+            }
+
+            if (toolOpen == "oled") {
+                OledScreen(onBack = { nav.back() }, help = toolHelp("oled"))
+            }
+            if (toolOpen == "algoanim") {
+                AlgoScreen(onBack = { nav.back() }, help = toolHelp("algoanim"))
+            }
+            if (toolOpen == "netlab") {
+                NetLabScreen(onBack = { nav.back() }, help = toolHelp("netlab"))
+            }
+            if (toolOpen == "devinfo") {
+                DeviceInfoScreen(onBack = { nav.back() }, help = toolHelp("devinfo"))
+            }
+            if (toolOpen == "flashquiz") {
+                FlashQuizScreen(onBack = { nav.back() }, help = toolHelp("flashquiz"))
+            }
+            if (toolOpen == "tapcount") {
+                TapCountScreen(onBack = { nav.back() }, help = toolHelp("tapcount"))
+            }
+
+            if (toolOpen == "progtext") {
+                TextToolScreen(
+                    title = toolPageName("progtext"), kinds = remember { programmerTextKinds() },
+                    initialKind = remember { ToolPick.take()?.toIntOrNull() ?: 0 },
+                    help = toolHelp("progtext"), onBack = { nav.back() },
+                )
+            }
+
+            if (toolOpen?.startsWith(CATALOG_TOOL) == true) {
+                val page = toolOpen.removePrefix(CATALOG_TOOL)
+                // Every catalog page keeps its own tab, search and place in the list
+                androidx.compose.runtime.key(page) {
+                    CatalogScreen(
+                        path = page, onBack = { nav.back() }, onPage = { next -> nav.go(tool = CATALOG_TOOL + next) },
+                        onTool = { target ->
+                            // "eng@3" opens a tool on its fourth kind
+                            ModeUse.note(context, "t:" + UsageRank.toolKey(target))
+                            ToolPick.arg = if ('@' in target) target.substringAfter('@') else null
+                            nav.go(tool = target.substringBefore('@'))
+                        },
+                        onSoon = comingSoon,
+                    )
+                }
+            }
+
+            if (toolOpen == "calc" || toolOpen == "solvex") {
+                MainToolScreen(solve = toolOpen == "solvex", state = state, onAction = onAction, onBack = { nav.back() })
+            }
+
+            }
+        }
+
+        // The More sheet is drawn over a tool that stays open under it, so the tool is still there when Back returns to it
+        if (showModes) {
+            BackHandler { nav.back() }
+            ModeSheet(
+                // Close button: one step back; after a choice the sheet is already closed, so nothing more happens
+                onDismiss = { if (nav.modes) nav.back() }, onUnavailable = comingSoon,
+                initialState = nav.sheet, onState = { nav.updateSheet(it) },
+                // The same menu row as on the other pages; More leads back to where the sheet was opened from
+                topBar = { part ->
+                    TopRow(
+                        part = part,
+                        user = user, photo = photo, onModes = { nav.back() }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() },
+                        onScan = { onLeaveMode(); nav.go(tool = "scan") }, onMeasure = { onLeaveMode(); nav.go(tool = "measure") }, onHome = goHome,
+                    )
+                },
+                onSelect = { name ->
+                    // A result that is only shown live is kept in the history before the user leaves for another mode
+                    onLeaveMode()
+                    // Counted for the "Most used" buttons of the More sheet (the two calculators are always at hand)
+                    if (name.startsWith("tool:")) ModeUse.note(context, "t:" + UsageRank.toolKey(name.removePrefix("tool:")))
+                    else if (name != "Basic" && name != "Scientific") ModeUse.note(context, "m:$name")
+                    val catalogMode = CATALOG_MODES.firstOrNull { it.en == name }
+                    when {
+                        catalogMode != null -> {
+                            CatalogMemory.fresh(catalogMode.key)
+                            nav.go(tool = CATALOG_TOOL + catalogMode.key)
+                        }
+                        name.startsWith("tool:") -> {
+                            // "tool:eng@3" opens Engineering on its fourth kind; "tool:formulas@Algebra" opens a group of formulas
+                            val key = name.removePrefix("tool:")
+                            ToolPick.arg = if ('@' in key) key.substringAfter('@') else null
+                            nav.go(tool = key.substringBefore('@'))
+                        }
+                        else -> when (name) {
+                        "Khata" -> onKhata()
+                        "Measure" -> nav.go(tool = "measure")
+                        "Finance" -> nav.go(tool = "finance")
+                        "Convert" -> nav.go(tool = "convert")
+                        "Math formulas" -> nav.go(tool = "formulas")
+                        "Physics formulas" -> nav.go(tool = "physics")
+                        "Manual" -> nav.go(tool = "manual")
+                        else -> { nav.home(); UiSettings.setSci(context, name == "Scientific") }
+                        }
+                    }
+                },
+            )
+        }
+
+        if (showMemory) {
+            BackHandler { showMemory = false }
+            MemorySheet(
+                state = state,
+                onAction = onAction,
+                onDismiss = { showMemory = false },
+            )
+        }
+    }
+}
+
+/** Height of the four main key rows at the standard size (4 x 64dp); the keys grow from this. */
+private const val KeypadRowsDp = 256f
+
+/**
+ * Largest key scale: the keys may take 3/4 of the empty space above the result at the standard size
+ * (1/4 stays free so the history above remains visible).
+ */
+private fun maxKeyScale(displayHDp: Float, scale: Float): Float {
+    val spaceAtDefault = displayHDp + KeypadRowsDp * (scale - UiSettings.DEFAULT_KEY_SCALE)
+    return (UiSettings.DEFAULT_KEY_SCALE + spaceAtDefault * 0.75f / KeypadRowsDp).coerceIn(UiSettings.DEFAULT_KEY_SCALE, 2.4f)
+}
+
+/** Label size factor: labels grow with the keys but stop growing at 1.5 so they stay inside the key. */
+internal fun labelScale(): Float = UiSettings.keyScale.coerceAtMost(1.5f)
+
+/** Top row of the calculator. It starts at the very top of the content area, right under the status bar. */
+@Composable
+private fun TopRow(
+    user: AuthUser?, photo: String, onModes: () -> Unit, onKhata: () -> Unit, onHistory: () -> Unit, onAccount: () -> Unit, onScan: () -> Unit, onMeasure: () -> Unit, onHome: () -> Unit,
+    // 0 = the whole row; 1 = only the name and the Account button, 2 = only the tools (the More page of the new looks draws them apart)
+    part: Int = 0,
+    showSwap: Boolean = false, onSwap: () -> Unit = {},
+    // Sideways screens: width of the right-hand column for a given row width
+    rightColumn: (Dp) -> Dp = { it / 2 },
+) {
+    val rotateContext = LocalContext.current
+    // One top row: the OneMate name, More, and one chip (Khata, camera, ruler, rotate, page capture, History, Account, and the page
+    // gear when the user added it).
+    // The widths of the name and of More are worked out exactly as before the capture part was added (the old layout also had a
+    // separate 40 dp Account box), so More stays on the same spot; the chip takes all the room that is left.
+    val land = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // The sideways top row is lower than the upright one, so the keys get the room
+    val chipH = if (land) 32.dp else ChipHeight
+    BoxWithConstraints(Modifier.fillMaxWidth().zIndex(1f)) {
+        val gap = 6.25.dp
+        val unit = (maxWidth - gap * 3 - chipH) / 5.65f
+        val rowW = maxWidth
+        val nameLabel: @Composable (Modifier) -> Unit = { m ->
+            // Tap on the name: straight to the Basic calculator from any page
+            Box(
+                m.height(chipH).clip(RoundedCornerShape(10.dp)).clickable(onClick = onHome).padding(start = 2.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = GColors.TextPrimary)) { append("One") }
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = GColors.Amber)) { append("Mate") }
+                    },
+                    maxLines = 1,
+                    // The name keeps its size when a page has larger or smaller text
+                    style = TextStyle(fontSize = (22f / UiSettings.textFactor).sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = (-0.4).sp),
+                )
+            }
+        }
+        val iconChip: @Composable (Modifier) -> Unit = { m ->
+        // One chip, seven parts (eight with the page gear) with thin lines between them
+        TopChip(
+            if (part == 2) m else m.height(chipH), null,
+            shape = if (part == 2) RoundedCornerShape(26.dp) else RoundedCornerShape(12.dp),
+            bg = if (part == 2) HomeStyles.cardBg() else GColors.Surface,
+            edge = if (part == 2) HomeStyles.edge() else null,
+            height = if (part == 2) 52.dp else ChipHeight,
+        ) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                val line = GColors.TextSecondary.copy(alpha = 0.45f)
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onKhata), contentAlignment = Alignment.Center) { SvgIcon(Icons.LedgerFlat, 22.dp, GColors.TextPrimary, 1.8f) }
+                Box(Modifier.width(1.dp).height(24.dp).background(line))
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onScan), contentAlignment = Alignment.Center) { SvgIcon(Icons.Camera, 19.dp, GColors.TextPrimary, 1.7f) }
+                Box(Modifier.width(1.dp).height(24.dp).background(line))
+                if (Features.measure) {
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onMeasure), contentAlignment = Alignment.Center) { SvgIcon(Icons.Ruler, 19.dp, GColors.TextPrimary, 1.7f) }
+                    Box(Modifier.width(1.dp).height(24.dp).background(line))
+                }
+                // Auto-rotate switch (left of the page capture): Amber like "Mate" in the logo while the calculator turns with the phone, grey with a slash when it is switched off
+                Box(Modifier.weight(1f).fillMaxHeight().clickable { UiSettings.noteRotateUsed(rotateContext); UiSettings.setAutoRotate(rotateContext, !UiSettings.autoRotate) }, contentAlignment = Alignment.Center) {
+                    val on = UiSettings.autoRotate
+                    // Hint: the icon swells once now and then
+                    val pulse = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        kotlinx.coroutines.delay(6000L)
+                        while (true) {
+                            // One blink at a time. Never used: again every 3 minutes. Used: it rests, then blinks once every 90 minutes
+                            val used = UiSettings.rotateTaps > 0
+                            val rest = if (used) UiSettings.rotateLastTap + HINT_REST_MS - System.currentTimeMillis() else 0L
+                            if (rest > 0L) { kotlinx.coroutines.delay(rest + 1000L); continue }
+                            pulse.animateTo(1f, androidx.compose.animation.core.tween(450))
+                            pulse.animateTo(0f, androidx.compose.animation.core.tween(450))
+                            kotlinx.coroutines.delay(if (used) HINT_REST_MS else 180_000L)
+                        }
+                    }
+                    Box(Modifier.size(34.dp).drawBehind {
+                        if (pulse.value > 0f) drawCircle(GColors.Amber.copy(alpha = 0.35f * (1f - pulse.value * 0.4f)), radius = size.minDimension / 2f * (0.6f + 0.4f * pulse.value))
+                    }, contentAlignment = Alignment.Center) {
+                        SvgIcon(RotateIconPaths, 22.dp, if (on) GColors.Amber else GColors.TextSecondary, 1.8f)
+                        if (!on) SvgIcon(listOf("M4 4l16 16"), 22.dp, GColors.Give, 2.2f)
+                    }
+                }
+                Box(Modifier.width(1.dp).height(24.dp).background(line))
+                // Page capture: takes a picture of the screen and opens the crop screen
+                SnapSlot(Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.width(1.dp).height(24.dp).background(line))
+                // The settings of the page now shown (only when the user added this gear in Settings); Amber while that page
+                // has settings of its own
+                if (UiSettings.pageGear) {
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clickable {
+                            if (UiSettings.allSettingsOpen) {
+                                Toast.makeText(rotateContext, t("These are the settings of all pages. Go back to a page to change only that page.", "এগুলো সব পাতার সেটিং। শুধু একটি পাতা বদলাতে সেই পাতায় ফিরে যান।"), Toast.LENGTH_LONG).show()
+                            } else UiSettings.pageSheet = UiSettings.pageId
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { SvgIcon(Icons.Gear, 19.dp, if (UiSettings.here.isEmpty) GColors.TextPrimary else GColors.Amber, 1.8f) }
+                    Box(Modifier.width(1.dp).height(24.dp).background(line))
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(Icons.History, 20.dp, GColors.TextPrimary, 1.8f) }
+                if (part != 2) {
+                Box(Modifier.width(1.dp).height(24.dp).background(line))
+                // Account: the picture of a signed-in user, or a person icon
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onAccount), contentAlignment = Alignment.Center) {
+                    if (user != null) {
+                        val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
+                        PhotoAvatar(photo, initial, 26)
+                    } else SvgIcon(Icons.User, 19.dp, GColors.TextPrimary, 1.8f)
+                }
+                }
+            }
+        }
+        }
+        // Sideways screens: one button swaps the display side and the key side
+        val swapButton: @Composable () -> Unit = {
+            Box(
+                Modifier.size(chipH).softShadow(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2C1E3C)).clickable(onClick = onSwap),
+                contentAlignment = Alignment.Center,
+            ) { SvgIcon(listOf("M5 9h14l-4-4M19 15H5l4 4"), 22.dp, Color(0xFFD6B4F0), 2f) }
+        }
+        if (land) {
+            // More, the icons and the swap button stand exactly over the right-hand column of the keyboard
+            val side = 5.dp
+            val column = rightColumn(rowW).coerceAtMost(rowW)
+            val swapW = if (showSwap) chipH + side else 0.dp
+            val chipW = minOf(rowW * 0.333f, column - swapW - side - 62.dp).coerceAtLeast(if (UiSettings.pageGear) 184.dp else 160.dp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                nameLabel(Modifier.width(120.dp))
+                Spacer(Modifier.weight(1f))
+                Row(Modifier.width(column), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(side)) {
+                    MorePill(Modifier.weight(1f), chipH, onModes, (12f / UiSettings.textFactor).sp, RoundedCornerShape(9.dp))
+                    iconChip(Modifier.width(chipW))
+                    if (showSwap) swapButton()
+                }
+            }
+        } else {
+            if (part == 1) {
+                // The name on the left and a round Account button on the right
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    nameLabel(Modifier.weight(1f))
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(HomeStyles.cardBg()).clickable(onClick = onAccount),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (user != null) {
+                            val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
+                            PhotoAvatar(photo, initial, 34)
+                        } else SvgIcon(Icons.User, 22.dp, GColors.TextPrimary, 1.8f)
+                    }
+                }
+            } else if (part == 2) {
+                iconChip(Modifier.fillMaxWidth())
+            } else Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                // The name stays on the left; the icon strip keeps the width it had before, and More sits right beside it
+                // (6 dp gap), so the free room is left between the name and More
+                val nameW = unit * 1.9f + 4.dp
+                val stripW = (rowW - nameW - 36.dp - gap * 2).coerceAtLeast(0.dp)
+                nameLabel(Modifier.width(nameW))
+                Spacer(Modifier.weight(1f))
+                MoreSlot(Modifier.align(Alignment.CenterVertically).padding(end = 6.dp).size(minOf(34.dp, chipH)), onClick = onModes)
+                iconChip(Modifier.width(stripW))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun CalcPreview() {
+    val entries = listOf(CheckEntry("125", "125"), CheckEntry("+ 80", "205"), CheckEntry("+ 45", "250"), CheckEntry("− 30", "220"))
+    CalcContent(
+        state = CalcState(
+            expression = "125+80+45−30", cursor = 12, result = "220", resultValue = BigDecimal(220),
+            lines = listOf(com.lantechbd.onemate.calc.HistoryLine(1, "880 − 45", "835")),
+            memory = BigDecimal(120), check = CheckState(entries),
+        ),
+        onAction = {},
+    )
+}
+
+
+/** Bottom-centre card for one calculator line: give it a name and save it, or add it to the khata. */
+@Composable
+private fun LineMenu(line: HistoryLine, initial: String, onSaveName: (String) -> Unit, onKhata: () -> Unit, onDismiss: () -> Unit) {
+    val noRipple = remember { MutableInteractionSource() }
+    // The whole old text is selected when the box opens, so typing replaces it
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(initial, androidx.compose.ui.text.TextRange(0, initial.length))) }
+    val name = field.text
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BackHandler(onBack = onDismiss)
+    Box(
+        modifier = Modifier.fillMaxSize().imePadding().background(Color.Black.copy(alpha = 0.62f))
+            .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss).mouseRoom(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+                .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(if (initial.isNotEmpty()) t("Rename this calculation", "হিসাবটির নাম বদলান") else t("Save this calculation", "এই হিসাবটি সেভ করুন"), style = TextStyle(color = GColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            BasicText("${line.expression} = ${line.result}", maxLines = 2, style = TextStyle(color = GColors.Amber, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = MonoFamily))
+            androidx.compose.foundation.text.BasicTextField(
+                value = field, onValueChange = { v -> field = if (v.text.length > com.lantechbd.onemate.data.NAME_MAX) v.copy(text = v.text.take(com.lantechbd.onemate.data.NAME_MAX)) else v }, singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onSaveName(field.text) }),
+                textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontFamily = InterFamily),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(GColors.Amber),
+                modifier = Modifier.focusRequester(focus).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(horizontal = 16.dp),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                        if (name.isEmpty()) BasicText(t("Name, e.g. whose account", "নাম, যেমন কার হিসাব"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
+                        inner()
+                    }
+                },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onKhata),
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(t("Add to khata", "খাতায় যোগ"), style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily)) }
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable { onSaveName(name) },
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(t("Save name", "নাম সেভ"), style = TextStyle(color = GColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
+            }
+        }
+    }
+}
+
+/** Cuts a plain decimal result to at most 3 digits after the point (rounded, trailing zeros dropped). Other texts stay as they are. */
+internal fun shortDecimals(s: String): String {
+    if (!Regex("^-?[0-9]+\\.[0-9]{4,}$").matches(s)) return s
+    return BigDecimal(s).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+}

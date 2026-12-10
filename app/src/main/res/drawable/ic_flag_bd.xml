@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Flag of Bangladesh: green field with a red disc, slightly toward the hoist side.
+    Drawn in its own two colours, so it must be shown with Image(), not Icon()
+    (Icon() would tint it to a single colour).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="60">
+    <path android:fillColor="#006A4E" android:pathData="M0,0h100v60h-100z" />
+    <path
+        android:fillColor="#F42A41"
+        android:pathData="M45,13 a17,17 0 1,0 0,34 a17,17 0 1,0 0,-34 z" />
+</vector>

@@ -1,0 +1,1216 @@
+# Catalog of the Modes page. Generated file: fields are separated by tabs.
+# I code english bangla icon link warn | S mode key english bangla basic more icon | V division english bangla icon | D division id english bangla page
+I	P1	Bit board	বিট বোর্ড	bits	prog@0	
+I	P2	Rotate, shift, mask	রোটেট, শিফট, মাস্ক	bits	prog@1	
+I	P3	IEEE-754 float	IEEE-754	bits	prog@8	
+I	P4	Base 2–36, complements	বেস ২–৩৬, কমপ্লিমেন্ট	code	~prog@9	
+I	P5	Math with flags	ফ্ল্যাগসহ হিসাব	bits	progtext@6	
+I	P6	ASCII and UTF-8	ASCII/UTF-8	code	progtext@0	
+I	P7	Base64, Hex, URL	Base64, Hex, URL	code	progtext@2	
+I	P8	Hash and CRC	হ্যাশ, CRC	hash	progtext@4	
+I	P9	JWT, UUID, password	JWT, UUID, পাসওয়ার্ড	lock	~progtext@8	
+I	P10	IPv4 subnet	IPv4 সাবনেট	network	prog@3	
+I	P11	IPv6 and ports	IPv6, পোর্ট	network	~progtext@7	
+I	P12	Unix time	Unix সময়	clock	prog@4	
+I	P13	Colour convert	রং রূপান্তর	palette	prog@6	
+I	P14	JSON and regex	JSON, regex	braces	~progtext@10	
+I	P15	chmod and cron	chmod, cron	code	progtext@11	
+I	P16	Truth table	ট্রুথ টেবিল	gate	progtext@13	
+I	P17	Microcontroller math	MCU হিসাব	chip	prog@11	
+I	P18	Offline reference	অফলাইন রেফারেন্স	book	~prog@23	
+I	P19	Register designer	রেজিস্টার ডিজাইনার	chip	progtext@22	
+I	P20	Memory map	মেমোরি ম্যাপ	chip	~prog@17	
+I	P21	Assembly	অ্যাসেম্বলি	code	~progtext@23	
+I	P22	File inspector	ফাইল ইন্সপেক্টর	file	~progtext@24	
+I	P23	Modbus, CAN, UART	Modbus, CAN, UART	chip	~prog@15	
+I	P24	CRC and Hamming	CRC, Hamming	hash	~progtext@16	
+I	P25	Image to OLED bytes	ছবি থেকে OLED বাইট	screen	oled	
+I	P26	Sine table and FFT	সাইন টেবিল, FFT	wave	~prog@18	
+I	P27	Big numbers and primes	বড় সংখ্যা, মৌলিক	calc	progtext@14	
+I	P28	Algorithm animation	অ্যালগরিদম অ্যানিমেশন	play	algoanim	
+I	P29	CPU simulator	CPU সিমুলেটর	chip	progtext@25	
+I	P30	Logic lab	লজিক ল্যাব	gate	~progtext@26	
+I	P31	Big-O	Big-O	code	prog@19	
+I	P32	AES, RSA, ECC	AES/RSA/ECC	lock	progtext@27	
+I	P33	PEM and password strength	PEM, পাসওয়ার্ডের শক্তি	lock	~progtext@19	
+I	P34	API tester	API টেস্টার	network	netlab	
+I	P35	DNS and SSL	DNS, SSL	lock	netlab	
+I	P36	Text diff	diff	file	progtext@30	
+I	P37	CSS generator	CSS জেনারেটর	braces	progtext@31	
+I	P38	Screen size	স্ক্রিন সাইজ	screen	prog@20	
+I	P39	XML, YAML, CSV	XML/YAML/CSV	braces	~progtext@20	
+I	P40	Device info	ডিভাইস তথ্য	chip	devinfo	
+I	P41	MAC and Wi-Fi QR	MAC, Wi-Fi QR	qr	~progtext@15	
+I	P42	gzip and ZIP	gzip/ZIP	file	progtext@32	
+I	P43	Meta tags	মেটা ট্যাগ	braces	progtext@33	
+I	P44	Nearby Wi-Fi	আশপাশের Wi-Fi	pin		
+I	P45	Domain info	ডোমেইন তথ্য	network		
+I	P46	Own server port test	নিজের সার্ভারের পোর্ট পরীক্ষা	network		
+I	E1	Ohm and power	Ohm ও পাওয়ার	resistor	eng@0	
+I	E2	AC and three-phase	AC ও থ্রি-ফেজ	meter	eng@1	
+I	E3	Current from kW, kVA, HP	kW/kVA/HP থেকে কারেন্ট	meter	eng@22	
+I	E4	Cable size	তারের সাইজ	cable	eng@23	
+I	E5	Voltage drop	ভোল্টেজ ড্রপ	meter	eng@24	
+I	E6	MCB and fuse	MCB/ফিউজ	breaker	eng@25	
+I	E7	House load	বাড়ির লোড	house	eng@26	
+I	E8	Bill and cost	বিল ও খরচ	money	eng@27	
+I	E9	IPS/UPS backup	IPS/UPS ব্যাকআপ	battery	eng@28	
+I	E10	Solar system	সোলার সিস্টেম	sun	eng@29	
+I	E11	Motor current	মোটর কারেন্ট	motor	eng@30	
+I	E12	Transformer	ট্রান্সফরমার	transformer	~eng@16	
+I	E13	PF capacitor	PF ক্যাপাসিটর	capacitor	eng@31	
+I	E14	Generator size	জেনারেটর সাইজ	bolt	eng@32	
+I	E15	Series-parallel, RC, XL/XC	সিরিজ-প্যারালাল, RC, XL/XC	circuit	~eng@4	
+I	E16	AWG and mm²	AWG ও mm²	cable	eng@33	
+I	E17	Star-delta, mesh, node	স্টার-ডেল্টা, মেশ, নোড	circuit	elec@0	
+I	E18	Thevenin and Norton	Thevenin/Norton	circuit	elec@3	
+I	E19	RLC, resonance, phasor	RLC, রেজোন্যান্স, ফেজর	coil	elec@4	
+I	E20	Transients	ট্রানজিয়েন্ট	wave	elec@5	
+I	E21	Harmonics (THD)	THD	wave	elec@7	
+I	E22	Unbalanced three-phase	অসম থ্রি-ফেজ	meter	elec@8	
+I	E23	Motor speed, torque, efficiency	মোটরের গতি, টর্ক, দক্ষতা	motor	elec@9	
+I	E24	Starter, contactor, overload	স্টার্টার, কন্টাক্টর, ওভারলোড	motor	elec@10	
+I	E25	Single-phase motor capacitor	সিঙ্গেল-ফেজ মোটর ক্যাপাসিটর	capacitor	elec@11	
+I	E26	VFD	VFD	motor	elec@12	
+I	E27	Transformer tests	ট্রান্সফরমার টেস্ট ও দক্ষতা	transformer	elec@13	
+I	E28	Rewinding	রিওয়াইন্ডিং	transformer	elec@15	
+I	E29	Short circuit	শর্ট সার্কিট	bolt	elec@16	
+I	E30	Cable heat rating	তারের তাপ সহ্যক্ষমতা	cable	elec@17	
+I	E31	Earthing	আর্থিং	ground	elec@18	
+I	E32	RCCB and earth loop	RCCB, আর্থ লুপ	ground	elec@19	
+I	E33	Relay and CT/PT	রিলে, CT/PT	breaker	elec@20	
+I	E34	Lightning and surge	বজ্র ও সার্জ	bolt	elec@21	
+I	E35	Arc flash	আর্ক ফ্ল্যাশ	warning	~elec@22	1
+I	E36	Conduit and tray	কনডুইট, ট্রে	cable	elec@23	
+I	E37	Busbar and cable loss	বাসবার, তারের লস	cable	elec@24	
+I	E38	Demand factor and DB	ডিমান্ড ফ্যাক্টর, DB	meter	elec@25	
+I	E39	Lighting design	আলোর ডিজাইন	bulb	elec@26	
+I	E40	Fan and AC size	ফ্যান ও AC সাইজ	fan	elec@27	
+I	E41	Pump motor	পাম্প মোটর	motor	elec@28	
+I	E42	Overhead line sag	ওভারহেড লাইন, ঝোল	cable	elec@29	
+I	E43	Energy saving	বিদ্যুৎ সাশ্রয়	gauge	elec@30	
+I	E44	Solar pump and strings	সোলার পাম্প, স্ট্রিং	sun	elec@31	
+I	E45	Battery bank and EV	ব্যাটারি ব্যাংক, EV	battery	elec@33	
+I	E46	Wiring diagrams	ওয়্যারিং ডায়াগ্রাম	blueprint		
+I	E47	Symbols, IP, wire colours	প্রতীক, IP, তারের রং	blueprint	~elec@35	
+I	E48	Test checklist	টেস্ট চেকলিস্ট	checklist	elec@37	
+I	E49	Quiz	কুইজ	quiz		
+I	E51	Per unit and fault	পার-ইউনিট, ফল্ট	bolt	elec@38	
+I	E52	Load flow	লোড ফ্লো	bolt	~elec@39	
+I	E53	Protection coordination	প্রোটেকশন সমন্বয়	breaker	elec@40	
+I	E54	Substation	সাবস্টেশন	bolt	elec@41	
+I	E55	Grounding grid	গ্রাউন্ডিং গ্রিড	ground	elec@42	
+I	E56	Cable pulling tension	তার টানার টান	cable	elec@43	
+I	E57	PLC and sensor scaling	PLC ও সেন্সর স্কেলিং	probe	elec@44	
+I	E58	Heater and lift load	হিটার ও লিফট লোড	lift	elec@45	
+I	E59	Net metering	নেট মিটারিং	money	elec@46	
+I	E60	Energy audit	এনার্জি অডিট	gauge	elec@47	
+I	E61	ATS and generator fuel	ATS ও জেনারেটর জ্বালানি	bolt	elec@48	
+I	E62	Power quality	পাওয়ার কোয়ালিটি	bolt	elec@49	
+I	EL1	Resistor colour code	কালার কোড	resistor	eng@69	
+I	EL2	SMD resistor	SMD রেজিস্টর	resistor	eng@34	
+I	EL3	Capacitor code	ক্যাপাসিটর কোড	capacitor	eng@35	
+I	EL4	Inductor code	ইন্ডাক্টর কোড	coil	eng@36	
+I	EL5	Ohm's law	Ohm	resistor	eng@0	
+I	EL6	R, C, L combinations	R/C/L সংযোগ	circuit	eng@70	
+I	EL7	Voltage divider	ডিভাইডার	resistor	eng@14	
+I	EL8	LED resistor	LED রেজিস্টর	resistor	eng@15	
+I	EL9	E-series values	E-সিরিজ মান	resistor	eng@37	
+I	EL10	RC and RL	RC/RL	capacitor	eng@71	
+I	EL11	Reactance and resonance	রিয়্যাক্ট্যান্স, রেজোন্যান্স	coil	eng@4	
+I	EL12	555 timer	555	transistor	eng@38	
+I	EL13	Op-amp gain	Op-amp গেইন	transistor	eng@39	
+I	EL14	LM317 and 78xx	LM317/78xx	transistor	eng@40	
+I	EL15	Zener	জেনার	transistor	eng@41	
+I	EL16	Battery	ব্যাটারি	battery	eng@72	
+I	EL17	AWG and SWG	AWG/SWG	cable	eng@42	
+I	EL18	Connector pinouts	কানেক্টর পিনআউট	plug	eng@43	
+I	EL19	BJT and relay driver	BJT, রিলে ড্রাইভার	breaker	elcn@0	
+I	EL20	MOSFET	MOSFET	transistor	elcn@1	
+I	EL21	Comparator and op-amps	কম্পারেটর ও উন্নত Op-amp	transistor	elcn@2	
+I	EL22	Passive filter	প্যাসিভ ফিল্টার	wave	elcn@4	
+I	EL23	Active filter	অ্যাকটিভ ফিল্টার	wave	elcn@5	
+I	EL24	Oscillator and crystal	অসিলেটর, ক্রিস্টাল	transistor	elcn@6	
+I	EL25	Wheatstone and shunt	Wheatstone, শান্ট	resistor	elcn@7	
+I	EL26	TL431 and current source	TL431, কারেন্ট সোর্স	transistor	elcn@8	
+I	EL27	Rectifier and ripple	রেকটিফায়ার, রিপল	transistor	elcn@9	
+I	EL28	Buck and boost	বাক/বুস্ট	transistor	elcn@10	
+I	EL29	SMPS transformer	SMPS ট্রান্সফরমার	transformer	elcn@11	
+I	EL30	Heatsink	হিটসিংক	flame	elcn@12	
+I	EL31	Resistor watt and fuse	রেজিস্টর ওয়াট, ফিউজ	resistor	elcn@13	
+I	EL32	Transformerless supply	ট্রান্সফরমারবিহীন সাপ্লাই	transformer	elcn@14	1
+I	EL33	Trace width	ট্রেস প্রস্থ	pcb	elcn@15	
+I	EL34	Via	ভায়া	pcb	elcn@16	
+I	EL35	Trace resistance and drop	ট্রেস রোধ ও ড্রপ	resistor	elcn@17	
+I	EL36	Impedance	ইম্পিডেন্স	wave	elcn@18	
+I	EL37	Differential pair, crosstalk	ডিফ পেয়ার, ক্রসটক	pcb	elcn@19	
+I	EL38	Clearance	ক্লিয়ারেন্স	pcb	elcn@20	
+I	EL39	Coil	কয়েল	coil	elcn@21	
+I	EL40	SMD package and BGA	SMD প্যাকেজ, BGA	chip	~elcn@22	
+I	EL41	mil/mm and copper weight	mil/mm, কপার ওজন	scale	elcn@23	
+I	EL42	dB, dBm, RMS	dB/dBm/RMS	wave	elcn@24	
+I	EL43	Frequency and band	ফ্রিকোয়েন্সি ও ব্যান্ড	wave	elcn@25	
+I	EL44	Attenuator	অ্যাটেনুয়েটর	resistor	elcn@26	
+I	EL45	Antenna	অ্যান্টেনা	antenna	elcn@27	
+I	EL46	Matching, VSWR, Smith	ম্যাচিং, VSWR, Smith	antenna	~elcn@28	
+I	EL47	Link budget	লিংক বাজেট	antenna	elcn@29	
+I	EL48	Logic and K-map	লজিক, K-map	gate	elcn@30	
+I	EL49	74xx and 4000 pinouts	74xx/4000 পিনআউট	plug		
+I	EL50	ADC and DAC	ADC/DAC	chip	elcn@31	
+I	EL51	UART, timer, PWM	UART, টাইমার, PWM	chip	elcn@32	
+I	EL52	I2C, SPI, CAN	I2C/SPI/CAN	chip	elcn@33	
+I	EL53	Seven segment	সেভেন-সেগমেন্ট	gate	elcn@34	
+I	EL54	Arduino, ESP32, RPi pins	Arduino/ESP32/RPi পিন	chip		
+I	EL55	Thermistor, PT100, thermocouple	থার্মিস্টর, PT100, থার্মোকাপল	probe	elcn@35	
+I	EL56	4–20 mA	4–20 mA	probe	elcn@38	
+I	EL57	LDR, photodiode, optocoupler	LDR, ফটোডায়োড, অপটোকাপলার	probe	elcn@39	
+I	EL58	Servo, stepper, DC motor	সার্ভো, স্টেপার, DC মোটর	motor	elcn@40	
+I	EL59	Amplifier and crossover	অ্যামপ্লিফায়ার, ক্রসওভার	transistor	elcn@41	
+I	EL60	Parts guide	যন্ত্রাংশ গাইড	book		
+I	EL61	SMD marking and IC pins	SMD মার্কিং, IC পিন	chip		
+I	EL62	Symbols and resistivity	প্রতীক, রোধকতা	blueprint	~elcn@42	
+I	EL63	Fuse wire colours, battery types	ফিউজ-তারের রং, ব্যাটারির ধরন	battery	~elcn@43	
+I	EL64	Circuit examples and quiz	সার্কিট উদাহরণ, কুইজ	quiz		
+I	EL65	Bode plot	Bode	wave	~elcn@44	
+I	EL66	High-order filter	উচ্চ-ক্রম ফিল্টার	wave	elcn@45	
+I	EL67	Stability and PLL	স্থিতিশীলতা, PLL	control	elcn@46	
+I	EL68	Op-amp offset and GBW	Op-amp অফসেট, GBW	transistor	elcn@47	
+I	EL69	Noise figure	নয়েজ ফিগার	wave	elcn@48	
+I	EL70	Tolerance, Monte Carlo	টলারেন্স, Monte Carlo	ruler	elcn@49	
+I	EL71	SEPIC, Ćuk, LLC	SEPIC/Ćuk/LLC	transistor	elcn@50	
+I	EL72	Ferrite and skin depth	ফেরাইট, স্কিন ডেপথ	coil	elcn@51	
+I	EL73	Gate driver and snubber	গেট ড্রাইভার, স্নাবার	transistor	elcn@52	
+I	EL74	Decoupling	ডিকাপলিং	capacitor	elcn@53	
+I	EL75	Li-ion and BMS	Li-ion, BMS	battery	elcn@54	
+I	EL76	Surge and reverse protection	সার্জ ও উল্টো সংযোগ সুরক্ষা	bolt	elcn@55	
+I	EL77	LED driver	LED ড্রাইভার	bulb	elcn@56	
+I	EL78	Derating and MTBF	ডিরেটিং, MTBF	shield	elcn@57	
+I	EL79	Signal integrity	সিগন্যাল ইন্টেগ্রিটি	wave	elcn@58	
+I	EL80	EMI and EMC	EMI/EMC	wave	elcn@59	
+I	EL81	Stackup and thermal copper	স্ট্যাকআপ, থার্মাল কপার	pcb	elcn@60	
+I	EL82	PCB panel and BOM cost	PCB প্যানেল, BOM খরচ	money	elcn@61	
+I	EL83	Stencil and reflow	স্টেনসিল, রিফ্লো	pcb	elcn@62	
+I	EL84	Data rate, Shannon	ডেটা রেট, Shannon	chart	elcn@63	
+I	EL85	Fibre budget	ফাইবার বাজেট	cable	elcn@64	
+I	EL86	LoRa airtime	LoRa এয়ারটাইম	antenna	elcn@65	
+I	EL87	FIR, IIR, FFT	FIR/IIR/FFT	wave	elcn@66	
+I	EL88	PID	PID	control	elcn@67	
+I	EL89	Battery life	ব্যাটারি আয়ু	battery	~eng@17	
+I	EL90	Sensor calibration	সেন্সর ক্যালিব্রেশন	probe	elcn@68	
+I	EL91	Colour bands by camera	ক্যামেরায় কালার ব্যান্ড	camera		
+I	EL92	Circuit simulator	সার্কিট সিমুলেটর (বড় প্রকল্প)	circuit		
+I	EL93	Project book and BOM	প্রজেক্ট খাতা, BOM	notebook	~eng@243	
+I	EL94	Audio signal generator	অডিও সিগন্যাল জেনারেটর	speaker		
+I	EL95	Mic oscilloscope	মাইকে অসিলোস্কোপ	mic		
+I	EL96	Datasheet search	ডেটাশিট খোঁজা	book		
+I	MC1	Units	একক	swap	convert	
+I	MC2	Torque, power, RPM	টর্ক, পাওয়ার, RPM	gear	~eng@7	
+I	MC3	Gear ratio	গিয়ার অনুপাত	gears	eng@8	
+I	MC4	Pulley and belt	পুলি, বেল্ট	belt	eng@45	
+I	MC5	Chain and sprocket	চেইন, স্প্রকেট	gears	eng@46	
+I	MC6	Metal weight	ধাতুর ওজন	scale	eng@44	
+I	MC7	Stress and strain	স্ট্রেস-স্ট্রেইন	beam	eng@9	
+I	MC8	Beam	বিম	beam	~eng@6	
+I	MC9	Spring	স্প্রিং	spring	eng@47	
+I	MC10	Bolt torque	বোল্ট টর্ক	screw	eng@48	
+I	MC11	Thread and tap drill	থ্রেড, ট্যাপ ড্রিল	screw	eng@49	
+I	MC12	Speed and feed	স্পিড-ফিড	speed	eng@50	
+I	MC13	Bolt circle and triangle	বোল্ট সার্কেল, ত্রিভুজ	screw	eng@51	
+I	MC14	Tolerance and fit	টলারেন্স, ফিট	ruler	eng@52	
+I	MC15	Hydraulic and pneumatic cylinder	হাইড্রলিক-নিউম্যাটিক সিলিন্ডার	pipe	eng@53	
+I	MC16	Pipe flow	পাইপ প্রবাহ	pipe	eng@54	
+I	MC17	Gas and heat	গ্যাস ও তাপ	flame	eng@18	
+I	MC18	AC tonnage	AC টনেজ	snow	eng@55	
+I	MC19	All beams and graphs	সব বিম ও গ্রাফ	beam	~eng@73	
+I	MC20	Section properties	সেকশন ধর্ম	beam	eng@74	
+I	MC21	Torsion	টর্শন	beam	eng@75	
+I	MC22	Mohr circle	Mohr	beam	eng@76	
+I	MC23	Buckling	বাকলিং	column	eng@77	
+I	MC24	Fatigue	ফ্যাটিগ	gear	eng@78	
+I	MC25	Pressure vessel	প্রেশার ভেসেল	pipe	eng@79	1
+I	MC26	Thermal expansion, press fit	তাপীয় প্রসারণ, প্রেস ফিট	flame	eng@80	
+I	MC27	Weld	ওয়েল্ড	tool	eng@81	
+I	MC28	Rivet, pin, key, spline	রিভেট, পিন, কী, স্প্লাইন	screw	eng@82	
+I	MC29	Gear design	গিয়ার ডিজাইন	gears	eng@83	
+I	MC30	Bearing	বিয়ারিং	gear	eng@84	
+I	MC31	Clutch and brake	ক্লাচ, ব্রেক	gear	eng@85	
+I	MC32	Power and ball screw	পাওয়ার ও বল স্ক্রু	meter	eng@86	
+I	MC33	Flywheel and vibration	ফ্লাইহুইল, কম্পন	spring	eng@87	
+I	MC34	Cam and linkage	ক্যাম, লিংকেজ	belt	eng@88	
+I	MC35	O-ring	O-ring	pipe	eng@89	
+I	MC36	Chip thinning	চিপ থিনিং	tool	eng@90	
+I	MC37	Spindle power and deflection	স্পিন্ডল পাওয়ার, ডিফ্লেকশন	tool	eng@91	
+I	MC38	Machining time and cost	মেশিনিং সময় ও খরচ	money	eng@92	
+I	MC39	Thread milling	থ্রেড মিলিং	tool	eng@93	
+I	MC40	G and M codes	G/M কোড	code	~eng@94	
+I	MC41	Sine bar and taper	সাইন বার, টেপার	ruler	eng@95	
+I	MC42	Surface finish and hardness	সারফেস ফিনিশ, হার্ডনেস	atom	eng@96	
+I	MC43	GD&T	GD&T	ruler	eng@97	
+I	MC44	Sheet metal	শিট মেটাল	tool	eng@98	
+I	MC45	Laser and router	লেজার, রাউটার	tool	eng@99	
+I	MC46	Welding cost and heat	ওয়েল্ডিং খরচ ও তাপ	money	eng@100	
+I	MC47	Casting and mould	কাস্টিং, মোল্ড	tool	eng@101	
+I	MC48	3D print cost	3D প্রিন্ট খরচ	money	eng@102	
+I	MC49	Steps per mm	steps/mm	motor	eng@103	
+I	MC50	Reynolds and losses	Reynolds, লস	drop	eng@104	
+I	MC51	Bernoulli and orifice	Bernoulli, অরিফিস	pipe	eng@105	
+I	MC52	Pump head and NPSH	পাম্প হেড, NPSH	pump	eng@106	
+I	MC53	Fan	ফ্যান	fan	eng@107	
+I	MC54	Cv and Kv	Cv/Kv	pipe	eng@108	
+I	MC55	Hydraulic circuit	হাইড্রলিক সার্কিট	pipe	eng@109	
+I	MC56	Compressor and tank	কম্প্রেসর, ট্যাংক	wind	eng@110	
+I	MC57	Heat transfer	তাপ স্থানান্তর	flame	eng@111	
+I	MC58	Heat exchanger	হিট এক্সচেঞ্জার	flame	eng@112	
+I	MC59	Cycles	সাইকেল	thermo	eng@113	
+I	MC60	Steam table	স্টিম টেবিল	flame	~eng@114	
+I	MC61	Psychrometry	সাইক্রোমেট্রি	thermo	eng@115	
+I	MC62	Cooling load	কুলিং লোড	thermo	eng@116	
+I	MC63	Duct	ডাক্ট	pipe	eng@117	
+I	MC64	Refrigeration	রেফ্রিজারেশন	snow	eng@118	
+I	MC65	Boiler and chimney	বয়লার, চিমনি	flame	eng@119	
+I	MC66	Motion	গতি	gear	eng@120	
+I	MC67	Engine	ইঞ্জিন	motor	eng@121	
+I	MC68	Crane and sling	ক্রেন, স্লিং	truss	eng@122	1
+I	MC69	Conveyor	কনভেয়র	belt	eng@123	
+I	MC70	Takt and OEE	Takt, OEE	clock	eng@124	
+I	MC71	Maintenance	রক্ষণাবেক্ষণ	chart	eng@125	
+I	MC72	Material properties	উপকরণের ধর্ম	atom	~eng@126	
+I	MC73	Bolt, nut, pipe sizes	বোল্ট, নাট, পাইপ সাইজ	screw	~eng@127	
+I	MC74	Gauges	গেজ	ruler	~eng@128	
+I	MC75	Symbols	প্রতীক	blueprint	~eng@129	
+I	MC76	Quiz, notes, PDF	কুইজ, খাতা, PDF	quiz	~eng@130	
+I	MC77	Brake, tyre, fuel	ব্রেক, টায়ার, জ্বালানি	fuel	eng@131	
+I	MC78	Servo sizing	সার্ভো সাইজিং	motor	eng@132	
+I	MC79	Pneumatic valve and air	নিউম্যাটিক ভালভ ও বাতাস	pipe	eng@133	
+I	MC80	Moment of inertia	জড়তার ভ্রামক	gear	eng@134	
+I	MC81	Drag and lift	ড্র্যাগ, লিফট	plane	eng@135	
+I	MC82	Wind and water turbine	বায়ু ও পানি টারবাইন	wind	eng@136	
+I	MC83	Board feet	কাঠের বোর্ড ফুট	tree	eng@137	
+I	MC84	Cut list	কাট-লিস্ট	tool	eng@138	
+I	MC85	Cone and duct flat pattern	কোন ও ডাক্ট ফ্ল্যাট প্যাটার্ন	pipe	eng@139	
+I	MC86	Viscosity	সান্দ্রতা	drop	eng@140	
+I	MC87	Vernier and micrometer practice	ভার্নিয়ার, মাইক্রোমিটার অনুশীলন	ruler	~eng@141	
+I	MC88	Robot arm	রোবট আর্ম	motor	eng@142	
+I	CV1	Land units	জমির একক	map	~convert	
+I	CV2	Irregular land	আঁকাবাঁকা জমি	map	eng@56	
+I	CV3	Feet and inches	ফুট-ইঞ্চি	ruler	eng@57	
+I	CV4	Concrete	কংক্রিট	concrete	eng@10	
+I	CV5	Brick and block	ইট, ব্লক	brick	eng@58	
+I	CV6	Plaster	প্লাস্টার	brick	eng@59	
+I	CV7	Rebar weight	রডের ওজন	scale	eng@11	
+I	CV8	Slab, beam, column, footing quantity	স্ল্যাব-বিম-কলাম-ফুটিং পরিমাণ	beam	eng@60	
+I	CV9	Tiles	টাইলস	brick	eng@61	
+I	CV10	Paint	রং	house	eng@62	
+I	CV11	Cut and fill	মাটি কাটা-ভরাট	road	eng@63	
+I	CV12	Water tank	পানির ট্যাংক	drop	eng@64	
+I	CV13	Stairs	সিঁড়ি	stairs	eng@65	
+I	CV14	Slope	ঢাল	mountain	eng@12	
+I	CV15	House cost	বাড়ির খরচ	money	eng@68	
+I	CV16	Bar cutting length	রড কাটার দৈর্ঘ্য	ruler	eng@66	
+I	CV17	Shuttering	শাটারিং	concrete	eng@67	
+I	CV18	Simple beam	সাধারণ বিম	beam	~eng@6	
+I	CV19	Full bar schedule (BBS)	পূর্ণ BBS	concrete	eng@143	
+I	CV20	BOQ and rate analysis	BOQ, রেট বিশ্লেষণ	money	eng@144	
+I	CV21	Tin roof and truss	টিনের চাল, ট্রাস	truss	eng@145	
+I	CV22	Doors and windows	দরজা-জানালা	window	eng@146	
+I	CV23	Waterproofing and ceiling	ওয়াটারপ্রুফিং, সিলিং	drop	eng@147	
+I	CV24	Boundary wall	সীমানা প্রাচীর	brick	eng@148	
+I	CV25	Labour and time	শ্রমিক ও সময়	people	eng@149	
+I	CV26	Mix design	মিক্স ডিজাইন	concrete	eng@150	
+I	CV27	Concrete and cement tests	কংক্রিট-সিমেন্ট পরীক্ষা	concrete	~eng@151	
+I	CV28	Beam design	বিম ডিজাইন	beam	eng@152	1
+I	CV29	Slab design	স্ল্যাব ডিজাইন	concrete	eng@153	1
+I	CV30	Column design	কলাম ডিজাইন	column	eng@154	1
+I	CV31	Footing design	ফুটিং ডিজাইন	concrete	eng@155	1
+I	CV32	Retaining wall	রিটেইনিং ওয়াল	brick	eng@156	1
+I	CV33	Lap and cover	ল্যাপ, কভার	concrete	eng@157	
+I	CV34	Beam analysis	বিম বিশ্লেষণ	beam	eng@158	
+I	CV35	Truss and frame	ট্রাস, ফ্রেম	truss	eng@159	
+I	CV36	Loads	লোড	beam	eng@160	
+I	CV37	Wind and earthquake load	বাতাস-ভূমিকম্প লোড	quake	eng@161	1
+I	CV38	Steel section and joints	স্টিল সেকশন, জোড়	truss	eng@162	
+I	CV39	Timber structure	কাঠের কাঠামো	tree	eng@163	
+I	CV40	Soil properties	মাটির ধর্ম	soil	eng@164	
+I	CV41	Soil classification	মাটির শ্রেণি	soil	~eng@165	
+I	CV42	Compaction	কমপ্যাকশন	mountain	eng@166	
+I	CV43	Bearing capacity, SPT	বহনক্ষমতা, SPT	mountain	eng@167	1
+I	CV44	Settlement	সেটেলমেন্ট	mountain	eng@168	
+I	CV45	Pile	পাইল	column	eng@169	1
+I	CV46	Lateral earth pressure	মাটির পাশের চাপ	ground	eng@170	
+I	CV47	Levelling	লেভেলিং	map	eng@171	
+I	CV48	Traverse	ট্রাভার্স	map	eng@172	
+I	CV49	Curves	কার্ভ	road	eng@173	
+I	CV50	Area and volume	ক্ষেত্রফল, আয়তন	area	eng@174	
+I	CV51	Distance, height, bearing	দূরত্ব, উচ্চতা, বেয়ারিং	ruler	eng@175	
+I	CV52	Sensor level	সেন্সরে লেভেল	probe	~eng@176	
+I	CV53	Road geometry	রাস্তার জ্যামিতি	road	eng@177	
+I	CV54	Pavement	পেভমেন্ট	road	eng@178	
+I	CV55	Bitumen and brick soling	পিচ, ইট সোলিং	bits	eng@179	
+I	CV56	Traffic	ট্রাফিক	road	eng@180	
+I	CV57	Pipe flow	পাইপ প্রবাহ	pipe	eng@181	
+I	CV58	Open channel	খোলা নালা	drop	eng@182	
+I	CV59	Rainwater and drain	বৃষ্টির পানি, ড্রেন	rain	eng@183	
+I	CV60	Water demand and pump	পানির চাহিদা, পাম্প	pump	eng@184	
+I	CV61	Septic tank	সেপটিক ট্যাংক	pipe	eng@185	
+I	CV62	Water and sewage treatment	পানি ও পয়ঃশোধন	pipe	eng@186	
+I	CV63	Irrigation and dam	সেচ, বাঁধ	drop	~eng@187	
+I	CV64	FAR and setback	FAR, সেটব্যাক	house	eng@188	
+I	CV65	Room ventilation	ঘরের বায়ু চলাচল	wind	eng@189	
+I	CV66	CPM and PERT	CPM, PERT	chart	eng@190	
+I	CV67	Site checklist	সাইট চেকলিস্ট	checklist	~eng@191	
+I	CV68	Drawing symbols	ড্রয়িং প্রতীক	blueprint	~eng@192	
+I	CV69	Density	ঘনত্ব	atom	~eng@193	
+I	CV70	Quiz, notes, PDF	কুইজ, খাতা, PDF	quiz	~eng@194	
+I	CV71	Brick chips from bricks	ইট থেকে খোয়া	concrete	eng@195	
+I	CV72	Pile and cap materials	পাইল, পাইল ক্যাপের মাল	concrete	eng@196	
+I	CV73	Lintel and sunshade	লিন্টেল, সানশেড	sun	eng@197	
+I	CV74	Grill and railing	গ্রিল, রেলিং	house	eng@198	
+I	CV75	Trench and manhole	ট্রেঞ্চ, ম্যানহোল	pipe	eng@199	
+I	CV76	Demolition and rubble	ভাঙা ও রাবিশ	house	eng@200	
+I	CV77	Sand FM and sieve	বালুর FM, চালনি	soil	eng@201	
+I	CV78	Brick, chips, rebar tests	ইট-খোয়া-রড পরীক্ষা	brick	eng@202	
+I	CV79	Curing and formwork removal	কিউরিং, শাটার খোলা	concrete	eng@203	
+I	CV80	Equipment output	যন্ত্রপাতির উৎপাদন	gauge	eng@204	
+I	CV81	Running bill and MB	রানিং বিল, MB	money	eng@205	
+I	CV82	Site report and attendance	সাইট রিপোর্ট, হাজিরা	notebook	eng@206	
+I	CV83	Earned value	আর্নড ভ্যালু	money	eng@207	
+I	CV84	Property valuation	সম্পত্তি মূল্যায়ন	money	eng@208	
+I	CV85	Land division	জমি ভাগ	map	eng@209	
+I	CV86	Chain and mouza scale	শিকল, মৌজা স্কেল	ruler	eng@210	
+I	CV87	GPS and UTM	GPS-UTM	pin	eng@211	
+I	CV88	Tacheometry, total station	ট্যাকিওমেট্রি, টোটাল স্টেশন	map	eng@212	
+I	CV89	Walk GPS measure	হেঁটে GPS মাপ	pin	measure	
+I	CV90	RCC stair	RCC সিঁড়ি	stairs	eng@213	1
+I	CV91	Tank structure	ট্যাংক কাঠামো	drop	eng@214	1
+I	CV92	Mat and combined footing	ম্যাট, যৌথ ফুটিং	concrete	eng@215	1
+I	CV93	Flat slab	ফ্ল্যাট স্ল্যাব	concrete	eng@216	1
+I	CV94	Shear wall	শিয়ার ওয়াল	brick	eng@217	1
+I	CV95	Masonry strength	গাঁথুনির ভারবহন	brick	eng@218	1
+I	CV96	Deflection and cracks	ডিফ্লেকশন, ফাটল	beam	eng@219	1
+I	CV97	Prestressed	প্রিস্ট্রেসড	column	eng@220	1
+I	CV98	Base plate and purlin	বেস প্লেট, পার্লিন	truss	eng@221	1
+I	CV99	Cracks and repair	ফাটল ও মেরামত	house	eng@222	1
+I	CV100	Culvert	কালভার্ট	bridge	eng@223	
+I	CV101	Bridge loads and bearings	সেতুর লোড, বেয়ারিং	bridge	eng@224	
+I	CV102	Scour and afflux	স্কাউর, অ্যাফ্লাক্স	bridge	eng@225	
+I	CV103	River bank protection	নদীতীর রক্ষা	bank	eng@226	
+I	CV104	Hydrology	জলবিদ্যা	drop	eng@227	
+I	CV105	Tube well and groundwater	নলকূপ, ভূগর্ভস্থ পানি	pipe	eng@228	
+I	CV106	Seepage	সিপেজ	mountain	eng@229	
+I	CV107	Slope stability	ঢালের স্থিতি	mountain	eng@230	1
+I	CV108	Ground improvement	মাটি উন্নয়ন	ground	eng@231	
+I	CV109	Railway geometry	রেলের জ্যামিতি	rail	eng@232	
+I	CV110	Runway	রানওয়ে	road	eng@233	
+I	CV111	Waste and biogas	বর্জ্য, বায়োগ্যাস	flame	eng@234	
+I	CV112	Water, air, noise quality	পানি-বাতাস-শব্দের মান	leaf	~eng@235	
+I	CV113	Plumbing	প্লাম্বিং	pipe	eng@236	
+I	CV114	Fire safety	অগ্নি-নিরাপত্তা	flame	eng@237	1
+I	CV115	Lift and parking	লিফট, পার্কিং	lift	~eng@238	
+I	CV116	Thermal and sound insulation	তাপ ও শব্দ নিরোধ	speaker	eng@239	
+I	EX1	CMOS speed and power	CMOS গতি ও পাওয়ার	transistor		
+I	EX2	Diode and MOSFET physics	ডায়োড ও MOSFET-এর পদার্থবিদ্যা	transistor		
+I	EX3	Wafer die and yield	ওয়েফারে চিপ ও ইল্ড	chip		
+I	EX4	Doping and sheet resistance	ডোপিং, শিট রেজিস্ট্যান্স	resistor		
+I	EX5	Digital timing	ডিজিটাল টাইমিং	gate		
+I	EX6	Control response	কন্ট্রোল সিস্টেমের সাড়া	control		
+I	EX7	Routh and root locus	Routh, root locus	control		
+I	EX8	Modulation and BER	মডুলেশন, BER	wave		
+I	EX9	Mobile traffic (Erlang)	মোবাইল ট্রাফিক (Erlang)	antenna		
+I	EX10	Satellite link	স্যাটেলাইট লিংক	antenna		
+I	EX11	Sampling and quantising	স্যাম্পলিং, কোয়ান্টাইজেশন	wave		
+I	EX12	Error and uncertainty	মাপের ভুল ও অনিশ্চয়তা	chart		
+I	AD1	Statistics and regression	পরিসংখ্যান, রিগ্রেশন	chart	stats	
+I	AD2	Model scores (F1, ROC)	মডেলের ফল মাপা (F1, ROC)	chart		
+I	AD3	Neural network parameters	নিউরাল নেটের প্যারামিটার	brain		
+I	AD4	GPU memory and training time	GPU মেমোরি, ট্রেনিং সময়	brain		
+I	AD5	Data split and scaling	ডেটা ভাগ ও নরমালাইজ	chart		
+I	AD6	Image IoU and pixel to mm	ছবির IoU, পিক্সেল থেকে মিমি	screen		
+I	AD7	Server capacity and uptime	সার্ভার ক্ষমতা ও আপটাইম	server		
+I	AD8	Cloud cost	ক্লাউড খরচ	money		
+I	AD9	Distributed quorum	ডিস্ট্রিবিউটেড কোরাম	network		
+I	AD10	IoT monthly data	IoT মাসিক ডেটা	chart		
+I	AD11	Robot rotation	রোবটের ঘূর্ণন (ম্যাট্রিক্স, কোয়াটারনিয়ন)	motor		
+I	AD12	Software time and cost	সফটওয়্যারের সময় ও খরচ	money		
+I	IP1	Time study	টাইম স্টাডি	clock		
+I	IP2	Line balancing	লাইন ব্যালান্সিং	chart		
+I	IP3	Inventory (EOQ)	মজুত (EOQ)	chart		
+I	IP4	Demand forecast	চাহিদার পূর্বাভাস	chart		
+I	IP5	Quality chart, Cp/Cpk	কোয়ালিটি চার্ট, Cp/Cpk	bars		
+I	IP6	Acceptance sampling	নমুনা পরীক্ষা	checklist		
+I	IP7	Six Sigma	Six Sigma	bars		
+I	IP8	Break-even	ব্রেক-ইভেন	money		
+I	IP9	Linear programming	লিনিয়ার প্রোগ্রামিং	code		
+I	IP10	Queue	কিউ বা অপেক্ষার সারি	chart		
+I	IP11	Production planning (MRP)	উৎপাদন পরিকল্পনা (MRP)	chart		
+I	IP12	Reliability and MTBF	নির্ভরযোগ্যতা, MTBF	bars		
+I	IP13	Safe lifting	নিরাপদ ভার তোলা	lift		
+I	IP14	Factory layout	কারখানার লেআউট	blueprint		
+I	AS1	Atmosphere	বায়ুমণ্ডল	wind		
+I	AS2	Stall speed and wing loading	স্টল গতি, ডানার ভার	plane		
+I	AS3	Airspeed and Mach	এয়ারস্পিড, Mach	wind		
+I	AS4	Thrust and rocket equation	থ্রাস্ট ও রকেট সমীকরণ	plane		
+I	AS5	Range and endurance	পাল্লা ও ওড়ার সময়	plane		
+I	AS6	Weight and balance	ওজন ও ভারসাম্য	scale		
+I	AS7	Orbit	কক্ষপথ	plane		
+I	AS8	Wind and fuel	বাতাস ও জ্বালানি	wind		
+I	MR1	Buoyancy and draft	ভাসমানতা, ড্রাফট	drop		
+I	MR2	Ship stability (GM)	জাহাজের স্থিতি (GM)	ship		
+I	MR3	Hull coefficients	হালের গুণাঙ্ক	ship		
+I	MR4	Resistance and engine power	বাধা ও ইঞ্জিন শক্তি	ship		
+I	MR5	Propeller slip	প্রপেলার স্লিপ	ship		
+I	MR6	Nautical distance and speed	নটিক্যাল দূরত্ব ও গতি	ruler		
+I	CH1	Moles and solutions	মোল ও দ্রবণ	flask	~chem	
+I	CH2	Stoichiometry and yield	বিক্রিয়ার অনুপাত, ফলন	flask		
+I	CH3	Mass balance	ভর ব্যালান্স	flask		
+I	CH4	Energy balance	শক্তি ব্যালান্স	flame		
+I	CH5	Vapour pressure and VLE	বাষ্পচাপ ও VLE	flask		
+I	CH6	Distillation	পাতন	flame		
+I	CH7	Reactor and kinetics	রিঅ্যাক্টর ও বিক্রিয়ার গতি	flask		
+I	CH8	Mass transfer	ভর স্থানান্তর	flask		
+I	CH9	Drying and evaporation	শুকানো, বাষ্পীভবন	thermo		
+I	CH10	Filtering, settling, packed bed	ছাঁকা, থিতানো, প্যাকড বেড	flask		
+I	CH11	Mixing power	মিশ্রণের শক্তি	meter		
+I	CH12	pH and buffer	pH ও বাফার	flask		
+I	CH13	Dimensionless numbers	মাত্রাহীন সংখ্যা	flask		
+I	CH14	Plant cost and scale-up	প্লান্টের খরচ, স্কেল-আপ	money		
+I	MT1	Density and porosity	ঘনত্ব, ছিদ্রতা	atom		
+I	MT2	Crystal structure	স্ফটিক গঠন	atom		
+I	MT3	XRD and grain size	XRD ও কণার আকার	microscope		
+I	MT4	Phase diagram	ফেজ ডায়াগ্রাম	atom		
+I	MT5	Diffusion	ডিফিউশন	atom		
+I	MT6	Corrosion rate	ক্ষয়ের হার	atom		
+I	MT7	Carbon equivalent, heat treatment	কার্বন সমতুল্য, হিট ট্রিটমেন্ট	flame		
+I	MT8	Polymer molar mass	পলিমারের আণবিক ভর	flask		
+I	MT9	Composite	কম্পোজিট	atom		
+I	MT10	Glass and ceramic batch	কাচ ও সিরামিক মিশ্রণ	atom		
+I	MT11	Nanoparticle surface and volume	ন্যানো কণার পৃষ্ঠ-আয়তন	microscope		
+I	TX1	Yarn count	সুতার কাউন্ট	thread		
+I	TX2	GSM	GSM	thread		
+I	TX3	Twist	টুইস্ট	thread		
+I	TX4	Fabric consumption	পোশাকে কাপড়ের খরচ	thread		
+I	TX5	Weaving production	উইভিং উৎপাদন	thread		
+I	TX6	Knitting production	নিটিং উৎপাদন	thread		
+I	TX7	Spinning and draft	স্পিনিং ও ড্রাফট	thread		
+I	TX8	Dyeing recipe	ডাইং রেসিপি	flame		
+I	TX9	SMV and line efficiency	SMV ও লাইন দক্ষতা	thread		
+I	TX10	Shrinkage and regain	সংকোচন ও রিগেইন	thread		
+I	PG1	API gravity	API গ্র্যাভিটি	derrick		
+I	PG2	Well pressure and mud weight	কূপের চাপ, মাড ওয়েট	drop		
+I	PG3	Oil and gas reserve	তেল-গ্যাসের মজুত	derrick		
+I	PG4	Well production	কূপের উৎপাদন	derrick		
+I	PG5	Decline rate	উৎপাদন কমার হার	derrick		
+I	PG6	Ore grade and reserve	আকরিকের মান ও মজুত	mountain		
+I	PG7	Stripping ratio, cut-off	স্ট্রিপিং অনুপাত, কাট-অফ	mountain		
+I	PG8	Mineral recovery	খনিজ উদ্ধার হার	mountain		
+I	PG9	Mine ventilation	খনির বায়ু চলাচল	mountain		
+I	PG10	Strike and dip	শিলার স্ট্রাইক ও ডিপ	mountain		
+I	BM1	Body-signal amplifier	দেহ-সংকেতের অ্যামপ্লিফায়ার	wave		
+I	BM2	Device leakage current check	যন্ত্রের লিকেজ কারেন্ট যাচাই	meter		1
+I	BM3	Blood flow physics	রক্তপ্রবাহের পদার্থবিদ্যা	drop		
+I	BM4	Biomechanics	বায়োমেকানিক্স	body		
+I	BM5	Assistive device sizing	সহায়ক যন্ত্রের মাপ	body		
+I	BM6	Imaging physics	ইমেজিং পদার্থবিদ্যা	screen		
+I	BM7	DNA and RNA concentration	DNA ও RNA ঘনত্ব	dna		
+I	BM8	PCR primer and mix	PCR প্রাইমার ও মিশ্রণ	flask		
+I	BM9	DNA sequence tools	DNA সিকোয়েন্স টুল	dna		
+I	BM10	Cell count and growth	কোষ গণনা ও বৃদ্ধি	microscope		
+I	BM11	Centrifuge RPM and RCF	সেন্ট্রিফিউজ RPM ও RCF	microscope		
+I	BM12	Fermentation	ফার্মেন্টেশন	flask		
+I	BM13	Enzyme kinetics	এনজাইম গতিবিদ্যা	dna		
+I	BM14	Genetic ratios	জেনেটিক অনুপাত	dna		
+I	AR1	Room schedule and area	ঘরের তালিকা ও এলাকা	house		
+I	AR2	Daylight and windows	দিনের আলো, জানালা	sun		
+I	AR3	Sun path and shadow	সূর্যের পথ ও ছায়া	sun		
+I	AR4	Population forecast	জনসংখ্যা পূর্বাভাস	chart		
+I	AR5	Density and land use	ঘনত্ব ও জমির ব্যবহার	map		
+I	AR6	Garden and landscape	বাগান ও ল্যান্ডস্কেপ	leaf		
+I	AR7	Clearance around furniture	আসবাবের চারপাশের ফাঁকা জায়গা	house		
+I	AR8	Green building and carbon	গ্রিন বিল্ডিং, কার্বন	leaf		
+I	AR9	Drawing scale and ratio	ড্রয়িং স্কেল ও অনুপাত	blueprint		
+I	AF1	Irrigation water	সেচের পানি	drop		
+I	AF2	Seed and fertiliser	বীজ ও সার	sprout		
+I	AF3	Sprayer calibration	স্প্রে যন্ত্রের মাপ	spray		
+I	AF4	Tractor work rate	ট্রাক্টরের কাজের হার	tractor		
+I	AF5	Grain drying and storage	শস্য শুকানো ও গুদাম	grain		
+I	AF6	Food moisture	খাদ্যের আর্দ্রতা	thermo		
+I	AF7	Heat preservation (D, z, F)	তাপে সংরক্ষণ (D, z, F)	flame		
+I	AF8	Brix and blending	Brix ও মিশ্রণ	flask		
+I	AF9	Chilling and freezing time	ঠান্ডা করা ও জমানোর সময়	snow		
+I	NS1	Half-life	অর্ধায়ু	radiation		
+I	NS2	Radioactivity and dose units	তেজস্ক্রিয়তা ও ডোজ একক	radiation	~convert	
+I	NS3	Shielding and distance	শিল্ডিং ও দূরত্ব	ruler		
+I	NS4	Binding energy	বন্ধন শক্তি	radiation		
+I	NS5	Plant thermal efficiency	প্লান্টের তাপীয় দক্ষতা	flame		
+I	SF1	Risk matrix	ঝুঁকি ম্যাট্রিক্স	shield		
+I	SF2	Noise exposure time	শব্দে থাকার সময়	speaker		
+I	SF3	Heat stress	গরমের চাপ	flame		
+I	SF4	Accident rate	দুর্ঘটনার হার	shield		
+I	SF5	Fire load	ফায়ার লোড	warning		
+I	SF6	Sprinkler and hose water	স্প্রিংকলার ও হোসের পানি	drop		1
+I	SF7	Extinguisher and exit time	নির্বাপক যন্ত্র ও বের হওয়ার সময়	clock		1
+I	SF8	FMEA	FMEA	shield		
+I	SF9	Gas clearing ventilation	গ্যাস সরাতে বায়ু চলাচল	wind		1
+I	EM1	NPV, IRR, payback	NPV, IRR, পেব্যাক	money	~finance@8	
+I	EM2	Decision matrix	সিদ্ধান্ত ম্যাট্রিক্স	chart	eng@240	
+I	EM3	Learning curve and estimate	লার্নিং কার্ভ, খরচ অনুমান	chart	eng@241	
+I	EM4	Team capacity and Gantt	টিমের ক্ষমতা ও Gantt	people	~eng@242	
+I	O1	Base-N	বেস-এন	code	basen	
+I	O2	Program	প্রোগ্রাম	code	program	
+I	O3	Number theory	সংখ্যাতত্ত্ব	calc	numth	
+I	O4	Data units	ডেটার একক	chart	convert	
+I	O5	QR code	কিউআর কোড	qr	qr	
+I	AG1	Land area and units	জমির মাপ ও একক	map	~convert	
+I	AG75	Walk the land with GPS	GPS-এ হেঁটে জমি মাপা	pin	measure	
+I	AG77	Farm unit converter	কৃষি একক রূপান্তর	leaf	~convert	
+I	AG78	Local units by country	দেশভেদে স্থানীয় একক	swap	agri@0	
+I	AG79	Split uneven land	অসমান জমি ভাগাভাগি	chart	agri@120	
+I	AG80	Soil for slope and levelling	ঢাল ও সমতলকরণের মাটি	soil	agri@121	
+I	AG81	Fence, posts and wire	বেড়া, খুঁটি ও তার	fence	agri@122	
+I	AG82	Field layout and blocks	মাঠের নকশা ও ব্লক ভাগ	blueprint	agri@123	
+I	AG2	Seed quantity	বীজের পরিমাণ	sprout	agri@1	
+I	AG3	Plant count and spacing	গাছের সংখ্যা ও দূরত্ব	leaf	agri@2	
+I	AG5	Crop-cut yield	নমুনা কেটে ফলন	leaf	agri@3	
+I	AG83	Germination and pure live seed	অঙ্কুরোদ্গম ও খাঁটি জীবন্ত বীজ	sprout	agri@4	
+I	AG4	Seedbed and seedlings	বীজতলা ও চারা	sprout	agri@117	
+I	AG6	Weight at moisture level	আর্দ্রতা ধরে ওজন	scale	agri@76	
+I	AG7	Crop calendar	ফসল ক্যালেন্ডার	calendar	agri@118	
+I	AG8	Growing degree days	তাপ-দিন (GDD)	calendar	agri@77	
+I	AG9	Mixed crop and rotation	মিশ্র ফসল ও ফসল-পর্যায়	leaf		
+I	AG84	Seed rate by 1000-grain weight	হাজার দানার ওজনে বীজহার	sprout	agri@69	
+I	AG85	Seeder and planter calibration	সিডার ও প্লান্টার ক্যালিব্রেশন	tractor	agri@70	
+I	AG86	Plant density by counting	গুনে গাছের ঘনত্ব	leaf	agri@71	
+I	AG87	Yield from yield components	ফলন-উপাদানে ফলন অনুমান	leaf	agri@72	
+I	AG88	Potential and actual yield	সম্ভাব্য বনাম প্রাপ্ত ফলন	leaf	agri@73	
+I	AG89	Land equivalent ratio	আন্তঃফসলের জমি-সমতা অনুপাত	map	agri@74	
+I	AG90	Cover crop seed mix	কভার ক্রপ বীজ মিশ্রণ	sprout		
+I	AG91	Leaf area and harvest index	পাতার ক্ষেত্রফল সূচক ও হার্ভেস্ট ইনডেক্স	leaf	agri@75	
+I	AG92	Right harvest time	কাটার উপযুক্ত সময়	leaf		
+I	AG93	Seed treatment amount (label)	বীজ শোধনের পরিমাণ (লেবেল থেকে)	sprout		
+I	AG94	Field trial plots and results	মাঠ পরীক্ষার প্লট ও ফল তুলনা	chart	agri@119	
+I	AG10	Fertiliser from N-P-K	N-P-K থেকে সারের পরিমাণ	bag	agri@5	
+I	AG11	Split fertiliser doses	কিস্তিতে সার ভাগ	bag	agri@6	
+I	AG95	Soil sampling plan	মাটির নমুনা নেওয়ার পরিকল্পনা	soil	agri@7	
+I	AG96	Fertiliser price compare	সারের দাম তুলনা	money	agri@8	
+I	AG97	Fertiliser label conversion	সার লেবেল রূপান্তর (P₂O₅⇄P, K₂O⇄K)	bag	agri@9	
+I	AG12	Fertiliser blending	সার মিশ্রণ	bag		
+I	AG13	Manure and compost	জৈব সার ও কম্পোস্ট	soil		
+I	AG14	Liming	চুন	soil	agri@90	
+I	AG15	Soil test reading	মাটি পরীক্ষার ফল	soil	agri@91	
+I	AG16	Soil and water salinity	মাটি ও পানির লবণাক্ততা	soil	agri@92	
+I	AG98	Soil texture triangle	মাটির বুনট ত্রিভুজ	soil	agri@88	
+I	AG99	Bulk density and porosity	মাটির ঘনত্ব ও ফাঁকা অংশ	atom	agri@89	
+I	AG100	Nutrients for target yield	লক্ষ্য ফলনে পুষ্টি চাহিদা	bag	agri@78	
+I	AG101	Nutrient removal and balance	পুষ্টি অপসারণ ও ভারসাম্য	bag	agri@79	
+I	AG102	Liquid and foliar feed (ppm)	তরল ও পাতায় স্প্রে সার (ppm)	bag	agri@80	
+I	AG103	Fertigation rate	ফার্টিগেশন হার	bag	agri@81	
+I	AG104	Manure nutrient value	গোবর ও বিষ্ঠার পুষ্টিমূল্য	soil	agri@82	
+I	AG105	Green manure and legume nitrogen	সবুজ সার ও ডাল ফসলের নাইট্রোজেন	soil	agri@83	
+I	AG106	Gypsum and sodic soil (SAR, ESP)	জিপসাম ও ক্ষারীয় মাটি (SAR, ESP)	soil	agri@84	
+I	AG107	CEC and base saturation	CEC ও ক্ষার সম্পৃক্তি	soil	agri@85	
+I	AG108	Soil erosion (RUSLE)	মাটিক্ষয় (RUSLE)	soil	agri@86	
+I	AG109	Spreader calibration	সার ছিটানো যন্ত্র ক্যালিব্রেশন	tractor	agri@87	
+I	AG17	Water and pumping time	পানি ও পাম্পের সময়	clock	agri@10	
+I	AG20	Irrigation cost	সেচ খরচ	money	agri@11	
+I	AG110	Next irrigation from soil moisture	মাটির রস থেকে পরের সেচের দিন	soil	agri@12	
+I	AG111	Measure water flow	পানির প্রবাহ মাপা	ruler	agri@13	
+I	AG18	Crop water need	ফসলের পানির চাহিদা	leaf	agri@95	
+I	AG19	Drip and sprinkler	ড্রিপ ও স্প্রিংকলার	drop		
+I	AG21	Alternate wetting and drying	AWD	drop		
+I	AG22	Rain and drainage	বৃষ্টি ও নিষ্কাশন	rain		
+I	AG112	ET₀ (Penman-Monteith)	ET₀ (Penman-Monteith)	drop	agri@94	
+I	AG113	Pipe friction and pump power	পাইপের ঘর্ষণ ও পাম্প ক্ষমতা	pump	agri@96	
+I	AG114	Irrigation uniformity (DU, CU)	সেচের সমতা (DU, CU)	drop	agri@97	
+I	AG115	Leaching requirement	লবণ ধোয়ার বাড়তি পানি	drop	agri@93	
+I	AG116	Centre pivot and rain gun	সেন্টার পিভট ও রেইন গান	rain		
+I	AG117	Furrow irrigation	ফারো ও নালা সেচ	drop	agri@98	
+I	AG118	Farm pond and reservoir	খামার পুকুর ও জলাধার	drop	agri@99	
+I	AG119	Rainwater harvesting	বৃষ্টির পানি সংগ্রহ	rain	agri@100	
+I	AG120	Irrigation water quality	সেচের পানির মান	drop		
+I	AG121	Water productivity	পানির উৎপাদনশীলতা	drop	agri@101	
+I	AG122	Drain pipe spacing	নিষ্কাশন পাইপের দূরত্ব	pipe	agri@102	
+I	AG23	Spray tank mix	স্প্রে ট্যাংকের মিশ্রণ	spray	agri@14	
+I	AG123	Label rate conversion	লেবেলের মাত্রা রূপান্তর	flask	agri@15	
+I	AG124	Spray weather (Delta-T, wind)	স্প্রের আবহাওয়া উপযোগিতা (ডেল্টা-T, বাতাস)	cloud	agri@16	
+I	AG24	Sprayer calibration	স্প্রে যন্ত্রের মাপ	spray	agri@103	
+I	AG25	Damage threshold	ক্ষতির সীমা	bug	agri@104	
+I	AG26	Pre-harvest interval	তোলার আগে অপেক্ষা	leaf		
+I	AG27	Spray log and safety	স্প্রে খাতা ও নিরাপত্তা	spray		
+I	AG125	Nozzle choice and flow	নজেল বাছাই ও প্রবাহ	spray	agri@105	
+I	AG126	Drone spray plan	ড্রোন স্প্রে পরিকল্পনা	spray	agri@106	
+I	AG127	Pest and disease survey	পোকা-রোগ জরিপ	bug	agri@107	
+I	AG128	Disease severity index	রোগের তীব্রতা সূচক	bug	agri@108	
+I	AG129	Trap number and spacing	ফাঁদের সংখ্যা ও দূরত্ব	bug	agri@109	
+I	AG130	Beneficial insect release	উপকারী পোকা ছাড়ার সংখ্যা	bug		
+I	AG131	Weed control effect and cost	আগাছা দমনের কার্যকারিতা ও খরচ	money	agri@110	
+I	AG132	Pesticide rotation log	বালাইনাশক পালাবদল খাতা	notebook		
+I	AG133	Control benefit and cost	দমনের লাভ-খরচ	money	agri@111	
+I	AG76	Weather (internet)	আবহাওয়া (ইন্টারনেট)	cloud		
+I	AG134	Rain gauge and log	বৃষ্টি মাপা ও খাতা	notebook	~agri@17	
+I	AG135	Dew point and frost risk	শিশিরাঙ্ক ও তুষার ঝুঁকি	snow	agri@112	
+I	AG136	Crop heat stress	ফসলের গরমের চাপ	leaf	agri@113	
+I	AG137	Chill hours	শীত ঘণ্টা	snow	agri@114	
+I	AG138	Day length and sunrise	দিনের দৈর্ঘ্য ও সূর্যোদয়	sun	agri@115	
+I	AG139	Drought index and rain deficit	খরা সূচক ও বৃষ্টির ঘাটতি	rain	agri@116	
+I	AG34	Cattle weight by tape	ফিতা দিয়ে গরুর ওজন	cow	agri@18	
+I	AG35	Daily feed	দৈনিক খাদ্য	bag	agri@19	
+I	AG37	Milk and cost	দুধ ও খরচ	money	agri@20	
+I	AG140	Body condition score	দেহের অবস্থা স্কোর	scale	agri@21	
+I	AG141	Daily weight gain	দৈনিক ওজন বৃদ্ধি	scale	agri@22	
+I	AG142	Heat cycle and breeding time	গরম চক্র ও প্রজননের সময়	cow	agri@23	
+I	AG143	Temperature-humidity index (THI)	তাপ-আর্দ্রতা সূচক (THI)	thermo	agri@24	
+I	AG36	Ration	রেশন	bag		
+I	AG38	Breeding and calving date	প্রজনন ও প্রসবের তারিখ	calendar		
+I	AG39	Fattening profit	মোটাতাজাকরণের লাভ	money		
+I	AG41	Barn space and heat stress	গোয়ালের জায়গা ও গরমের চাপ	cow		
+I	AG42	Vaccine and deworm reminder	টিকা ও কৃমির রিমাইন্ডার	bell		
+I	AG144	Calf colostrum and milk	বাছুরের শালদুধ ও দুধ	cow	agri@124	
+I	AG145	Dry matter intake	শুষ্ক পদার্থ গ্রহণ	bag	agri@125	
+I	AG146	Mixed ration (TMR) batch	মিশ্র খাদ্য (TMR) ব্যাচ	bag	agri@126	
+I	AG147	Energy-protein balance	শক্তি-প্রোটিন ভারসাম্য	bag	agri@127	
+I	AG148	Fat-corrected milk	ফ্যাট-সংশোধিত দুধ	cow	agri@128	
+I	AG149	305-day milk yield	৩০৫ দিনের দুধ	cow	agri@129	
+I	AG150	Conception rate and calving gap	গর্ভধারণ হার ও বাছুর ব্যবধান	cow	agri@130	
+I	AG151	Water need	পানির চাহিদা	drop	agri@131	
+I	AG152	Udder health log	ওলানের স্বাস্থ্য খাতা	notebook		
+I	AG153	Herd growth and replacement	পাল বৃদ্ধি ও প্রতিস্থাপন	cow	agri@132	
+I	AG154	Slaughter weight and dressing	জবাই ওজন ও মাংসের হার	paw	agri@133	
+I	AG155	Pedigree and inbreeding	বংশ খাতা ও অন্তঃপ্রজনন	paw		
+I	AG156	Milk and meat withdrawal (label)	ওষুধের পর দুধ-মাংসের অপেক্ষা (লেবেল থেকে)	cow		
+I	AG157	Dung and urine amount	গোবর-মূত্রের পরিমাণ	paw	agri@134	
+I	AG40	Goat and sheep	ছাগল-ভেড়া	paw	agri@25	
+I	AG158	Goat and sheep weight by tape	ফিতা দিয়ে ছাগল-ভেড়ার ওজন	paw	agri@26	
+I	AG159	Due date for all animals	সব পশুর প্রসবের তারিখ	calendar	agri@27	
+I	AG160	Fleece and wool	পশম ও উল	paw	agri@222	
+I	AG161	Pig	শূকর	paw	agri@223	
+I	AG162	Horse and donkey	ঘোড়া ও গাধা	paw	agri@224	
+I	AG163	Camel	উট	paw	agri@223	
+I	AG164	Rabbit	খরগোশ	paw	agri@225	
+I	AG165	Yak, llama, alpaca and deer	ইয়াক, লামা, আলপাকা ও হরিণ	paw	agri@223	
+I	AG166	Livestock units (AU, LSU)	পশু একক (AU, LSU)	paw	agri@135	
+I	AG167	Measure grass yield	ঘাসের ফলন মাপা	grain	agri@28	
+I	AG168	Grazing capacity	চারণ ক্ষমতা	grain	agri@29	
+I	AG169	Land for green fodder	সবুজ ঘাসের জমি চাহিদা	grain	agri@30	
+I	AG170	Hay stock days	খড় মজুত কত দিন চলবে	calendar	agri@31	
+I	AG171	Rotational grazing	পালাক্রমে চারণ	grain	agri@136	
+I	AG172	Silage pit and bag	সাইলেজ গর্ত ও ব্যাগ	grain	agri@137	
+I	AG173	Feed dry matter and price	খাদ্যের শুষ্ক পদার্থ ও দাম তুলনা	money	agri@138	
+I	AG174	Least-cost mix (Pearson square)	কম খরচের মিশ্রণ (পিয়ারসন স্কয়ার)	money	agri@139	
+I	AG175	Azolla	অ্যাজোলা	sprout	agri@140	
+I	AG176	Hydroponic fodder	হাইড্রোপনিক ঘাস	grain	agri@141	
+I	AG177	Grass seed mix	ঘাস বীজ মিশ্রণ	sprout		
+I	AG43	Feed conversion ratio (FCR)	FCR	bag	agri@32	
+I	AG178	Mortality and livability	মৃত্যুহার ও টিকে থাকা	bird	agri@33	
+I	AG179	Brooding temperature	ব্রুডিং তাপমাত্রা	bird	agri@34	
+I	AG180	Feed and cost per dozen eggs	প্রতি ডজন ডিমের খাদ্য ও খরচ	money	agri@35	
+I	AG44	Feed and water	খাদ্য ও পানি	bag		
+I	AG45	Shed space and air	শেডের জায়গা ও বাতাস	wind		
+I	AG46	Egg production rate	ডিম উৎপাদন হার	bird	agri@142	
+I	AG47	Batch profit	ব্যাচের লাভ	money	agri@143	
+I	AG48	Egg incubation	ডিম ফোটানো	bird	agri@144	
+I	AG49	Lighting hours	আলোর সময়	bulb	agri@145	
+I	AG181	Weight uniformity	ওজনের সমতা	scale	agri@146	
+I	AG182	Efficiency factor (EPEF)	উৎপাদন দক্ষতা সূচক (EPEF)	bird	agri@147	
+I	AG183	Fans and cooling pad	ফ্যান ও কুলিং প্যাড	fan	agri@148	
+I	AG184	Egg size and grade	ডিমের আকার ও গ্রেড	bird	agri@149	
+I	AG185	Fertility and hatch rate	উর্বরতা ও ফোটার হার	bird	agri@150	
+I	AG186	Vaccine reminder	টিকার রিমাইন্ডার	bell		
+I	AG187	Duck	হাঁস	bird	agri@226	
+I	AG188	Quail	কোয়েল	bird	agri@226	
+I	AG189	Turkey and pigeon	টার্কি ও কবুতর	bird	agri@226	
+I	AG190	Litter and droppings	লিটার ও বিষ্ঠা	bird	agri@151	
+I	AG50	Pond area and water	পুকুরের ক্ষেত্রফল ও পানি	fish	agri@36	
+I	AG51	Stocking density	পোনার ঘনত্ব	box	agri@37	
+I	AG52	Fish feed	মাছের খাদ্য	fish	agri@38	
+I	AG191	Total fish weight from sample	নমুনা থেকে মোট মাছের ওজন	fish	agri@39	
+I	AG192	Survival and yield	বেঁচে থাকার হার ও ফলন	fish	agri@40	
+I	AG53	Growth and FCR	বৃদ্ধি ও FCR	bag	agri@152	
+I	AG54	Pond lime and fertiliser	পুকুরে চুন ও সার	fish		
+I	AG55	Oxygen and aerator	অক্সিজেন ও অ্যারেটর	fish	agri@153	
+I	AG56	Biofloc and RAS	বায়োফ্লক ও RAS	fish		
+I	AG57	Shrimp farm	চিংড়ি ঘের	fish		
+I	AG58	Fish farm profit	মাছ চাষের লাভ	money		
+I	AG193	Specific growth rate (SGR)	দৈনিক বৃদ্ধি হার (SGR)	bag		
+I	AG194	Toxic ammonia (pH, heat)	বিষাক্ত অ্যামোনিয়া (pH, তাপ)	flask	agri@154	
+I	AG195	Alkalinity, hardness and pH	ক্ষারত্ব, খরতা ও pH	flask	agri@155	
+I	AG196	Oxygen saturation and demand	অক্সিজেন সম্পৃক্তি ও চাহিদা	fish	~agri@156	
+I	AG197	Water exchange and pump	পানি বদল ও পাম্প	pump	agri@157	
+I	AG198	Biofilter size	বায়োফিল্টার মাপ	ruler	agri@158	
+I	AG199	Carbon-nitrogen ratio	কার্বন-নাইট্রোজেন অনুপাত	bag	agri@159	
+I	AG200	Cage and pen culture	খাঁচা ও পেন চাষ	fish	agri@160	
+I	AG201	Hatchery: eggs and fry	হ্যাচারি: ডিম ও রেণু	bird	agri@161	
+I	AG202	Fry transport density	পোনা পরিবহন ঘনত্ব	fish	agri@162	
+I	AG203	Aquaponics	অ্যাকোয়াপনিক্স	fish	~agri@163	
+I	AG204	Crab, mussel and seaweed	কাঁকড়া, ঝিনুক ও শৈবাল	shell		
+I	AG205	Length-weight and condition	দৈর্ঘ্য-ওজন ও অবস্থা সূচক	scale	agri@164	
+I	AG206	Pond digging soil	পুকুর খননের মাটি	fish	agri@165	
+I	AG207	Land covered per hour	ঘণ্টায় কত জমি	map	agri@41	
+I	AG208	Fuel cost	জ্বালানি খরচ	money	agri@42	
+I	AG209	Buy or rent	কিনবেন না ভাড়া নেবেন	money	agri@43	
+I	AG59	Tractor and tiller cost	ট্রাক্টর ও টিলারের খরচ	money		
+I	AG60	Harvester and crop loss	হারভেস্টার ও ফসল ক্ষতি	tractor		
+I	AG210	Tractor power and implement match	ট্রাক্টরের শক্তি ও যন্ত্র মিলানো	tractor	agri@166	
+I	AG211	Wheel slip and ballast	চাকা পিছলানো ও ব্যালাস্ট	tractor	agri@167	
+I	AG212	PTO, pulley and gear speed	PTO, পুলি ও গিয়ার গতি	tractor	agri@168	
+I	AG213	Depreciation and hourly cost	অবচয় ও ঘণ্টা-খরচ	money	agri@169	
+I	AG214	Service log	সার্ভিস খাতা	notebook	~agri@170	
+I	AG215	Rice transplanter and tray seedlings	ধান রোপণ যন্ত্র ও ট্রে-চারা	tractor	agri@171	
+I	AG216	Solar irrigation pump	সৌর সেচ পাম্প	sun	agri@172	
+I	AG217	Biogas	বায়োগ্যাস	flame	agri@173	
+I	AG218	Farm power and generator	খামারের বিদ্যুৎ ও জেনারেটর	bolt	agri@174	
+I	AG219	Sell now or store	বেচবেন না মজুত রাখবেন	money	agri@44	
+I	AG220	Fruit and vegetable storage	ফল-সবজির সংরক্ষণ তাপমাত্রা ও আয়ু	fruit	agri@45	
+I	AG221	Milk and cream fat standardising	দুধ-ক্রিম মিশিয়ে ফ্যাট ঠিক করা	cow	agri@46	
+I	AG61	Grain drying	শস্য শুকানো	grain		
+I	AG62	Grain bin capacity	গোলার ধারণক্ষমতা	grain		
+I	AG63	Cold store	হিমাগার	snow		
+I	AG64	Paddy to rice	ধান থেকে চাল	grain		
+I	AG65	Maund-kg and transport	মণ-কেজি ও পরিবহন	scale		
+I	AG222	Safe storage moisture and days	নিরাপদ মজুত আর্দ্রতা ও দিন	calendar		
+I	AG223	Grain aeration	শস্যে বাতাস চলাচল	grain	agri@175	
+I	AG224	Cooling heat load	ঠান্ডা করার তাপ-ভার	flame	agri@176	
+I	AG225	Grading and packaging	গ্রেডিং ও প্যাকেজিং	box	~agri@177	
+I	AG226	Oil and flour milling rate	তেল ও আটা ভাঙানোর হার	grain	agri@178	
+I	AG227	Curd, ghee and cheese yield	দই, ঘি, ছানা ও পনিরের ফলন	cow	agri@179	
+I	AG228	Brix, sugar and acid	ব্রিক্স, চিনি ও অ্যাসিড	flask	agri@180	
+I	AG229	Dried product yield	শুটকি ও শুকনো পণ্যের ফলন	leaf	agri@181	
+I	AG230	Batch and origin tracing	ব্যাচ ও উৎস শনাক্তকরণ	box		
+I	AG28	Production cost and profit	উৎপাদন খরচ ও লাভ	money	agri@47	
+I	AG231	Benefit-cost ratio and ROI	লাভ-খরচ অনুপাত ও ROI	money	agri@48	
+I	AG232	Net market price	বাজারে নিট দাম	money	agri@49	
+I	AG233	Input stock log	উপকরণ মজুত খাতা	notebook	~agri@229	
+I	AG29	Break-even price	ব্রেক-ইভেন দাম	money	agri@182	
+I	AG30	Labour and wages	শ্রমিক ও মজুরি	money	agri@183	
+I	AG31	Loan instalment	ঋণের কিস্তি	money	finance@7	
+I	AG32	Sharecropping and lease	বর্গা ও লিজ	share	agri@184	
+I	AG33	Income and expense book	আয়-ব্যয় খাতা	money	~agri@228	
+I	AG234	Crop budget compare	ফসলভিত্তিক বাজেট তুলনা	money	agri@185	
+I	AG235	Cash flow	নগদ প্রবাহ	money		
+I	AG236	NPV and IRR	NPV ও IRR	money	finance@8	
+I	AG237	Partial budget	আংশিক বাজেট	money	agri@186	
+I	AG238	Price and yield risk	দাম ও ফলনের ঝুঁকি	money	agri@187	
+I	AG239	Crop insurance	ফসল বীমা	money	agri@188	
+I	AG240	Credit and dues book	বাকি-পাওনা খাতা	money	~agri@230	
+I	AG241	Contract farming and co-op share	চুক্তি চাষ ও সমবায় ভাগ	share		
+I	AG242	Land, labour and capital split	জমি-শ্রম-পুঁজি বণ্টন	people		
+I	AG243	Yield per plant	গাছপ্রতি ফলন অনুমান	leaf	agri@50	
+I	AG244	Mulch film	মালচ ফিল্ম	soil	agri@51	
+I	AG245	Pot and grow-bag soil	টব ও গ্রো-ব্যাগের মাটি	soil	agri@52	
+I	AG66	Orchard layout and pits	ফলবাগানের বিন্যাস ও গর্ত	blueprint	agri@189	
+I	AG67	Tree fertiliser by age	বয়স অনুযায়ী গাছের সার	tree	agri@190	
+I	AG69	Nursery cost	নার্সারির খরচ	money	agri@191	
+I	AG246	Graft and seedling success	কলম ও চারার সফলতা	sprout	agri@192	
+I	AG247	Pruning and thinning	ছাঁটাই ও ফল পাতলা করা	tree		
+I	AG248	Succession planting	ধারাবাহিক সবজি রোপণ	calendar	agri@193	
+I	AG249	Trellis	মাচা ও ট্রেলিস	leaf	agri@194	
+I	AG250	Roof garden	ছাদ বাগান	leaf	agri@195	
+I	AG251	Flower farming	ফুল চাষ	flower		
+I	AG252	Lawn and turf	লন ও ঘাস	grain	agri@196	
+I	AG253	Spice and medicinal plants	মসলা ও ঔষধি গাছ	leaf		
+I	AG68	Timber cubic feet	কাঠের ঘনফুট	tree	agri@53	
+I	AG254	Standing tree height and volume	দাঁড়ানো গাছের উচ্চতা ও আয়তন	tree	agri@54	
+I	AG255	Log volume (Huber, Smalian)	লগের আয়তন (Huber, Smalian)	tree	agri@197	
+I	AG256	Basal area and density	বেসাল এরিয়া ও ঘনত্ব	tree	agri@198	
+I	AG257	Forest sample survey	বন নমুনা জরিপ	tree	agri@199	
+I	AG258	Tree biomass and carbon	গাছের জীবভর ও কার্বন	tree	agri@200	
+I	AG259	Thinning and rotation age	পাতলাকরণ ও কাটার বয়স	tree	~agri@201	
+I	AG260	Agroforestry layout	কৃষি-বনায়ন বিন্যাস	blueprint	agri@202	
+I	AG261	Bamboo and fuelwood	বাঁশ ও জ্বালানি কাঠ	tree	~agri@203	
+I	AG262	Sawmill board yield	করাতে তক্তার ফলন	tree	agri@204	
+I	AG263	Vapour pressure deficit (VPD)	বাষ্পচাপ ঘাটতি (VPD)	thermo	agri@55	
+I	AG264	Daily light integral (DLI)	দৈনিক আলো (DLI)	bulb	agri@56	
+I	AG265	EC and pH	EC ও pH	flask	agri@57	
+I	AG70	Polyhouse and greenhouse	পলি হাউস ও গ্রিনহাউস	leaf	~agri@205	
+I	AG71	Hydroponics	হাইড্রোপনিক্স	drop		
+I	AG72	Vertical farm lighting	ভার্টিক্যাল চাষের আলো	leaf		
+I	AG266	Nutrient solution and stock tanks	পুষ্টি দ্রবণ ও স্টক ট্যাংক	box	agri@206	
+I	AG267	Reduce water alkalinity	পানির ক্ষারত্ব কমানো	drop	agri@207	
+I	AG268	Heating and cooling load	গরম ও ঠান্ডা রাখার ভার	flame	agri@208	
+I	AG269	Air exchange and fans	বায়ু বদল ও ফ্যান	fan	agri@209	
+I	AG270	CO₂ enrichment	CO₂ যোগ	wind	agri@210	
+I	AG271	Leaching and substrate	লিচিং ও সাবস্ট্রেট	soil	agri@211	
+I	AG272	Shade net and film	শেড নেট ও পলিথিন	sun	~agri@212	
+I	AG273	Yield per m² and power cost	বর্গমিটারে ফলন ও বিদ্যুৎ খরচ	money	agri@213	
+I	AG274	Growth regulator mix (label)	গ্রোথ রেগুলেটর মিশ্রণ (লেবেল থেকে)	flask		
+I	AG73	Mushroom	মাশরুম	mushroom	agri@58	
+I	AG74	Beekeeping	মৌচাষ	bee	agri@59	
+I	AG275	Vermicompost	কেঁচো সার	leaf	agri@60	
+I	AG276	Silk	রেশম	leaf	~agri@227	
+I	AG277	Lac	লাক্ষা	leaf	~agri@227	
+I	AG278	Black soldier fly larvae	ব্ল্যাক সোলজার ফ্লাই লার্ভা	bug	~agri@227	
+I	AG279	Edible insects	ভোজ্য পোকা	bug	~agri@227	
+I	AG280	Snail	শামুক	shell	~agri@227	
+I	AG281	Spirulina	স্পিরুলিনা	leaf	agri@214	
+I	AG282	Betel leaf garden	পান বরজ	leaf	~agri@227	
+I	AG283	Saffron and high-value crops	জাফরান ও দামি ফসল	leaf	~agri@227	
+I	AG284	Pearl	মুক্তা	shell	~agri@227	
+I	AG285	Sugarcane: Brix and jaggery	আখ: ব্রিক্স ও গুড়	leaf	agri@61	
+I	AG286	Jute: fibre yield	পাট: আঁশ ফলন	leaf	agri@62	
+I	AG287	Potato: seed and grade	আলু: বীজ ও গ্রেড	sprout	agri@63	
+I	AG288	Tea	চা	leaf	agri@64	
+I	AG289	Coffee	কফি	fruit	~agri@215	
+I	AG290	Cocoa	কোকো	fruit	~agri@215	
+I	AG291	Rubber	রাবার	leaf	~agri@215	
+I	AG292	Oil palm	অয়েল পাম	fruit	~agri@215	
+I	AG293	Coconut and areca nut	নারিকেল ও সুপারি	fruit	~agri@215	
+I	AG294	Cotton	তুলা	leaf	~agri@215	
+I	AG295	Grape	আঙুর	fruit	~agri@215	
+I	AG296	Banana and pineapple	কলা ও আনারস	fruit	~agri@215	
+I	AG297	Date palm	খেজুর	fruit	~agri@215	
+I	AG298	Cashew and nuts	কাজু ও বাদাম	fruit	~agri@215	
+I	AG299	Farm carbon account	খামারের কার্বন হিসাব	notebook	agri@65	
+I	AG300	Nitrogen use efficiency	নাইট্রোজেন ব্যবহার দক্ষতা	bag	agri@66	
+I	AG301	Rice field methane	ধানক্ষেতের মিথেন	grain	agri@216	
+I	AG302	Soil carbon stock	মাটির কার্বন মজুত	box	agri@217	
+I	AG303	Organic conversion and certificate log	জৈব রূপান্তর ও সনদ খাতা	notebook		
+I	AG304	Good agricultural practice list (GAP)	উত্তম কৃষি চর্চা (GAP) তালিকা	checklist		
+I	AG305	Soil cover and crop diversity	মাটি আচ্ছাদন ও ফসল বৈচিত্র্য	soil	~agri@218	
+I	AG306	Water footprint	পানি-পদচিহ্ন	drop	agri@219	
+I	AG307	Crop residue use	ফসলের অবশিষ্টাংশ ব্যবহার	leaf	agri@220	
+I	AG308	Biochar	বায়োচার	soil	agri@221	
+I	AG309	Pollinator-friendly habitat	পরাগায়নবান্ধব আবাস	flower		
+I	AX1	Land profile	জমি প্রোফাইল	map		
+I	AX2	One-tap season plan	এক ছোঁয়ায় মৌসুম পরিকল্পনা (বীজ, সার, পানি, শ্রম, লাভ)	calendar	~agri@67	
+I	AX3	Which crop pays: compare three	কী বুনলে লাভ: তিন ফসল তুলনা	leaf	agri@68	
+I	AX4	Shopping list	কেনাকাটার তালিকা	checklist	~agri@238	
+I	AX5	Task reminders from sowing date	বপনের তারিখ থেকে সব কাজের রিমাইন্ডার	bell		
+I	AX6	Unusual rate warning	অস্বাভাবিক মাত্রায় সতর্কতা	warning		
+I	AX7	Step-by-step questions, picture buttons	ধাপে ধাপে প্রশ্ন, বড় ছবি-বোতাম	checklist		
+I	AX8	Read result aloud	ফল পড়ে শোনানো	speaker		
+I	AX9	Result card (picture, PDF)	ফল-কার্ড (ছবি, PDF)	notebook		
+I	AX10	Voice input in Bangla	বাংলায় বলে ইনপুট	mic		
+I	AX11	Work diary with photos	ছবিসহ কাজের ডায়েরি	camera		
+I	AX12	Slope and height by camera	ক্যামেরা ও সেন্সরে ঢাল-উচ্চতা	camera		
+I	AX13	Distance by steps	পা ফেলে দূরত্ব	ruler		
+I	AX14	Leaf colour compare (approx.)	পাতার রং তুলনা (আনুমানিক)	leaf		
+I	AX15	Green cover percent	সবুজ আচ্ছাদন %	camera		
+I	AX16	Count grains, eggs, fry from photo	ছবি থেকে দানা, ডিম ও পোনা গোনা	camera		
+I	AX17	Shed light by light sensor	আলো-সেন্সরে শেডের আলো	bulb		
+I	AX18	Animal QR tag	পশুর QR ট্যাগ	qr		
+I	AX19	Field and batch QR card	জমি ও ব্যাচের QR কার্ড	qr		
+I	AX20	Cost chart and rule-based hints	খরচের চার্ট ও নিয়মভিত্তিক ইঙ্গিত	money		
+I	AX21	Compare two fields or batches	দুই জমি বা ব্যাচ তুলনা	map	agri@231	
+I	AX22	Year-end farm report	বছরশেষের খামার রিপোর্ট	notebook		
+I	AX23	Farm profile for loan or project	ঋণ বা প্রকল্পের জন্য খামার প্রোফাইল	money		
+I	AX24	Instalment capacity	কিস্তি দেওয়ার সামর্থ্য	money	agri@232	
+I	AX25	New farm start planner	নতুন খামার শুরুর পরিকল্পনাকারী	leaf		
+I	AX26	Integrated farm cycle	সমন্বিত খামার চক্র (মাছ, হাঁস, গরু, সবজি)	leaf		
+I	AX27	Flood or drought loss and options	বন্যা বা খরায় ক্ষতি ও বিকল্প	rain	~agri@237	
+I	AX28	Salt and fresh water blend ratio	লোনা ও মিঠা পানি মেশানোর অনুপাত	drop	agri@233	
+I	AX29	Organic against chemical cost	জৈব বনাম রাসায়নিক খরচ	money	agri@234	
+I	AX30	Price book and last-year compare	দামের খাতা ও আগের বছরের তুলনা	money	agri@235	
+I	AX31	Make your own formula	নিজের সূত্র বানানো	calc		
+I	AX32	Your own local unit	নিজের স্থানীয় একক	swap	agri@236	
+I	AX33	Share with family or manager, backup	পরিবার বা ম্যানেজারের সাথে শেয়ার ও ব্যাকআপ	share		
+I	AX34	Field safety list	মাঠের নিরাপত্তা তালিকা	checklist		
+I	AX35	Farm dictionary	কৃষি অভিধান	book		
+I	AX36	Short quiz and diagrams	ছোট কুইজ ও চিত্র	quiz		
+I	M1	BMI, body surface, ideal weight	BMI, দেহতল ও আদর্শ ওজন	scale	med@0	
+I	M2	BMR, calories, body fat	BMR, ক্যালরি ও দেহের চর্বি	scale	med@1	
+I	M3	MAP, pulse pressure, QTc	MAP, পালস প্রেশার ও QTc	heart	med@4	
+I	M4	CHA₂DS₂-VASc, HAS-BLED, HEART, TIMI	CHA₂DS₂-VASc, HAS-BLED, HEART, TIMI	heart	med@21	
+I	M5	Heart disease risk (10 years)	হৃদরোগের ঝুঁকি (১০ বছর)	heart	~med@75	
+I	M6	eGFR and creatinine clearance	eGFR ও ক্রিয়েটিনিন ক্লিয়ারেন্স	kidney	med@5	
+I	M7	Anion gap, Na/Ca, osmolality, FENa	অ্যানায়ন গ্যাপ, Na/Ca, অসমোলালিটি, FENa	kidney	med@25	
+I	M8	Blood gas, A-a gradient, P/F	রক্তের গ্যাস (ABG), A-a, P/F	lungs	med@26	
+I	M9	GCS, qSOFA, SOFA, NEWS2	GCS, qSOFA, SOFA, NEWS2	brain	med@8	
+I	M10	CURB-65 and Wells	CURB-65 ও Wells	steth	med@27	
+I	M11	Burn area and fluids	পোড়ার পরিমাণ ও ফ্লুইড	bandage	~med@30	
+I	M12	Liver scores (Child-Pugh, MELD, FIB-4)	লিভার স্কোর (Child-Pugh, MELD, FIB-4, APRI)	baby	med@31	
+I	M13	HbA1c, HOMA-IR, LDL	HbA1c, HOMA-IR, LDL	flask	med@6	
+I	M14	Lab unit conversion	ল্যাব একক রূপান্তর	flask	med@7	
+I	M15	ANC and reticulocyte	ANC ও রেটিকুলোসাইট	flask	med@34	
+I	M16	Stroke scale (NIHSS)	স্ট্রোক স্কেল (NIHSS)	brain	med@35	
+I	M17	Due date, pregnancy age, Bishop	প্রসবের তারিখ, গর্ভকাল, Bishop	calendar	med@12	
+I	M18	APGAR and child growth	APGAR ও শিশুর বৃদ্ধি	baby	med@18	
+I	M19	Sensitivity, specificity, PPV, NPV	সেনসিটিভিটি, স্পেসিফিসিটি, PPV, NPV	chart	med@36	
+I	M20	NNT, odds ratio, sample size	NNT, অডস রেশিও, নমুনার আকার	chart	med@38	
+I	M21	Normal values and formulas	স্বাভাবিক মান, সংক্ষেপ ও সূত্র	book	med@2	
+I	M22	Drip rate and dilution	ড্রিপ রেট ও দ্রবণ	syringe	med@40	1
+I	M23	Weight-based dose	ওজনভিত্তিক ওষুধের মাত্রা	pill	~med@43	1
+I	M24	Pre-operation risk	অপারেশনের আগের ঝুঁকি	steth	med@45	
+I	M25	Acute abdomen scores	পেটের জরুরি অবস্থার স্কোর	steth	med@48	
+I	M26	Clot risk (Caprini, Padua)	রক্ত জমাটের ঝুঁকি (Caprini, Padua)	drop	~med@52	
+I	M27	Cardiac output and SVR	কার্ডিয়াক আউটপুট ও SVR	heart	med@54	
+I	M28	Ventilator numbers	ভেন্টিলেটরের হিসাব	lungs	med@55	
+I	M29	ECG rate, axis, intervals	ECG রেট, অ্যাক্সিস, ব্যবধান	heart	med@56	
+I	M30	Child vitals and dehydration	শিশুর ভাইটাল ও পানিশূন্যতা	pulse	med@57	
+I	M31	Fetal weight (Hadlock)	গর্ভের শিশুর ওজন (Hadlock)	baby	med@60	
+I	M32	Dengue warning signs, MUAC	ডেঙ্গুর বিপদচিহ্ন ও MUAC	bug	med@16	
+I	M33	Centor and SIRS	Centor ও SIRS	pill	med@61	
+I	M34	ECOG and Karnofsky	ECOG ও Karnofsky	steth	med@63	
+I	M35	Ankle and knee rules	গোড়ালি ও হাঁটুর নিয়ম	bandage	med@64	
+I	M36	Vision chart and teeth numbers	দৃষ্টি মান ও দাঁতের নম্বর	eye	med@66	
+I	M37	Tap to count pulse and breathing	ট্যাপে নাড়ি ও শ্বাস গোনা	pulse	tapcount	
+I	M38	Flashcards and quiz	ফ্ল্যাশকার্ড ও কুইজ	quiz	flashquiz	
+I	M40	Mood and anxiety check (PHQ-9, GAD-7)	মনের অবস্থা যাচাই (PHQ-9, GAD-7)	brain	med@68	
+I	M41	Newborn jaundice limits	নবজাতকের জন্ডিসের সীমা	baby	~med@70	1
+I	M42	IV nutrition	শিরায় পুষ্টি	syringe	med@71	1
+I	M43	Memory, pressure sore, fracture risk	স্মৃতি, বেডসোর ও হাড় ভাঙার ঝুঁকি	brain	~med@73	
+S	prog	1	Bits and numbers	বিট ও সংখ্যা	O1 O3 P1 P2	P3 P4 P5 P27	bits
+S	prog	2	Encoding and security	এনকোড ও নিরাপত্তা	P6 P7 P8 O5	P9 P32 P33 P41 P42	lock
+S	prog	3	Network and web	নেটওয়ার্ক ও ওয়েব	P10	P11 P34 P35 P37 P43 P44 P45 P46	network
+S	prog	4	Developer tools	ডেভেলপার টুল	O2 O4 P12 P13	P14 P15 P36 P38 P39 P40	code
+S	prog	5	Embedded and low level	এমবেডেড ও লো-লেভেল		P16 P17 P19 P20 P21 P22 P23 P24 P25 P26	chip
+S	prog	6	Learning and reference	শেখা ও রেফারেন্স		P18 P28 P29 P30 P31	book
+S	med	1	Body and general	দেহ ও সাধারণ	M1 M2 M21 M37	M38	body
+S	med	2	Heart	হৃদযন্ত্র	M3	M4 M5 M27 M29	heart
+S	med	3	Kidney and lab	কিডনি ও ল্যাব	M6 M13 M14	M7 M8 M15 M19 M20	kidney
+S	med	4	Emergency and critical care	জরুরি ও আইসিইউ	M9	M10 M11 M16 M28 M33 M35	warning
+S	med	5	Mother and child	মা ও শিশু	M17 M18	M30 M31 M41	baby
+S	med	6	Drugs and nutrition	ওষুধ ও পুষ্টি		M22 M23 M42	pill
+S	med	7	Surgery and abdomen	সার্জারি ও পেট		M12 M24 M25 M26	steth
+S	med	8	Other	অন্যান্য	M32	M34 M36 M40 M43	bandage
+S	elec	1	Basics and circuits	মূল হিসাব ও সার্কিট	E1 E2 E3	E15 E17 E18 E19 E20 E21 E22	circuit
+S	elec	2	Wiring and house	ওয়্যারিং ও বাড়ি	E4 E5 E6 E7 E8	E16 E30 E36 E37 E38 E39 E40 E46 E47 E48	house
+S	elec	3	Motors and machines	মোটর ও যন্ত্র	E11 E12 E13	E14 E23 E24 E25 E26 E27 E28 E41 E58 E61	motor
+S	elec	4	Protection and safety	প্রোটেকশন ও নিরাপত্তা		E29 E31 E32 E33 E34 E35	shield
+S	elec	5	Power system	পাওয়ার সিস্টেম		E42 E51 E52 E53 E54 E55 E56 E62	bolt
+S	elec	6	Solar, backup and energy	সোলার, ব্যাকআপ ও শক্তি	E9	E10 E43 E44 E45 E59 E60	sun
+S	elec	7	Control and learning	কন্ট্রোল ও শেখা		E49 E57	control
+S	elcn	1	Parts and codes	যন্ত্রাংশ ও কোড	EL1 EL2 EL3 EL4 EL9 EL17 EL18	EL40 EL41 EL49 EL54 EL60 EL61 EL62 EL63 EL64 EL91 EL96	resistor
+S	elcn	2	Circuits	সার্কিট	EL5 EL6 EL7 EL8 EL10 EL11 EL12 EL13 EL14 EL15 EL16	EL19 EL20 EL21 EL22 EL23 EL24 EL25 EL26 EL27 EL28 EL29 EL30 EL31 EL32 EL59 EL65 EL66 EL67 EL68 EL70 EL94	circuit
+S	elcn	3	Power electronics	পাওয়ার ইলেকট্রনিক্স		EL71 EL72 EL73 EL74 EL75 EL76 EL77	transformer
+S	elcn	4	PCB design	পিসিবি ডিজাইন		EL33 EL34 EL35 EL36 EL37 EL38 EL39 EL78 EL79 EL80 EL81 EL82 EL83	pcb
+S	elcn	5	Radio and communication	রেডিও ও যোগাযোগ		EL42 EL43 EL44 EL45 EL46 EL47 EL69 EL84 EL85 EL86	antenna
+S	elcn	6	Digital, MCU and sensors	ডিজিটাল, মাইক্রোকন্ট্রোলার ও সেন্সর		EL48 EL50 EL51 EL52 EL53 EL55 EL56 EL57 EL58 EL87 EL88 EL89 EL90	chip
+S	elcn	7	Lab and projects	ল্যাব ও প্রজেক্ট		EL92 EL93 EL95	probe
+S	mech	1	Units and materials	একক ও উপকরণ	MC1 MC6	MC72 MC73 MC74 MC75 MC83 MC86	ruler
+S	mech	2	Machine design	মেশিন ডিজাইন	MC2 MC3 MC4 MC5 MC7 MC8 MC9 MC10	MC19 MC20 MC21 MC22 MC23 MC24 MC25 MC26 MC27 MC28 MC29 MC30 MC31 MC32 MC33 MC34 MC35 MC80	gears
+S	mech	3	Workshop and CNC	ওয়ার্কশপ ও সিএনসি	MC11 MC12 MC13 MC14	MC36 MC37 MC38 MC39 MC40 MC41 MC42 MC43 MC44 MC45 MC46 MC47 MC48 MC49 MC84 MC85 MC87	tool
+S	mech	4	Fluids	তরল ও বাতাস	MC15 MC16	MC50 MC51 MC52 MC53 MC54 MC55 MC56 MC79 MC81 MC82	drop
+S	mech	5	Heat and HVAC	তাপ ও এসি	MC17 MC18	MC57 MC58 MC59 MC60 MC61 MC62 MC63 MC64 MC65	flame
+S	mech	6	Vehicle, motion and robots	গাড়ি, গতি ও রোবট		MC66 MC67 MC77 MC78 MC88	speed
+S	mech	7	Production and learning	উৎপাদন ও শেখা		MC68 MC69 MC70 MC71 MC76	bars
+S	civil	1	Land and survey	জমি ও সার্ভে	CV1 CV2	CV47 CV48 CV49 CV50 CV51 CV52 CV85 CV86 CV87 CV88 CV89	map
+S	civil	2	Materials and quantity	মালামাল ও পরিমাণ	CV3 CV4 CV5 CV6 CV7 CV8 CV9 CV10 CV11 CV12 CV13 CV16 CV17	CV21 CV22 CV23 CV24 CV71 CV72 CV73 CV74 CV75 CV76 CV77 CV78	brick
+S	civil	3	Cost and site work	খরচ ও সাইটের কাজ	CV15	CV20 CV25 CV26 CV27 CV66 CV67 CV79 CV80 CV81 CV82 CV83 CV84	money
+S	civil	4	Structure	কাঠামো	CV18	CV19 CV28 CV29 CV30 CV31 CV32 CV33 CV34 CV35 CV36 CV37 CV38 CV39 CV90 CV91 CV92 CV93 CV94 CV95 CV96 CV97 CV98 CV99	truss
+S	civil	5	Soil and foundation	মাটি ও ভিত		CV40 CV41 CV42 CV43 CV44 CV45 CV46 CV106 CV107 CV108	mountain
+S	civil	6	Road, bridge and rail	রাস্তা, সেতু ও রেল	CV14	CV53 CV54 CV55 CV56 CV100 CV101 CV102 CV109 CV110	road
+S	civil	7	Water and environment	পানি ও পরিবেশ		CV57 CV58 CV59 CV60 CV61 CV62 CV63 CV103 CV104 CV105 CV111 CV112	drop
+S	civil	8	Building services and learning	ভবনের সেবা ও শেখা		CV64 CV65 CV68 CV69 CV70 CV113 CV114 CV115 CV116	house
+S	agri	1	Land and units	জমি ও একক	AG1 AG75 AG77 AG78	AG79 AG80 AG81 AG82	map
+S	agri	2	Crops and seed	ফসল ও বীজ	AG2 AG3 AG5 AG83	AG4 AG6 AG7 AG8 AG9 AG84 AG85 AG86 AG87 AG88 AG89 AG90 AG91 AG92 AG93 AG94	sprout
+S	agri	3	Soil and fertiliser	মাটি ও সার	AG10 AG11 AG95 AG96 AG97	AG12 AG13 AG14 AG15 AG16 AG98 AG99 AG100 AG101 AG102 AG103 AG104 AG105 AG106 AG107 AG108 AG109	soil
+S	agri	4	Water and irrigation	পানি ও সেচ	AG17 AG20 AG110 AG111	AG18 AG19 AG21 AG22 AG112 AG113 AG114 AG115 AG116 AG117 AG118 AG119 AG120 AG121 AG122	drop
+S	agri	5	Pests and spraying	বালাই ও স্প্রে	AG23 AG123 AG124	AG24 AG25 AG26 AG27 AG125 AG126 AG127 AG128 AG129 AG130 AG131 AG132 AG133	spray
+S	agri	6	Weather and climate	আবহাওয়া ও জলবায়ু	AG76 AG134	AG135 AG136 AG137 AG138 AG139	rain
+S	agri	7	Cattle and buffalo	গরু ও মহিষ	AG34 AG35 AG37 AG140 AG141 AG142 AG143	AG36 AG38 AG39 AG41 AG42 AG144 AG145 AG146 AG147 AG148 AG149 AG150 AG151 AG152 AG153 AG154 AG155 AG156 AG157	cow
+S	agri	8	Goat, sheep and other animals	ছাগল, ভেড়া ও অন্য পশু	AG40 AG158 AG159	AG160 AG161 AG162 AG163 AG164 AG165 AG166	paw
+S	agri	9	Grazing and fodder	চারণ ও পশুখাদ্য	AG167 AG168 AG169 AG170	AG171 AG172 AG173 AG174 AG175 AG176 AG177	grain
+S	agri	10	Poultry	পোল্ট্রি	AG43 AG178 AG179 AG180	AG44 AG45 AG46 AG47 AG48 AG49 AG181 AG182 AG183 AG184 AG185 AG186 AG187 AG188 AG189 AG190	bird
+S	agri	11	Fish and aquaculture	মাছ ও জলজ চাষ	AG50 AG51 AG52 AG191 AG192	AG53 AG54 AG55 AG56 AG57 AG58 AG193 AG194 AG195 AG196 AG197 AG198 AG199 AG200 AG201 AG202 AG203 AG204 AG205 AG206	fish
+S	agri	12	Machines and energy	যন্ত্র ও শক্তি	AG207 AG208 AG209	AG59 AG60 AG210 AG211 AG212 AG213 AG214 AG215 AG216 AG217 AG218	tractor
+S	agri	13	Storage and processing	সংরক্ষণ ও প্রক্রিয়াজাত	AG219 AG220 AG221	AG61 AG62 AG63 AG64 AG65 AG222 AG223 AG224 AG225 AG226 AG227 AG228 AG229 AG230	box
+S	agri	14	Business and books	ব্যবসা ও খাতা	AG28 AG231 AG232 AG233	AG29 AG30 AG31 AG32 AG33 AG234 AG235 AG236 AG237 AG238 AG239 AG240 AG241 AG242	notebook
+S	agri	15	Garden, vegetables and flowers	বাগান, সবজি ও ফুল	AG243 AG244 AG245	AG66 AG67 AG69 AG246 AG247 AG248 AG249 AG250 AG251 AG252 AG253	flower
+S	agri	16	Forest and timber	বন ও কাঠ	AG68 AG254	AG255 AG256 AG257 AG258 AG259 AG260 AG261 AG262	tree
+S	agri	17	Greenhouse and indoor	গ্রিনহাউস ও ইনডোর চাষ	AG263 AG264 AG265	AG70 AG71 AG72 AG266 AG267 AG268 AG269 AG270 AG271 AG272 AG273 AG274	leaf
+S	agri	18	Special farming	বিশেষ চাষ	AG73 AG74 AG275	AG276 AG277 AG278 AG279 AG280 AG281 AG282 AG283 AG284	bee
+S	agri	19	Plantation and industrial crops	বাগিচা ও শিল্প ফসল	AG285 AG286 AG287 AG288	AG289 AG290 AG291 AG292 AG293 AG294 AG295 AG296 AG297 AG298	fruit
+S	agri	20	Sustainable and organic	টেকসই ও জৈব কৃষি	AG299 AG300	AG301 AG302 AG303 AG304 AG305 AG306 AG307 AG308 AG309	checklist
+S	agri	21	Our own features	আমাদের নিজস্ব ফিচার	AX1 AX2 AX3 AX4 AX5 AX6 AX7 AX8 AX9	AX10 AX11 AX12 AX13 AX14 AX15 AX16 AX17 AX18 AX19 AX20 AX21 AX22 AX23 AX24 AX25 AX26 AX27 AX28 AX29 AX30 AX31 AX32 AX33 AX34 AX35 AX36	bulb
+V	A	Electrical and Electronics	ইলেকট্রিক্যাল ও ইলেকট্রনিক্স	bolt
+V	B	Computer and Software	কম্পিউটার ও সফটওয়্যার	code
+V	C	Mechanical and Industrial	মেকানিক্যাল ও ইন্ডাস্ট্রিয়াল	gears
+V	D	Civil and Construction	সিভিল ও কনস্ট্রাকশন	house
+V	E	Chemical, Materials and Process	কেমিক্যাল, ম্যাটেরিয়ালস ও প্রসেস	flask
+V	F	Biomedical and Biological	বায়োমেডিক্যাল ও বায়োলজিক্যাল	dna
+V	G	Architecture, Design and Planning	আর্কিটেকচার, ডিজাইন ও পরিকল্পনা	blueprint
+V	H	Other specialised	অন্যান্য বিশেষ ইঞ্জিনিয়ারিং	radiation
+S	eng	A1	EEE	ইইই	E1 E2 E3 E4 E5 E6 EL1 EL6 EL8 EL10 E11 E12	E7 E8 E9 E10 E13 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 E25 E26 E27 E28 E29 E30 E31 E32 E33 E34 E35 E36 E37 E38 E39 E40 E41 E42 E43 E44 E45 E46 E47 E48 E49 E51 E52 E53 E54 E55 E56 E57 E58 E59 E60 E61 E62 EL2 EL3 EL4 EL5 EL7 EL9 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 EL19 EL20 EL21 EL22 EL23 EL24 EL25 EL26 EL27 EL28 EL29 EL30 EL31 EL32 EL33 EL34 EL35 EL36 EL37 EL38 EL39 EL40 EL41 EL42 EL43 EL44 EL45 EL46 EL47 EL48 EL49 EL50 EL51 EL52 EL53 EL54 EL55 EL56 EL57 EL58 EL59 EL60 EL61 EL62 EL63 EL64 EL65 EL66 EL67 EL68 EL69 EL70 EL71 EL72 EL73 EL74 EL75 EL76 EL77 EL78 EL79 EL80 EL81 EL82 EL83 EL84 EL85 EL86 EL87 EL88 EL89 EL90 EL91 EL92 EL93 EL94 EL95 EL96 EX1 EX2 EX3 EX4 EX5 EX6 EX7 EX8 EX9 EX10 EX11 EX12	circuit
+S	eng	A2	Electrical (EE)	ইলেকট্রিক্যাল (EE)	E1 E2 E3 E4 E5 E6 E7 E8 E9 E11 E12 E13	E10 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 E25 E26 E27 E28 E29 E30 E31 E32 E33 E34 E35 E36 E37 E38 E39 E40 E41 E42 E43 E44 E45 E46 E47 E48 E49 E51 E52 E53 E54 E55 E56 E57 E58 E59 E60 E61 E62 EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 EX6 EX7 EX12	bolt
+S	eng	A3	Electronics & Communication	ইলেকট্রনিক্স ও কমিউনিকেশন	EL1 EL5 EL6 EL8 EL10 EL11 EL12 EL13 EL42 EL43 EL45 EX8	EL2 EL3 EL4 EL7 EL9 EL14 EL15 EL16 EL17 EL18 EL19 EL20 EL21 EL22 EL23 EL24 EL25 EL26 EL27 EL28 EL29 EL30 EL31 EL32 EL33 EL34 EL35 EL36 EL37 EL38 EL39 EL40 EL41 EL44 EL46 EL47 EL48 EL49 EL50 EL51 EL52 EL53 EL54 EL55 EL56 EL57 EL58 EL59 EL60 EL61 EL62 EL63 EL64 EL65 EL66 EL67 EL68 EL69 EL70 EL71 EL72 EL73 EL74 EL75 EL76 EL77 EL78 EL79 EL80 EL81 EL82 EL83 EL84 EL85 EL86 EL87 EL88 EL89 EL90 EL91 EL92 EL93 EL94 EL95 EL96 EX1 EX4 EX5 EX6 EX7 EX9 EX10 EX11 EX12	antenna
+S	eng	A4	Electronic & Telecommunication	ইলেকট্রনিক ও টেলিকমিউনিকেশন	EL11 EL42 EL43 EL44 EL45 EL46 EL47 EL84 EL85 EX8 EX9 EX10	EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL12 EL13 EL14 EL15 EL16 EL17 EL18 EL36 EL37 EL65 EL66 EL79 EL80 EL86 EL87 EX11 P10 P11	antenna
+S	eng	A5	Electrical & Computer	ইলেকট্রিক্যাল ও কম্পিউটার	E1 E2 EL1 EL6 EL10 EL48 EL51 EL52 P1 P2 P17 EX5	E3 E4 E5 E6 E7 E8 E9 E10 E11 E12 E13 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 E25 E26 E27 E28 E29 E30 E31 E32 E33 E34 E35 E36 E37 E38 E39 E40 E41 E42 E43 E44 E45 E46 E47 E48 E49 E51 E52 E53 E54 E55 E56 E57 E58 E59 E60 E61 E62 EL2 EL3 EL4 EL5 EL7 EL8 EL9 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 EL19 EL20 EL21 EL22 EL23 EL24 EL25 EL26 EL27 EL28 EL29 EL30 EL31 EL32 EL33 EL34 EL35 EL36 EL37 EL38 EL39 EL40 EL41 EL42 EL43 EL44 EL45 EL46 EL47 EL49 EL50 EL53 EL54 EL55 EL56 EL57 EL58 EL59 EL60 EL61 EL62 EL63 EL64 EL65 EL66 EL67 EL68 EL69 EL70 EL71 EL72 EL73 EL74 EL75 EL76 EL77 EL78 EL79 EL80 EL81 EL82 EL83 EL84 EL85 EL86 EL87 EL88 EL89 EL90 EL91 EL92 EL93 EL94 EL95 EL96 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P31 P32 P33 P34 P35 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 EX1 EX6 EX7 EX11	chip
+S	eng	A6	Power & Energy	পাওয়ার ও এনার্জি	E1 E2 E3 E5 E6 E8 E10 E12 E13 E29 E43 MC82	E4 E7 E9 E14 E17 E18 E19 E20 E21 E22 E23 E26 E27 E28 E30 E31 E32 E33 E34 E35 E36 E37 E38 E39 E40 E41 E42 E44 E45 E51 E52 E53 E54 E55 E56 E57 E58 E59 E60 E61 E62 MC57 MC58 MC59 MC60 MC65	meter
+S	eng	A7	Power Systems	পাওয়ার সিস্টেমস	E2 E5 E12 E13 E21 E22 E29 E32 E33 E42 E51 E52	E1 E3 E4 E6 E17 E18 E19 E26 E27 E30 E31 E34 E35 E37 E53 E54 E55 E56 E59 E62	transformer
+S	eng	A8	Renewable Energy	নবায়নযোগ্য শক্তি	E4 E5 E8 E9 E10 E43 E44 E45 E59 MC82 CV111 EM1	E1 E2 E3 E6 E21 E60 E62 EL28 EL29 EL75 MC57 MC58	sun
+S	eng	A9	Instrumentation & Control	ইনস্ট্রুমেন্টেশন ও কন্ট্রোল	EL5 EL10 EL13 EL21 EL25 EL50 EL55 EL56 EL88 E57 EX6 EX12	EL22 EL23 EL57 EL58 EL65 EL66 EL67 EL68 EL87 EL90 EX7 EX11 MC51 MC54 MC55	gauge
+S	eng	A10	Microelectronics	মাইক্রোইলেকট্রনিক্স	EL13 EL19 EL20 EL21 EL27 EL28 EL30 EX1 EX2 EX3 EX4 EX5	EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL14 EL15 EL16 EL17 EL18 EL22 EL23 EL24 EL25 EL26 EL29 EL31 EL32 EL33 EL34 EL35 EL36 EL37 EL38 EL39 EL40 EL41 EL42 EL43 EL44 EL45 EL46 EL47 EL48 EL49 EL50 EL51 EL52 EL53 EL54 EL55 EL56 EL57 EL58 EL59 EL60 EL61 EL62 EL63 EL64 EL65 EL66 EL67 EL68 EL69 EL70 EL71 EL72 EL73 EL74 EL75 EL76 EL77 EL78 EL79 EL80 EL81 EL82 EL83 EL84 EL85 EL86 EL87 EL88 EL89 EL90 EL91 EL92 EL93 EL94 EL95 EL96 EX11 MT4 MT5	chip
+S	eng	A11	VLSI	ভিএলএসআই	EL20 EL36 EL37 EL48 EL79 EX1 EX2 EX3 EX4 EX5 P1 P4	EL21 EL24 EL49 EL67 EL70 EL74 EL78 P2 P19 P20 P21 P29 P30	chip
+S	eng	A12	Semiconductor	সেমিকন্ডাক্টর	EL15 EL19 EL20 EL30 EX1 EX2 EX3 EX4 MT2 MT3 MT4 MT5	EL13 EL27 EL28 EL78 MT1 MT11 IP5 IP7	atom
+S	eng	A13	Communication	কমিউনিকেশন	EL11 EL42 EL43 EL44 EL45 EL46 EL47 EL84 EX8 EX9 EX10 EX11	EL22 EL23 EL36 EL37 EL65 EL66 EL67 EL69 EL80 EL85 EL86 EL87 P10 P11 P23	antenna
+S	eng	A14	Signal Processing	সিগন্যাল প্রসেসিং	EL13 EL22 EL23 EL42 EL65 EL66 EL87 EL94 EL95 EX11 P26 AD1	EL11 EL50 EL67 EL69 EX6 EX7 EX8 P1 P4	wave
+S	eng	A15	Embedded Systems	এমবেডেড সিস্টেমস	P1 P2 P17 P19 P23 EL8 EL50 EL51 EL52 EL54 EL89 AD10	EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL9 EL10 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 P3 P4 P5 P6 P7 P18 P20 P21 P22 P24 P25 P29 P30 EL53 EL55 EL56 EL57 EL58 EL88 EL90 EX5	chip
+S	eng	B1	CSE	সিএসই	O1 O2 O3 O4 O5 P1 P2 P6 P7 P8 P10 P12 P13	P3 P4 P5 P9 P11 P14 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P31 P32 P33 P34 P35 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 AD1 AD7 AD9 AD11 AD12	code
+S	eng	B2	Computer Engineering	কম্পিউটার ইঞ্জিনিয়ারিং	O1 O2 O3 O4 O5 P1 P2 P10 P17 P23 EL48 EL52 EX5	P3 P4 P5 P6 P7 P8 P9 P11 P12 P13 P14 P15 P16 P18 P19 P20 P21 P22 P24 P25 P26 P27 P28 P29 P30 P31 P32 P33 P34 P35 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 EL49 EL50 EL51 EL53 EL54 EL79 EX1 EX11	chip
+S	eng	B3	Software Engineering	সফটওয়্যার ইঞ্জিনিয়ারিং	P5 P6 P7 P8 P9 P12 P14 P31 P34 P36 AD7 AD12	P1 P2 P3 P4 P10 P11 P13 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P32 P33 P35 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 AD1 AD9 AD11	braces
+S	eng	B4	ICT	আইসিটি	P7 P10 P11 P12 P13 P15 P33 P35 AD7 AD8 AD10 EL84	P1 P2 P3 P4 P5 P6 P8 P9 P14 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P31 P32 P34 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 EL43 EL85 EX9	network
+S	eng	B5	Information Technology	ইনফরমেশন টেকনোলজি	P7 P8 P10 P11 P12 P13 P15 P33 P35 P40 AD7 AD8	P1 P2 P3 P4 P5 P6 P9 P14 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P31 P32 P34 P36 P37 P38 P39 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 AD10 AD12	server
+S	eng	B6	AI & Machine Learning	এআই ও মেশিন লার্নিং	AD1 AD2 AD3 AD4 AD5 AD6 AD7 AD8 P3 P14 P31 P39	P1 P2 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P32 P33 P34 P35 P36 P37 P38 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 AD9 AD10 AD11 AD12 EL87	brain
+S	eng	B8	Data Science	ডেটা সায়েন্স	AD1 AD2 AD5 AD8 P12 P14 P27 P31 P36 P39 IP4 IP10	P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P13 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P28 P29 P30 P32 P33 P34 P35 P37 P38 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 AD3 AD4 AD7 AD9 IP9	chart
+S	eng	B9	Cybersecurity	সাইবার নিরাপত্তা	P6 P7 P8 P9 P10 P11 P15 P22 P32 P33 P35 P46	P1 P2 P3 P4 P5 P12 P13 P14 P16 P17 P18 P19 P20 P21 P23 P24 P25 P26 P27 P28 P29 P30 P31 P34 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 O1 O2 O3 O4 O5 AD9	lock
+S	eng	B10	Computer Networks	কম্পিউটার নেটওয়ার্ক	P7 P10 P11 P23 P24 P35 P44 P46 AD7 EL84 EL85 EX9	P1 P2 P3 P4 P5 P6 P8 P9 P12 P13 P14 P15 P16 P17 P18 P19 P20 P21 P22 P25 P26 P27 P28 P29 P30 P31 P32 P33 P34 P36 P37 P38 P39 P40 P41 P42 P43 P45 O1 O2 O3 O4 O5 EL36 EL37 EL42 EL43 EL44 EL45 EL46 EL47 AD9 AD10	network
+S	eng	B11	Cloud Computing	ক্লাউড কম্পিউটিং	P8 P10 P12 P14 P15 P34 P35 P39 P42 AD7 AD8 AD9	P1 P2 P3 P4 P5 P6 P7 P9 P11 P13 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 P28 P29 P30 P31 P32 P33 P36 P37 P38 P40 P41 P43 P44 P45 P46 O1 O2 O3 O4 O5 AD12 EM1	cloud
+S	eng	B12	Distributed Systems	ডিস্ট্রিবিউটেড সিস্টেমস	P8 P10 P11 P12 P24 P27 P28 P31 P32 P34 AD7 AD9	P1 P2 P3 P4 P5 P6 P7 P9 P13 P14 P15 P16 P17 P18 P19 P20 P21 P22 P23 P25 P26 P29 P30 P33 P35 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 AD8	share
+S	eng	B13	IoT	আইওটি	P10 P17 P23 P24 P44 EL50 EL51 EL52 EL54 EL86 EL89 AD10	P1 P2 P3 P34 EL43 EL44 EL45 EL46 EL47 EL55 EL56 EL57 EL75 E9 EX8	antenna
+S	eng	B14	Computer Vision	কম্পিউটার ভিশন	P3 P13 P22 P25 P38 AD1 AD2 AD3 AD4 AD5 AD6 AD11	AD7 AD8 AD9 AD10 AD12 P1 P2 P4 P5 P6 P7 P8 P9 P10 P11 P12 P14 P15 P16 P17 P18 P19 P20 P21 P23 P24 P26 P27 P28 P29 P30 P31 P32 P33 P34 P35 P36 P37 P39 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 EL87	eye
+S	eng	B15	Robotics Software	রোবটিক্স সফটওয়্যার	P17 P23 P28 EL54 EL58 EL88 MC3 MC78 MC88 AD6 AD11 EX6	P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P18 P19 P20 P21 P22 P24 P25 P26 P27 P29 P30 P31 P32 P33 P34 P35 P36 P37 P38 P39 P40 P41 P42 P43 P44 P45 P46 O1 O2 O3 O4 O5 EL50 EL51 EL52 EL55 EL56 EL57 AD2 AD3 AD4	control
+S	eng	C1	Mechanical	মেকানিক্যাল	MC1 MC2 MC3 MC4 MC5 MC6 MC7 MC8 MC9 MC10 MC11 MC12 MC13 MC14 MC15 MC16 MC17 MC18	MC19 MC20 MC21 MC22 MC23 MC24 MC25 MC26 MC27 MC28 MC29 MC30 MC31 MC32 MC33 MC34 MC35 MC36 MC37 MC38 MC39 MC40 MC41 MC42 MC43 MC44 MC45 MC46 MC47 MC48 MC49 MC50 MC51 MC52 MC53 MC54 MC55 MC56 MC57 MC58 MC59 MC60 MC61 MC62 MC63 MC64 MC65 MC66 MC67 MC68 MC69 MC70 MC71 MC72 MC73 MC74 MC75 MC76 MC77 MC78 MC79 MC80 MC81 MC82 MC83 MC84 MC85 MC86 MC87 MC88	gears
+S	eng	C2	IPE & Industrial	আইপিই ও ইন্ডাস্ট্রিয়াল	IP1 IP2 IP3 IP4 IP5 IP6 IP7 IP8 IP10 IP12 MC38 MC70	IP9 IP11 IP13 IP14 MC12 MC69 MC71 MC87 EM1 EM2 EM3 EM4 SF1 SF8	bars
+S	eng	C3	Manufacturing	ম্যানুফ্যাকচারিং	MC11 MC12 MC13 MC14 MC38 MC40 MC41 MC44 MC46 MC48 MC70 IP5	MC6 MC27 MC36 MC37 MC39 MC42 MC43 MC45 MC47 MC49 MC71 MC72 MC73 MC74 MC75 MC87 IP1 IP2 IP3 IP6 IP7	tool
+S	eng	C5	Mechatronics	মেকাট্রনিক্স	MC2 MC3 MC4 MC5 MC15 MC49 MC78 MC88 EL55 EL58 EL88 E57	MC32 MC34 MC55 MC79 EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 EL50 EL51 EL52 EX6 EX7 AD11	control
+S	eng	C6	Robotics	রোবটিক্স	MC2 MC3 MC66 MC78 MC80 MC88 EL54 EL58 EL88 EL89 AD11 EX6	MC20 MC21 MC22 MC23 MC30 MC34 EL50 EL51 EL52 EL53 EL55 EL56 EL57 AD6 P17	motor
+S	eng	C7	Automotive	অটোমোটিভ	MC2 MC3 MC9 MC10 MC15 MC17 MC30 MC31 MC57 MC67 MC77 E45	MC29 MC33 MC34 MC59 MC66 MC81 E9 EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 P23	speed
+S	eng	C8	Aerospace & Aeronautical	এরোস্পেস ও অ্যারোনটিক্যাল	AS1 AS2 AS3 AS4 AS5 AS6 AS7 AS8 MC24 MC57 MC59 MC81	MC19 MC20 MC21 MC22 MC23 MC33 MC50 MC51 MC72 MT9	plane
+S	eng	C10	Marine	মেরিন	MR1 MR2 MR3 MR4 MR5 MR6 MC2 MC16 MC30 MC52 MC57 MC67	MC50 MC51 MC53 MC54 MC55 MC56 MC58 MC59 MC64 MC71 E14 E24	ship
+S	eng	C11	Naval Architecture & Marine	নেভাল আর্কিটেকচার ও মেরিন	MR1 MR2 MR3 MR4 MR5 MR6 MC6 MC19 MC20 MC23 MC27 CV103	MC21 MC22 MC24 MC50 MC51 MC81 MT6 CV38	ship
+S	eng	C12	Materials & Manufacturing	ম্যাটেরিয়ালস ও ম্যানুফ্যাকচারিং	MT1 MT6 MT7 MT9 MC7 MC38 MC42 MC44 MC46 MC47 MC72 IP5	MT2 MT3 MT4 MT5 MT8 MT10 MT11 MC6 MC12 MC24 MC27	atom
+S	eng	C13	Energy	এনার্জি	MC17 MC57 MC58 MC59 MC60 MC62 MC65 MC82 E8 E43 E60 CV111	MC52 MC53 MC56 MC61 MC63 MC64 E10 E59 EM1	flame
+S	eng	C14	Thermal	থার্মাল	MC17 MC18 MC56 MC57 MC58 MC59 MC60 MC61 MC62 MC63 MC64 MC65	MC26 MC50 MC51 MC52 MC53 CH4 CH9 CH13	thermo
+S	eng	C15	Automation	অটোমেশন	MC15 MC49 MC55 MC78 MC79 EL56 EL88 E24 E26 E57 EX6 IP12	EL55 EL57 EL58 MC54 MC70 MC71 P23 EX7	control
+S	eng	D1	Civil	সিভিল	CV1 CV2 CV3 CV4 CV5 CV6 CV7 CV8 CV9 CV10 CV11 CV12 CV13 CV14 CV15 CV16 CV17 CV18	CV19 CV20 CV21 CV22 CV23 CV24 CV25 CV26 CV27 CV28 CV29 CV30 CV31 CV32 CV33 CV34 CV35 CV36 CV37 CV38 CV39 CV40 CV41 CV42 CV43 CV44 CV45 CV46 CV47 CV48 CV49 CV50 CV51 CV52 CV53 CV54 CV55 CV56 CV57 CV58 CV59 CV60 CV61 CV62 CV63 CV64 CV65 CV66 CV67 CV68 CV69 CV70 CV71 CV72 CV73 CV74 CV75 CV76 CV77 CV78 CV79 CV80 CV81 CV82 CV83 CV84 CV85 CV86 CV87 CV88 CV89 CV90 CV91 CV92 CV93 CV94 CV95 CV96 CV97 CV98 CV99 CV100 CV101 CV102 CV103 CV104 CV105 CV106 CV107 CV108 CV109 CV110 CV111 CV112 CV113 CV114 CV115 CV116	house
+S	eng	D2	Structural	স্ট্রাকচারাল	CV18 CV28 CV29 CV30 CV31 CV33 CV34 CV35 CV36 CV38 CV96 MC20	CV19 CV32 CV37 CV39 CV90 CV91 CV92 CV93 CV94 CV95 CV97 CV98 CV99 MC22 MC23	truss
+S	eng	D3	Geotechnical	জিওটেকনিক্যাল	CV32 CV40 CV41 CV42 CV43 CV44 CV45 CV46 CV77 CV106 CV107 CV108	CV11 CV72 CV92 CV105 PG10	mountain
+S	eng	D4	Transportation	ট্রান্সপোর্টেশন	CV14 CV47 CV49 CV50 CV53 CV54 CV55 CV56 CV66 CV109 CV110 IP10	CV11 CV48 CV51 CV75 CV80 CV100 CV101 CV102 IP9	road
+S	eng	D5	Highway	হাইওয়ে	CV11 CV14 CV42 CV47 CV49 CV50 CV53 CV54 CV55 CV56 CV59 CV80	CV40 CV41 CV43 CV48 CV51 CV75 CV100	road
+S	eng	D6	Construction	কনস্ট্রাকশন	CV4 CV5 CV6 CV7 CV8 CV11 CV16 CV17 CV25 CV72 CV79 CV80	CV3 CV9 CV10 CV12 CV13 CV19 CV20 CV21 CV22 CV23 CV24 CV26 CV27 CV67 CV71 CV73 CV74 CV75 CV76 CV77 CV78	brick
+S	eng	D7	Construction Management	কনস্ট্রাকশন ম্যানেজমেন্ট	CV15 CV20 CV25 CV66 CV67 CV81 CV82 CV83 EM1 EM3 EM4 SF1	CV8 CV80 CV84 EM2 IP3 SF4	checklist
+S	eng	D8	Water Resources	পানি সম্পদ	CV12 CV57 CV58 CV59 CV60 CV63 CV100 CV102 CV103 CV104 CV105 CV106	CV47 CV50 CV61 CV62 CV101 CV112 MC50 MC51 MC52 AF1	drop
+S	eng	D9	Environmental	পরিবেশ	CV57 CV59 CV60 CV61 CV62 CV104 CV111 CV112 CH1 CH12 SF2 SF9	CV58 CV105 CH3 CH9 CH10 BM12 AR8	leaf
+S	eng	D10	Hydraulic	হাইড্রলিক	CV57 CV58 CV59 CV63 CV100 CV102 CV104 CV106 MC50 MC51 MC52 MC54	CV60 CV103 CV105 MC15 MC55 MC82 CH13	pipe
+S	eng	D11	Coastal	কোস্টাল	CV11 CV45 CV51 CV58 CV102 CV103 CV104 CV106 CV107 CV108 MR1 MR2	CV40 CV41 CV42 CV43 CV44 CV46 CV63 CV101	bank
+S	eng	D12	Earthquake	ভূমিকম্প	CV18 CV30 CV33 CV34 CV35 CV36 CV37 CV43 CV94 CV96 CV99 MC33	CV28 CV29 CV31 CV38 CV44 CV46 CV92	quake
+S	eng	D13	Urban & Regional Planning	নগর ও আঞ্চলিক পরিকল্পনা	CV1 CV2 CV60 CV64 CV85 CV86 CV87 CV89 CV115 AR4 AR5 AR9	CV49 CV50 CV51 CV56 CV59 CV84 CV111 CV112 AR8	map
+S	eng	D14	Building	বিল্ডিং	CV4 CV5 CV6 CV7 CV8 CV9 CV10 CV13 CV65 CV113 CV115 CV116	CV23 CV64 CV99 CV114 AR2 AR3 AR7 AR8 E39 E40 MC62	house
+S	eng	D15	Architectural	আর্কিটেকচারাল	AR1 AR2 AR3 AR9 CV13 CV36 CV64 CV65 CV114 CV116 E39 MC62	CV18 CV28 CV29 CV30 CV31 CV113 CV115 E40 MC63 AR8	window
+S	eng	E1	Chemical	কেমিক্যাল	CH1 CH2 CH3 CH4 CH6 CH7 CH10 CH11 CH12 CH13 MC16 MC58	CH5 CH8 CH9 CH14 MC50 MC51 MC52 MC53 MC54 MC55 MC56 MC57 MC60 SF9 EM1	flask
+S	eng	E2	Applied Chemistry & Chemical	ফলিত রসায়ন ও কেমিক্যাল	CH1 CH2 CH3 CH4 CH5 CH6 CH7 CH12 CH13 MT3 MT8 AD1	CH8 CH9 CH10 CH11 CH14 MT1 TX8 BM12	flask
+S	eng	E3	Materials	ম্যাটেরিয়ালস	MT1 MT2 MT3 MT4 MT5 MT6 MT7 MT9 MT11 MC7 MC42 MC72	MT8 MT10 MC24 MC26 MC47	atom
+S	eng	E4	Metallurgical & Materials	মেটালার্জিক্যাল ও ম্যাটেরিয়ালস	MT2 MT4 MT5 MT6 MT7 MC6 MC42 MC46 MC47 MC72 PG8 CH3	MT1 MT3 CH4 MC24 MC26 MC27	column
+S	eng	E6	Polymer	পলিমার	MT1 MT5 MT8 MT9 CH1 CH2 CH4 CH10 CH11 CH13 MC47 MC72	CH3 CH8 MC48 TX1	thread
+S	eng	E7	Textile	টেক্সটাইল	TX1 TX2 TX3 TX4 TX5 TX6 TX7 TX8 TX9 TX10 IP1 IP2	IP3 IP4 IP5 IP6 IP7 CH1 CH12 MT8 EM1	thread
+S	eng	E8	Ceramic & Glass	সিরামিক ও গ্লাস	MT1 MT2 MT3 MT4 MT5 MT10 MT11 CH3 CH10 MC26 MC57 MC72	MT9 CH4 IP5	brick
+S	eng	E10	Nanomaterials	ন্যানোম্যাটেরিয়ালস	MT1 MT2 MT3 MT5 MT9 MT11 CH1 EX2 EX4		microscope
+S	eng	E11	Petroleum	পেট্রোলিয়াম	PG1 PG2 PG3 PG4 PG5 PG10 CH5 CH13 MC16 MC50 MC52 MC54	CH3 CH6 MC56 SF6 EM1	derrick
+S	eng	E12	Mining & Mineral Resources	খনি ও খনিজ সম্পদ	PG6 PG7 PG8 PG9 PG10 CV11 CV40 CV47 CV48 CV50 CV80 SF9	CV43 CV87 CV107 MC68 MC69 SF1 SF3 EM1	mountain
+S	eng	E14	Biochemical	বায়োকেমিক্যাল	CH1 CH2 CH3 CH4 CH8 CH9 CH11 CH12 BM10 BM11 BM12 BM13	CH10 CH13 BM7 AF6 AF7	dna
+S	eng	E15	Process	প্রসেস	CH3 CH4 CH5 CH11 CH13 CH14 MC16 MC52 MC58 E57 IP5 SF8	CH1 CH2 CH6 CH7 CH8 CH9 CH10 CH12 MC54 MC60 EM1	control
+S	eng	F1	Biomedical	বায়োমেডিক্যাল	BM1 BM2 BM3 BM4 BM5 BM6 EL13 EL22 EL57 EL87 EX11 AD1	BM7 BM8 BM9 BM10 BM11 BM12 BM13 BM14 EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL14 EL15 EL16 EL17 EL18 EL75 EL80 MC7	steth
+S	eng	F2	Bioengineering	বায়োইঞ্জিনিয়ারিং	BM3 BM4 BM7 BM9 BM10 BM11 BM12 BM13 BM14 CH1 CH12 AD1	BM1 BM2 BM5 BM6 BM8 MT1 MT5	body
+S	eng	F3	Biotechnology & Genetic	বায়োটেকনোলজি ও জেনেটিক	BM7 BM8 BM9 BM10 BM11 BM12 BM13 BM14 CH1 CH12 AD1		dna
+S	eng	F5	Biomedical Instrumentation	বায়োমেডিক্যাল ইনস্ট্রুমেন্টেশন	BM1 BM2 BM6 EL13 EL21 EL22 EL23 EL50 EL55 EL57 EL87 EX12	EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL14 EL15 EL16 EL17 EL18 EL25 EL94 EL95 EX11	probe
+S	eng	F6	Medical Device	মেডিকেল ডিভাইস	BM1 BM2 BM4 BM5 BM6 EL75 EL78 EL80 EL89 MT6 IP5 SF8	EL1 EL2 EL3 EL4 EL5 EL6 EL7 EL8 EL9 EL10 EL11 EL12 EL13 EL14 EL15 EL16 EL17 EL18 MC14 MC72 IP12 EX12	syringe
+S	eng	F8	Bioinformatics	বায়োইনফরমেটিক্স	BM8 BM9 BM14 AD1 AD2 P14 P31 P36 P39		code
+S	eng	F9	Tissue	টিস্যু	BM3 BM10 BM11 BM12 MT1 MT5 CH1 CH12		microscope
+S	eng	F10	Rehabilitation	রিহ্যাবিলিটেশন	BM4 BM5 MC2 MC8 MC9 EL58 CV13 AR7		body
+S	eng	G1	Architecture	আর্কিটেকচার	AR1 AR2 AR3 AR6 AR7 AR8 AR9 CV3 CV13 CV64 CV65 E39	AR4 AR5 CV9 CV10 CV22 CV114 CV115 CV116 P13	blueprint
+S	eng	G4	Landscape	ল্যান্ডস্কেপ	AR3 AR6 AR9 AF1 CV2 CV11 CV14 CV47 CV59		tree
+S	eng	G5	Interior	ইন্টেরিয়র	AR7 AR9 E39 P13 CV3 CV9 CV10 CV22 CV23 CV116		house
+S	eng	G6	Building Technology	বিল্ডিং টেকনোলজি	CV3 CV4 CV5 CV6 CV7 CV8 CV9 CV10 CV22 CV23 CV79 CV99	CV12 CV13 CV17 CV67 CV113 CV116 AR8	brick
+S	eng	G7	Environmental Design	পরিবেশ ডিজাইন	AR2 AR3 AR4 AR6 AR8 CV59 CV112 CV116		leaf
+S	eng	G8	Sustainable Architecture	টেকসই স্থাপত্য	AR2 AR3 AR8 CV59 CV111 CV116 E10 E43 MC62		sun
+S	eng	G9	Housing & Urban Development	আবাসন ও নগর উন্নয়ন	AR1 AR4 AR5 CV1 CV2 CV15 CV60 CV64 CV84 EM1		people
+S	eng	H1	Nuclear	নিউক্লিয়ার	NS1 NS2 NS3 NS4 NS5 MC57 MC59 MC60 SF1		radiation
+S	eng	H2	Petroleum & Mineral Resources	পেট্রোলিয়াম ও খনিজ সম্পদ	PG1 PG2 PG3 PG4 PG5 PG6 PG7 PG8 PG9 PG10 CH5 CV48	CH3 MC16 MC52 CV40 EM1	derrick
+S	eng	H4	Geological	জিওলজিক্যাল	PG3 PG4 PG6 PG10 CV40 CV41 CV44 CV87 CV105 CV106 CV107		mountain
+S	eng	H6	Ocean	ওশান	MR1 MR2 MR4 CV45 CV102 CV103 MT6 MC50 MC51		ship
+S	eng	H8	Agricultural	কৃষি	AF1 AF2 AF3 AF4 AF5 CV1 CV2 CV63 CV105 MC4 MC52 MC67	AF6 AF7 AF8 AF9 CV104 MC5 MC15 E44	tractor
+S	eng	H9	Food	ফুড	AF5 AF6 AF7 AF8 AF9 CH1 CH4 CH9 CH10 BM12 MC58 IP5		fruit
+S	eng	H12	Systems	সিস্টেমস	IP9 IP10 IP11 IP12 EM1 EM2 EM4 SF8 AD7 AD12		gears
+S	eng	H13	Safety	সেফটি	SF1 SF2 SF3 SF4 SF5 SF7 SF8 SF9 IP13 E32 E35 MC68	SF6 CV114 IP12 NS3	shield
+S	eng	H14	Fire Protection	ফায়ার প্রোটেকশন	SF1 SF5 SF6 SF7 SF9 CV60 CV114 MC16 MC52		flame
+S	eng	H15	Engineering Management	ইঞ্জিনিয়ারিং ম্যানেজমেন্ট	EM1 EM2 EM3 EM4 IP8 IP9 IP11 CV66 CV83 AD12 SF1		people
+D	A	A1	EEE	ইইই	A1
+D	A	A2	Electrical (EE)	ইলেকট্রিক্যাল (EE)	A2
+D	A	A3	Electronics & Communication	ইলেকট্রনিক্স ও কমিউনিকেশন	A3
+D	A	A4	Electronic & Telecommunication	ইলেকট্রনিক ও টেলিকমিউনিকেশন	A4
+D	A	A5	Electrical & Computer	ইলেকট্রিক্যাল ও কম্পিউটার	A5
+D	A	A6	Power & Energy	পাওয়ার ও এনার্জি	A6
+D	A	A7	Power Systems	পাওয়ার সিস্টেমস	A7
+D	A	A8	Renewable Energy	নবায়নযোগ্য শক্তি	A8
+D	A	A9	Instrumentation & Control	ইনস্ট্রুমেন্টেশন ও কন্ট্রোল	A9
+D	A	A10	Microelectronics	মাইক্রোইলেকট্রনিক্স	A10
+D	A	A11	VLSI	ভিএলএসআই	A11
+D	A	A12	Semiconductor	সেমিকন্ডাক্টর	A12
+D	A	A13	Communication	কমিউনিকেশন	A13
+D	A	A14	Signal Processing	সিগন্যাল প্রসেসিং	A14
+D	A	A15	Embedded Systems	এমবেডেড সিস্টেমস	A15
+D	B	B1	CSE	সিএসই	B1
+D	B	B2	Computer Engineering	কম্পিউটার ইঞ্জিনিয়ারিং	B2
+D	B	B3	Software Engineering	সফটওয়্যার ইঞ্জিনিয়ারিং	B3
+D	B	B4	ICT	আইসিটি	B4
+D	B	B5	Information Technology	ইনফরমেশন টেকনোলজি	B5
+D	B	B6	AI & Machine Learning	এআই ও মেশিন লার্নিং	B6
+D	B	B8	Data Science	ডেটা সায়েন্স	B8
+D	B	B9	Cybersecurity	সাইবার নিরাপত্তা	B9
+D	B	B10	Computer Networks	কম্পিউটার নেটওয়ার্ক	B10
+D	B	B11	Cloud Computing	ক্লাউড কম্পিউটিং	B11
+D	B	B12	Distributed Systems	ডিস্ট্রিবিউটেড সিস্টেমস	B12
+D	B	B13	IoT	আইওটি	B13
+D	B	B14	Computer Vision	কম্পিউটার ভিশন	B14
+D	B	B15	Robotics Software	রোবটিক্স সফটওয়্যার	B15
+D	C	C1	Mechanical	মেকানিক্যাল	C1
+D	C	C2	IPE & Industrial	আইপিই ও ইন্ডাস্ট্রিয়াল	C2
+D	C	C3	Manufacturing	ম্যানুফ্যাকচারিং	C3
+D	C	C5	Mechatronics	মেকাট্রনিক্স	C5
+D	C	C6	Robotics	রোবটিক্স	C6
+D	C	C7	Automotive	অটোমোটিভ	C7
+D	C	C8	Aerospace & Aeronautical	এরোস্পেস ও অ্যারোনটিক্যাল	C8
+D	C	C10	Marine	মেরিন	C10
+D	C	C11	Naval Architecture & Marine	নেভাল আর্কিটেকচার ও মেরিন	C11
+D	C	C12	Materials & Manufacturing	ম্যাটেরিয়ালস ও ম্যানুফ্যাকচারিং	C12
+D	C	C13	Energy	এনার্জি	C13
+D	C	C14	Thermal	থার্মাল	C14
+D	C	C15	Automation	অটোমেশন	C15
+D	D	D1	Civil	সিভিল	D1
+D	D	D2	Structural	স্ট্রাকচারাল	D2
+D	D	D3	Geotechnical	জিওটেকনিক্যাল	D3
+D	D	D4	Transportation	ট্রান্সপোর্টেশন	D4
+D	D	D5	Highway	হাইওয়ে	D5
+D	D	D6	Construction	কনস্ট্রাকশন	D6
+D	D	D7	Construction Management	কনস্ট্রাকশন ম্যানেজমেন্ট	D7
+D	D	D8	Water Resources	পানি সম্পদ	D8
+D	D	D9	Environmental	পরিবেশ	D9
+D	D	D10	Hydraulic	হাইড্রলিক	D10
+D	D	D11	Coastal	কোস্টাল	D11
+D	D	D12	Earthquake	ভূমিকম্প	D12
+D	D	D13	Urban & Regional Planning	নগর ও আঞ্চলিক পরিকল্পনা	D13
+D	D	D14	Building	বিল্ডিং	D14
+D	D	D15	Architectural	আর্কিটেকচারাল	D15
+D	E	E1	Chemical	কেমিক্যাল	E1
+D	E	E2	Applied Chemistry & Chemical	ফলিত রসায়ন ও কেমিক্যাল	E2
+D	E	E3	Materials	ম্যাটেরিয়ালস	E3
+D	E	E4	Metallurgical & Materials	মেটালার্জিক্যাল ও ম্যাটেরিয়ালস	E4
+D	E	E6	Polymer	পলিমার	E6
+D	E	E7	Textile	টেক্সটাইল	E7
+D	E	E8	Ceramic & Glass	সিরামিক ও গ্লাস	E8
+D	E	E10	Nanomaterials	ন্যানোম্যাটেরিয়ালস	E10
+D	E	E11	Petroleum	পেট্রোলিয়াম	E11
+D	E	E12	Mining & Mineral Resources	খনি ও খনিজ সম্পদ	E12
+D	E	E14	Biochemical	বায়োকেমিক্যাল	E14
+D	E	E15	Process	প্রসেস	E15
+D	F	F1	Biomedical	বায়োমেডিক্যাল	F1
+D	F	F2	Bioengineering	বায়োইঞ্জিনিয়ারিং	F2
+D	F	F3	Biotechnology & Genetic	বায়োটেকনোলজি ও জেনেটিক	F3
+D	F	F5	Biomedical Instrumentation	বায়োমেডিক্যাল ইনস্ট্রুমেন্টেশন	F5
+D	F	F6	Medical Device	মেডিকেল ডিভাইস	F6
+D	F	F7	Biochemical	বায়োকেমিক্যাল	E14
+D	F	F8	Bioinformatics	বায়োইনফরমেটিক্স	F8
+D	F	F9	Tissue	টিস্যু	F9
+D	F	F10	Rehabilitation	রিহ্যাবিলিটেশন	F10
+D	G	G1	Architecture	আর্কিটেকচার	G1
+D	G	G2	Architectural	আর্কিটেকচারাল	D15
+D	G	G3	Urban & Regional Planning	নগর ও আঞ্চলিক পরিকল্পনা	D13
+D	G	G4	Landscape	ল্যান্ডস্কেপ	G4
+D	G	G5	Interior	ইন্টেরিয়র	G5
+D	G	G6	Building Technology	বিল্ডিং টেকনোলজি	G6
+D	G	G7	Environmental Design	পরিবেশ ডিজাইন	G7
+D	G	G8	Sustainable Architecture	টেকসই স্থাপত্য	G8
+D	G	G9	Housing & Urban Development	আবাসন ও নগর উন্নয়ন	G9
+D	H	H1	Nuclear	নিউক্লিয়ার	H1
+D	H	H2	Petroleum & Mineral Resources	পেট্রোলিয়াম ও খনিজ সম্পদ	H2
+D	H	H3	Mining & Mineral Resources	খনি ও খনিজ সম্পদ	E12
+D	H	H4	Geological	জিওলজিক্যাল	H4
+D	H	H5	Marine	মেরিন	C10
+D	H	H6	Ocean	ওশান	H6
+D	H	H7	Water Resources	পানি সম্পদ	D8
+D	H	H8	Agricultural	কৃষি	H8
+D	H	H9	Food	ফুড	H9
+D	H	H10	Environmental	পরিবেশ	D9
+D	H	H11	Industrial Automation	ইন্ডাস্ট্রিয়াল অটোমেশন	C15
+D	H	H12	Systems	সিস্টেমস	H12
+D	H	H13	Safety	সেফটি	H13
+D	H	H14	Fire Protection	ফায়ার প্রোটেকশন	H14
+D	H	H15	Engineering Management	ইঞ্জিনিয়ারিং ম্যানেজমেন্ট	H15

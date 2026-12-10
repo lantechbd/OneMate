@@ -1,0 +1,1362 @@
+package com.lantechbd.onemate.ui
+
+import android.app.DatePickerDialog
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.mutableStateListOf
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lantechbd.onemate.data.Country
+import com.lantechbd.onemate.data.Countries
+import com.lantechbd.onemate.data.KhataCustomer
+import com.lantechbd.onemate.data.KhataEntry
+import com.lantechbd.onemate.data.KhataMath
+import com.lantechbd.onemate.data.KhataReport
+import com.lantechbd.onemate.data.ReportItem
+import com.lantechbd.onemate.data.KhataViewModel
+import com.lantechbd.onemate.data.KhataBackup
+import com.lantechbd.onemate.data.KhataInsights
+import com.lantechbd.onemate.data.KhataShop
+import com.lantechbd.onemate.data.KhataSort
+import com.lantechbd.onemate.data.KhataStat
+import com.lantechbd.onemate.data.KhataTab
+import java.math.BigDecimal
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+/** An amount and note coming from the calculator ("add to khata" from a history line). */
+data class KhataPrefill(val amount: String, val note: String = "", val detail: String = "")
+
+/** What the entry sheet is editing. [entry] is null for a new entry. */
+private data class EntryDraft(
+    val customerId: String,
+    val entry: KhataEntry?,
+    val gave: Boolean,
+    val amount: String = "",
+    val note: String = "",
+    val detail: String = "",
+)
+
+private val moneyFormat = DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.US))
+private val lakhCountries = setOf("BD", "IN", "NP", "PK", "LK")
+private fun lakhStyle(): Boolean = UiSettings.country in lakhCountries
+
+/** Full amount. Bangladesh / India style groups as 12,34,567.89; other countries as 1,234,567.89. */
+internal fun money(v: BigDecimal): String {
+    if (!lakhStyle()) return moneyFormat.format(v)
+    val plain = moneyFormat.format(v.abs()).replace(",", "")
+    val dot = plain.indexOf('.')
+    val int = if (dot >= 0) plain.substring(0, dot) else plain
+    val frac = if (dot >= 0) plain.substring(dot) else ""
+    val grouped = if (int.length <= 3) int else {
+        val head = int.substring(0, int.length - 3)
+        val tail = int.substring(int.length - 3)
+        head.reversed().chunked(2).joinToString(",").reversed() + "," + tail
+    }
+    return (if (v.signum() < 0) "-" else "") + grouped + frac
+}
+
+/**
+ * Short amount for tight places (lists, cards). Below 100 crore (or 1 billion) the full amount is shown;
+ * above that it becomes e.g. "12,565.17 Cr" (or "1.26T"), so the customer name never gets squeezed out.
+ */
+private fun moneyShort(v: BigDecimal): String {
+    val a = v.abs()
+    val limit = BigDecimal("1000000000")
+    if (a < limit) return money(v)
+    val sign = if (v.signum() < 0) "-" else ""
+    return if (lakhStyle()) {
+        sign + money(a.divide(BigDecimal("10000000"), 2, java.math.RoundingMode.DOWN)) + t(" Cr", " কোটি")
+    } else {
+        val (div, unit) = when {
+            a >= BigDecimal("1000000000000000") -> BigDecimal("1000000000000000") to "Q"
+            a >= BigDecimal("1000000000000") -> BigDecimal("1000000000000") to "T"
+            else -> BigDecimal("1000000000") to "B"
+        }
+        sign + moneyFormat.format(a.divide(div, 2, java.math.RoundingMode.DOWN)) + unit
+    }
+}
+
+private fun dateText(ms: Long): String =
+    SimpleDateFormat("d MMM yyyy", if (UiSettings.bangla) Locale("bn", "BD") else Locale.getDefault()).format(Date(ms))
+
+internal fun startOfToday(): Long = Calendar.getInstance().apply {
+    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
+/** Keeps digits and one decimal point only. */
+private fun cleanNumber(text: String): String {
+    var dot = false
+    return text.filter { if (it == '.') { if (dot) false else { dot = true; true } } else it.isDigit() }.take(14)
+}
+
+/** Result text from the calculator (for example "5,600" or "-3.5") as a plain positive number, or empty. */
+fun khataAmountFrom(result: String): String {
+    val v = result.replace(",", "").replace('−', '-').trim().toBigDecimalOrNull() ?: return ""
+    return v.abs().stripTrailingZeros().toPlainString()
+}
+
+/** One history line as stored in an entry's details: "date TAB expression TAB result". */
+fun khataDetailLine(ms: Long, expression: String, result: String): String {
+    val locale = if (UiSettings.bangla) Locale("bn", "BD") else Locale.getDefault()
+    return SimpleDateFormat("d MMM, h:mm a", locale).format(Date(ms)) + "\t" + expression + "\t" + result
+}
+
+/**
+ * Combines history lines into one khata entry: the amount is the sum of the results and the details keep every
+ * line exactly as it was in the history (oldest first), so it can be seen later how the amount was made.
+ */
+fun khataCombine(lines: List<com.lantechbd.onemate.data.HistoryEntry>): KhataPrefill {
+    var total = BigDecimal.ZERO
+    val rows = lines.sortedBy { it.createdAt }.map { l ->
+        total += khataAmountFrom(l.result).toBigDecimalOrNull() ?: BigDecimal.ZERO
+        khataDetailLine(l.createdAt, l.expression, l.result)
+    }
+    // The khata keeps up to 2,500 characters of details; the oldest lines go first if there are more.
+    var detail = rows.joinToString("\n")
+    var dropped = 0
+    while (detail.length > 2400 && dropped < rows.size - 1) { dropped++; detail = rows.drop(dropped).joinToString("\n") }
+    // A single named line gives its name as the note of the khata entry
+    val note = lines.singleOrNull()?.name.orEmpty()
+    return KhataPrefill(total.stripTrailingZeros().toPlainString(), note, detail)
+}
+
+@Composable
+fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel = viewModel()) {
+    val context = LocalContext.current
+    val customers by vm.customers.collectAsState()
+    val entries by vm.entries.collectAsState()
+    var openId by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf(prefill) }
+    var draft by remember { mutableStateOf<EntryDraft?>(null) }
+    var customerDialog by remember { mutableStateOf<KhataCustomer?>(null) }
+    var showNewCustomer by remember { mutableStateOf(false) }
+    var deleteCustomer by remember { mutableStateOf<KhataCustomer?>(null) }
+    var deleteMany by remember { mutableStateOf<List<KhataCustomer>?>(null) }
+    var showBin by remember { mutableStateOf(false) }
+    var showReports by remember { mutableStateOf(false) }
+    var showShop by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
+    var reminderFor by remember { mutableStateOf<KhataStat?>(null) }
+    // Statement period: ids waiting for the period choice, and the chosen period (0 = no limit)
+    var rangeAsk by remember { mutableStateOf<List<String>?>(null) }
+    var rangeFrom by remember { mutableStateOf(0L) }
+    var rangeTo by remember { mutableStateOf(0L) }
+    // A backup file read from the phone, waiting for the person to confirm
+    var restoreData by remember { mutableStateOf<Pair<List<KhataCustomer>, List<KhataEntry>>?>(null) }
+    if (showBin) {
+        RecycleBinScreen(onBack = { showBin = false }, initialFilter = 2)
+        return
+    }
+    // PDF request: customer ids and whether it is the full "A to Z" export
+    var reportReq by remember { mutableStateOf<Pair<List<String>, Boolean>?>(null) }
+    var downloadFile by remember { mutableStateOf<java.io.File?>(null) }
+    val saver = rememberLauncherForActivityResult(com.lantechbd.onemate.data.CreateAnyDocument()) { uri ->
+        val f = downloadFile
+        downloadFile = null
+        if (uri != null && f != null) {
+            val ok = KhataReport.save(context, f, uri)
+            com.lantechbd.onemate.data.ProblemLog.add(context, "save", "name=${f.name} ok=$ok uri=$uri")
+            Toast.makeText(context, if (ok) t("File saved.", "ফাইল সেভ হয়েছে।") else t("Could not save the file.", "ফাইল সেভ করা যায়নি।"), Toast.LENGTH_LONG).show()
+        }
+    }
+    // Several files at once: the user picks a folder and every file is written into it
+    var downloadFiles by remember { mutableStateOf<List<Pair<java.io.File, String>>>(emptyList()) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        val list = downloadFiles
+        downloadFiles = emptyList()
+        if (folder != null && list.isNotEmpty()) {
+            val n = com.lantechbd.onemate.data.HistoryExport.saveMany(context, list, folder)
+            if (n < list.size) com.lantechbd.onemate.data.ProblemLog.add(context, "save", "folder: $n of ${list.size} saved")
+            Toast.makeText(context, t("$n of ${list.size} files saved.", "${list.size}টির মধ্যে ${n}টি ফাইল সেভ হয়েছে।"), Toast.LENGTH_LONG).show()
+        }
+    }
+    fun makeReport(ids: List<String>, full: Boolean, format: com.lantechbd.onemate.data.ExportFormat): java.io.File? = try {
+        val items = ids.mapNotNull { id -> customers.firstOrNull { it.id == id }?.let { c -> ReportItem(c, entries.filter { it.customerId == c.id }) } }
+        if (format == com.lantechbd.onemate.data.ExportFormat.PDF) KhataReport.create(context, items, full, UiSettings.bangla, KhataShop.load(context), rangeFrom, rangeTo)
+        else com.lantechbd.onemate.data.TableExport.create(context, KhataReport.table(items, full, UiSettings.bangla, rangeFrom, rangeTo), format, "onemate-khata")
+    } catch (ex: Exception) {
+        val why = "${format.label}: ${ex.message ?: ex.javaClass.simpleName}"
+        com.lantechbd.onemate.data.ProblemLog.add(context, "export", why)
+        Toast.makeText(context, why, Toast.LENGTH_LONG).show()
+        null
+    }
+
+    // Every change (add, edit, delete) needs the PIN, so nobody else can alter the khata on an unlocked phone.
+    val gate = rememberPinGate()
+
+    fun askReport(ids: List<String>, full: Boolean) {
+        if (full) { rangeFrom = 0L; rangeTo = 0L; reportReq = ids to true } else rangeAsk = ids
+    }
+
+    fun saveBackup() {
+        try {
+            val file = java.io.File(java.io.File(context.cacheDir, "backups").apply { mkdirs() }, "onemate-khata-backup.json")
+            file.writeText(KhataBackup.toJson(customers, entries, System.currentTimeMillis()))
+            downloadFile = file
+            saver.launch(file.name to "application/json")
+        } catch (ex: Exception) {
+            Toast.makeText(context, t("Could not make the backup.", "ব্যাকআপ বানানো যায়নি।"), Toast.LENGTH_LONG).show()
+        }
+    }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val text = try {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size < 30_000_000 }?.toString(Charsets.UTF_8)
+            } catch (ex: Exception) { null }
+            val parsed = text?.let { KhataBackup.parse(it) }
+            if (parsed == null) Toast.makeText(context, t("This is not an OneMate khata backup.", "এটি OneMate খাতার ব্যাকআপ ফাইল নয়।"), Toast.LENGTH_LONG).show()
+            else restoreData = parsed
+        }
+    }
+
+    fun open(id: String) {
+        openId = id
+        pending?.let { p -> gate.require { draft = EntryDraft(id, null, true, p.amount, p.note, p.detail) }; pending = null }
+    }
+
+    val current = customers.firstOrNull { it.id == openId }
+    val summaries = remember(customers, entries) {
+        val byCustomer = entries.groupBy { it.customerId }
+        customers.map { c -> KhataInsights.stat(c, byCustomer[c.id].orEmpty()) }
+    }
+    if (current == null && showReports) {
+        KhataReportsPage(
+            stats = summaries, entries = entries,
+            onBack = { showReports = false },
+            onShop = { showShop = true },
+            onBackup = { gate.require { showBackup = true } },
+            onOpen = { id -> showReports = false; open(id) },
+        )
+    } else if (current == null) {
+        HomePage(
+            summaries = summaries, pending = pending,
+            onBack = onBack, onOpen = ::open, onNew = { gate.require { showNewCustomer = true } },
+            onDelete = { deleteCustomer = it },
+            onBin = { showBin = true },
+            onDeleteMany = { deleteMany = it },
+            onReportMany = { list, full -> gate.require { askReport(list.map { it.id }, full) } },
+            onReports = { showReports = true },
+        )
+    } else {
+        val list = remember(entries, current.id) { entries.filter { it.customerId == current.id } }
+        LedgerPage(
+            customer = current, entries = list,
+            onBack = { openId = null },
+            onAdd = { gave -> gate.require { draft = EntryDraft(current.id, null, gave) } },
+            onEdit = { e -> gate.require { draft = EntryDraft(current.id, e, e.gave) } },
+            onEditCustomer = { gate.require { customerDialog = current } },
+            onDeleteCustomer = { deleteCustomer = current },
+            onReport = { full -> gate.require { askReport(listOf(current.id), full) } },
+            onRemind = {
+                val st = KhataInsights.stat(current, list)
+                if (st.balance.signum() > 0) reminderFor = st
+                else Toast.makeText(context, t("Nothing is owed by this customer.", "এই কাস্টমারের কাছে এখন কিছু পাওনা নেই।"), Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+
+    if (showNewCustomer) {
+        CustomerDialog(
+            initial = null,
+            onSave = { name, phone, photo ->
+                showNewCustomer = false
+                open(vm.addCustomer(name, phone, photo))
+            },
+            onDismiss = { showNewCustomer = false },
+        )
+    }
+    customerDialog?.let { c ->
+        CustomerDialog(
+            initial = c,
+            onSave = { name, phone, photo -> vm.updateCustomer(c.copy(name = name, phone = phone, photo = photo)); customerDialog = null },
+            onDismiss = { customerDialog = null },
+        )
+    }
+    deleteCustomer?.let { c ->
+        val n = entries.count { it.customerId == c.id }
+        ThreeStepDialog(
+            title1 = t("Delete ${c.name}?", "${c.name} কে মুছবেন?"),
+            body1 = t(
+                "This customer and all $n of their entries are taken out of your khata.",
+                "এই কাস্টমার ও তার সব $n টি লেনদেন আপনার খাতা থেকে সরে যাবে।",
+            ),
+            title2 = t("Please read this carefully", "ভালো করে পড়ুন"),
+            body2 = t(
+                "The customer and the entries wait in the Recycle Bin for 90 days, then they are removed for good. To bring them back you must type a picture code again. Your app PIN is needed at the end.",
+                "কাস্টমার ও লেনদেন ৯০ দিন রিসাইকেল বিনে থাকবে, তারপর চিরতরে মুছে যাবে। ফিরিয়ে আনতে আবার ছবির কোড লিখতে হবে। শেষে অ্যাপ পিন লাগবে।",
+            ),
+            confirmLabel = t("Delete", "মুছুন"),
+            onConfirm = { gate.require(hard = true) { vm.deleteCustomer(c.id); deleteCustomer = null; openId = null } },
+            onDismiss = { deleteCustomer = null },
+        )
+    }
+    deleteMany?.let { list ->
+        val count = entries.count { e -> list.any { it.id == e.customerId } }
+        ThreeStepDialog(
+            title1 = t("Delete ${list.size} customers?", "${list.size} জন কাস্টমার মুছবেন?"),
+            body1 = t(
+                "The ${list.size} marked customers and all $count of their entries are taken out of your khata.",
+                "মার্ক করা ${list.size} জন কাস্টমার ও তাদের সব $count টি লেনদেন আপনার খাতা থেকে সরে যাবে।",
+            ),
+            title2 = t("Please read this carefully", "ভালো করে পড়ুন"),
+            body2 = t(
+                "They wait in the Recycle Bin for 90 days, then they are removed for good. To bring a customer back you must type a picture code again. Your app PIN is needed at the end.",
+                "এরা ৯০ দিন রিসাইকেল বিনে থাকবে, তারপর চিরতরে মুছে যাবে। কাস্টমার ফিরিয়ে আনতে আবার ছবির কোড লিখতে হবে। শেষে অ্যাপ পিন লাগবে।",
+            ),
+            confirmLabel = t("Delete", "মুছুন"),
+            onConfirm = { gate.require { list.forEach { vm.deleteCustomer(it.id) }; deleteMany = null; openId = null } },
+            onDismiss = { deleteMany = null },
+        )
+    }
+    reportReq?.let { (ids, full) ->
+        ShareDownloadDialog(
+            title = (if (full) t("Export all details", "সব তথ্য এক্সপোর্ট") else t("Statement", "বিবরণ")) +
+                if (ids.size > 1) " · ${ids.size}" else "",
+            onShare = { formats ->
+                reportReq = null
+                val files = formats.mapNotNull { fmt -> makeReport(ids, full, fmt)?.let { it to fmt.mime } }
+                try { com.lantechbd.onemate.data.HistoryExport.shareMany(context, files, "OneMate") } catch (ex: Exception) { com.lantechbd.onemate.data.ProblemLog.add(context, "share", ex.toString()) }
+            },
+            onDownload = { formats ->
+                reportReq = null
+                val files = formats.mapNotNull { fmt -> makeReport(ids, full, fmt)?.let { it to fmt.mime } }
+                try {
+                    if (files.size == 1) { downloadFile = files[0].first; saver.launch(files[0].first.name to files[0].second) }
+                    else if (files.size > 1) { downloadFiles = files; folderPicker.launch(null) }
+                } catch (ex: Exception) {
+                    Toast.makeText(context, t("Could not open the save screen.", "সেভ করার স্ক্রিন খোলা যায়নি।"), Toast.LENGTH_LONG).show()
+                }
+            },
+            onDismiss = { reportReq = null },
+        )
+    }
+    draft?.let { d ->
+        EntrySheet(
+            draft = d,
+            customerName = customers.firstOrNull { it.id == d.customerId }?.name.orEmpty(),
+            onSave = { vm.saveEntry(it); draft = null },
+            onDelete = { id -> gate.require { vm.deleteEntry(id); draft = null } },
+            onDismiss = { draft = null },
+        )
+    }
+    rangeAsk?.let { ids ->
+        RangeDialog(
+            onPick = { a, b -> rangeFrom = a; rangeTo = b; rangeAsk = null; reportReq = ids to false },
+            onDismiss = { rangeAsk = null },
+        )
+    }
+    reminderFor?.let { st -> ReminderDialog(st.customer, st.balance, st.dueDate) { reminderFor = null } }
+    if (showShop) ShopDialog { showShop = false }
+    if (showBackup) {
+        BackupDialog(
+            customers = customers.size, entries = entries.size,
+            onSave = { showBackup = false; saveBackup() },
+            onRestore = { showBackup = false; restorePicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+            onDismiss = { showBackup = false },
+        )
+    }
+    restoreData?.let { (cs, es) ->
+        val haveC = customers.map { it.id }.toSet()
+        val haveE = entries.map { it.id }.toSet()
+        val addC = cs.count { it.id !in haveC }
+        val addE = es.count { it.id !in haveE }
+        ConfirmDialog(
+            title = t("Restore from this backup?", "এই ব্যাকআপ থেকে ফেরাবেন?"),
+            message = t(
+                "$addC customers and $addE entries that are missing here will be added. Nothing you have now is changed or removed.",
+                "এখানে নেই এমন $addC জন কাস্টমার ও $addE টি লেনদেন যোগ হবে। এখন যা আছে তা বদলাবে না, মুছবেও না।",
+            ),
+            confirmLabel = t("Restore", "ফেরান"),
+            onConfirm = { gate.require { vm.importMissing(cs, es); restoreData = null } },
+            onDismiss = { restoreData = null },
+        )
+    }
+    PinGateDialogs(gate)
+}
+
+// ---- Home: customer list ----
+
+@Composable
+private fun HomePage(
+    summaries: List<KhataStat>, pending: KhataPrefill?,
+    onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit, onDelete: (KhataCustomer) -> Unit, onBin: () -> Unit,
+    onDeleteMany: (List<KhataCustomer>) -> Unit, onReportMany: (List<KhataCustomer>, Boolean) -> Unit, onReports: () -> Unit,
+) {
+    // Marking mode: mark customers, then delete, PDF or export them together
+    var selectMode by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    fun endSelect() { selectMode = false; selected = emptySet() }
+    androidx.activity.compose.BackHandler(enabled = selectMode) { endSelect() }
+    var query by remember { mutableStateOf("") }
+    var helpOpen by remember { mutableStateOf(false) }
+    val receive = summaries.filter { it.balance.signum() > 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance }
+    val give = summaries.filter { it.balance.signum() < 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance.abs() }
+    // Tabs, sorting and the "due today / overdue" filter of the list
+    val today = remember { startOfToday() }
+    var tab by remember { mutableStateOf(KhataTab.ALL) }
+    var sortBy by remember { mutableStateOf(KhataSort.MOST_DUE) }
+    var dueOnly by remember { mutableStateOf(false) }
+    var howOpen by remember { mutableStateOf(false) }
+    val shown = KhataInsights.sort(KhataInsights.filter(summaries, tab, query, dueOnly, today), sortBy)
+
+    Page(
+        title = t("Khata", "খাতা"), onBack = onBack,
+        action = {
+            // The ? button shows or hides the help text of the khata
+            if (!selectMode) Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (helpOpen) GColors.Amber else Color.Transparent).clickable { helpOpen = !helpOpen },
+                contentAlignment = Alignment.Center,
+            ) { BasicText("?", style = label(18, if (helpOpen) GColors.Ink else GColors.AmberText, FontWeight.Bold)) }
+            // The how-to video of the khata (drawn in code)
+            if (!selectMode) Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { howOpen = true }, contentAlignment = Alignment.Center) {
+                SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 20.dp, GColors.AmberText, 1.8f)
+            }
+            if (howOpen) HowListDialog(howFor("khata")) { howOpen = false }
+            if (!selectMode) Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onReports), contentAlignment = Alignment.Center) {
+                SvgIcon(KhataChartIcon, 20.dp, GColors.TextSecondary, 1.8f)
+            }
+            if (!selectMode) Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onBin), contentAlignment = Alignment.Center) {
+                SvgIcon(Icons.Trash, 20.dp, GColors.TextSecondary, 1.8f)
+            }
+            if (summaries.isNotEmpty()) {
+                if (selectMode) {
+                    BasicText(
+                        t("All", "সব"),
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { selected = shown.map { it.customer.id }.toSet() }.padding(10.dp),
+                        style = label(14, GColors.Amber, FontWeight.SemiBold),
+                    )
+                    BasicText(
+                        t("Cancel", "বাতিল"),
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { endSelect() }.padding(10.dp),
+                        style = label(14, GColors.Amber, FontWeight.SemiBold),
+                    )
+                } else {
+                    BasicText(
+                        t("Select", "বাছাই"),
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { selectMode = true }.padding(10.dp),
+                        style = label(14, GColors.Amber, FontWeight.SemiBold),
+                    )
+                }
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (helpOpen) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(12.dp)) {
+                        BasicText(toolHelp("khata"), style = label(14, GColors.TextPrimary))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TotalCard(t("You will get", "মোট পাবো"), receive, GColors.Receive, Modifier.weight(1f))
+                    TotalCard(t("You will give", "মোট দেবো"), give, GColors.Give, Modifier.weight(1f))
+                }
+                DueStrip(KhataInsights.dueTodayCount(summaries, today), KhataInsights.overdueCount(summaries, today), dueOnly) { dueOnly = !dueOnly }
+                if (pending != null) {
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Amber).padding(14.dp),
+                    ) {
+                        BasicText(
+                            t("Choose a customer to add ${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} to the khata", "${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} খাতায় রাখতে একজন কাস্টমার বেছে নিন"),
+                            style = label(14, GColors.Ink, FontWeight.SemiBold),
+                        )
+                    }
+                }
+                KhataInput(
+                    value = query, onChange = { query = it }, hint = t("Search customer", "কাস্টমার খুঁজুন"),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (summaries.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        KChip(t("All", "সব") + " " + KhataInsights.count(summaries, KhataTab.ALL), tab == KhataTab.ALL, { tab = KhataTab.ALL })
+                        KChip(t("Get", "পাবো") + " " + KhataInsights.count(summaries, KhataTab.GET), tab == KhataTab.GET, { tab = KhataTab.GET })
+                        KChip(t("Give", "দেবো") + " " + KhataInsights.count(summaries, KhataTab.GIVE), tab == KhataTab.GIVE, { tab = KhataTab.GIVE })
+                        KChip(t("Settled", "মিটেছে") + " " + KhataInsights.count(summaries, KhataTab.SETTLED), tab == KhataTab.SETTLED, { tab = KhataTab.SETTLED })
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(t("Sort:", "সাজানো:"), style = label(12, GColors.TextSecondary, FontWeight.Medium))
+                        KChip(t("Most due", "বেশি বাকি আগে"), sortBy == KhataSort.MOST_DUE, { sortBy = KhataSort.MOST_DUE })
+                        KChip(t("Oldest due", "পুরনো বাকি আগে"), sortBy == KhataSort.OLDEST_DUE, { sortBy = KhataSort.OLDEST_DUE })
+                        KChip(t("Name", "নাম"), sortBy == KhataSort.NAME, { sortBy = KhataSort.NAME })
+                        KChip(t("Recent", "সাম্প্রতিক লেনদেন"), sortBy == KhataSort.RECENT, { sortBy = KhataSort.RECENT })
+                    }
+                }
+                if (summaries.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
+                        BasicText(
+                            t("No customers yet. Tap “+ New customer” to start your khata.", "এখনো কোনো কাস্টমার নেই। খাতা শুরু করতে “+ নতুন কাস্টমার” চাপুন।"),
+                            style = label(15), modifier = Modifier.padding(24.dp),
+                        )
+                    }
+                } else {
+                    PullToRefresh(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+                        if (shown.isEmpty()) item {
+                            BasicText(t("No customer matches.", "মেলে এমন কাস্টমার নেই।"), style = label(14), modifier = Modifier.padding(16.dp))
+                        }
+                        items(shown, key = { it.customer.id }) { s ->
+                            val id = s.customer.id
+                            CustomerRow(
+                                s, selectMode = selectMode, marked = id in selected, today = today,
+                                onDelete = { onDelete(s.customer) },
+                                onLongPress = { selectMode = true; selected = selected + id },
+                            ) {
+                                if (selectMode) selected = if (id in selected) selected - id else selected + id else onOpen(id)
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+            if (selectMode) {
+                // Actions for the marked customers
+                val chosen = summaries.filter { it.customer.id in selected }.map { it.customer }
+                val on = chosen.isNotEmpty()
+                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SelectAction(t("Statement", "বিবরণ") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, false); endSelect() }
+                    SelectAction(t("Export", "এক্সপোর্ট") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
+                    SelectAction(t("Delete", "ডিলিট") + if (on) " (${chosen.size})" else "", on, GColors.Give, Modifier.weight(1f)) { onDeleteMany(chosen); endSelect() }
+                }
+            } else {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).padding(bottom = 16.dp)
+                        .clip(RoundedCornerShape(28.dp)).background(GColors.Amber).clickable(onClick = onNew)
+                        .padding(horizontal = 22.dp, vertical = 17.dp),
+                ) { BasicText(t("+ New customer", "+ নতুন কাস্টমার"), style = label(14, GColors.Ink, FontWeight.Bold)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectAction(text: String, enabled: Boolean, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(54.dp).clip(RoundedCornerShape(16.dp)).background(if (enabled) color else GColors.SurfaceHigh).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { BasicText(text, maxLines = 1, style = label(14, if (enabled) GColors.Ink else GColors.TextSecondary, FontWeight.Bold)) }
+}
+
+/**
+ * Asks for the file formats (one or many can be marked) and whether the files should be shared or saved
+ * ("downloaded") to the phone.
+ */
+@Composable
+internal fun ShareDownloadDialog(
+    title: String,
+    onShare: (List<com.lantechbd.onemate.data.ExportFormat>) -> Unit,
+    onDownload: (List<com.lantechbd.onemate.data.ExportFormat>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val noRipple = remember { MutableInteractionSource() }
+    val all = com.lantechbd.onemate.data.ExportFormat.values().toList()
+    var marked by remember { mutableStateOf(setOf(com.lantechbd.onemate.data.ExportFormat.PDF)) }
+    val chosen = all.filter { it in marked }
+    val ready = chosen.isNotEmpty()
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)).clickable(interactionSource = noRipple, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+                .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(title, style = label(18, GColors.TextPrimary, FontWeight.SemiBold))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Mark the file formats", "ফাইলের ধরন মার্ক করুন"), modifier = Modifier.weight(1f), style = label(13, GColors.TextSecondary, FontWeight.Medium))
+                BasicText(
+                    t("Mark all", "সব মার্ক"),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { marked = all.toSet() }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    style = label(13, GColors.Amber, FontWeight.SemiBold),
+                )
+                BasicText(
+                    t("Clear", "মুছুন"),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { marked = emptySet() }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    style = label(13, GColors.TextSecondary, FontWeight.SemiBold),
+                )
+            }
+            // Format chips: two rows (4 + 3); tap toggles the mark
+            all.chunked(4).forEach { rowFormats ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rowFormats.forEach { f ->
+                        val on = f in marked
+                        Box(
+                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                                .then(if (on) Modifier else Modifier)
+                                .clickable { marked = if (on) marked - f else marked + f },
+                            contentAlignment = Alignment.Center,
+                        ) { BasicText(f.label, maxLines = 1, style = label(13, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                    }
+                    repeat(4 - rowFormats.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            val many = chosen.size > 1
+            // Download and Share side by side: same height, filled amber vs outlined
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (ready) GColors.Amber else GColors.SurfaceHigh)
+                        .clickable(enabled = ready) { onDownload(chosen) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SvgIcon(Icons.Download, 18.dp, if (ready) GColors.Ink else GColors.TextSecondary, 2.2f)
+                    Spacer(Modifier.width(6.dp))
+                    BasicText(
+                        if (many) t("Download (${chosen.size})", "ডাউনলোড (${chosen.size})") else t("Download", "ডাউনলোড"),
+                        maxLines = 1, style = label(15, if (ready) GColors.Ink else GColors.TextSecondary, FontWeight.Bold),
+                    )
+                }
+                Row(
+                    Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
+                        .border(1.5.dp, if (ready) GColors.Amber else Color.Transparent, RoundedCornerShape(14.dp))
+                        .clickable(enabled = ready) { onShare(chosen) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SvgIcon(Icons.Share, 18.dp, if (ready) GColors.Amber else GColors.TextSecondary, 2f)
+                    Spacer(Modifier.width(6.dp))
+                    BasicText(
+                        if (many) t("Share (${chosen.size})", "শেয়ার (${chosen.size})") else t("Share", "শেয়ার"),
+                        maxLines = 1, style = label(15, if (ready) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Bold),
+                    )
+                }
+            }
+            BasicText(
+                t("Cancel", "বাতিল"),
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onDismiss).padding(8.dp),
+                style = label(14, GColors.TextSecondary, FontWeight.Medium).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TotalCard(title: String, amount: BigDecimal, color: Color, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(title, style = label(13, GColors.TextSecondary, FontWeight.Medium))
+        BasicText(UiSettings.currency + " " + moneyShort(amount), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = label(22, color, FontWeight.Bold))
+    }
+}
+
+@Composable
+private fun CustomerRow(s: KhataStat, selectMode: Boolean, marked: Boolean, today: Long, onDelete: () -> Unit, onLongPress: () -> Unit, onClick: () -> Unit) {
+    val color = when { s.balance.signum() > 0 -> GColors.Receive; s.balance.signum() < 0 -> GColors.Give; else -> GColors.TextSecondary }
+    val tag = when {
+        s.balance.signum() > 0 -> t("You will get", "পাবো")
+        s.balance.signum() < 0 -> t("You will give", "দেবো")
+        else -> t("Settled", "মিটে গেছে")
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (marked) GColors.SurfaceHigh else GColors.Surface)
+            .then(if (marked) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(18.dp)) else Modifier)
+            .combinedClickable(onClick = onClick, onLongClick = onLongPress).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        KhataAvatar(s.customer, 44)
+        Column(Modifier.weight(1f).widthIn(min = 96.dp)) {
+            BasicText(s.customer.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(16, GColors.TextPrimary, FontWeight.SemiBold))
+            BasicText(t("Last: ", "শেষ: ") + agoText(KhataInsights.days(KhataInsights.dayStart(s.last), today)), style = label(12))
+            if (s.dueDate > 0L) BasicText(t("Return: ", "ফেরত: ") + dateText(s.dueDate), style = label(12, GColors.AmberText))
+            KhataInsights.badge(s, today)?.let { b -> Spacer(Modifier.height(3.dp)); StatusBadge(b) }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            BasicText(UiSettings.currency + " " + moneyShort(s.balance.abs()), maxLines = 1, softWrap = false, style = label(17, color, FontWeight.Bold))
+            BasicText(tag, style = label(12, GColors.TextSecondary, FontWeight.Medium))
+        }
+        // One tap on the bin asks to confirm, then needs the app PIN (deleting a customer removes all entries)
+        if (selectMode) {
+            Box(
+                Modifier.size(26.dp).clip(CircleShape).background(if (marked) GColors.Amber else Color.Transparent)
+                    .border(2.dp, if (marked) GColors.Amber else GColors.TextSecondary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { if (marked) SvgIcon(listOf("M5 12.5l4.5 4.5L19 7.5"), 16.dp, GColors.Ink, 3f) }
+        } else {
+            Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDelete), contentAlignment = Alignment.Center) {
+                SvgIcon(Icons.Trash, 19.dp, GColors.Give, 1.9f)
+            }
+        }
+    }
+}
+
+// ---- Ledger of one customer ----
+
+/** "Today", "Yesterday" or "N days ago". */
+private fun agoText(days: Int): String = when {
+    days <= 0 -> t("today", "আজ")
+    days == 1 -> t("yesterday", "গতকাল")
+    else -> t("$days days ago", "$days দিন আগে")
+}
+
+private data class LedgerRow(val entry: KhataEntry, val balance: BigDecimal)
+
+@Composable
+private fun LedgerPage(
+    customer: KhataCustomer, entries: List<KhataEntry>,
+    onBack: () -> Unit, onAdd: (Boolean) -> Unit, onEdit: (KhataEntry) -> Unit,
+    onEditCustomer: () -> Unit, onDeleteCustomer: () -> Unit, onReport: (full: Boolean) -> Unit, onRemind: () -> Unit,
+) {
+    val pageContext = LocalContext.current
+    val balance = KhataMath.balance(entries)
+    val dueDate = remember(entries) { KhataInsights.stat(customer, entries).dueDate }
+    val rows = remember(entries) {
+        var run = BigDecimal.ZERO
+        entries.sortedWith(compareBy<KhataEntry>({ it.date }, { it.createdAt }))
+            .map { run += it.signed; LedgerRow(it, run) }
+            .reversed()
+    }
+    var detailFor by remember { mutableStateOf<KhataEntry?>(null) }
+    val color = when { balance.signum() > 0 -> GColors.Receive; balance.signum() < 0 -> GColors.Give; else -> GColors.TextSecondary }
+    val headline = when {
+        balance.signum() > 0 -> t("You will get from ${customer.name}", "${customer.name} আপনাকে দেবে")
+        balance.signum() < 0 -> t("You will give to ${customer.name}", "আপনি ${customer.name} কে দেবেন")
+        else -> t("All settled", "হিসাব মেটানো")
+    }
+    Page(
+        title = customer.name, onBack = onBack,
+        action = {
+            BasicText(
+                t("Export", "এক্সপোর্ট"),
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onReport(true) }.padding(10.dp),
+                style = label(14, GColors.Amber, FontWeight.Bold),
+            )
+            BasicText(
+                t("Statement", "বিবরণ"),
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onReport(false) }.padding(10.dp),
+                style = label(14, GColors.Amber, FontWeight.Bold),
+            )
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            PullToRefresh(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+                item {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            KhataAvatar(customer, 52)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                BasicText(headline, style = label(13, GColors.TextSecondary, FontWeight.Medium))
+                                BasicText(UiSettings.currency + " " + moneyShort(balance.abs()), maxLines = 1, softWrap = false, style = label(26, color, FontWeight.Bold))
+                                if (moneyShort(balance.abs()) != money(balance.abs())) BasicText(UiSettings.currency + " " + money(balance.abs()), style = label(13, GColors.TextSecondary))
+                            }
+                        }
+                        PlaceNote(t("Added: ", "যোগ: "), customer.geo, customer.createdAt)
+                        if (customer.editedAt > 0L) PlaceNote(t("Edited: ", "এডিট: "), customer.editGeo, customer.editedAt)
+                        if (customer.phones.isNotEmpty()) {
+                            val context = LocalContext.current
+                            Row(Modifier.wheelArea(sideways = true).horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                customer.phones.forEach { number ->
+                                    Box(
+                                        Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh)
+                                            .clickable {
+                                                try {
+                                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(Countries.dialable(number)))))
+                                                } catch (ex: Exception) {
+                                                    Toast.makeText(context, t("No dialer app found.", "ফোন অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
+                                                }
+                                            }.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    ) { BasicText(Countries.display(number), style = label(13, if (number == customer.phones.first() && customer.phones.size > 1) GColors.Amber else GColors.TextPrimary, FontWeight.Medium)) }
+                                }
+                            }
+                        }
+                        if (dueDate > 0L && balance.signum() > 0) {
+                            val late = dueDate < startOfToday()
+                            BasicText(
+                                (if (late) t("Overdue since ", "অতিক্রান্ত, তারিখ ছিল ") else t("Return date: ", "ফেরতের তারিখ: ")) + dateText(dueDate),
+                                style = label(13, if (late) GColors.Give else GColors.AmberText, FontWeight.SemiBold),
+                            )
+                        }
+                        // Call, WhatsApp, SMS and reminder text (the phone's own apps do the sending)
+                        val firstPhone = customer.phones.firstOrNull()
+                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val noNumber = { Toast.makeText(pageContext, t("Add a phone number first.", "আগে ফোন নম্বর যোগ করুন।"), Toast.LENGTH_SHORT).show() }
+                            ActionTile(KhataPhoneIcon, t("Call", "কল"), Modifier.weight(1f)) { if (firstPhone != null) openDial(pageContext, firstPhone) else noNumber() }
+                            ActionTile(Icons.Chat, "WhatsApp", Modifier.weight(1f)) { if (firstPhone != null) openWhatsApp(pageContext, firstPhone, "") else noNumber() }
+                            ActionTile(Icons.Mail, "SMS", Modifier.weight(1f)) { if (firstPhone != null) openSms(pageContext, firstPhone, "") else noNumber() }
+                            ActionTile(KhataBellIcon, t("Remind", "তাগাদা"), Modifier.weight(1f), onClick = onRemind)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            BasicText(t("Edit", "সম্পাদনা"), modifier = Modifier.clickable(onClick = onEditCustomer), style = label(13, GColors.Amber, FontWeight.SemiBold))
+                            BasicText(t("Delete customer", "কাস্টমার মুছুন"), modifier = Modifier.clickable(onClick = onDeleteCustomer), style = label(13, GColors.Give, FontWeight.SemiBold))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                if (rows.isEmpty()) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
+                            BasicText(t("No entries yet. Use the buttons below.", "এখনো কোনো লেনদেন নেই। নিচের বোতাম চাপুন।"), style = label(14))
+                        }
+                    }
+                }
+                var lastDay = -1L
+                rows.forEach { r ->
+                    val day = r.entry.date
+                    if (day != lastDay) {
+                        lastDay = day
+                        item(key = "d$day-${r.entry.id}") {
+                            BasicText(dateText(day), style = label(12, GColors.TextSecondary, FontWeight.SemiBold).copy(letterSpacing = 0.5.sp), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+                        }
+                    }
+                    item(key = r.entry.id) { EntryRow(r, onDetails = { detailFor = r.entry }) { onEdit(r.entry) } }
+                }
+            }
+            }
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BigButton(t("Gave credit", "বাকি দিলাম"), GColors.Give, Modifier.weight(1f)) { onAdd(true) }
+                BigButton(t("Got payment", "টাকা পেলাম"), GColors.Receive, Modifier.weight(1f)) { onAdd(false) }
+            }
+            detailFor?.let { DetailDialog(it) { detailFor = null } }
+        }
+    }
+}
+
+/** Lines of an entry's details: date on top, then "expression = result" as in the history. */
+@Composable
+private fun DetailLines(detail: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        detail.split('\n').filter { it.isNotBlank() }.forEach { line ->
+            val p = line.split('\t')
+            if (p.size >= 3) {
+                Column {
+                    BasicText(p[0], style = label(11))
+                    BasicText(p[1], style = label(15, GColors.TextSecondary))
+                    BasicText("= " + p[2], style = label(19, GColors.Amber, FontWeight.SemiBold))
+                }
+            } else BasicText(line, style = label(14, GColors.TextPrimary))
+        }
+    }
+}
+
+@Composable
+private fun DetailDialog(entry: KhataEntry, onDismiss: () -> Unit) {
+    val noRipple = remember { MutableInteractionSource() }
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)).clickable(interactionSource = noRipple, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+                .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(t("How this amount was made", "এই টাকা কীভাবে হয়েছে"), style = label(17, GColors.TextPrimary, FontWeight.SemiBold))
+            BasicText(UiSettings.currency + " " + money(entry.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO), style = label(26, if (entry.gave) GColors.Give else GColors.Receive, FontWeight.Bold))
+            DetailLines(entry.detail, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) { BasicText(t("Close", "বন্ধ"), style = label(15, GColors.TextPrimary, FontWeight.Medium)) }
+        }
+    }
+}
+
+@Composable
+private fun BigButton(text: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(58.dp).clip(RoundedCornerShape(18.dp)).background(color).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { BasicText(text, style = label(16, GColors.Ink, FontWeight.Bold)) }
+}
+
+@Composable
+private fun EntryRow(r: LedgerRow, onDetails: () -> Unit, onClick: () -> Unit) {
+    val e = r.entry
+    val color = if (e.gave) GColors.Give else GColors.Receive
+    val title = buildString {
+        if (e.item.isNotBlank()) {
+            append(e.item)
+            if (e.qty.isNotBlank()) append(" ").append(e.qty)
+            if (e.rate.isNotBlank()) append(" × ").append(UiSettings.currency).append(e.rate)
+        }
+        if (isEmpty()) append(if (e.gave) t("Credit given", "বাকি দেওয়া") else t("Payment received", "টাকা পাওয়া"))
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface).clickable(onClick = onClick).padding(end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.padding(vertical = 14.dp).size(width = 4.dp, height = 44.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        Column(Modifier.weight(1f).padding(start = 14.dp, top = 12.dp, bottom = 12.dp)) {
+            BasicText(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = label(15, GColors.TextPrimary, FontWeight.SemiBold))
+            if (e.note.isNotBlank()) BasicText(e.note, maxLines = 2, overflow = TextOverflow.Ellipsis, style = label(12))
+            if (e.dueDate > 0L) BasicText(t("Return: ", "ফেরত: ") + dateText(e.dueDate), style = label(12, GColors.AmberText))
+            if (e.receipt.isNotEmpty() || e.history.isNotBlank()) {
+                BasicText(
+                    listOfNotNull(if (e.receipt.isNotEmpty()) t("Receipt attached", "রসিদ আছে") else null, if (e.history.isNotBlank()) t("Edited", "এডিট হয়েছে") else null).joinToString(" · "),
+                    style = label(11),
+                )
+            }
+            if (e.detail.isNotBlank()) {
+                // Tap to see how the amount was made, as it was in the history
+                BasicText(
+                    t("Details ›", "বিস্তারিত ›"),
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onDetails).padding(vertical = 2.dp, horizontal = 2.dp),
+                    style = label(12, GColors.Amber, FontWeight.SemiBold),
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 10.dp)) {
+            BasicText((if (e.gave) "+ " else "− ") + UiSettings.currency + " " + money(e.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO), style = label(16, color, FontWeight.Bold))
+            BasicText(t("Balance ", "ব্যালেন্স ") + money(r.balance), style = label(11))
+        }
+    }
+}
+
+// ---- Entry sheet ----
+
+@Composable
+private fun EntrySheet(
+    draft: EntryDraft, customerName: String,
+    onSave: (KhataEntry) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val noRipple = remember { MutableInteractionSource() }
+    val old = draft.entry
+    var gave by remember { mutableStateOf(draft.gave) }
+    var item by remember { mutableStateOf(old?.item.orEmpty()) }
+    var qty by remember { mutableStateOf(old?.qty.orEmpty()) }
+    var rate by remember { mutableStateOf(old?.rate.orEmpty()) }
+    var amount by remember { mutableStateOf(old?.amount ?: draft.amount) }
+    var amountTouched by remember { mutableStateOf(old != null || draft.amount.isNotEmpty()) }
+    var note by remember { mutableStateOf(old?.note ?: draft.note) }
+    var date by remember { mutableStateOf(old?.date ?: startOfToday()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var dueDate by remember { mutableStateOf(old?.dueDate ?: 0L) }
+    var receipt by remember { mutableStateOf(old?.receipt.orEmpty()) }
+    var historyOpen by remember { mutableStateOf(false) }
+
+    fun autoAmount() {
+        if (amountTouched) return
+        val q = qty.toBigDecimalOrNull(); val r = rate.toBigDecimalOrNull()
+        if (q != null && r != null) amount = (q * r).stripTrailingZeros().toPlainString()
+    }
+
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f))
+            .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().imePadding().mouseRoom().heightIn(max = 640.dp)
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(GColors.Background)
+                .clickable(interactionSource = noRipple, indication = null, onClick = {})
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(if (old == null) t("New entry", "নতুন লেনদেন") else t("Edit entry", "লেনদেন সম্পাদনা"), modifier = Modifier.weight(1f), style = label(19, GColors.TextPrimary, FontWeight.Bold))
+                BasicText(customerName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(13))
+            }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                KindTab(t("Gave credit", "বাকি দিলাম"), gave, GColors.Give, Modifier.weight(1f)) { gave = true }
+                KindTab(t("Got payment", "টাকা পেলাম"), !gave, GColors.Receive, Modifier.weight(1f)) { gave = false }
+            }
+            if (gave) {
+                KhataField(t("Product", "পণ্যের নাম"), item, { item = it })
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KhataField(t("Quantity", "পরিমাণ"), qty, { qty = it; autoAmount() }, Modifier.weight(1f))
+                    KhataField(t("Rate (per unit)", "দর (প্রতি একক)"), rate, { rate = cleanNumber(it); autoAmount() }, Modifier.weight(1f), KeyboardType.Decimal)
+                }
+            }
+            KhataField(
+                t("Amount (${UiSettings.currency})", "মোট টাকা (${UiSettings.currency})"), amount, { amount = cleanNumber(it); amountTouched = true },
+                keyboard = KeyboardType.Decimal, big = true,
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(t("Date", "তারিখ"), style = label(12, GColors.TextSecondary, FontWeight.Medium))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface)
+                            .clickable {
+                                val cal = Calendar.getInstance().apply { timeInMillis = date }
+                                DatePickerDialog(context, { _, y, m, d ->
+                                    date = Calendar.getInstance().apply {
+                                        set(y, m, d, 0, 0, 0); set(Calendar.MILLISECOND, 0)
+                                    }.timeInMillis
+                                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+                            }.padding(14.dp),
+                    ) { BasicText(dateText(date), style = label(15, GColors.TextPrimary)) }
+                }
+            }
+            DueDateRow(dueDate) { dueDate = it }
+            if (gave) InstalmentBox(amount) { text, first ->
+                note = (if (note.isBlank()) text else note.trim() + " · " + text).take(300)
+                dueDate = first
+            }
+            KhataField(t("Who took it / note", "কে নিয়েছে / নোট"), note, { note = it.take(300) }, singleLine = false)
+            ReceiptField(receipt) { receipt = it }
+            // How the amount was made (copied from the history), shown exactly as it was there
+            val detail = old?.detail ?: draft.detail
+            if (detail.isNotBlank()) {
+                BasicText(t("Details from history", "হিস্টোরির বিস্তারিত"), style = label(12, GColors.TextSecondary, FontWeight.Medium))
+                DetailLines(detail, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(12.dp))
+            }
+            val canSave = (amount.toBigDecimalOrNull() ?: BigDecimal.ZERO).signum() > 0
+            Box(
+                Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp))
+                    .background(if (gave) GColors.Give else GColors.Receive).clickable {
+                        if (!canSave) {
+                            Toast.makeText(context, t("Enter an amount.", "টাকার পরিমাণ লিখুন।"), Toast.LENGTH_SHORT).show()
+                        } else {
+                            val now = System.currentTimeMillis()
+                            onSave(
+                                KhataEntry(
+                                    id = old?.id ?: UUID.randomUUID().toString(), customerId = draft.customerId, gave = gave,
+                                    amount = amount.trimEnd('.'), item = if (gave) item.trim() else "", qty = if (gave) qty.trim() else "",
+                                    rate = if (gave) rate.trim() else "", note = note.trim(), date = date, createdAt = old?.createdAt ?: now,
+                                    detail = old?.detail ?: draft.detail,
+                                    dueDate = dueDate, receipt = receipt, history = old?.history.orEmpty(),
+                                ),
+                            )
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) { BasicText(if (gave) t("Save credit", "বাকি লিখে রাখুন") else t("Save payment", "জমা লিখে রাখুন"), style = label(16, GColors.Ink, FontWeight.Bold)) }
+            if (old != null) {
+                BasicText(
+                    t("Delete this entry", "এই লেনদেন মুছুন"),
+                    modifier = Modifier.fillMaxWidth().clickable { confirmDelete = true }.padding(8.dp),
+                    style = label(14, GColors.Give, FontWeight.SemiBold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                )
+            }
+            if (old != null && old.history.isNotBlank()) {
+                SmallPill(t("Edit history (${KhataInsights.historyRows(old.history).size})", "এডিটের ইতিহাস (${KhataInsights.historyRows(old.history).size})")) { historyOpen = true }
+            }
+            if (old != null) {
+                // Where and when this entry was added and last edited
+                PlaceNote(t("Added: ", "যোগ: "), old.geo, old.createdAt)
+                if (old.editedAt > 0L) PlaceNote(t("Edited: ", "এডিট: "), old.editGeo, old.editedAt)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+    if (historyOpen && old != null) HistoryDialog(old) { historyOpen = false }
+    if (confirmDelete && old != null) {
+        ConfirmDialog(
+            title = t("Delete this entry?", "এই লেনদেন মুছবেন?"),
+            message = t("The balance will be recalculated.", "ব্যালেন্স আবার হিসাব হবে।"),
+            confirmLabel = t("Delete", "মুছুন"), danger = true,
+            onConfirm = { confirmDelete = false; onDelete(old.id) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+@Composable
+private fun KindTab(text: String, selected: Boolean, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(11.dp)).background(if (selected) color else Color.Transparent).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { BasicText(text, style = label(14, if (selected) GColors.Ink else GColors.TextSecondary, FontWeight.Bold)) }
+}
+
+// ---- Customer avatar and dialog ----
+
+/** Round photo of the customer, or the first letter when there is no photo. */
+@Composable
+private fun KhataAvatar(c: KhataCustomer, size: Int) {
+    val bitmap = remember(c.photo) { if (c.photo.isEmpty()) null else PhotoUtil.decode(c.photo) }
+    Box(Modifier.size(size.dp).clip(CircleShape).background(GColors.SurfaceHigh), contentAlignment = Alignment.Center) {
+        if (bitmap != null) {
+            Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            BasicText(c.name.take(1).uppercase(), style = label((size * 0.4f).toInt(), GColors.Amber, FontWeight.Bold))
+        }
+    }
+}
+
+@Composable
+private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, String) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val noRipple = remember { MutableInteractionSource() }
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    val phones = remember {
+        mutableStateListOf<PhoneRow>().apply {
+            val stored = initial?.phones.orEmpty()
+            if (stored.isEmpty()) add(PhoneRow(UiSettings.country, ""))
+            else stored.forEach { s ->
+                val parsed = Countries.parse(s)
+                add(if (parsed != null) PhoneRow(parsed.first, parsed.second) else PhoneRow(UiSettings.country, s.filter { it.isDigit() }))
+            }
+        }
+    }
+    var pickerFor by remember { mutableStateOf(-1) }
+    // The system contact picker returns only the contact the user taps, so no contacts permission is needed.
+    val contactPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+        try {
+            context.contentResolver.query(
+                uri, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME),
+                null, null, null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    val raw = c.getString(0).orEmpty().filter { it.isDigit() || it == '+' }
+                    val row = when {
+                        raw.startsWith("+") -> Countries.parse(raw)?.let { PhoneRow(it.first, it.second) }
+                        raw.startsWith("00") -> Countries.parse("+" + raw.drop(2))?.let { PhoneRow(it.first, it.second) }
+                        else -> null
+                    } ?: PhoneRow(UiSettings.country, raw.filter { it.isDigit() })
+                    if (phones.size == 1 && phones[0].national.isEmpty()) phones[0] = row else phones.add(row)
+                    if (name.isBlank()) name = c.getString(1).orEmpty().take(100)
+                }
+            }
+        } catch (ex: Exception) {
+            Toast.makeText(context, t("Could not read the contact.", "কন্টাক্ট পড়া যায়নি।"), Toast.LENGTH_SHORT).show()
+        }
+    }
+    var photo by remember { mutableStateOf(initial?.photo.orEmpty()) }
+    val preview = KhataCustomer("", name, "", 0L, photo)
+
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().imePadding().background(Color.Black.copy(alpha = 0.62f))
+            .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss).mouseRoom(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 600.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+                .clickable(interactionSource = noRipple, indication = null, onClick = {})
+                .verticalScroll(rememberScrollState()).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(if (initial == null) t("New customer", "নতুন কাস্টমার") else t("Edit customer", "কাস্টমার সম্পাদনা"), style = label(19, GColors.TextPrimary, FontWeight.SemiBold))
+            // Photo: take one with the camera or pick one from the gallery
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                KhataAvatar(preview, 72)
+                // The same take / choose / edit / remove buttons as the account photo
+                PhotoActions(photo) { photo = it }
+            }
+            KhataField(t("Name", "নাম"), name, { name = it.take(100) }, onSurface = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Mobile numbers (optional)", "মোবাইল নম্বর (ঐচ্ছিক)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextSecondary, FontWeight.Medium))
+                SmallPill(t("From contacts", "কন্টাক্ট থেকে")) {
+                    try {
+                        contactPicker.launch(android.content.Intent(android.content.Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                    } catch (ex: Exception) {
+                        Toast.makeText(context, t("No contacts app found.", "কন্টাক্ট অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            phones.forEachIndexed { index, row ->
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Country code: starts with the country found by GPS; tap to change
+                        Row(
+                            Modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { pickerFor = index }.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            BasicText(Country(row.region, "", "").flag + " +" + Countries.dialOf(row.region), maxLines = 1, style = label(14, GColors.TextPrimary, FontWeight.Medium))
+                            SvgIcon(Icons.ChevronDown, 14.dp, GColors.TextSecondary, 2.2f)
+                        }
+                        KhataInput(
+                            value = row.national, onChange = { v -> row.national = v.filter { c -> c.isDigit() || c == ' ' || c == '-' }.take(18) },
+                            hint = t("Number", "নম্বর"), modifier = Modifier.weight(1f),
+                            keyboard = KeyboardType.Phone, background = GColors.Surface,
+                        )
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).clickable { if (phones.size > 1) phones.removeAt(index) else row.national = "" },
+                            contentAlignment = Alignment.Center,
+                        ) { SvgIcon(Icons.Close, 16.dp, GColors.TextSecondary, 2.2f) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (index == 0) {
+                            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                                BasicText(t("★ Default", "★ ডিফল্ট"), style = label(12, GColors.Ink, FontWeight.Bold))
+                            }
+                        } else {
+                            Box(
+                                Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Surface).clickable { phones.add(0, phones.removeAt(index)) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                            ) { BasicText(t("Make default", "ডিফল্ট করুন"), style = label(12, GColors.TextPrimary, FontWeight.Medium)) }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        // Move this number up or down in the list
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(GColors.Surface).clickable(enabled = index > 0) { phones.add(index - 1, phones.removeAt(index)) },
+                            contentAlignment = Alignment.Center,
+                        ) { SvgIcon(Icons.ChevronDown, 16.dp, if (index > 0) GColors.TextPrimary else GColors.SurfaceHigh, 2.4f, Modifier.rotate(180f)) }
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(GColors.Surface).clickable(enabled = index < phones.lastIndex) { phones.add(index + 1, phones.removeAt(index)) },
+                            contentAlignment = Alignment.Center,
+                        ) { SvgIcon(Icons.ChevronDown, 16.dp, if (index < phones.lastIndex) GColors.TextPrimary else GColors.SurfaceHigh, 2.4f) }
+                    }
+                }
+            }
+            BasicText(
+                t("+ Add another number", "+ আরেকটি নম্বর যোগ করুন"),
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { if (phones.size < 20) phones.add(PhoneRow(phones.lastOrNull()?.region ?: UiSettings.country, "")) }.padding(vertical = 6.dp, horizontal = 2.dp),
+                style = label(14, GColors.Amber, FontWeight.SemiBold),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(t("Cancel", "বাতিল"), style = label(15, GColors.TextPrimary, FontWeight.Medium)) }
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable {
+                        if (name.isBlank()) Toast.makeText(context, t("Enter a name.", "নাম লিখুন।"), Toast.LENGTH_SHORT).show()
+                        else onSave(name.trim(), phones.map { Countries.build(it.region, it.national) }.filter { it.isNotEmpty() }.joinToString("\n").take(300), photo)
+                    },
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(t("Save", "সেভ"), style = label(15, GColors.Ink, FontWeight.SemiBold)) }
+            }
+        }
+        if (pickerFor >= 0) {
+            CountryPicker(
+                onPick = { c -> if (pickerFor in phones.indices) phones[pickerFor].region = c.region; pickerFor = -1 },
+                onDismiss = { pickerFor = -1 },
+            )
+        }
+    }
+}
+
+
+/** Editable phone number row: country plus the digits typed after the country code. */
+private class PhoneRow(region: String, national: String) {
+    var region by mutableStateOf(region)
+    var national by mutableStateOf(national)
+}
+
+/** Searchable list of countries with flag and dial code. */
+@Composable
+private fun CountryPicker(onPick: (Country) -> Unit, onDismiss: () -> Unit) {
+    val noRipple = remember { MutableInteractionSource() }
+    val display = if (UiSettings.bangla) Locale("bn") else Locale.ENGLISH
+    val all = remember(display) { Countries.all(display) }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(query, all) {
+        if (query.isBlank()) all else all.filter { it.name.contains(query.trim(), true) || it.dial.startsWith(query.trim().removePrefix("+")) || it.region.equals(query.trim(), true) }
+    }
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(interactionSource = noRipple, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.padding(20.dp).fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(GColors.Surface)
+                .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            BasicText(t("Country code", "দেশের কোড"), style = label(17, GColors.TextPrimary, FontWeight.SemiBold))
+            KhataInput(query, { query = it.take(30) }, t("Search country or code", "দেশ বা কোড খুঁজুন"), Modifier.fillMaxWidth(), background = GColors.SurfaceHigh)
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                items(shown, key = { it.region }) { c ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(c) }.padding(horizontal = 6.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        BasicText(c.flag, style = label(20))
+                        BasicText(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = label(15, GColors.TextPrimary, FontWeight.Medium))
+                        BasicText("+" + c.dial, style = label(14, GColors.TextSecondary))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SmallPill(text: String, onClick: () -> Unit) {
+    Box(Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        BasicText(text, style = label(13, GColors.TextPrimary, FontWeight.Medium))
+    }
+}
+
+// ---- Inputs ----
+
+@Composable
+internal fun KhataField(
+    title: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
+    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, big: Boolean = false, onSurface: Boolean = false,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(title, style = label(12, GColors.TextSecondary, FontWeight.Medium))
+        KhataInput(value, onChange, "", Modifier.fillMaxWidth(), keyboard, singleLine, big, if (onSurface) GColors.SurfaceHigh else GColors.Surface, highlight = big)
+    }
+}
+
+@Composable
+internal fun KhataInput(
+    value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier,
+    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, big: Boolean = false,
+    background: Color = GColors.Surface, highlight: Boolean = false,
+) {
+    BasicTextField(
+        value = value, onValueChange = onChange, singleLine = singleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        textStyle = TextStyle(color = if (big) GColors.Amber else GColors.TextPrimary, fontSize = if (big) 24.sp else 15.sp, fontWeight = if (big) FontWeight.Bold else FontWeight.Normal, fontFamily = InterFamily),
+        cursorBrush = SolidColor(GColors.Amber),
+        modifier = modifier.clip(RoundedCornerShape(14.dp)).background(background)
+            .then(if (highlight) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(14.dp)) else Modifier)
+            .padding(horizontal = 14.dp, vertical = if (big) 14.dp else 14.dp),
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = label(15, GColors.TextSecondary))
+                inner()
+            }
+        },
+    )
+}

@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each signed-in user can only read and write their own history.
+    match /users/{uid}/history/{entry} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['expression', 'result', 'createdAt', 'locked', 'geo', 'name', 'notes', 'deletedAt'])
+        && request.resource.data.expression is string && request.resource.data.expression.size() <= 400
+        && request.resource.data.result is string && request.resource.data.result.size() <= 100
+        && request.resource.data.createdAt is number
+        && (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt is number)
+        && (!('locked' in request.resource.data) || request.resource.data.locked is bool)
+        && (!('notes' in request.resource.data) || (request.resource.data.notes is string && request.resource.data.notes.size() <= 800))
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 20000))
+        && (!('geo' in request.resource.data) || (request.resource.data.geo is string && request.resource.data.geo.size() <= 300));
+    }
+    // Shop ledger (khata): customers and their entries.
+    match /users/{uid}/khata_customers/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'photo', 'createdAt', 'geo', 'editGeo', 'editedAt', 'deletedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 300
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000))
+        && (!('geo' in request.resource.data) || (request.resource.data.geo is string && request.resource.data.geo.size() <= 300))
+        && (!('editGeo' in request.resource.data) || (request.resource.data.editGeo is string && request.resource.data.editGeo.size() <= 300))
+        && (!('editedAt' in request.resource.data) || request.resource.data.editedAt is number)
+        && (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt is number)
+        && request.resource.data.createdAt is number;
+    }
+    match /users/{uid}/khata_entries/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['customerId', 'kind', 'amount', 'item', 'qty', 'rate', 'note', 'date', 'createdAt', 'geo', 'editGeo', 'editedAt', 'detail', 'deletedAt', 'dueDate', 'history', 'receipt'])
+        && request.resource.data.customerId is string && request.resource.data.customerId.size() <= 64
+        && request.resource.data.kind in ['gave', 'got']
+        && request.resource.data.amount is string && request.resource.data.amount.size() <= 24
+        && request.resource.data.item is string && request.resource.data.item.size() <= 100
+        && request.resource.data.qty is string && request.resource.data.qty.size() <= 30
+        && request.resource.data.rate is string && request.resource.data.rate.size() <= 30
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && (!('detail' in request.resource.data) || (request.resource.data.detail is string && request.resource.data.detail.size() <= 2500))
+        && (!('dueDate' in request.resource.data) || request.resource.data.dueDate is number)
+        && (!('history' in request.resource.data) || (request.resource.data.history is string && request.resource.data.history.size() <= 6000))
+        && (!('receipt' in request.resource.data) || (request.resource.data.receipt is string && request.resource.data.receipt.size() <= 200000))
+        && (!('geo' in request.resource.data) || (request.resource.data.geo is string && request.resource.data.geo.size() <= 300))
+        && (!('editGeo' in request.resource.data) || (request.resource.data.editGeo is string && request.resource.data.editGeo.size() <= 300))
+        && (!('editedAt' in request.resource.data) || request.resource.data.editedAt is number)
+        && (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt is number)
+        && request.resource.data.date is number && request.resource.data.createdAt is number;
+    }
+    // Salted hash of the history PIN (never the PIN itself).
+    match /users/{uid}/meta/pin {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['salt', 'hash', 'updatedAt'])
+        && request.resource.data.salt is string && request.resource.data.salt.size() <= 64
+        && request.resource.data.hash is string && request.resource.data.hash.size() <= 128
+        && request.resource.data.updatedAt is number;
+    }
+    // App settings (look, language, keypad, results): one small document per user.
+    match /users/{uid}/meta/settings {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['values', 'updatedAt'])
+        && request.resource.data.values is map
+        && request.resource.data.values.size() <= 30
+        && request.resource.data.updatedAt is number;
+    }
+    // Owner profile (name, phone, e-mail), merged from the phone after sign-in.
+    match /users/{uid}/meta/profile {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'photo', 'updatedAt'])
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 90000))
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.updatedAt is number;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

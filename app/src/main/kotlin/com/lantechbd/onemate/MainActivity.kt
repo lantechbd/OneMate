@@ -1,0 +1,83 @@
+package com.lantechbd.onemate
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.lantechbd.onemate.data.ReviewPrompt
+import com.lantechbd.onemate.ui.CalcScreen
+import com.lantechbd.onemate.ui.GColors
+import com.lantechbd.onemate.ui.UiSettings
+
+/** FragmentActivity (a ComponentActivity) so the system lock screen / biometric prompt can be shown. */
+class MainActivity : androidx.fragment.app.FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val dark = UiSettings.shownDark
+            val fullScreen = UiSettings.shownFullScreen
+            DisposableEffect(dark, fullScreen) {
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                applyFullScreen(fullScreen)
+                onDispose {}
+            }
+            // Responsive: every dp and sp scales with the screen (reference 392 x 820 dp), so the whole app keeps the same
+            // proportions on small and large screens. The smaller of the width and height ratios is used.
+            val config = androidx.compose.ui.platform.LocalConfiguration.current
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            // The short side is compared with 392 and the long side with 820 in either orientation, so a phone turned sideways keeps the same key size
+            val shortDp = minOf(config.screenWidthDp, config.screenHeightDp)
+            val longDp = maxOf(config.screenWidthDp, config.screenHeightDp)
+            val ratio = minOf(shortDp / 392f, longDp / 820f).coerceIn(0.7f, 1.6f)
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * ratio, base.fontScale),
+            ) {
+                // Full screen keeps the content clear of the camera cut-out, which the hidden status bar no longer covers
+                val frame: Modifier = if (fullScreen) Modifier.fillMaxSize().background(GColors.Background).windowInsetsPadding(WindowInsets.displayCutout) else Modifier
+                androidx.compose.foundation.layout.Box(frame) {
+                    // Every written text can be selected and copied by touching it for a moment
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        CalcScreen()
+                    }
+                    com.lantechbd.onemate.ui.PlaceStampRefresher()
+                    com.lantechbd.onemate.ui.InAppWebHost()
+                    com.lantechbd.onemate.ui.SettingsRestoreHost()
+                    // The first-run guide covers the app until it is finished or skipped
+                    com.lantechbd.onemate.ui.GuideHost()
+                    // The on-screen mouse and its pointer, above every page, web page and question box
+                    com.lantechbd.onemate.ui.MouseHost()
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ReviewPrompt.opened(this)
+    }
+
+    /** A dialog or another app can bring the phone's bars back; full screen hides them again. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && UiSettings.shownFullScreen) applyFullScreen(true)
+    }
+
+    private fun applyFullScreen(on: Boolean) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (on) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+    }
+}

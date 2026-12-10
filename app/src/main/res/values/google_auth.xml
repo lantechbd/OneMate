@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      OAuth 2.0 "Web application" client ID from the Google Cloud / Firebase console
+      (looks like 1234567890-abcdefg.apps.googleusercontent.com).
+      Leave it empty and the app hides Google sign-in. See ACCOUNT-SETUP-BN.md, step 4.
+    -->
+    <string name="google_web_client_id" translatable="false"></string>
+</resources>
