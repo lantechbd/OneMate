@@ -95,7 +95,7 @@ private val toolCategories = listOf(
     ToolCategory("Mathematics", "গণিত", listOf("M5 12h14M12 5v14M6 19l12-14"), listOf(
         CatTool("Equation", "সমীকরণ", "equation"), CatTool("Statistics", "পরিসংখ্যান", "stats"), CatTool("Matrix", "ম্যাট্রিক্স", "matrix"),
         CatTool("Vector", "ভেক্টর", "vector"), CatTool("Complex", "জটিল সংখ্যা", "complex"), CatTool("Calculus", "ক্যালকুলাস", "calculus"),
-        CatTool("Solve", "সলভ", "solve"), CatTool("Table", "টেবিল", "table"), CatTool("Base-N", "বেস-এন", "basen"),
+        CatTool("Solve", "সলভ", "solve"), CatTool("Table", "টেবিল", "table"), CatTool("Number theory", "সংখ্যাতত্ত্ব", "numth"),
         CatTool("Distribution", "ডিস্ট্রিবিউশন", "distribution"), CatTool("Number", "সংখ্যা", "number"), CatTool("Inequality", "অসমতা", "inequality"),
         CatTool("Polynomial", "বহুপদী", "poly"), CatTool("Algebra", "বীজগণিত", "cas"), CatTool("Graph", "গ্রাফ", "graph"),
         CatTool("Geometry", "জ্যামিতি", "geometry"), CatTool("Function", "ফাংশন", "funcs"), CatTool("Verify", "যাচাই", "verify"),
@@ -116,7 +116,8 @@ private val toolCategories = listOf(
         CatTool("Notebook", "নোটবুক", "notebook"), CatTool("Sheet", "শিট", "sheet"),
     )),
     ToolCategory("Programming", "প্রোগ্রামিং", listOf("M8 7l-5 5 5 5M16 7l5 5-5 5"), listOf(
-        CatTool("Program", "প্রোগ্রাম", "program"),
+        // v0.1.224: Base-N moved here from Mathematics; Number theory took its place there
+        CatTool("Base-N", "বেস-এন", "basen"), CatTool("Program", "প্রোগ্রাম", "program"),
     )),
 )
 

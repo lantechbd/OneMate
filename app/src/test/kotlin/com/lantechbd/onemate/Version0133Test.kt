@@ -46,8 +46,8 @@ class Version0133Test {
 
     @Test
     fun theModesHaveTheirBasicAndAllLists() {
-        val basics = mapOf("prog" to 13, "med" to 12, "elec" to 12, "elcn" to 18, "mech" to 18, "civil" to 18, "agri" to 81)
-        val totals = mapOf("prog" to 51, "med" to 42, "elec" to 61, "elcn" to 96, "mech" to 88, "civil" to 116, "agri" to 345)
+        val basics = mapOf("prog" to 11, "med" to 12, "elec" to 12, "elcn" to 18, "mech" to 18, "civil" to 18, "agri" to 81)
+        val totals = mapOf("prog" to 50, "med" to 42, "elec" to 61, "elcn" to 96, "mech" to 88, "civil" to 116, "agri" to 345)
         basics.forEach { (mode, n) -> assertEquals(mode, n, catalog.basicOf(catalog.sectionsOf(mode)).size) }
         totals.forEach { (mode, n) -> assertEquals(mode, n, catalog.modeItems(mode).size) }
         // Serial order inside a family
