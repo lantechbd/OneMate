@@ -80,17 +80,18 @@ class CardLook(val code: String, val en: String, val bn: String, val card: Answe
 internal object BarStyles {
     val cards: List<CardLook> = listOf(
         CardLook("-", "No box (earlier look)", "বক্স নেই (আগের চেহারা)", AnswerCard.NONE),
-        CardLook("1", "Soft card", "নরম কার্ড", AnswerCard.SOFT),
-        CardLook("2", "Shaded card", "ছায়াযুক্ত কার্ড", AnswerCard.GRADIENT),
-        CardLook("3", "Fading line", "মিলিয়ে যাওয়া দাগ", AnswerCard.LINE),
-        CardLook("4", "Amber side", "অ্যাম্বার পাশ", AnswerCard.SIDE),
-        CardLook("5", "LCD window", "LCD ঘর", AnswerCard.LCD),
-        CardLook("6", "Glass", "কাচ", AnswerCard.GLASS),
-        CardLook("7", "Amber underline", "অ্যাম্বার দাগ", AnswerCard.UNDER),
-        CardLook("8", "Glow", "আভা", AnswerCard.GLOW),
-        CardLook("9", "One tight corner", "এক কোনা টানটান", AnswerCard.CORNER),
-        CardLook("10", "Paper", "কাগজ", AnswerCard.PAPER),
-        CardLook("11", "Grey box (standard)", "ধূসর বক্স (স্ট্যান্ডার্ড)", AnswerCard.GREY),
+        // v0.1.225: the standard box is number 1 of the list (it was number 11); the others moved one place down
+        CardLook("1", "Black box (standard)", "কালো বক্স (স্ট্যান্ডার্ড)", AnswerCard.GREY),
+        CardLook("2", "Soft card", "নরম কার্ড", AnswerCard.SOFT),
+        CardLook("3", "Shaded card", "ছায়াযুক্ত কার্ড", AnswerCard.GRADIENT),
+        CardLook("4", "Fading line", "মিলিয়ে যাওয়া দাগ", AnswerCard.LINE),
+        CardLook("5", "Amber side", "অ্যাম্বার পাশ", AnswerCard.SIDE),
+        CardLook("6", "LCD window", "LCD ঘর", AnswerCard.LCD),
+        CardLook("7", "Glass", "কাচ", AnswerCard.GLASS),
+        CardLook("8", "Amber underline", "অ্যাম্বার দাগ", AnswerCard.UNDER),
+        CardLook("9", "Glow", "আভা", AnswerCard.GLOW),
+        CardLook("10", "One tight corner", "এক কোনা টানটান", AnswerCard.CORNER),
+        CardLook("11", "Paper", "কাগজ", AnswerCard.PAPER),
     )
 
     /** The box now chosen for the theme that is on. */

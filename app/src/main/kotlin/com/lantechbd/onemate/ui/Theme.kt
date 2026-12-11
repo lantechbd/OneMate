@@ -231,7 +231,7 @@ object UiSettings {
     var cardLight by mutableStateOf(DEFAULT_CARD)
     var cardDark by mutableStateOf(DEFAULT_CARD)
     /** The grey box (number 11 of BarStyles.cards) is the standard box around the answer. */
-    const val DEFAULT_CARD = 11
+    const val DEFAULT_CARD = 1
     /** True once the first-run guide was finished or skipped. It starts true so nothing flashes before [load]. */
     var guideSeen by mutableStateOf(true)
 
@@ -700,6 +700,14 @@ object UiSettings {
         sciKeysDark = p.getInt("sciKeysD", -1).coerceIn(-1, KeyStyles.all.size - 1)
         barLight = p.getInt("barL", BarStyles.DEFAULT).coerceIn(0, BarStyles.all.size - 1)
         barDark = p.getInt("barD", BarStyles.DEFAULT).coerceIn(0, BarStyles.all.size - 1)
+        // Once (0.1.225): the standard box moved from number 11 to number 1 of the list, so a saved number follows its box
+        if (!p.getBoolean("cardOrder225", false)) {
+            val oldLight = p.getInt("cdL", 11)
+            val oldDark = p.getInt("cdD", 11)
+            val newLight = if (oldLight == 11) 1 else if (oldLight in 1..10) oldLight + 1 else oldLight
+            val newDark = if (oldDark == 11) 1 else if (oldDark in 1..10) oldDark + 1 else oldDark
+            p.edit().putBoolean("cardOrder225", true).putInt("cdL", newLight).putInt("cdD", newDark).apply()
+        }
         cardLight = p.getInt("cdL", DEFAULT_CARD).coerceIn(0, BarStyles.cards.size - 1)
         cardDark = p.getInt("cdD", DEFAULT_CARD).coerceIn(0, BarStyles.cards.size - 1)
         // Once (0.1.205): a phone that still has "no box" gets the new grey box; later choices are kept as they are
@@ -1080,7 +1088,9 @@ object UiSettings {
             "homeStyleL" to HomeStyles.DEFAULT_LIGHT.toString(), "homeStyleD" to HomeStyles.DEFAULT_DARK.toString(),
             "setThemeL" to SettingsThemes.DEFAULT.toString(), "setThemeD" to SettingsThemes.DEFAULT.toString(),
             "basicKeys" to KeyStyles.DEFAULT_BASIC.toString(), "sciKeys" to KeyStyles.DEFAULT_SCI.toString(),
-            "basicKeysD" to "-1", "sciKeysD" to "-1", "barL" to BarStyles.DEFAULT.toString(), "barD" to BarStyles.DEFAULT.toString(), "cdL" to "0", "cdD" to "0",
+            "basicKeysD" to "-1", "sciKeysD" to "-1", "barL" to BarStyles.DEFAULT.toString(), "barD" to BarStyles.DEFAULT.toString(),
+            // v0.1.225: "Default all" brings back the standard answer box (it used to switch the box off)
+            "cdL" to DEFAULT_CARD.toString(), "cdD" to DEFAULT_CARD.toString(),
         )
         rememberBeforeDefault(context, "all", target, local)
         apply(context, target)

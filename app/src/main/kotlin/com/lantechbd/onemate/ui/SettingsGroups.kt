@@ -378,7 +378,8 @@ private fun keyboardStyleGroup(): SetGroup {
                 context, "keyStyle", emptyList(),
                 mapOf(
                     "basicKeys" to KeyStyles.DEFAULT_BASIC.toString(), "sciKeys" to KeyStyles.DEFAULT_SCI.toString(),
-                    "basicKeysD" to "-1", "sciKeysD" to "-1", "barL" to BarStyles.DEFAULT.toString(), "barD" to BarStyles.DEFAULT.toString(), "cdL" to "0", "cdD" to "0",
+                    "basicKeysD" to "-1", "sciKeysD" to "-1", "barL" to BarStyles.DEFAULT.toString(), "barD" to BarStyles.DEFAULT.toString(),
+                    "cdL" to UiSettings.DEFAULT_CARD.toString(), "cdD" to UiSettings.DEFAULT_CARD.toString(),
                 ),
             )
         },

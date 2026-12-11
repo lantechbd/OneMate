@@ -126,6 +126,8 @@ internal fun DisplayArea(
     // Scientific: the grey box has 12 dp corners (the same fillet as the key panel); the other looks keep their own shape
     val cardLook = if (k1Window) K1.design.lcdModifier() else if (answerCard == AnswerCard.NONE) Modifier
     else if (answerCard == AnswerCard.GREY && UiSettings.sci) Modifier.clip(RoundedCornerShape(12.dp)).background(if (BarPal.live().dark) Color(0xFF000000) else Color(0xFFE9EAEE))
+    // Basic, dark theme (v0.1.225): the black box gets back its thin light edge, so it stands out from the black page
+    else if (answerCard == AnswerCard.GREY && BarPal.live().dark) Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF000000)).border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(14.dp))
     else BarStyles.cardModifier(answerCard, BarPal.live())
     // Grey box in the Basic calculator: only the lines sit in the box, the big number stays under it
     // After "=" the answer moves into the box (the whole area becomes one card, as in the other looks)
