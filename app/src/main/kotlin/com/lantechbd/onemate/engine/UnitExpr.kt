@@ -178,8 +178,12 @@ object UnitExpr {
         return (n.groupValues[1].toDouble() + if (n.groupValues[2].isNotEmpty()) n.groupValues[2].toDouble() / den.toDouble() else 0.0) to n.groupValues[4]
     }
 
-    /** Reads [text] and adds its terms. A sign that is still waiting for its number at the end is left out, so a line can be read while it is typed. */
-    fun read(text: String, rates: CurrencyRates?): Read {
+    /**
+     * Reads [text] and adds its terms. A sign that is still waiting for its number at the end is left out, so a line can be
+     * read while it is typed. When no unit is written at all, the numbers count in [fallback] (the "from" unit); without it
+     * the line is a plain sum.
+     */
+    fun read(text: String, rates: CurrencyRates?, fallback: Sel? = null): Read {
         val s = normalize(text).trim()
         if (s.isEmpty()) return Read.Err(Code.EMPTY)
         val terms = ArrayList<Term>()
@@ -225,7 +229,8 @@ object UnitExpr {
         }
         if (terms.isEmpty()) return Read.Err(Code.EMPTY)
         val expr = s.replace('*', '×').replace('-', '−').replace(Regex("\\s+"), " ").trim().trimEnd('+', '−', '×', '÷', ' ')
-        val first = terms.firstOrNull { it.sel != null }?.sel
+        val base = if (fallback?.unit == FT_IN) fallback.copy(unit = "ft") else fallback
+        val first = terms.firstOrNull { it.sel != null }?.sel ?: base
         if (first == null) {
             var sum = 0.0
             for (t in terms) sum += t.sign * t.value
