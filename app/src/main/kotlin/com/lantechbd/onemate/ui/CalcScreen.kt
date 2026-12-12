@@ -568,7 +568,7 @@ fun CalcContent(
                                     onMore = { nav.go(modes = true) }, onTool = openTool,
                                     onExpand = { SciUi.full = true }, full = SciUi.full,
                                 )
-                                else Keypad(onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools)
+                                else Keypad(onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools, state = state)
                             }
                         }
                     }
@@ -655,6 +655,23 @@ fun CalcContent(
                     Box(
                         Modifier.size(width = 6.dp, height = if (i == sciPage) 14.dp else 6.dp).clip(CircleShape)
                             .background(if (i == sciPage) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.5f)),
+                    )
+                }
+            }
+        }
+
+        // v0.1.226: page marks of the twelve small Basic keys, the same dots as the Scientific pages, right of the keys
+        val fnBounds = BasicPagesUi.bounds
+        if (!UiSettings.sci && keypadShown && fnBounds != null && !landscape) {
+            val fnDensity = LocalDensity.current
+            val fnX = (fnBounds.right - rootOrigin.x).roundToInt() + with(fnDensity) { 5.dp.roundToPx() }
+            val fnH = with(fnDensity) { (14.dp + 11.dp * (BasicPagesUi.COUNT - 1)).toPx() }
+            val fnY = (fnBounds.top - rootOrigin.y + fnBounds.height / 2f - fnH / 2f).roundToInt()
+            Column(Modifier.offset { IntOffset(fnX, fnY) }, verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                for (i in 0 until BasicPagesUi.COUNT) {
+                    Box(
+                        Modifier.size(width = 6.dp, height = if (i == BasicPagesUi.page) 14.dp else 6.dp).clip(CircleShape)
+                            .background(if (i == BasicPagesUi.page) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.5f)),
                     )
                 }
             }

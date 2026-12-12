@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 private const val CURRENCY_FILE = "onemate_currency"
 private const val STALE_SECONDS = 6 * 3600L
 
-private fun readCache(context: android.content.Context): CurrencyRates? {
+internal fun readCache(context: android.content.Context): CurrencyRates? {
     val text = try { context.getSharedPreferences(CURRENCY_FILE, android.content.Context.MODE_PRIVATE).getString("json", null) } catch (e: Exception) { null } ?: return null
     return Currency.parse(text)
 }

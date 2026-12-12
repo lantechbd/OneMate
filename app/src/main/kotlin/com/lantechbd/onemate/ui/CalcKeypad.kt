@@ -43,7 +43,7 @@ import com.lantechbd.onemate.engine.NumberFormat
 // The upright Basic keypad of the calculator screen and its memory sheet.
 
 @Composable
-internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
+internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, state: CalcState? = null) {
     // Basic: the result box is as high as in Scientific; the editing keys are twelve small keys in 3 rows of 4, the number keys a little smaller
     val rowGap = Arrangement.spacedBy(KeyGap + 4.dp)
     val faces = FaceSize(18, 29, 24, 26.dp)
@@ -52,7 +52,7 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
     Column(verticalArrangement = rowGap) {
         // Twelve small editing keys, 3 rows of 4 (the other key styles keep their two pill rows)
         if (BarStyles.current.earlier && KeyStyles.basic.k1 == null) {
-            FnGrid(faces, onAction, onMemory, tools)
+            FnGrid(faces, onAction, onMemory, tools, state)
         } else {
             PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
             PillRow(listOf(FnId.AC, FnId.MEM, FnId.SIGN, FnId.PERCENT, FnId.CE, FnId.BACK), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
@@ -87,7 +87,7 @@ private const val BASIC_KEY_BOOST = 1.02f
 
 /** The twelve small editing keys of the Basic keypad: 3 rows of 4 rounded keys, each a button of its own. */
 @Composable
-private fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
+internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
     val view = androidx.compose.ui.platform.LocalView.current
     val rows = listOf(
         listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG),
