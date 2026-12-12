@@ -57,8 +57,9 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
             PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
             PillRow(listOf(FnId.AC, FnId.MEM, FnId.SIGN, FnId.PERCENT, FnId.CE, FnId.BACK), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
         }
-        // A sideways move over the number keys turns the page to the Scientific keypad
-        Column(Modifier.flipZone(), verticalArrangement = rowGap) {
+        // A sideways move over the number keys turns the page to the Scientific keypad.
+        // v0.1.228: the Convert page has no number keys, the phone's own keyboard is used there
+        if (!ConvUi.active) Column(Modifier.flipZone(), verticalArrangement = rowGap) {
         KeyRow {
             DigitKey('7', onAction); DigitKey('8', onAction); DigitKey('9', onAction)
             OperatorKey(CalcReducer.DIVIDE, onAction)

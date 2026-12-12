@@ -547,7 +547,8 @@ fun CalcContent(
                 exit = androidx.compose.animation.shrinkVertically(),
             ) {
                 // This box stays while the keypad inside changes, so it can follow a page-turn swipe to the end
-                Box(Modifier.fillMaxWidth().pageFlip()) {
+                // v0.1.228: while the Convert page is shown the box is lifted above the phone's own keyboard
+                Box(Modifier.fillMaxWidth().pageFlip().then(if (ConvUi.active) Modifier.imePadding() else Modifier)) {
                     val side = if (UiSettings.sci) HandSide.OFF else UiSettings.handSide
                     if (side != HandSide.OFF) {
                         // The one-hand keyboard sits 8 dp lower, in the bottom padding
