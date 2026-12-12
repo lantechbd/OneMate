@@ -263,16 +263,9 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
                 }
             } else if (basicList != null && tab == 0) {
                 item(key = "count") { CatalogLine(summary(basicList)) }
-                // A long basic list is cut into its sub-categories
-                if (dept == null && basicList.size > 24) {
-                    modeSections.forEach { s ->
-                        val own = catalog.items(s.basic)
-                        if (own.isNotEmpty()) {
-                            item(key = "bh" + s.key) { CatalogHeading(t(s.en, s.bn), own.size) }
-                            calculators("b" + s.key + "-", own, cols, open)
-                        }
-                    }
-                } else calculators("b", basicList, cols, open)
+                // v0.1.233: the Basic tab is one plain list on every page: no sub-category headings, the tiles simply
+                // follow each other (three in a row upright), in the order of the sub-categories
+                calculators("b", basicList, cols, open)
             } else if (dept != null) {
                 item(key = "count") { CatalogLine(summary(pool) + if (basicList == null) "  ·  " + t("one list", "একটাই তালিকা") else "") }
                 families(pool, cols, open)
