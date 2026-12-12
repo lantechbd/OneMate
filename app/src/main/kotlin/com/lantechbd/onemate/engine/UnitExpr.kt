@@ -40,6 +40,25 @@ object UnitExpr {
         return if (group == "Length") names + FT_IN else names
     }
 
+    /** Units that match the typed [query] (exact, then beginning, then containing; the kind of measure counts too); all of them when it is empty. */
+    fun search(query: String): List<Sel> {
+        val q = query.trim().lowercase()
+        val out = ArrayList<Pair<Int, Sel>>()
+        ALIASES[q]?.let { out.add(0 to it) }
+        for (g in titles()) for (u in unitsOf(g)) {
+            val l = u.lowercase()
+            val r = when {
+                q.isEmpty() -> 3
+                l == q -> 0
+                l.startsWith(q) -> 1
+                l.contains(q) || g.lowercase().startsWith(q) -> 2
+                else -> -1
+            }
+            if (r >= 0) out.add(r to Sel(g, u))
+        }
+        return out.sortedBy { it.first }.map { it.second }.distinct().take(60)
+    }
+
     /** A pair of the unit [u] with another unit of the same group, used when the kind of measure changes. */
     fun partnerOf(group: String, u: String): String {
         if (group == CURRENCY) return if (u == "BDT") "USD" else "BDT"
