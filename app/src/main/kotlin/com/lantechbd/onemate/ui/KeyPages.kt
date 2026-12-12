@@ -167,7 +167,13 @@ internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: (
     LaunchedEffect(ConvUi.basicAsks) {
         if (ConvUi.basicAsks != seen[0]) {
             seen[0] = ConvUi.basicAsks
-            pager.animateScrollToPage(pager.currentPage - 1)
+            // v0.1.231.1: always the Basic page itself (the nearest page whose number divides by the count), never
+            // "one page back": a second tap while the page was moving went one more page back, to Convert again
+            val now = pager.currentPage
+            val basic = now - now % n
+            pager.animateScrollToPage(basic)
+            // If the move was cut short the page is put in its place, so no half page stays on the screen
+            if (pager.currentPage != basic || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(basic)
         }
     }
     Box(
