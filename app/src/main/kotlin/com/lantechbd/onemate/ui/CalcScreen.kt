@@ -471,6 +471,13 @@ fun CalcContent(
                     cardGapBottom = if (UiSettings.sci) 8.dp else 16.dp,
                 )
             }
+            // v0.1.230: on the Convert page its own box (typed line, result, other units) covers the answer box.
+            // The turn to Scientific is started from here, because this place stays while the keypad changes.
+            val convScope = androidx.compose.runtime.rememberCoroutineScope()
+            if (ConvUi.active && !UiSettings.sci) ConvertDisplay(
+                modifier = Modifier.fillMaxSize().padding(top = 16.dp, bottom = 16.dp),
+                onScientific = { FlipUi.turnNow(context, convScope) },
+            )
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
             if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 3.5.dp)) {
                 SciFullBar(state, onAction, onMenu = { SciUi.menu = !SciUi.menu })
@@ -547,8 +554,7 @@ fun CalcContent(
                 exit = androidx.compose.animation.shrinkVertically(),
             ) {
                 // This box stays while the keypad inside changes, so it can follow a page-turn swipe to the end
-                // v0.1.228: while the Convert page is shown the box is lifted above the phone's own keyboard
-                Box(Modifier.fillMaxWidth().pageFlip().then(if (ConvUi.active) Modifier.imePadding() else Modifier)) {
+                Box(Modifier.fillMaxWidth().pageFlip()) {
                     val side = if (UiSettings.sci) HandSide.OFF else UiSettings.handSide
                     if (side != HandSide.OFF) {
                         // The one-hand keyboard sits 8 dp lower, in the bottom padding

@@ -7,8 +7,10 @@ import java.math.RoundingMode
 /**
  * v0.1.228: reads a typed sum of measures such as "10 ft + 11 in + 10 mm + 10 1/2 in" (or "১০ ফুট যোগ ১১ ইঞ্চি")
  * and shows it in one chosen unit. All groups of [UnitConvert] are known, and the money of [Currency] as one more group.
- * Rules: a number without a unit takes the unit of the term before it (the first one takes the "from" unit);
+ * Rules: a number without a unit takes the unit of the term before it (a leading one takes the first unit written);
  * "10 1/2" (with a space) is ten and a half, "101/2" (no space) is 101 divided by 2.
+ * v0.1.230: a line is read on its own (no "from" and "to" boxes): the written units decide the kind of measure, a measure can be
+ * multiplied or divided by plain numbers, and the total can be shown in any unit of its kind. A line without units is a plain sum.
  */
 object UnitExpr {
     const val CURRENCY = "Currency"
@@ -19,13 +21,21 @@ object UnitExpr {
     /** One chosen unit: the title of its group and its name. */
     data class Sel(val group: String, val unit: String)
 
-    enum class Code { EMPTY, UNKNOWN_UNIT, CANNOT_READ, DIV0, MIXED, NO_ADD, KIND, NEED_RATES, MATH }
+    enum class Code { EMPTY, UNKNOWN_UNIT, CANNOT_READ, DIV0, MIXED, NO_ADD, TIMES, NEED_RATES, MATH }
 
-    sealed class Result {
-        /** [load] is the plain number to put in the calculator, [log] the line for the history. */
-        class Ok(val load: String, val log: String) : Result()
-        class Err(val code: Code, val a: String = "", val b: String = "") : Result()
+    /**
+     * What a typed line comes to. [group] is null when no unit was written (a plain number); [base] is the total in the base
+     * unit of the group (or the plain number); [written] are the units of the line in the order they were written; [expr] is the tidy line.
+     */
+    class Total(val group: String?, val base: Double, val written: List<String>, val expr: String)
+
+    sealed class Read {
+        class Ok(val total: Total) : Read()
+        class Err(val code: Code, val a: String = "", val b: String = "") : Read()
     }
+
+    /** One way to show a total: [parts] are pairs of number and unit, [text] is the whole in one line, [load] the plain number for the calculator. */
+    class Shown(val sel: Sel?, val parts: List<Pair<String, String>>, val text: String, val load: String)
 
     /** All group titles, A to Z. */
     fun titles(): List<String> = (UnitConvert.GROUPS.map { it.title } + CURRENCY).sortedBy { it.lowercase() }
@@ -96,7 +106,8 @@ object UnitExpr {
     private fun resolve(word: String, prefer: String, rates: CurrencyRates?): Sel? {
         val w = word.trim()
         if (w.isEmpty()) return null
-        val ordered = UnitConvert.GROUPS.sortedBy { if (it.title == prefer) 0 else 1 }
+        // The kind of the unit before comes first, then the everyday kinds ("g" is the gram before it is the acceleration)
+        val ordered = UnitConvert.GROUPS.sortedBy { g -> if (g.title == prefer) -1 else COMMON.indexOf(g.title).let { if (it < 0) 99 else it } }
         if (prefer == CURRENCY) currencyOf(w, rates)?.let { return it }
         // Exact spelling first, then any capital letters
         for (g in ordered) g.units.firstOrNull { it.name == w }?.let { return Sel(g.title, it.name) }
@@ -105,6 +116,8 @@ object UnitExpr {
         for (g in ordered) g.units.firstOrNull { it.name.equals(w, ignoreCase = true) }?.let { return Sel(g.title, it.name) }
         return null
     }
+
+    private val COMMON = listOf("Length", "Mass", "Area", "Volume", "Temperature", "Time", "Speed")
 
     private fun currencyOf(word: String, rates: CurrencyRates?): Sel? {
         val code = word.uppercase()
@@ -142,78 +155,151 @@ object UnitExpr {
     private fun normalize(text: String): String {
         val sb = StringBuilder()
         for (c in text) { val i = BANGLA_DIGITS.indexOf(c); sb.append(if (i >= 0) ('0' + i) else c) }
-        return sb.toString().replace("বিয়োগ", "-").replace("যোগ", "+").replace("সমান", " ").replace("=", " ").replace('−', '-')
+        return sb.toString().replace("বিয়োগ", "-").replace("যোগ", "+").replace("গুণ", "*").replace("ভাগ", "÷")
+            .replace("সমান", " ").replace("=", " ").replace('−', '-').replace('×', '*')
     }
 
     private val FRACTION = Regex("^(\\d+(?:\\.\\d+)?)\\s*/\\s*(\\d+(?:\\.\\d+)?)\\s*(.*)$")
     private val NUMBER = Regex("^(\\d+(?:\\.\\d+)?)(?:\\s+(\\d+)\\s*/\\s*(\\d+))?\\s*(.*)$")
     private val SPLIT = Regex("(?=[+-])")
 
-    /** Reads [text], adds the terms and shows the sum in [to]; a term without a unit counts in [from]. */
-    fun evaluate(text: String, from: Sel, to: Sel, rates: CurrencyRates?): Result {
+    private class Term(val sign: Double, val value: Double, var sel: Sel?)
+
+    /** A number, maybe with a fraction, and the word after it; null when it cannot be read. A zero below the line gives NaN. */
+    private fun measure(p: String): Pair<Double, String>? {
+        val f = FRACTION.matchEntire(p)
+        if (f != null) {
+            val den = f.groupValues[2].toDouble()
+            return (if (den == 0.0) Double.NaN else f.groupValues[1].toDouble() / den) to f.groupValues[3]
+        }
+        val n = NUMBER.matchEntire(p) ?: return null
+        val den = n.groupValues[3]
+        if (den.isNotEmpty() && den.toDouble() == 0.0) return Double.NaN to n.groupValues[4]
+        return (n.groupValues[1].toDouble() + if (n.groupValues[2].isNotEmpty()) n.groupValues[2].toDouble() / den.toDouble() else 0.0) to n.groupValues[4]
+    }
+
+    /** Reads [text] and adds its terms. A sign that is still waiting for its number at the end is left out, so a line can be read while it is typed. */
+    fun read(text: String, rates: CurrencyRates?): Read {
         val s = normalize(text).trim()
-        if (s.isEmpty()) return Result.Err(Code.EMPTY)
-        var group: String? = null
-        var last: Sel? = null
-        var count = 0
-        var total = 0.0
-        val fromFixed = if (from.unit == FT_IN) from.copy(unit = "ft") else from
+        if (s.isEmpty()) return Read.Err(Code.EMPTY)
+        val terms = ArrayList<Term>()
+        var hint = ""
         for (part in s.split(SPLIT)) {
             var p = part.trim()
             if (p.isEmpty()) continue
             var sign = 1.0
             if (p[0] == '+' || p[0] == '-') { sign = if (p[0] == '-') -1.0 else 1.0; p = p.substring(1).trim() }
             if (p.isEmpty()) continue
-            val value: Double
-            val word: String
-            val f = FRACTION.matchEntire(p)
-            if (f != null) {
-                val den = f.groupValues[2].toDouble()
-                if (den == 0.0) return Result.Err(Code.DIV0)
-                value = f.groupValues[1].toDouble() / den
-                word = f.groupValues[3]
-            } else {
-                val n = NUMBER.matchEntire(p) ?: return Result.Err(Code.CANNOT_READ, p)
-                val den = n.groupValues[3]
-                if (den.isNotEmpty() && den.toDouble() == 0.0) return Result.Err(Code.DIV0)
-                value = n.groupValues[1].toDouble() + if (n.groupValues[2].isNotEmpty()) n.groupValues[2].toDouble() / den.toDouble() else 0.0
-                word = n.groupValues[4]
+            // The factors of this term and the signs between them
+            val factors = ArrayList<String>()
+            val signs = ArrayList<Char>()
+            var cur = StringBuilder()
+            for (c in p) {
+                if (c == '*' || c == '÷') { factors.add(cur.toString()); signs.add(c); cur = StringBuilder() } else cur.append(c)
             }
-            val sel = if (word.isBlank()) (last ?: fromFixed) else resolve(word, (last ?: fromFixed).group, rates) ?: return Result.Err(Code.UNKNOWN_UNIT, word.trim())
-            if (group != null && sel.group != group) return Result.Err(Code.MIXED, group, sel.group)
-            group = sel.group
-            last = sel
-            count++
-            val b = (if (count == 1) toBase(sel, sign * value, rates) else toBase(sel, value, rates)?.times(sign))
-                ?: return Result.Err(if (sel.group == CURRENCY && rates == null) Code.NEED_RATES else Code.MATH)
+            factors.add(cur.toString())
+            var value = 1.0
+            var sel: Sel? = null
+            for (i in factors.indices) {
+                val f = factors[i].trim()
+                if (f.isEmpty()) {
+                    if (i > 0 && i == factors.size - 1) continue
+                    return Read.Err(Code.CANNOT_READ, p)
+                }
+                val m = measure(f) ?: return Read.Err(Code.CANNOT_READ, f)
+                if (m.first.isNaN()) return Read.Err(Code.DIV0)
+                val divide = i > 0 && signs[i - 1] == '÷'
+                if (m.second.isNotBlank()) {
+                    // Only one factor of a term is a measure, and it is not what the term is divided by
+                    if (sel != null || divide) return Read.Err(Code.TIMES)
+                    val found = resolve(m.second, hint, rates) ?: return Read.Err(Code.UNKNOWN_UNIT, m.second.trim())
+                    sel = found
+                    hint = found.group
+                }
+                if (divide) {
+                    if (m.first == 0.0) return Read.Err(Code.DIV0)
+                    value /= m.first
+                } else value *= m.first
+            }
+            terms.add(Term(sign, value, sel))
+        }
+        if (terms.isEmpty()) return Read.Err(Code.EMPTY)
+        val expr = s.replace('*', '×').replace('-', '−').replace(Regex("\\s+"), " ").trim().trimEnd('+', '−', '×', '÷', ' ')
+        val first = terms.firstOrNull { it.sel != null }?.sel
+        if (first == null) {
+            var sum = 0.0
+            for (t in terms) sum += t.sign * t.value
+            if (sum.isNaN() || sum.isInfinite()) return Read.Err(Code.MATH)
+            return Read.Ok(Total(null, sum, emptyList(), expr))
+        }
+        // A term without a unit takes the unit before it; the ones before the first unit take that first unit
+        var last: Sel = first
+        for (t in terms) { val own = t.sel; if (own == null) t.sel = last else last = own }
+        val g = first.group
+        for (t in terms) { val other = t.sel?.group ?: g; if (other != g) return Read.Err(Code.MIXED, g, other) }
+        // Sums only make sense for units that scale: no temperature and no "per" units
+        if (terms.size > 1 && (groupOf(g)?.temperature == true || groupOf(g)?.hasInverse == true)) return Read.Err(Code.NO_ADD)
+        if (g == CURRENCY && rates == null) return Read.Err(Code.NEED_RATES)
+        var total = 0.0
+        for (t in terms) {
+            val b = toBase(t.sel ?: first, t.sign * t.value, rates) ?: return Read.Err(Code.MATH)
             total += b
         }
-        val g = group ?: return Result.Err(Code.EMPTY)
-        // Sums only make sense for units that scale: no temperature and no "per" units
-        if (count > 1 && (groupOf(g)?.temperature == true || groupOf(g)?.hasInverse == true)) return Result.Err(Code.NO_ADD)
-        if (to.group != g) return Result.Err(Code.KIND, g, to.group)
-        if (g == CURRENCY && rates == null) return Result.Err(Code.NEED_RATES)
-        val expr = s.replace(Regex("\\s+"), " ").trim()
-        if (to.unit == FT_IN) {
-            val inches = total / 0.0254
-            val neg = inches < 0
-            val ab = Math.abs(inches)
-            val ft = Math.floor(ab / 12.0 + 1e-9)
-            val rest = ab - 12.0 * ft
-            val restText = BigDecimal(rest).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
-            val line = (if (neg) "−" else "") + ft.toLong() + " ft " + restText + " in"
-            return Result.Ok(plain(total / 0.3048), "$expr = $line")
-        }
-        val out = fromBase(to, total, rates) ?: return Result.Err(Code.MATH)
-        if (out.isNaN() || out.isInfinite()) return Result.Err(Code.MATH)
-        val shownOut = if (g == CURRENCY) money(out) else plain(out)
-        return Result.Ok(shownOut, "$expr = $shownOut ${to.unit}")
+        if (total.isNaN() || total.isInfinite()) return Read.Err(Code.MATH)
+        return Read.Ok(Total(g, total, terms.mapNotNull { it.sel?.unit }.distinct(), expr))
     }
 
-    /** A plain decimal text of [x] with ten significant digits; the minus sign is written as the calculator writes it. */
-    fun plain(x: Double): String {
+    /**
+     * The units to show a total in: the main one first, then two more of the same kind. [kept] is the unit the person chose
+     * for this kind before. Feet and inches written together are shown as feet and inches.
+     */
+    fun choices(total: Total, kept: String?): List<Sel> {
+        val g = total.group ?: return emptyList()
+        val all = unitsOf(g)
+        val w = total.written
+        if (w.isEmpty()) return emptyList()
+        val feet = g == "Length" && w.all { it == "ft" || it == "in" }
+        val main = when {
+            kept != null && kept in all -> kept
+            feet -> FT_IN
+            w.size > 1 -> w[0]
+            else -> partnerOf(g, w[0])
+        }
+        val order = ArrayList<String>()
+        order.add(main)
+        if (feet) { order.add(FT_IN); order.add("ft"); order.add("in") }
+        order.addAll(w)
+        order.addAll(all)
+        return order.distinct().take(3).map { Sel(g, it) }
+    }
+
+    /** The total in the unit [sel], with at most [digits] significant digits; null when it cannot be shown in that unit. */
+    fun show(total: Total, sel: Sel?, rates: CurrencyRates?, digits: Int = 10): Shown? {
+        if (total.group == null || sel == null) {
+            val n = plain(total.base, digits)
+            return Shown(null, listOf(n to ""), n, plain(total.base))
+        }
+        if (sel.group != total.group) return null
+        if (sel.unit == FT_IN) {
+            // Rounded to a hundredth of an inch first, so 11.999 in becomes one more foot and not "12 in"
+            val inches = Math.round(Math.abs(total.base) / 0.0254 * 100.0) / 100.0
+            val ft = Math.floor(inches / 12.0 + 1e-9)
+            val rest = inches - 12.0 * ft
+            val restText = BigDecimal(rest).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+            val ftText = (if (total.base < 0 && inches > 0.0) "−" else "") + ft.toLong()
+            return Shown(sel, listOf(ftText to "ft", restText to "in"), "$ftText ft $restText in", plain(total.base / 0.3048))
+        }
+        val out = fromBase(sel, total.base, rates) ?: return null
+        if (out.isNaN() || out.isInfinite()) return null
+        val money = total.group == CURRENCY
+        val n = if (money) money(out) else plain(out, digits)
+        return Shown(sel, listOf(n to sel.unit), "$n ${sel.unit}", if (money) n else plain(out))
+    }
+
+    /** A plain decimal text of [x] with [digits] significant digits (ten as the standard); the minus sign is written as the calculator writes it. */
+    fun plain(x: Double, digits: Int = 10): String {
         if (x.isNaN() || x.isInfinite()) return ""
-        val s = BigDecimal(x).round(MathContext(10)).stripTrailingZeros().toPlainString()
+        val s = BigDecimal(x).round(MathContext(digits)).stripTrailingZeros().toPlainString()
         return s.replace('-', '−')
     }
 

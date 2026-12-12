@@ -91,6 +91,16 @@ internal object FlipUi {
     private var wanted = 0f
     private var lifted: Float? = null
     private var turn = 0
+    /** True for a turn that was started by a tap: it runs to the end by itself. */
+    private var auto = false
+
+    /** v0.1.230: turns the page to the other keypad without a finger, with the same animation as a swipe. */
+    fun turnNow(context: Context, scope: CoroutineScope) {
+        if (busy) return
+        page?.let { fingerY = (it.top + it.bottom) / 2f }
+        auto = true
+        begin(context, true, scope)
+    }
 
     private fun switchKeypad(context: Context) = UiSettings.setSci(context, !UiSettings.sci)
 
@@ -111,6 +121,7 @@ internal object FlipUi {
         if (window == null || view == null || old == null || view.width <= 0 || view.height <= 0) {
             switchKeypad(context)
             busy = false
+            auto = false
             return
         }
         // Without a picture (very unlikely) the keypad simply switches
@@ -131,8 +142,10 @@ internal object FlipUi {
                 if (FlipMath.needsNewPicture(style)) recording = true
                 switchKeypad(context)
                 if (recording) takeNew(mine, scope)
-                val speed = lifted
                 progress = wanted
+                // A turn started by a tap goes all the way as if the finger had moved across and left
+                if (auto) { auto = false; wanted = 1f; lifted = 0f }
+                val speed = lifted
                 if (speed != null) finish(context, speed, scope)
             }, Handler(Looper.getMainLooper()))
         } catch (e: IllegalArgumentException) {
@@ -204,6 +217,7 @@ internal object FlipUi {
         newShot = null
         recording = false
         busy = false
+        auto = false
         lifted = null
         progress = 0f
     }
