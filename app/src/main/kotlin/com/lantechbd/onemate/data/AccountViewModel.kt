@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -78,6 +79,25 @@ class AccountViewModel(app: Application) : AndroidViewModel(app) {
     fun clearWriteError() = history.clearWriteError()
 
     fun clearHistory() = history.clearAll()
+
+    /** v0.1.232: the room the account's history and khata take, counted by the app (Recycle Bin included). */
+    val storage: StateFlow<StorageUse> = combine(history.entries, history.trash, khata.customers, khata.trashCustomers, khata.allEntries) { h, ht, c, ct, e ->
+        StorageMath.use(h + ht, c + ct, e)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, StorageUse())
+
+    /** Deletes every history line for good, the Recycle Bin too; locked lines stay. Returns how many were deleted. */
+    fun purgeHistory(): Int {
+        val ids = (history.entries.value + history.trash.value).filter { !it.locked && !it.archived }.map { it.id }
+        history.purge(ids)
+        return ids.size
+    }
+
+    /** Deletes every khata customer with all entries for good, the Recycle Bin too. Returns how many customers were deleted. */
+    fun purgeKhata(): Int {
+        val ids = (khata.customers.value + khata.trashCustomers.value).filter { !it.archived }.map { it.id }
+        khata.purgeCustomers(ids)
+        return ids.size
+    }
 
     private suspend fun busyWhile(block: suspend () -> SignInResult): SignInResult {
         _busy.value = true

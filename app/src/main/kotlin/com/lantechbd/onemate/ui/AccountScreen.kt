@@ -78,6 +78,8 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
     var confirmLocalLogout by remember { mutableStateOf(false) }
     // "Clear everything on this phone": three steps, then the app PIN (when one is set), then the app data is wiped
     var confirmClearAll by remember { mutableStateOf(false) }
+    // v0.1.232: which kind of record the person asked to delete on the Cloud storage card (0 = none)
+    var storageAsk by remember { mutableStateOf(0) }
     val clearGate = rememberPinGate(vm)
     val entries by vm.entries.collectAsState()
     val syncError by vm.syncError.collectAsState()
@@ -331,6 +333,7 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
                     // My details: a dashboard once they exist, the form to create them before that
                     if (hasProfile && !editing) {
                         ProfileDashboard(profile, signedIn = user != null, savedCount = entries.size, syncError = syncError, onEdit = { editing = true }, onLogout = { if (user != null) confirmSignOut = true else confirmLocalLogout = true })
+                        if (u != null) StorageCard(vm, profile, hasPin) { storageAsk = it }
                     } else {
                         ProfileCard(profile, signedIn = user != null, creating = !hasProfile, onCancel = if (hasProfile) ({ editing = false }) else null) { vm.saveProfile(it); editing = false }
                     }
@@ -586,6 +589,27 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
         )
     }
 
+    if (storageAsk != 0) {
+        val what = storageAsk
+        ConfirmDialog(
+            title = if (what == STORAGE_HISTORY) t("Delete all history?", "সব হিস্টোরি ডিলিট করবেন?") else t("Delete the whole khata?", "পুরো খাতা ডিলিট করবেন?"),
+            message = if (what == STORAGE_HISTORY) t(
+                "Every calculation line, and the ones in the Recycle Bin, is deleted from this phone and from your Google account for good. Locked lines stay. This cannot be undone.",
+                "সব হিসাবের লাইন, রিসাইকেল বিনেরগুলোসহ, এই ফোন ও আপনার Google অ্যাকাউন্ট থেকে স্থায়ীভাবে মুছে যাবে। লক করা লাইন থাকবে। এটা আর ফেরানো যাবে না।",
+            ) else t(
+                "Every customer and every entry, and the ones in the Recycle Bin, is deleted from this phone and from your Google account for good. This cannot be undone.",
+                "সব গ্রাহক ও সব এন্ট্রি, রিসাইকেল বিনেরগুলোসহ, এই ফোন ও আপনার Google অ্যাকাউন্ট থেকে স্থায়ীভাবে মুছে যাবে। এটা আর ফেরানো যাবে না।",
+            ),
+            confirmLabel = t("Delete for good", "স্থায়ীভাবে ডিলিট"),
+            danger = true,
+            onConfirm = {
+                storageAsk = 0
+                val n = if (what == STORAGE_HISTORY) vm.purgeHistory() else vm.purgeKhata()
+                Toast.makeText(context, t("Deleted: $n", "ডিলিট হয়েছে: $n"), Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { storageAsk = 0 },
+        )
+    }
     if (confirmClearAll) {
         ThreeStepDialog(
             title1 = t("Clear everything on this phone?", "এই ফোনের সব মুছবেন?"),
