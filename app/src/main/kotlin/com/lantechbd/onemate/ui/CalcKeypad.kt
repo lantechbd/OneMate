@@ -102,12 +102,11 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
     val amberInk = GColors.AmberText
     val acFill = if (dark) Color(0xFF3A1D1B) else Color(0xFFFBE0DC)
     val acInk = if (dark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
-    val edge = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
     val keyHeight = 54.dp
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         rows.forEachIndexed { r, ids ->
             if (r == 0) {
-                Row(Modifier.fillMaxWidth().height(keyHeight).clip(pill).background(fill).border(1.dp, edge, pill).padding(4.dp)) {
+                Row(Modifier.fillMaxWidth().height(keyHeight).clip(pill).background(fill).padding(4.dp)) {
                     ids.forEachIndexed { i, id ->
                         val act = fnAction(id, onAction, onMemory, tools)
                         val interaction = remember { MutableInteractionSource() }
