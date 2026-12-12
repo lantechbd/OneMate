@@ -268,23 +268,16 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
                 calculators("b", basicList, cols, open)
             } else if (dept != null) {
                 item(key = "count") { CatalogLine(summary(pool) + if (basicList == null) "  ·  " + t("one list", "একটাই তালিকা") else "") }
-                families(pool, cols, open)
+                // v0.1.234: Advanced is one plain list too, without headings between the calculators
+                calculators("a", pool, cols, open)
             } else if (section != null) {
                 item(key = "count") { CatalogLine(summary(pool)) }
                 calculators("a", pool, cols, open)
             } else {
-                item(key = "view") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CatalogChip(t("Sub-categories", "সাব-ক্যাটাগরি"), !together) { together = false; CatalogMemory.together[path] = false }
-                        CatalogChip(t("All in one list", "সব একসাথে"), together) { together = true; CatalogMemory.together[path] = true }
-                    }
-                }
+                // v0.1.234: no sub-categories on the Advanced tab. There are only two lists on a page: Basic holds the
+                // basic calculators, Advanced holds every calculator of the page, all as plain tiles in rows
                 item(key = "count") { CatalogLine(summary(pool)) }
-                if (together) families(pool, cols, open)
-                else groups("g", modeSections, cols) { s, m ->
-                    val all = catalog.allOf(listOf(s))
-                    GroupTile(s.icon, t(s.en, s.bn), countText(all.size), all.count { it.target.isNotEmpty() }, m) { onPage(modeKey + "/" + s.key) }
-                }
+                calculators("a", pool, cols, open)
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }
