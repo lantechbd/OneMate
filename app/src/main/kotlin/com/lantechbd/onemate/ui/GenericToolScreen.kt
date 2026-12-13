@@ -162,6 +162,12 @@ internal fun sampleOf(k: ToolKind): List<String> {
         "gen:house" -> listOf("400", "300", "500", "1500", "70", "230")
         "gen:bill" -> listOf("100", "8", "30", "10")
         "gen:backup" -> listOf("12", "150", "2", "300", "85", "80")
+        "gen:solar" -> listOf("10", "5", "25", "550", "48", "1")
+        "gen:motor" -> listOf("5", "400", "0.85", "88")
+        "gen:xfmr" -> listOf("230", "1000", "100", "5")
+        "gen:pfcap" -> listOf("50", "0.7", "0.95", "400", "50")
+        "gen:gensize" -> listOf("3000", "2000", "0.8", "20")
+        "gen:awgmm" -> listOf("10")
         "gen:ptri" -> listOf("230", "10", "0.8")
         "gen:ptri3" -> listOf("400", "10", "0.8")
         else -> null
@@ -169,7 +175,7 @@ internal fun sampleOf(k: ToolKind): List<String> {
     if (fixed != null && fixed.size >= k.labels.size) return fixed
     val base = List(k.labels.size) { k.defaults.getOrElse(it) { "" } }
     if (base.none { it.isBlank() }) return k.defaults
-    for (fill in listOf("1", "2", "10")) {
+    for (fill in listOf("1", "2", "10", "100")) {
         val cand = base.map { if (it.isBlank()) fill else it }
         val ok = try { k.solve(cand.map { BigDecimal(it) }).rows.isNotEmpty() } catch (e: Exception) { false }
         if (ok) return cand
@@ -506,7 +512,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         else null
                     // v0.1.250: a warning above 50 V on the Ohm page
                     if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
-                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain") t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else if (k.panel == "gen:kwflow") t("From kW to amps", "kW থেকে অ্যাম্পিয়ার") else if (k.panel == "gen:cable") t("Cable and drop", "তার ও ড্রপ") else if (k.panel in setOf("gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup")) t("Steps of the answer", "উত্তরের ধাপ") else t("Own circuit", "নিজের সার্কিট"))
+                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain") t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else if (k.panel == "gen:kwflow") t("From kW to amps", "kW থেকে অ্যাম্পিয়ার") else if (k.panel == "gen:cable") t("Cable and drop", "তার ও ড্রপ") else if (isChainPanel(k.panel)) t("Steps of the answer", "উত্তরের ধাপ") else t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
                     ToolResultCard(kShown, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }

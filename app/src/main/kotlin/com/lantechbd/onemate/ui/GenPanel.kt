@@ -63,8 +63,17 @@ private fun chainSpec(id: String): Pair<(List<java.math.BigDecimal>) -> com.lant
     "gen:house" -> Pair(com.lantechbd.onemate.engine.Electrical::houseLoad, listOf("" to listOf("connected (kW)", "demand (kW)", "current (A)", "main breaker")))
     "gen:bill" -> Pair(com.lantechbd.onemate.engine.Electrical::bill, listOf("" to listOf("kWh a day", "kWh total"), "" to listOf("cost a day", "cost total")))
     "gen:backup" -> Pair(com.lantechbd.onemate.engine.Electrical::backup, listOf("" to listOf("stored (Wh)", "usable (Wh)", "backup (h)", "backup (min)")))
+    "gen:solar" -> Pair(com.lantechbd.onemate.engine.Electrical::solar, listOf("" to listOf("array (kWp)", "panels", "inverter ≥ (kW)"), "" to listOf("battery (Ah)")))
+    "gen:motor" -> Pair(com.lantechbd.onemate.engine.Electrical::motor, listOf("" to listOf("shaft (kW)", "input (kW)"), "" to listOf("I 3-phase (A)", "I 1-phase (A)")))
+    "gen:xfmr" -> Pair(com.lantechbd.onemate.engine.Engineering::transformer, listOf("" to listOf("Vs", "ratio", "Ip (A)", "P (W)")))
+    "gen:pfcap" -> Pair(com.lantechbd.onemate.engine.Electrical::pfCapacitor, listOf("" to listOf("capacitor (kvar)", "kVA before", "kVA after"), "" to listOf("C 1-phase (µF)", "C per phase, delta (µF)")))
+    "gen:gensize" -> Pair(com.lantechbd.onemate.engine.Electrical::generator, listOf("" to listOf("peak (kW)", "generator (kW)", "generator (kVA)")))
+    "gen:awgmm" -> Pair(com.lantechbd.onemate.engine.Electrical::awg, listOf("" to listOf("diameter (mm)", "area (mm²)", "nearest mm² size", "Cu Ω per km")))
     else -> null
 }
+
+/** True for the chain pages (E5 and on): their step 2 is called "Steps of the answer". */
+internal fun isChainPanel(panel: String?): Boolean = panel != null && chainSpec(panel) != null
 
 /** A step number written with Bangla digits (the section heading turns it to the page language). */
 internal fun stepNo(n: Int): String = n.toString().map { c -> '\u09E6' + (c - '0') }.joinToString("")
@@ -136,7 +145,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable", "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable", "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup", "gen:solar", "gen:motor", "gen:xfmr", "gen:pfcap", "gen:gensize", "gen:awgmm")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -702,7 +711,7 @@ internal fun GenPicture(id: String, v: List<Double>) {
                     BasicText(t("Sized by voltage drop only. The cable's current rating must be checked too.", "শুধু ভোল্টেজ ড্রপ ধরে সাইজ। তারের কারেন্ট-রেটিংও আলাদা করে দেখতে হবে।"), style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                 } else BasicText(t("Type current, length, volts and the allowed drop (all above zero).", "কারেন্ট, দৈর্ঘ্য, ভোল্ট ও অনুমোদিত ড্রপ লিখুন (সবই শূন্যের বেশি)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
-            "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup" -> {
+            "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup", "gen:solar", "gen:motor", "gen:xfmr", "gen:pfcap", "gen:gensize", "gen:awgmm" -> {
                 // The answer as a chain of boxes, one row per group, read from the engine's own rows so picture and answer agree
                 val spec = chainSpec(id)
                 val res = if (spec != null && v.all { good(it) }) try { spec.first(v.map { java.math.BigDecimal(it) }) } catch (e: Exception) { null } else null
