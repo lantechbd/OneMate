@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -230,13 +232,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null)
-        ToolChips(kinds.map { it.title }, kind, pickerState) { kind = it; active = 0 }
+        ToolChips(kinds.map { it.title }, kind, pickerState) { kind = it; active = 0; keyOpen = false }
 
         val inputBoxes: @Composable () -> Unit = {
         // Number boxes (v0.1.222): the name stands inside the box, above the typed number
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(t("INPUTS", "ইনপুট"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontFamily = InterFamily))
-            if (panelTool && keyOpen && result != null) {
+            if (panelTool && keyOpen) {
                 BasicText(t("close keypad", "কীবোর্ড বন্ধ"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
             } else {
                 BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
@@ -287,8 +289,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         }
         }
         if (panelTool) inputBoxes()
+        // v0.1.246.1: panel pages show no keypad until a box is tapped; a tap outside or a scroll hides it again
+        val bodyScroll = rememberScrollState()
+        LaunchedEffect(bodyScroll.isScrollInProgress) { if (panelTool && bodyScroll.isScrollInProgress) keyOpen = false }
         // The answer takes all the free room between the chips and the number boxes
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(bodyScroll)
+                .then(if (panelTool) Modifier.pointerInput(Unit) { detectTapGestures { keyOpen = false } } else Modifier),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             androidx.compose.foundation.text.selection.SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // v0.1.242: quick supply, LED colour and current picks of the LED resistor tool
@@ -302,7 +311,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 BasicText(hint, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
             if (result == null) {
-                BasicText(t("Type all the numbers", "সব সংখ্যা লিখুন"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
+                BasicText(if (panelTool) t("Tap a box and type the numbers", "বাক্সে চাপ দিয়ে সংখ্যা লিখুন") else t("Type all the numbers", "সব সংখ্যা লিখুন"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
             } else {
                 // v0.1.222: the answers sit in one card, the main one large with a RESULT badge
                 if (result.rows.isNotEmpty()) {
@@ -356,11 +365,21 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         PicturePeek()
         if (!panelTool) inputBoxes()
 
-        if (!panelTool || keyOpen || result == null) ToolKeypadCompact(
+        // Done bar of the keypad (panel pages only)
+        if (panelTool && keyOpen) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            BasicText(
+                t("✓ Done", "✓ হয়েছে"),
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber.copy(alpha = 0.16f))
+                    .border(1.dp, GColors.Amber, RoundedCornerShape(10.dp))
+                    .clickable { keyOpen = false }.padding(horizontal = 18.dp, vertical = 7.dp),
+                style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+            )
+        }
+        if (!panelTool || keyOpen) ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },
-            onNext = { if (panelTool && result != null && active == count - 1) keyOpen = false else active = (active + 1) % count },
+            onNext = { if (panelTool && active == count - 1) keyOpen = false else active = (active + 1) % count },
             onClearAll = { for (i in 0 until count) current[i] = ""; active = 0 },
             onClearField = { edit { "" } },
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
