@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.lantechbd.onemate.engine.SafeChoice
 import com.lantechbd.onemate.engine.ToolFmt
 
-private fun sf(d: Double): String = ToolFmt.text(ToolFmt.fromDouble(d, 4))
+internal fun sf(d: Double): String = ToolFmt.text(ToolFmt.fromDouble(d, 4))
 
 /** v0.1.250: the choices of the safe-choice and cost sections of the Ohm page. */
 internal class SafeState {
@@ -48,12 +49,22 @@ internal class SafeState {
     var hours by mutableStateOf(8.0)
     /** Price of one kWh, 0 when not given. */
     var rate by mutableStateOf(0.0)
+    /** v0.1.251: cards the user has folded away; the key is true when folded. All cards start open. */
+    val folded = mutableStateMapOf<String, Boolean>()
+    /** True for a three-phase supply in the protection section. */
+    var phase3 by mutableStateOf(false)
+    /** Power factor of the load for the UPS section: 1.0, 0.8 or 0.6. */
+    var pf by mutableStateOf(1.0)
+    /** Hours the UPS must run on the battery. */
+    var backup by mutableStateOf(2.0)
+    /** True for a lithium battery, false for lead-acid. */
+    var lithium by mutableStateOf(false)
 }
 
-private val RedText = Color(0xFFE5645A)
-private val GoodGreen = Color(0xFF5ED08A)
+internal val RedText = Color(0xFFE5645A)
+internal val GoodGreen = Color(0xFF5ED08A)
 
-private fun slabel(size: Int, color: Color, weight: FontWeight = FontWeight.Normal) =
+internal fun slabel(size: Int, color: Color, weight: FontWeight = FontWeight.Normal) =
     TextStyle(color = color, fontSize = size.sp, fontWeight = weight, fontFamily = InterFamily)
 
 /** A red line above the page when the voltage is above 50 V. */
@@ -67,7 +78,7 @@ internal fun OverVoltBanner() {
 }
 
 @Composable
-private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
+internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     BasicText(
         text,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick)
@@ -78,7 +89,7 @@ private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
 
 /** A box that shows a number the page's keypad types into while [edit] holds [key]. */
 @Composable
-private fun NumBox(value: Double, unit: String, key: String, edit: LabEdit, minWidth: Dp = 64.dp) {
+internal fun NumBox(value: Double, unit: String, key: String, edit: LabEdit, minWidth: Dp = 64.dp) {
     val active = edit.key == key
     Row(
         Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh)
@@ -96,7 +107,7 @@ private fun NumBox(value: Double, unit: String, key: String, edit: LabEdit, minW
 }
 
 @Composable
-private fun Cell(name: String, value: String, note: String, good: Boolean, modifier: Modifier) {
+internal fun Cell(name: String, value: String, note: String, good: Boolean, modifier: Modifier) {
     Row(modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Surface)) {
         Box(Modifier.width(3.dp).height(46.dp).background(if (good) GoodGreen else RedText))
         Column(Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
@@ -107,11 +118,34 @@ private fun Cell(name: String, value: String, note: String, good: Boolean, modif
     }
 }
 
+/** A card whose body can be folded away with a tap on its head; [key] keeps the choice while the page is open. */
 @Composable
-private fun SubCard(title: String, content: @Composable () -> Unit) {
+internal fun SubCard(title: String, key: String, safe: SafeState, content: @Composable () -> Unit) {
+    val shut = safe.folded[key] == true
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BasicText(title, style = slabel(14, GColors.TextPrimary, FontWeight.Bold))
-        content()
+        Row(
+            Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut },
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(title, modifier = Modifier.weight(1f, fill = false), style = slabel(14, GColors.TextPrimary, FontWeight.Bold))
+            BasicText(if (shut) "▸" else "▾", modifier = Modifier.padding(start = 8.dp), style = slabel(14, GColors.TextSecondary, FontWeight.Bold))
+        }
+        if (!shut) content()
+    }
+}
+
+/** Two small buttons that fold away or open every card named in [keys]. */
+@Composable
+internal fun FoldBar(keys: List<String>, safe: SafeState) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        BasicText(
+            t("Hide all", "সব লুকান"), modifier = Modifier.clickable { keys.forEach { safe.folded[it] = true } }.padding(vertical = 4.dp),
+            style = slabel(13, GColors.TextPrimary, FontWeight.SemiBold),
+        )
+        BasicText(
+            t("Show all", "সব দেখান"), modifier = Modifier.clickable { keys.forEach { safe.folded[it] = false } }.padding(vertical = 4.dp),
+            style = slabel(13, GColors.TextPrimary, FontWeight.SemiBold),
+        )
     }
 }
 
@@ -127,6 +161,7 @@ private fun SafeTyping(safe: SafeState, edit: LabEdit) {
             "len" -> safe.length = d
             "hours" -> if (d > 0.0 && d <= 24.0) safe.hours = d
             "rate" -> safe.rate = d
+            "backup" -> if (d > 0.0 && d <= 240.0) safe.backup = d
         }
     }
 }
@@ -142,7 +177,8 @@ internal fun SafeChoicesPanel(volts: Double, amps: Double, watts: Double, ohms: 
     val v = Math.abs(volts)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // ---- Wire
-        SubCard(t("Wire", "তার") + " (" + sf(current) + " A)") {
+        FoldBar(listOf("s_wire", "s_fuse", "s_split", "s_supply"), safe)
+        SubCard(t("Wire", "তার") + " (" + sf(current) + " A)", "s_wire", safe) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip(t("Open air", "ফাঁকা জায়গা"), !safe.conduit) { safe.conduit = false }
                 Chip(t("In conduit", "কন্ডুইটে"), safe.conduit) { safe.conduit = true }
@@ -223,7 +259,7 @@ internal fun SafeChoicesPanel(volts: Double, amps: Double, watts: Double, ohms: 
         run {
             val fuse = SafeChoice.fuse(current)
             val cuWire = SafeChoice.wire(current, false, safe.conduit, 0.0)
-            SubCard(t("Fuse", "ফিউজ")) {
+            SubCard(t("Fuse", "ফিউজ"), "s_fuse", safe) {
                 if (fuse.isNaN()) {
                     BasicText(t("This current is above the fuse list.", "এই কারেন্ট ফিউজের তালিকার উপরে।"), style = slabel(12, RedText))
                 } else {
@@ -256,7 +292,7 @@ internal fun SafeChoicesPanel(volts: Double, amps: Double, watts: Double, ohms: 
             if (!std.isNaN()) {
                 val total = std / s.count
                 val off = Math.abs(total - ohms) / ohms * 100.0
-                SubCard(t("Split the power", "পাওয়ার ভাগ করা")) {
+                SubCard(t("Split the power", "পাওয়ার ভাগ করা"), "s_split", safe) {
                     BasicText(s.count.toString() + " × " + Electronics.ohmText(std) + t(" in parallel", " সমান্তরালে"), style = slabel(15, GColors.TextPrimary, FontWeight.Bold))
                     BasicText("= " + Electronics.ohmText(total) + "  (" + t("off by ", "পার্থক্য ") + sf(Math.round(off * 10.0) / 10.0) + " %)", style = slabel(11, GColors.TextSecondary))
                     BasicText(
@@ -271,7 +307,7 @@ internal fun SafeChoicesPanel(volts: Double, amps: Double, watts: Double, ohms: 
         // ---- Supply size
         run {
             val va = SafeChoice.supplyVa(watts)
-            SubCard(t("Transformer / supply", "ট্রান্সফর্মার / সাপ্লাই")) {
+            SubCard(t("Transformer / supply", "ট্রান্সফর্মার / সাপ্লাই"), "s_supply", safe) {
                 if (va.isNaN()) {
                     BasicText(t("This power is above the size list.", "এই পাওয়ার সাইজের তালিকার উপরে।"), style = slabel(12, RedText))
                 } else {

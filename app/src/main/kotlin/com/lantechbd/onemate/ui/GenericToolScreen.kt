@@ -397,6 +397,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         SafeChoicesPanel(numbers[0]?.toDouble() ?: 0.0, numbers[1]?.toDouble() ?: 0.0, resWatts, resOhms, safe, labEdit)
                         SectionHead("৮", t("Running cost", "চালানোর খরচ"))
                         CostPanel(resWatts, safe, labEdit)
+                        SectionHead("৯", t("Protection devices", "প্রোটেকশন ডিভাইস"))
+                        ProtectionPanel(resWatts, numbers[1]?.toDouble() ?: 0.0, safe)
+                        SectionHead("১০", t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"))
+                        UpsPanel(resWatts, safe, labEdit)
                     }
                 }
             }
