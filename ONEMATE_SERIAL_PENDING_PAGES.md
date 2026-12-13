@@ -12,4 +12,4 @@ E14 Generator size | E15 Series-parallel, RC, XL/XC (Partial) | E16 AWG and mm2 
 ## Other engineering (serials to be added from the catalog lists)
 Mechanical Advanced (70), Civil Advanced (97), rest of Engineering Basic: waiting for the user's screenshots.
 
-Status log: 0.1.275 drawings on E17, E18, E19, E22. 0.1.274 E17-E62 answer chains (45 pages, except Arc flash, lists, motor capacitor). 0.1.268 plain frame E2-E14,E16. 0.1.269 E2. 0.1.270 E3. 0.1.271 E4. 0.1.272 E5-E9. 0.1.273 E10-E16 chain pictures; E15 and E17-E62 plain frame + sample + export (Arc flash left out). Next: drawings one by one.
+Status log: 0.1.276 drawings E23, E27b. 0.1.275 drawings on E17, E18, E19, E22. 0.1.274 E17-E62 answer chains (45 pages, except Arc flash, lists, motor capacitor). 0.1.268 plain frame E2-E14,E16. 0.1.269 E2. 0.1.270 E3. 0.1.271 E4. 0.1.272 E5-E9. 0.1.273 E10-E16 chain pictures; E15 and E17-E62 plain frame + sample + export (Arc flash left out). Next: drawings one by one.

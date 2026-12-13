@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -24,7 +25,7 @@ import com.lantechbd.onemate.engine.EqRow
 import com.lantechbd.onemate.engine.ToolFmt
 
 /** Ids of the Electrical Advanced pages that also get a drawn picture above their answer chain. */
-internal val ADV_DRAWN = setOf("gen:adv_deltaToStar", "gen:adv_starToDelta", "gen:adv_thevenin", "gen:adv_rlc", "gen:adv_unbalance")
+internal val ADV_DRAWN = setOf("gen:adv_deltaToStar", "gen:adv_starToDelta", "gen:adv_thevenin", "gen:adv_rlc", "gen:adv_unbalance", "gen:adv_transformerEfficiency", "gen:adv_motorSpeed")
 
 private fun num(d: Double): String = if (d.isNaN() || d.isInfinite()) "-" else ToolFmt.text(ToolFmt.fromDouble(d, 4))
 
@@ -144,6 +145,47 @@ internal fun AdvDrawing(id: String, v: List<Double>, rows: List<EqRow>) {
                     lab(tm, "Z " + row("Z (Ω)"), (ox + px) / 2f, (oy + py) / 2f + (if (above) -18f else 18f), ink, true)
                     lab(tm, "φ " + row("phase (°)") + "°", ox + 44f, oy + (if (above) -12f else 12f), wire, true)
                     lab(tm, "XL " + row("XL (Ω)") + "   XC " + row("XC (Ω)"), w * 0.5f, h * 0.93f, wire, false)
+                }
+            }
+            "gen:adv_transformerEfficiency" -> {
+                // Efficiency against load at the typed power factor: eta = S x pf / (S x pf + core + x^2 copper)
+                val kva = v.getOrElse(0) { Double.NaN }; val cur = v.getOrElse(1) { Double.NaN } / 100.0; val pf = v.getOrElse(2) { Double.NaN }
+                val pc = v.getOrElse(3) { Double.NaN }; val pcu = v.getOrElse(4) { Double.NaN }
+                if (kva > 0.0 && cur > 0.0 && pf > 0.0 && pf <= 1.0 && pc >= 0.0 && pcu > 0.0) {
+                    fun eta(x: Double): Double { val o = kva * 1000.0 * x * pf; return o / (o + pc + x * x * pcu) * 100.0 }
+                    val xMax = maxOf(1.5, cur * 1.1)
+                    val pts = (1..80).map { i -> val x = xMax * i / 80.0; x to eta(x) }
+                    val lo = Math.floor(pts.minOf { it.second } - 1.0).coerceAtLeast(0.0)
+                    val hi = Math.min(100.0, Math.ceil(pts.maxOf { it.second } + 0.5))
+                    val l = w * 0.10f; val r = w * 0.95f; val t = h * 0.12f; val b = h * 0.80f
+                    fun px(x: Double): Float = l + (x / xMax).toFloat() * (r - l)
+                    fun py(e: Double): Float = b - ((e - lo) / (hi - lo)).toFloat() * (b - t)
+                    drawLine(wire, Offset(l, b), Offset(r, b), 1.5.dp.toPx())
+                    drawLine(wire, Offset(l, t), Offset(l, b), 1.5.dp.toPx())
+                    val path = Path()
+                    pts.forEachIndexed { i, p -> if (i == 0) path.moveTo(px(p.first), py(p.second)) else path.lineTo(px(p.first), py(p.second)) }
+                    drawPath(path, amber, style = Stroke(sw, cap = StrokeCap.Round))
+                    lab(tm, "100 %", px(1.0), b + 14f, wire); lab(tm, num(hi) + " %", l - 4f, t - 4f, wire); lab(tm, num(lo) + " %", l - 4f, b, wire)
+                    drawLine(wire, Offset(px(1.0), b), Offset(px(1.0), b - 8f), 1.5.dp.toPx())
+                    val best = Math.sqrt(pc / pcu)
+                    if (best > 0.0 && best <= xMax) { drawCircle(ink, 5f, Offset(px(best), py(eta(best)))); lab(tm, "best", px(best), py(eta(best)) - 14f, ink, true) }
+                    drawCircle(amber, 7f, Offset(px(cur), py(eta(cur))))
+                    lab(tm, num(eta(cur)) + " % @ " + num(cur * 100.0) + " %", px(cur), py(eta(cur)) + 18f, amber, true)
+                }
+            }
+            "gen:adv_motorSpeed" -> {
+                // Synchronous speed against the typed actual speed
+                val sync = rowNum("synchronous speed (rpm)")
+                val act = v.getOrElse(2) { Double.NaN }
+                if (!sync.isNaN() && sync > 0.0) {
+                    val l = w * 0.06f; val full = w * 0.88f
+                    drawRoundRect(wire, Offset(l, h * 0.22f), Size(full, 26f), CornerRadius(8f))
+                    lab(tm, "sync " + num(sync) + " rpm", l + full / 2f, h * 0.22f + 13f, Color.Black, true)
+                    if (act > 0.0 && act <= sync * 1.0001) {
+                        drawRoundRect(amber, Offset(l, h * 0.52f), Size((full * (act / sync)).toFloat(), 26f), CornerRadius(8f))
+                        lab(tm, num(act) + " rpm", l + (full * (act / sync)).toFloat() / 2f, h * 0.52f + 13f, Color.Black, true)
+                        lab(tm, "slip " + row("slip (%)") + " %", w * 0.5f, h * 0.84f, ink, true)
+                    } else lab(tm, "type the real rpm to see the slip", w * 0.5f, h * 0.60f, wire)
                 }
             }
             "gen:adv_unbalance" -> {
