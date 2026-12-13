@@ -452,6 +452,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         else if (k.panel != null && k.panel.startsWith("comp:")) ({
                             CompPanel(k.panel.removePrefix("comp:"), numbers.map { it?.toDouble() ?: Double.NaN }, comp) { i, text -> current[i] = text }
                         })
+                        else if (isGenPanel(k.panel)) ({ GenSchematic(k.panel ?: "", k.labels.take(count), numbers.map { it?.toDouble() ?: Double.NaN }) })
                         else if (k.panel == "xf") ({
                             XfPanel(numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN, numbers.getOrNull(2)?.toDouble() ?: Double.NaN, xf)
                         })
@@ -505,12 +506,17 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                             labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
                         }
                     }
-                    SectionHead("৪", t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
-                    SchematicPanel(panelName, k.labels.take(count), nv)
-                    SectionHead("৫", t("Graph", "গ্রাফ"))
-                    GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
+                    // v0.1.261: a "gen:" page draws its circuit in step 2, so it has no separate circuit diagram step
+                    val gen = isGenPanel(panelName)
+                    if (!gen) {
+                        SectionHead("৪", t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
+                        SchematicPanel(panelName, k.labels.take(count), nv)
+                    }
+                    SectionHead(if (gen) "৪" else "৫", t("Graph", "গ্রাফ"))
+                    if (gen) GenGraph(panelName, nv)
+                    else GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
                     // v0.1.248: the result picture is the last step, open, without a button or a Close key
-                    SectionHead("৬", t("Result picture", "ফলাফলের ছবি"))
+                    SectionHead(if (gen) "৫" else "৬", t("Result picture", "ফলাফলের ছবি"))
                     PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
                     // v0.1.250: wire, fuse, split of the power, supply size and the running cost of the Ohm page
                     if (hasResistor) {
