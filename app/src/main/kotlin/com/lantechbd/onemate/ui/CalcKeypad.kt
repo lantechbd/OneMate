@@ -95,51 +95,34 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
         listOf(FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT),
         listOf(FnId.AC, FnId.MEM, FnId.CE, FnId.BACK),
     )
-    // v0.1.225: the first row is one capsule with an amber first key; the other keys are pills of their own,
-    // the signs in amber and AC on a red ground
-    val pill = RoundedCornerShape(50)
+    // v0.1.235: twelve low keys of one kind, each a soft rounded square on the same ground (no capsule, no amber or red
+    // grounds): the mode key has only its sign in amber, the signs are amber, AC is red. Being lower, they leave their
+    // room to the answer box.
+    val shape = RoundedCornerShape(13.dp)
     val fill = KeyStyles.pillFill(KeyStyles.basic)
-    val dark = UiSettings.shownDark
     val amberInk = GColors.AmberText
-    val acFill = if (dark) Color(0xFF3A1D1B) else Color(0xFFFBE0DC)
-    val acInk = if (dark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
-    val keyHeight = 54.dp
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        rows.forEachIndexed { r, ids ->
-            if (r == 0) {
-                Row(Modifier.fillMaxWidth().height(keyHeight).clip(pill).background(fill).padding(4.dp)) {
-                    ids.forEachIndexed { i, id ->
-                        val act = fnAction(id, onAction, onMemory, tools)
-                        val interaction = remember { MutableInteractionSource() }
-                        val pressed by interaction.collectIsPressedAsState()
-                        val ground = if (i == 0) (if (pressed) GColors.Amber.copy(alpha = 0.8f) else GColors.Amber) else if (pressed) GColors.SurfaceHigh else Color.Transparent
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight().clip(pill).background(ground)
-                                .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            // The mode key: four small squares in the dark ink of the amber key
-                            if (id == FnId.SWITCH) SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), faces.icon * 0.85f, GColors.Ink, 2f)
-                            else FnFace(id, faces, tools.tagOn, inkColor = GColors.TextPrimary.copy(alpha = 0.85f))
-                        }
+    val acInk = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
+    val small = FaceSize(16, 25, 21, 22.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        rows.forEach { ids ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ids.forEach { id ->
+                    val act = fnAction(id, onAction, onMemory, tools)
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val ink = when (id) {
+                        FnId.AC -> acInk
+                        FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> amberInk
+                        else -> GColors.TextPrimary.copy(alpha = 0.85f)
                     }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ids.forEach { id ->
-                        val act = fnAction(id, onAction, onMemory, tools)
-                        val interaction = remember { MutableInteractionSource() }
-                        val pressed by interaction.collectIsPressedAsState()
-                        val ink = when (id) {
-                            FnId.AC -> acInk
-                            FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> amberInk
-                            else -> GColors.TextPrimary
-                        }
-                        Box(
-                            Modifier.weight(1f).height(keyHeight).clip(pill).background(if (pressed) GColors.SurfaceHigh else if (id == FnId.AC) acFill else fill)
-                                .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
-                            contentAlignment = Alignment.Center,
-                        ) { FnFace(id, faces, tools.tagOn, inkColor = ink) }
+                    Box(
+                        Modifier.weight(1f).height(38.dp).clip(shape).background(if (pressed) GColors.SurfaceHigh else fill)
+                            .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // The mode key: four small squares, in amber
+                        if (id == FnId.SWITCH) SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), small.icon * 0.85f, GColors.Amber, 2f)
+                        else FnFace(id, small, tools.tagOn, inkColor = ink)
                     }
                 }
             }

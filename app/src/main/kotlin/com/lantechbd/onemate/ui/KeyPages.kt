@@ -99,8 +99,14 @@ internal object ConvUi {
     /** Which list of units is open: 0 none, 1 for "from", 2 for "to". */
     var pick by mutableStateOf(0)
 
-    /** Counts the taps on the word "Basic"; the pager turns back when it changes. */
+    /** Counts the asks for the Basic page (the word "Basic", a move to the right); the pager turns back when it changes. */
     var basicAsks by mutableStateOf(0)
+
+    /** Counts the asks for the Convert page (the word "Convert", a move to the left over the Basic number keys). */
+    var convertAsks by mutableStateOf(0)
+
+    /** Convert was asked for from Scientific: the Basic keypad opens on its Convert page. */
+    var wantConvert = false
 
     /** True while the Convert page is the shown page: the calculator screen shows the Convert box and keyboard. */
     var active by mutableStateOf(false)
@@ -174,6 +180,23 @@ internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: (
             pager.animateScrollToPage(basic)
             // If the move was cut short the page is put in its place, so no half page stays on the screen
             if (pager.currentPage != basic || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(basic)
+        }
+    }
+    val seenConvert = remember { intArrayOf(ConvUi.convertAsks) }
+    LaunchedEffect(ConvUi.convertAsks) {
+        if (ConvUi.convertAsks != seenConvert[0]) {
+            seenConvert[0] = ConvUi.convertAsks
+            val now = pager.currentPage
+            val convert = now - now % n + 1
+            pager.animateScrollToPage(convert)
+            if (pager.currentPage != convert || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(convert)
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (ConvUi.wantConvert) {
+            ConvUi.wantConvert = false
+            val now = pager.currentPage
+            pager.scrollToPage(now - now % n + 1)
         }
     }
     Box(
@@ -372,11 +395,11 @@ internal fun ConvKeys(onAction: (CalcAction) -> Unit, modifier: Modifier = Modif
 }
 
 /**
- * The answer box of the Convert page, drawn over the calculator's own box: the three words to change the page, the typed
- * line, and the result in the "to" unit (it follows the typing).
+ * The answer box of the Convert page, drawn over the calculator's own box: the typed line, and the result in the "to"
+ * unit (it follows the typing). The three words that change the page float over it, drawn by the calculator screen.
  */
 @Composable
-internal fun ConvertDisplay(modifier: Modifier = Modifier, onScientific: () -> Unit) {
+internal fun ConvertDisplay(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val view = LocalView.current
     val rates = remember { readCache(context) }
@@ -405,20 +428,8 @@ internal fun ConvertDisplay(modifier: Modifier = Modifier, onScientific: () -> U
             .clickable(interactionSource = still, indication = null) { }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val word = TextStyle(color = quiet, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            BasicText(
-                t("Basic", "বেসিক"),
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { keyTap(view); ConvUi.basicAsks += 1 }.padding(horizontal = 8.dp, vertical = 6.dp),
-                style = word,
-            )
-            BasicText(t("Convert", "কনভার্ট"), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), style = word.copy(color = GColors.AmberText))
-            BasicText(
-                t("Scientific", "সায়েন্টিফিক"),
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { keyTap(view); onScientific() }.padding(horizontal = 8.dp, vertical = 6.dp),
-                style = word,
-            )
-        }
+        // Room for the three floating words
+        Spacer(Modifier.height(22.dp))
         ConvUi.problem?.let {
             BasicText(it, modifier = Modifier.padding(start = 8.dp, top = 2.dp), style = TextStyle(color = Color(0xFFFF8A7A), fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
         }
@@ -455,6 +466,39 @@ internal fun ConvertDisplay(modifier: Modifier = Modifier, onScientific: () -> U
     when (ConvUi.pick) {
         1 -> UnitPickDialog(feetInch = false, current = ConvUi.from, onPick = { g, unit -> ConvUi.choose(0, g, unit); ConvUi.pick = 0 }, onClose = { ConvUi.pick = 0 })
         2 -> UnitPickDialog(feetInch = true, current = ConvUi.to, onPick = { g, unit -> ConvUi.choose(1, g, unit); ConvUi.pick = 0 }, onClose = { ConvUi.pick = 0 })
+    }
+}
+
+/**
+ * v0.1.235: Basic, Convert, Scientific as three small words that float over the top left of the answer box, in the look of
+ * the word row of the expanded Scientific keyboard. They have no ground of their own, so what is written in the box shows
+ * under them. The word of the open page is bright; a tap on another word opens that page. [onTurn] switches Basic and Scientific.
+ */
+@Composable
+internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
+    val view = LocalView.current
+    val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
+    val names = listOf(t("Basic", "বেসিক"), t("Convert", "কনভার্ট"), t("Scientific", "সায়েন্টিফিক"))
+    Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+        names.forEachIndexed { i, name ->
+            val interaction = remember { MutableInteractionSource() }
+            Box(
+                Modifier.fillMaxHeight().clickable(interactionSource = interaction, indication = null) {
+                    if (i != here) {
+                        keyTap(view)
+                        when {
+                            here == 0 && i == 1 -> ConvUi.convertAsks += 1
+                            here == 1 && i == 0 -> ConvUi.basicAsks += 1
+                            here == 2 && i == 1 -> { ConvUi.wantConvert = true; onTurn() }
+                            else -> onTurn()
+                        }
+                    }
+                }.padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(name, style = TextStyle(color = if (i == here) GColors.TextPrimary else GColors.TabText, fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+            }
+        }
     }
 }
 

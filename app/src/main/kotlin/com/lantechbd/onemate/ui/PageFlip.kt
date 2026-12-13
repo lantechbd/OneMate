@@ -257,8 +257,10 @@ internal fun Modifier.keyPage(): Modifier = onGloballyPositioned {
 }
 
 /**
- * Put on a box that stays while the keypad inside it changes. One finger moved sideways over the number keys, in either
- * direction, switches Basic <-> Scientific as a turning page that follows the finger; taps are not touched.
+ * Put on a box that stays while the keypad inside it changes. One finger moved sideways over the number keys changes
+ * the page; taps are not touched. v0.1.235: the three pages stand in a row, Scientific - Basic - Convert. On Basic a move
+ * to the right turns to Scientific (a turning page that follows the finger) and a move to the left brings Convert; on
+ * Scientific a move to the left and on Convert a move to the right go back to Basic. The other direction does nothing.
  */
 internal fun Modifier.pageFlip(): Modifier = composed {
     val context = LocalContext.current
@@ -275,6 +277,8 @@ internal fun Modifier.pageFlip(): Modifier = composed {
             val start = down.position
             var turning = false
             var goForward = true
+            // The move was used for something else than a turning page (or for nothing): it must not press a key either
+            var swallow = false
             // The last steps of the finger, for its speed at the end
             val steps = ArrayList<Pair<Long, Float>>()
             try {
@@ -283,11 +287,21 @@ internal fun Modifier.pageFlip(): Modifier = composed {
                     val c = event.changes.firstOrNull { it.id == down.id } ?: break
                     val dx = c.position.x - start.x
                     val dy = c.position.y - start.y
-                    if (!turning && !FlipUi.busy && FlipUi.zoneDown == down.id && abs(dx) >= need && abs(dx) > abs(dy) * 0.6f) {
-                        turning = true
-                        goForward = dx < 0f
-                        FlipUi.begin(context, goForward, scope)
+                    if (!turning && !swallow && !FlipUi.busy && FlipUi.zoneDown == down.id && abs(dx) >= need && abs(dx) > abs(dy) * 0.6f) {
+                        val right = dx > 0f
+                        val flip = if (UiSettings.sci) !right else !ConvUi.active && right
+                        if (flip) {
+                            turning = true
+                            goForward = dx < 0f
+                            FlipUi.begin(context, goForward, scope)
+                        } else {
+                            swallow = true
+                            if (!UiSettings.sci) {
+                                if (ConvUi.active) { if (right) ConvUi.basicAsks += 1 } else ConvUi.convertAsks += 1
+                            }
+                        }
                     }
+                    if (swallow) event.changes.forEach { it.consume() }
                     if (c.pressed) {
                         steps.add(c.uptimeMillis to c.position.x)
                         while (steps.size > 2 && c.uptimeMillis - steps[0].first > 90L) steps.removeAt(0)
