@@ -12,7 +12,7 @@ E14 Generator size | E15 Series-parallel, RC, XL/XC (Partial) | E16 AWG and mm2 
 ## Other engineering (serials to be added from the catalog lists)
 Mechanical Advanced (70), Civil Advanced (97), rest of Engineering Basic: waiting for the user's screenshots.
 
-Status log: 0.1.277 Electronics EL19-EL93 standard pages (65 chains, 6 plain). 0.1.276 drawings E23, E27b. 0.1.275 drawings on E17, E18, E19, E22. 0.1.274 E17-E62 answer chains (45 pages, except Arc flash, lists, motor capacitor). 0.1.268 plain frame E2-E14,E16. 0.1.269 E2. 0.1.270 E3. 0.1.271 E4. 0.1.272 E5-E9. 0.1.273 E10-E16 chain pictures; E15 and E17-E62 plain frame + sample + export (Arc flash left out). Next: drawings one by one.
+Status log: 0.1.278 Mechanical 70, Civil 97 and rest of Engineering on the standard page (152 chains, 53 plain). 0.1.277 Electronics EL19-EL93 standard pages (65 chains, 6 plain). 0.1.276 drawings E23, E27b. 0.1.275 drawings on E17, E18, E19, E22. 0.1.274 E17-E62 answer chains (45 pages, except Arc flash, lists, motor capacitor). 0.1.268 plain frame E2-E14,E16. 0.1.269 E2. 0.1.270 E3. 0.1.271 E4. 0.1.272 E5-E9. 0.1.273 E10-E16 chain pictures; E15 and E17-E62 plain frame + sample + export (Arc flash left out). Next: drawings one by one.
 
 ## Electronics (catalog EL-list, checked 14 Dec against the 8 screenshots of 109)
 DONE (standard page): EL1-EL18, EL97-EL109 (18 Basic pages and the 13 part-guide pages EL97-EL109 = 31).
@@ -22,3 +22,5 @@ EL19 BJT and relay driver | EL20 MOSFET | EL21 Comparator and op-amps | EL22 Pas
 NO PAGE YET ("Soon", no calculator, not counted): EL49, EL54, EL60, EL61, EL64, EL91, EL92, EL94, EL95, EL96.
 
 UPDATE 0.1.277: all 68 Electronics pages above now use the standard page (65 with answer chains; Watt and fuse, K-map, Seven segment, Thermistor/PT100, Battery types on the plain frame).
+
+UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineering pages (205 kinds) are on the standard page; only a few unit-based kinds and one multi-line kind left alone.
