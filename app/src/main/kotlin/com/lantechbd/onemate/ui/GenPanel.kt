@@ -716,6 +716,7 @@ internal fun GenPicture(id: String, v: List<Double>) {
                 val spec = chainSpec(id)
                 val res = if (spec != null && v.all { good(it) }) try { spec.first(v.map { java.math.BigDecimal(it) }) } catch (e: Exception) { null } else null
                 if (spec != null && res != null && res.rows.isNotEmpty()) {
+                    if (id in ADV_DRAWN) AdvDrawing(id, v, res.rows)
                     spec.second.forEach { (name, keys) ->
                         if (name.isNotEmpty()) BasicText(name, style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         // Rows that the engine leaves out (a skipped option) are left out of the picture too
