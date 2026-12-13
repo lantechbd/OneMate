@@ -461,7 +461,7 @@ fun CalcContent(
             Box(
                 Modifier.weight(1f).fillMaxWidth().onSizeChanged { displayH = it.height / density }
                     // Double tap on any empty place of the display: back to the standard key size
-                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { UiSettings.resetAll(context) }) },
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { ConvUi.resetKeys(context) }) },
             ) {
             // Full-screen Scientific: a smaller big number and a thin gap above the box, so the typed line stays visible
             androidx.compose.runtime.CompositionLocalProvider(LocalTagPick provides false, LocalBigFontScale provides (if (UiSettings.sci && SciUi.full) 0.72f else 1f)) {
@@ -528,7 +528,7 @@ fun CalcContent(
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { Toast.makeText(context, t("Drag this hand up to make the keys bigger. Double tap: standard size.", "কিবোর্ড বড় করতে হাতটি উপরে টানুন। দুইবার চাপ দিলে আগের মাপ।"), Toast.LENGTH_SHORT).show() },
-                            onDoubleTap = { UiSettings.resetAll(context) },
+                            onDoubleTap = { ConvUi.resetKeys(context) },
                         )
                     },
                 contentAlignment = Alignment.Center,
@@ -578,7 +578,7 @@ fun CalcContent(
                         Box(
                             Modifier.fillMaxWidth()
                                 // Empty space around the keys takes a double tap: back to the standard layout and size.
-                                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { UiSettings.resetAll(context) }) }
+                                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { ConvUi.resetKeys(context) }) }
                         ) {
                             Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth().wrapContentHeight(unbounded = true).keyPage()) {
                                 if (UiSettings.sci) SciKeypad(

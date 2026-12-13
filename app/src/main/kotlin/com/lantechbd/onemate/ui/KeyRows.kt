@@ -391,7 +391,7 @@ internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMem
     val faces = FaceSize(18, 28, 24, 24.dp)
     val edge = if (left) Alignment.Start else Alignment.End
     // A double tap beside the keyboard goes back to the standard keyboard; taps inside it are kept inside
-    Box(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onDoubleTap = { UiSettings.resetAll(context) }) }) {
+    Box(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onDoubleTap = { ConvUi.resetKeys(context) }) }) {
         Column(
             Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).width(ONE_HAND_KEY * 4 + ONE_HAND_GAP * 3)
                 .pointerInput(Unit) { detectTapGestures { } },

@@ -192,8 +192,9 @@ object UnitExpr {
             .replace("সমান", " ").replace("=", " ").replace('−', '-').replace('×', '*')
     }
 
-    private val FRACTION = Regex("^(\\d+(?:\\.\\d+)?)\\s*/\\s*(\\d+(?:\\.\\d+)?)\\s*(.*)$")
-    private val NUMBER = Regex("^(\\d+(?:\\.\\d+)?)(?:\\s+(\\d+)\\s*/\\s*(\\d+))?\\s*(.*)$")
+    // A number may start with the point (.5 means 0.5)
+    private val FRACTION = Regex("^(\\d+(?:\\.\\d+)?|\\.\\d+)\\s*/\\s*(\\d+(?:\\.\\d+)?|\\.\\d+)\\s*(.*)$")
+    private val NUMBER = Regex("^(\\d+(?:\\.\\d+)?|\\.\\d+)(?:\\s+(\\d+)\\s*/\\s*(\\d+))?\\s*(.*)$")
     private val SPLIT = Regex("(?=[+-])")
 
     private class Term(val sign: Double, val value: Double, var sel: Sel?)

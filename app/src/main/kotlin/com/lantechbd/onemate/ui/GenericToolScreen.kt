@@ -230,6 +230,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.foundation.text.selection.SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // v0.1.242: quick supply, LED colour and current picks of the LED resistor tool
+            if (k.panel == "ledr") LedQuickPicks(texts) { i, text -> current[i] = text }
             val line = k.line(texts)
             if (line.isNotEmpty()) {
                 BasicText(line, style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
@@ -245,7 +247,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 if (result.rows.isNotEmpty()) {
                     val mainOverride: Pair<String, String>? = if (hasResistor) resistorMain(resOhms, resistor.unit) else null
                     val headerEnd: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorUnitSeg(resistor) }) else null
-                    val cardExtra: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorPanel(resistor, resOhms, resWatts) }) else null
+                    val cardExtra: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorPanel(resistor, resOhms, resWatts) })
+                        else if (k.panel == "ledr") ({ LedResistorPanel(numbers[0]?.toDouble() ?: Double.NaN, numbers[1]?.toDouble() ?: Double.NaN, numbers[2]?.toDouble() ?: Double.NaN) })
+                        else null
                     ToolResultCard(k, result, onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }
                 val note = result.note

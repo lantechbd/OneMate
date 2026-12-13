@@ -108,7 +108,7 @@ internal val RES_TYPES = listOf(
 )
 
 /** Power ratings in watts of leaded resistors and of SMD chips (with their case sizes). */
-private val LEAD_WATTS = listOf(0.125, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 25.0, 50.0, 100.0)
+internal val LEAD_WATTS = listOf(0.125, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 25.0, 50.0, 100.0)
 private val SMD_WATTS = listOf(0.0625, 0.1, 0.125, 0.25, 0.5, 0.75, 1.0)
 private val SMD_SIZES = listOf("0402", "0603", "0805", "1206", "1210", "2010", "2512")
 private val TOLERANCES = listOf(1.0, 2.0, 5.0, 10.0)

@@ -125,7 +125,7 @@ internal fun engineeringKinds(): List<ToolKind> = listOf(
     ToolKind(t("Slope", "ঢাল"), listOf("rise", "run"), Engineering::slope, hint = t("Grade, angle and length", "ঢালের হার, কোণ ও দৈর্ঘ্য")),
     ToolKind(t("3-phase", "থ্রি-ফেজ"), listOf("V line", "I line", "pf"), Engineering::threePhase, hint = t("Three-phase power", "তিন-ফেজ ক্ষমতা"), defaults = listOf("", "", "1")),
     ToolKind(t("Divider", "ডিভাইডার"), listOf("Vin", "R1", "R2"), Engineering::divider, hint = t("Voltage divider", "ভোল্টেজ ডিভাইডার")),
-    ToolKind("LED R", listOf("supply V", "LED V", "LED mA"), Engineering::led, hint = t("Series resistor for a LED", "LED-র সাথে সিরিজ রোধ"), defaults = listOf("", "2", "20")),
+    ToolKind("LED R", listOf("supply V", "LED V", "LED mA"), Engineering::led, hint = t("Series resistor for a LED", "LED-র সাথে সিরিজ রোধ"), defaults = listOf("", "2", "20"), panel = "ledr"),
     ToolKind(t("Transformer", "ট্রান্সফরমার"), listOf("Vp", "Np", "Ns", "Is A"), Engineering::transformer, hint = t("Ideal transformer", "আদর্শ ট্রান্সফরমার")),
     ToolKind(t("Battery", "ব্যাটারি"), listOf("mAh", "load mA", "eff %"), Engineering::battery, hint = t("Run time of a battery", "ব্যাটারি কতক্ষণ চলবে"), defaults = listOf("", "", "85")),
     ToolKind(t("Gas", "গ্যাস"), listOf("P kPa", "V L", "T °C"), Engineering::idealGas, hint = t("Ideal gas law: amount of gas", "আদর্শ গ্যাস সূত্র: গ্যাসের পরিমাণ"), defaults = listOf("101.325", "", "25")),

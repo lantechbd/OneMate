@@ -117,6 +117,12 @@ internal object ConvUi {
     /** Convert was asked for from Scientific: the Basic keypad opens on its Convert page. */
     var wantConvert = false
 
+    /** Double tap on the empty place: standard layout and size; when the one-hand keyboard was on Convert, Convert stays shown (v0.1.242). */
+    fun resetKeys(context: android.content.Context) {
+        if (oneHand) { wantConvert = true; oneHand = false }
+        UiSettings.resetAll(context)
+    }
+
     /** True while the Convert page is the shown page: the calculator screen shows the Convert box and keyboard. */
     var active by mutableStateOf(false)
 
