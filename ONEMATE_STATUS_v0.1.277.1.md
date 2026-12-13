@@ -1,4 +1,4 @@
-# ONEMATE STATUS v0.1.277 (14 Dec 2026)
+# ONEMATE STATUS v0.1.277.1 (14 Dec 2026)
 
 User: "2" (serial 2 of the copy list: Electronics EL19-EL93, 68 pending pages).
 
@@ -13,3 +13,6 @@ User: "2" (serial 2 of the copy list: Electronics EL19-EL93, 68 pending pages).
 ## Caveats
 - Compose never compiled here; v0.1.258-277 unverified on phone.
 - Sample numbers are found by trial (1, 2, 10, 100) for blank boxes; pages whose boxes start with "0" defaults keep them, so some can show an empty answer until numbers are typed. Send screenshots.
+
+## 0.1.277.1 (fix)
+- EL89 Battery life really got the plain frame only in this fix (the edit in 0.1.277 had hit the wrong line). versionCode 407.

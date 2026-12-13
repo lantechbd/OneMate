@@ -127,7 +127,7 @@ internal fun engineeringKinds(): List<ToolKind> = listOf(
     ToolKind(t("Divider", "ডিভাইডার"), listOf("Vin", "R1", "R2"), Engineering::divider, hint = t("Voltage divider", "ভোল্টেজ ডিভাইডার"), panel = "gen:divider"),
     ToolKind("LED R", listOf("supply V", "LED V", "LED mA"), Engineering::led, hint = t("Series resistor for a LED", "LED-র সাথে সিরিজ রোধ"), defaults = listOf("", "2", "20"), panel = "ledr"),
     ToolKind(t("Transformer", "ট্রান্সফরমার"), listOf("Vp", "Np", "Ns", "Is A"), Engineering::transformer, hint = t("Ideal transformer", "আদর্শ ট্রান্সফরমার"), panel = "gen:xfmr"),
-    ToolKind(t("Battery", "ব্যাটারি"), listOf("mAh", "load mA", "eff %"), Engineering::battery, hint = t("Run time of a battery", "ব্যাটারি কতক্ষণ চলবে"), defaults = listOf("", "", "85")),
+    ToolKind(t("Battery", "ব্যাটারি"), listOf("mAh", "load mA", "eff %"), Engineering::battery, hint = t("Run time of a battery", "ব্যাটারি কতক্ষণ চলবে"), defaults = listOf("", "", "85"), panel = "gen:plain"),
     ToolKind(t("Gas", "গ্যাস"), listOf("P kPa", "V L", "T °C"), Engineering::idealGas, hint = t("Ideal gas law: amount of gas", "আদর্শ গ্যাস সূত্র: গ্যাসের পরিমাণ"), defaults = listOf("101.325", "", "25")),
     ToolKind(t("Heat", "তাপ"), listOf("m kg", "c J/kg·K", "from °C", "to °C"), Engineering::heat, hint = t("Heat to change a temperature (water c = 4186)", "তাপমাত্রা বদলাতে তাপ (পানির c = 4186)"), defaults = listOf("", "4186", "", "")),
     ToolKind(t("Column", "স্তম্ভ"), listOf("E GPa", "I cm⁴", "L m", "K"), Engineering::buckling, hint = t("Euler buckling load; K = 1 pinned, 0.5 fixed, 2 free", "অয়লারের বাকলিং লোড; K = ১ দুই প্রান্ত পিন, ০.৫ দুই প্রান্ত আটকানো, ২ এক প্রান্ত মুক্ত"), defaults = listOf("200", "", "", "1")),
