@@ -288,30 +288,37 @@ private fun quickUnits(from: UnitExpr.Sel, to: UnitExpr.Sel): List<String> {
 }
 
 /**
- * The Convert page of the small keys: one long box with the "from" and the "to" unit (a tap opens the list of units, the
- * round key in the middle swaps them), and a row of unit keys that write a unit into the line.
+ * v0.1.236: the Convert page takes the place of the twelve small Basic keys, in the same three low rows: the "from" and
+ * "to" unit box, the unit keys with the fraction line, and AC, abc, CE and delete. The numbers and signs are the Basic keys.
  */
 @Composable
 private fun ConvTop() {
     val view = LocalView.current
     val fill = KeyStyles.pillFill(KeyStyles.basic)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(fill), verticalAlignment = Alignment.CenterVertically) {
+    val red = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
+    val soft = RoundedCornerShape(13.dp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth().height(38.dp).clip(soft).background(fill), verticalAlignment = Alignment.CenterVertically) {
             UnitSide(t("FROM", "থেকে"), ConvUi.from.unit) { ConvUi.pick = 1 }
             val interaction = remember { MutableInteractionSource() }
             Box(
-                Modifier.size(42.dp).clip(CircleShape).background(GColors.SurfaceHigh)
+                Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh)
                     .clickable(interactionSource = interaction, indication = null) { keyTap(view); ConvUi.swap() },
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(SwapIcon, 20.dp, GColors.Amber, 2.2f) }
+            ) { SvgIcon(SwapIcon, 16.dp, GColors.Amber, 2.2f) }
             UnitSide(t("TO", "তে"), ConvUi.to.unit) { ConvUi.pick = 2 }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            // v0.1.236: lightly rounded small keys; the last one opens the letters
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (u in quickUnits(ConvUi.from, ConvUi.to)) {
-                ConvKey(u, height = 40.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 15, shape = UnitKeyShape) { ConvUi.unit(u) }
+                ConvKey(u, height = 38.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 15, shape = UnitKeyShape) { ConvUi.unit(u) }
             }
-            ConvKey("abc", height = 40.dp, ink = GColors.TextSecondary, size = 14, shape = UnitKeyShape) { ConvUi.letters = true }
+            ConvKey("/", height = 38.dp, ink = GColors.TextSecondary, size = 18, shape = UnitKeyShape) { ConvUi.type("/") }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConvKey("AC", height = 38.dp, ink = red, size = 16, shape = soft) { ConvUi.clearAll() }
+            ConvKey("abc", height = 38.dp, ink = GColors.TextSecondary, size = 15, shape = soft) { ConvUi.letters = true }
+            ConvKey("CE", height = 38.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 16, shape = soft) { ConvUi.clearEntry() }
+            ConvKey("", height = 38.dp, ink = GColors.TextSecondary, icon = BackIcon, shape = soft) { ConvUi.back() }
         }
     }
 }
@@ -325,83 +332,67 @@ private fun RowScope.UnitSide(word: String, unit: String, onClick: () -> Unit) {
         Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = interaction, indication = null) { keyTap(view); onClick() },
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(word, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold))
-        BasicText("$unit ▾", style = TextStyle(color = GColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        BasicText(word, style = TextStyle(color = GColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold))
+        BasicText("$unit ▾", style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+    }
+}
+
+/** "=" on the Convert page: reads the line and puts the result in the answer box (and a line in the history). */
+internal fun convertNow(context: android.content.Context, onAction: (CalcAction) -> Unit) {
+    val rates = readCache(context)
+    when (val r = UnitExpr.read(ConvUi.text, rates, ConvUi.from)) {
+        is UnitExpr.Read.Err -> ConvUi.problem = problemText(r)
+        is UnitExpr.Read.Ok -> {
+            val total = r.total
+            val shown = UnitExpr.show(total, ConvUi.target(total), rates)
+            if (shown == null) ConvUi.problem = t("Math error", "গণনায় ভুল")
+            else {
+                ConvUi.problem = null
+                val tool = if (total.group == UnitExpr.CURRENCY) "currency" else "convert"
+                // A plain number is written with its "from" unit in the history line
+                val line = if (ConvUi.text.any { it.isLetter() }) total.expr else total.expr + " " + ConvUi.from.unit
+                onAction(CalcAction.Seq(listOf(CalcAction.LogLine(tool, line + " = " + shown.text), CalcAction.LoadExpression(shown.load))))
+            }
+        }
     }
 }
 
 /**
- * The keyboard of the Convert page, in the place of the Basic number keys: a big number pad with the signs, delete, the
- * fraction line and "=", and a second face with the letters a-z. A sideways move over it turns the page round in the ring Basic - Scientific - Convert.
+ * v0.1.236: on the Convert page the Basic number keys write into the Convert line, not into the calculator. Digits, the
+ * point and the four signs are written there, "=" converts; any other action is left out.
  */
+internal fun convAction(context: android.content.Context, onAction: (CalcAction) -> Unit): (CalcAction) -> Unit = { a ->
+    when (a) {
+        is CalcAction.Digit -> ConvUi.type(a.digit.toString())
+        is CalcAction.Dot -> ConvUi.type(".")
+        is CalcAction.Operator -> ConvUi.sign(a.symbol)
+        is CalcAction.Equals -> convertNow(context, onAction)
+        else -> Unit
+    }
+}
+
+/** The letters a-z of the Convert page (the "abc" key of its small keys), in the place of the Basic number keys. */
 @Composable
 internal fun ConvKeys(onAction: (CalcAction) -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     val gap = Arrangement.spacedBy(ConvGap)
     val soft = GColors.Surface
     val amber = GColors.AmberText
-    fun digit(c: Char) = ConvUi.type(c.toString())
     fun letter(c: Char) {
         ConvUi.type(if (ConvUi.caps) c.uppercaseChar().toString() else c.toString())
         ConvUi.caps = false
     }
-    fun finish() {
-        val rates = readCache(context)
-        when (val r = UnitExpr.read(ConvUi.text, rates, ConvUi.from)) {
-            is UnitExpr.Read.Err -> ConvUi.problem = problemText(r)
-            is UnitExpr.Read.Ok -> {
-                val total = r.total
-                val shown = UnitExpr.show(total, ConvUi.target(total), rates)
-                if (shown == null) ConvUi.problem = t("Math error", "গণনায় ভুল")
-                else {
-                    ConvUi.problem = null
-                    val tool = if (total.group == UnitExpr.CURRENCY) "currency" else "convert"
-                    // A plain number is written with its "from" unit in the history line
-                    val line = if (ConvUi.text.any { it.isLetter() }) total.expr else total.expr + " " + ConvUi.from.unit
-                    onAction(CalcAction.Seq(listOf(CalcAction.LogLine(tool, line + " = " + shown.text), CalcAction.LoadExpression(shown.load))))
-                }
-            }
-        }
-    }
-    if (ConvUi.letters) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = gap) {
-            for (row in listOf("abcdef", "ghijkl", "mnopqr", "stuvwx")) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-                    for (c in row) ConvKey(if (ConvUi.caps) c.uppercaseChar().toString() else c.toString(), height = LetterKeyHeight, size = 22) { letter(c) }
-                }
-            }
+    Column(modifier.fillMaxWidth(), verticalArrangement = gap) {
+        for (row in listOf("abcdef", "ghijkl", "mnopqr", "stuvwx")) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-                for (c in "yz") ConvKey(if (ConvUi.caps) c.uppercaseChar().toString() else c.toString(), height = LetterKeyHeight, size = 22) { letter(c) }
-                ConvKey("", height = LetterKeyHeight, ink = if (ConvUi.caps) amber else GColors.TextSecondary, fill = soft, icon = ShiftIcon) { ConvUi.caps = !ConvUi.caps }
-                ConvKey(t("space", "স্পেস"), height = LetterKeyHeight, ink = GColors.TextSecondary, fill = soft, size = 12) { ConvUi.type(" ") }
-                ConvKey("", height = LetterKeyHeight, ink = GColors.TextSecondary, fill = soft, icon = BackIcon) { ConvUi.back() }
-                ConvKey("123", height = LetterKeyHeight, ink = amber, fill = soft, size = 16) { ConvUi.letters = false; ConvUi.caps = false }
+                for (c in row) ConvKey(if (ConvUi.caps) c.uppercaseChar().toString() else c.toString(), height = LetterKeyHeight, size = 22) { letter(c) }
             }
         }
-    } else Column(modifier.fillMaxWidth(), verticalArrangement = gap) {
-        // v0.1.236: right column from the top: delete, CE, fraction line, "="; the signs keep their column; AC is at the bottom left
-        val red = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-            for (c in "789") ConvKey(c.toString()) { digit(c) }
-            ConvKey("÷", ink = amber, fill = soft, size = 28) { ConvUi.sign('÷') }
-            ConvKey("", ink = GColors.TextSecondary, fill = soft, icon = BackIcon) { ConvUi.back() }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-            for (c in "456") ConvKey(c.toString()) { digit(c) }
-            ConvKey("×", ink = amber, fill = soft, size = 28) { ConvUi.sign('×') }
-            ConvKey("CE", ink = red, fill = soft, size = 22) { ConvUi.clearEntry() }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-            for (c in "123") ConvKey(c.toString()) { digit(c) }
-            ConvKey("−", ink = amber, fill = soft, size = 28) { ConvUi.sign('−') }
-            ConvKey("/", ink = GColors.TextSecondary, fill = soft, size = 24) { ConvUi.type("/") }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-            ConvKey("AC", ink = red, fill = soft, size = 22) { ConvUi.clearAll() }
-            ConvKey("0") { digit('0') }
-            ConvKey(".") { ConvUi.type(".") }
-            ConvKey("+", ink = amber, fill = soft, size = 28) { ConvUi.sign('+') }
-            ConvKey("=", ink = GColors.Ink, fill = GColors.Amber, size = 32) { finish() }
+            for (c in "yz") ConvKey(if (ConvUi.caps) c.uppercaseChar().toString() else c.toString(), height = LetterKeyHeight, size = 22) { letter(c) }
+            ConvKey("", height = LetterKeyHeight, ink = if (ConvUi.caps) amber else GColors.TextSecondary, fill = soft, icon = ShiftIcon) { ConvUi.caps = !ConvUi.caps }
+            ConvKey(t("space", "স্পেস"), height = LetterKeyHeight, ink = GColors.TextSecondary, fill = soft, size = 12) { ConvUi.type(" ") }
+            ConvKey("", height = LetterKeyHeight, ink = GColors.TextSecondary, fill = soft, icon = BackIcon) { ConvUi.back() }
+            ConvKey("123", height = LetterKeyHeight, ink = amber, fill = soft, size = 16) { ConvUi.letters = false; ConvUi.caps = false }
         }
     }
 }

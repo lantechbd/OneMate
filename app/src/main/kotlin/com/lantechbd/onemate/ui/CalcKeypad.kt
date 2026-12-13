@@ -59,24 +59,27 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
         }
         // A sideways move over the number keys turns the page to the Scientific keypad.
         // v0.1.230: on the Convert page the number keys give their place to that page's own small keyboard
-        if (ConvUi.active) ConvKeys(onAction, Modifier.flipZone()) else Column(Modifier.flipZone(), verticalArrangement = rowGap) {
+        // v0.1.236: the Convert page keeps the Basic number keys (they write into the Convert line); only "abc" shows letters
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val act: (CalcAction) -> Unit = if (ConvUi.active) convAction(ctx, onAction) else onAction
+        if (ConvUi.active && ConvUi.letters) ConvKeys(onAction, Modifier.flipZone()) else Column(Modifier.flipZone(), verticalArrangement = rowGap) {
         KeyRow {
-            DigitKey('7', onAction); DigitKey('8', onAction); DigitKey('9', onAction)
-            OperatorKey(CalcReducer.DIVIDE, onAction)
+            DigitKey('7', act); DigitKey('8', act); DigitKey('9', act)
+            OperatorKey(CalcReducer.DIVIDE, act)
         }
         KeyRow {
-            DigitKey('4', onAction); DigitKey('5', onAction); DigitKey('6', onAction)
-            OperatorKey(CalcReducer.TIMES, onAction)
+            DigitKey('4', act); DigitKey('5', act); DigitKey('6', act)
+            OperatorKey(CalcReducer.TIMES, act)
         }
         KeyRow {
-            DigitKey('1', onAction); DigitKey('2', onAction); DigitKey('3', onAction)
-            OperatorKey(CalcReducer.MINUS, onAction)
+            DigitKey('1', act); DigitKey('2', act); DigitKey('3', act)
+            OperatorKey(CalcReducer.MINUS, act)
         }
         KeyRow {
-            DigitKey('0', onAction)
-            SingleKey(GColors.KeyDigit, { onAction(CalcAction.Dot) }) { KeyLabel(".", (30 * (labelScale() * BASIC_KEY_BOOST)).toInt(), FontWeight.Medium, KeyStyles.digitInk(KeyStyles.basic, GColors.Ink)) }
-            EqualsKey { onAction(CalcAction.Equals) }
-            OperatorKey(CalcReducer.PLUS, onAction)
+            DigitKey('0', act)
+            SingleKey(GColors.KeyDigit, { act(CalcAction.Dot) }) { KeyLabel(".", (30 * (labelScale() * BASIC_KEY_BOOST)).toInt(), FontWeight.Medium, KeyStyles.digitInk(KeyStyles.basic, GColors.Ink)) }
+            EqualsKey { act(CalcAction.Equals) }
+            OperatorKey(CalcReducer.PLUS, act)
         }
         }
     }

@@ -669,22 +669,7 @@ fun CalcContent(
             }
         }
 
-        // v0.1.226: page marks of the twelve small Basic keys, the same dots as the Scientific pages, right of the keys
-        val fnBounds = BasicPagesUi.bounds
-        if (!UiSettings.sci && keypadShown && fnBounds != null && !landscape) {
-            val fnDensity = LocalDensity.current
-            val fnX = (fnBounds.right - rootOrigin.x).roundToInt() + with(fnDensity) { 5.dp.roundToPx() }
-            val fnH = with(fnDensity) { (14.dp + 11.dp * (BasicPagesUi.COUNT - 1)).toPx() }
-            val fnY = (fnBounds.top - rootOrigin.y + fnBounds.height / 2f - fnH / 2f).roundToInt()
-            Column(Modifier.offset { IntOffset(fnX, fnY) }, verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                for (i in 0 until BasicPagesUi.COUNT) {
-                    Box(
-                        Modifier.size(width = 6.dp, height = if (i == BasicPagesUi.page) 14.dp else 6.dp).clip(CircleShape)
-                            .background(if (i == BasicPagesUi.page) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.5f)),
-                    )
-                }
-            }
-        }
+        // v0.1.236: the page marks of the twelve small Basic keys are gone (Basic and Convert no longer slide)
 
         // Tool screens keep the OneMate menu row (More, Khata, history, account) on top; the tool fills the rest
         if (toolOpen != null) Column(Modifier.fillMaxSize().background(GColors.Background)) {
