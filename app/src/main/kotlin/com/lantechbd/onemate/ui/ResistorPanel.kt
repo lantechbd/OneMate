@@ -67,9 +67,12 @@ internal class ResistorState {
 internal class ResType(
     val en: String, val bn: String, val noteEn: String, val noteBn: String, val body: Long, val look: Int,
     val group: Int = 0, val pins: Int = 2, val infoEn: String = "", val infoBn: String = "",
-)
+) {
+    /** Place in the type list: 0 popular, 1 fixed leaded, 2 power, 3 SMD, 4 network and precision, 5 variable, 6 special (set by [RES_TYPES]). */
+    var cat: Int = 6
+}
 
-internal val RES_TYPES = listOf(
+private val RES_TYPES_BASE = listOf(
     ResType("Carbon film", "কার্বন ফিল্ম", "General use · ±5%", "সাধারণ কাজ · ±5%", 0xFFD9BC8F, 0),
     ResType("Metal film", "মেটাল ফিল্ম", "Precise · ±1%", "নিখুঁত · ±1%", 0xFF5E9BD6, 0),
     ResType("Metal oxide", "মেটাল অক্সাইড", "Heat resistant · 1–5 W", "তাপ সহনশীল · 1–5 W", 0xFF9AA0A8, 0),
@@ -107,9 +110,80 @@ internal val RES_TYPES = listOf(
     ),
 )
 
+/** v0.1.243: the other kinds, so that the list covers the resistor world from A to Z. Looks 11 to 18 are drawn below. */
+private val RES_TYPES_EXTRA = listOf(
+    ResType("Thin film precision", "থিন ফিল্ম (নিখুঁত)", "Very precise · ±0.1 to 1%", "খুব নিখুঁত · ±০.১ থেকে ১%", 0xFF6AA6C8, 0),
+    ResType("Thick film", "থিক ফিল্ম", "Cheap, general use", "সস্তা, সাধারণ কাজ", 0xFFCFA97B, 0),
+    ResType("High-voltage glazed", "হাই-ভোল্টেজ গ্লেজড", "Long body, takes high voltage", "লম্বা দেহ, উঁচু ভোল্টেজ সহে", 0xFFB86A4A, 0),
+    ResType("Pulse / surge proof", "পালস / সার্জ প্রুফ", "Takes short strong pulses", "ছোট জোরালো ঝাপটা সহে", 0xFF7A8F6A, 0),
+    ResType("Aluminium housed", "অ্যালুমিনিয়াম খোল", "25–500 W, bolts on a heatsink", "২৫–৫০০ ওয়াট, হিটসিঙ্কে বসে", 0xFFB9BEC5, 12),
+    ResType("Ceramic tube wirewound", "সিরামিক টিউব ওয়্যারউন্ড", "Wire on a ceramic tube", "সিরামিক নলে তার পেঁচানো", 0xFFC98A5A, 13),
+    ResType("Braking / grid (steel)", "ব্রেকিং / গ্রিড (স্টিল)", "Motor braking, very high power", "মোটর ব্রেক, অনেক বেশি ক্ষমতা", 0xFF9AA0A8, 14),
+    ResType("TO-220 power", "TO-220 পাওয়ার", "Screws on a heatsink like a transistor", "ট্রানজিস্টরের মতো হিটসিঙ্কে লাগে", 0xFF2B2B2B, 15),
+    ResType("SMD thin film", "এসএমডি থিন ফিল্ম", "Precise SMD chip", "নিখুঁত এসএমডি চিপ", 0xFF1B2A3A, 2),
+    ResType("SMD current sense", "এসএমডি কারেন্ট সেন্স", "Very low ohms on a board", "বোর্ডে খুব কম ওম", 0xFF6B4A2A, 2),
+    ResType("Chip array", "চিপ অ্যারে", "Four SMD resistors in one chip", "এক চিপে চারটি এসএমডি রেজিস্টার", 0xFF101010, 16),
+    ResType("Kelvin shunt (4-terminal)", "কেলভিন শান্ট (৪-টার্মিনাল)", "Exact current measuring", "নিখুঁত কারেন্ট মাপা", 0xFFB87333, 5),
+    ResType("Multi-turn trimmer", "মাল্টি-টার্ন ট্রিমার", "Fine adjusting, many turns", "অনেক পাক, সূক্ষ্ম সেটিং", 0xFFC9A227, 7, group = 1),
+    ResType("Slide potentiometer", "স্লাইড পটেনশিওমিটার", "Adjust by a slider", "স্লাইডার টেনে বদলানো", 0xFF5B6570, 17, group = 1),
+    ResType("Digital potentiometer (IC)", "ডিজিটাল পটেনশিওমিটার (IC)", "Set by a chip, 8 pins", "চিপ দিয়ে সেট হয়, ৮ পিন", 0xFF222222, 4, group = 1, pins = 8),
+    ResType(
+        "Strain gauge", "স্ট্রেন গেজ", "Resistance changes when it bends", "বাঁকালে রোধ বদলায়", 0xFFD9A441, 18, group = 2,
+        infoEn = "Its resistance changes a little when it is stretched, so it is read in a bridge circuit. Pick the part by its rest resistance (120 Ω or 350 Ω).",
+        infoBn = "টানলে এর রোধ সামান্য বদলায়, তাই ব্রিজ সার্কিটে পড়া হয়। বিশ্রামের রোধ (১২০ Ω বা ৩৫০ Ω) দেখে পার্ট বাছুন।",
+    ),
+    ResType(
+        "Zero-ohm jumper", "জিরো-ওম জাম্পার", "A wire in the shape of a resistor", "রেজিস্টারের আকারে একটা তার", 0xFFD9BC8F, 11, group = 2,
+        infoEn = "It is only a wire link (under 0.05 Ω), so there is no value to calculate. Its current limit is printed on the part.",
+        infoBn = "এটা শুধু তারের সংযোগ (০.০৫ Ω-এর কম), তাই হিসাব করার মান নেই। কারেন্টের সীমা পার্টের গায়ে লেখা থাকে।",
+    ),
+    ResType(
+        "SMD 0 Ω jumper", "এসএমডি ০ Ω জাম্পার", "A link on a board", "বোর্ডের উপর সংযোগ", 0xFF222222, 2, group = 2,
+        infoEn = "It is only a link on the board (under 0.05 Ω), so there is no value to calculate.",
+        infoBn = "এটা বোর্ডের উপর শুধু সংযোগ (০.০৫ Ω-এর কম), তাই হিসাব করার মান নেই।",
+    ),
+)
+
+/** The type list: the popular ones first, then fixed, power, SMD, network and precision, variable and special. */
+private val RES_ORDER = listOf(
+    "Carbon film" to 0, "Metal film" to 0, "SMD chip" to 0, "Metal oxide" to 0, "Wirewound" to 0, "Cement" to 0, "Potentiometer" to 0, "Trimmer" to 0,
+    "Carbon composition" to 1, "Fusible" to 1, "Thin film precision" to 1, "Thick film" to 1, "Metal foil" to 1, "High-voltage glazed" to 1, "Pulse / surge proof" to 1,
+    "Aluminium housed" to 2, "Ceramic tube wirewound" to 2, "Braking / grid (steel)" to 2, "TO-220 power" to 2,
+    "MELF" to 3, "SMD thin film" to 3, "SMD current sense" to 3, "Chip array" to 3,
+    "Resistor network" to 4, "Current sense (shunt)" to 4, "Kelvin shunt (4-terminal)" to 4,
+    "Rheostat" to 5, "Multi-turn trimmer" to 5, "Slide potentiometer" to 5, "Digital potentiometer (IC)" to 5,
+    "Thermistor (NTC)" to 6, "Thermistor (PTC)" to 6, "LDR" to 6, "Varistor" to 6, "Strain gauge" to 6, "Zero-ohm jumper" to 6, "SMD 0 Ω jumper" to 6,
+)
+
+internal val RES_TYPES: List<ResType> = run {
+    val all = RES_TYPES_BASE + RES_TYPES_EXTRA
+    val ordered = RES_ORDER.mapNotNull { (name, cat) -> all.firstOrNull { it.en == name }?.also { it.cat = cat } }
+    // A kind missing from the order list still shows, at the end
+    ordered + all.filter { a -> ordered.none { it === a } }
+}
+
+/** Heading of a group of the type list. */
+internal fun resCatName(cat: Int): String = when (cat) {
+    0 -> t("POPULAR", "বহুল ব্যবহৃত")
+    1 -> t("FIXED · LEADED", "স্থির · তার-পা")
+    2 -> t("POWER · HIGH WATT", "পাওয়ার · বেশি ওয়াট")
+    3 -> t("SMD", "এসএমডি")
+    4 -> t("NETWORK AND PRECISION", "নেটওয়ার্ক ও নিখুঁত")
+    5 -> t("VARIABLE", "বদলানো যায়")
+    else -> t("SPECIAL", "বিশেষ")
+}
+
 /** Power ratings in watts of leaded resistors and of SMD chips (with their case sizes). */
 internal val LEAD_WATTS = listOf(0.125, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 25.0, 50.0, 100.0)
-private val SMD_WATTS = listOf(0.0625, 0.1, 0.125, 0.25, 0.5, 0.75, 1.0)
+internal val SMD_WATTS = listOf(0.0625, 0.1, 0.125, 0.25, 0.5, 0.75, 1.0)
+private val POWER_WATTS = listOf(5.0, 10.0, 25.0, 50.0, 100.0, 150.0, 250.0, 500.0)
+
+/** The power ratings the type comes in. */
+internal fun wattsFor(type: ResType): List<Double> = when (type.look) {
+    2 -> SMD_WATTS
+    12, 13, 14 -> POWER_WATTS
+    else -> LEAD_WATTS
+}
 private val SMD_SIZES = listOf("0402", "0603", "0805", "1206", "1210", "2010", "2512")
 private val TOLERANCES = listOf(1.0, 2.0, 5.0, 10.0)
 
@@ -283,13 +357,13 @@ internal fun ResistorUnitSeg(state: ResistorState) {
 }
 
 @Composable
-private fun CapLabel(text: String) {
+internal fun CapLabel(text: String) {
     BasicText(text, maxLines = 1, style = TextStyle(color = GColors.TextSecondary, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
 }
 
 /** A small dark chip with a text and a down arrow; a tap opens a list. */
 @Composable
-private fun DropChip(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun DropChip(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
         modifier.clip(RoundedCornerShape(8.dp)).background(GColors.Background)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
@@ -307,7 +381,7 @@ private fun DrawScope.legs(xs: List<Float>, top: Float, color: Color) {
 
 /** Drawing of one resistor in the look of its type; leaded and MELF bodies carry their colour [bands]. */
 @Composable
-private fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<ResistorMath.Band>?, count: Int) {
+internal fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<ResistorMath.Band>?, count: Int) {
     val lead = GColors.TextSecondary
     Canvas(modifier) {
         val w = size.width
@@ -315,7 +389,7 @@ private fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<Resis
         val cx = w / 2f
         val body = Color(type.body)
         val metal = Color(0xFFC9CDD3)
-        if (type.look == 0 || type.look == 1) drawLine(lead, Offset(0f, h / 2f), Offset(w, h / 2f), strokeWidth = h * 0.07f, cap = StrokeCap.Round)
+        if (type.look == 0 || type.look == 1 || type.look == 11 || type.look == 12 || type.look == 13) drawLine(lead, Offset(0f, h / 2f), Offset(w, h / 2f), strokeWidth = h * 0.07f, cap = StrokeCap.Round)
         when (type.look) {
             0, 3 -> {
                 val melf = type.look == 3
@@ -413,6 +487,65 @@ private fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<Resis
                 }
                 drawRoundRect(metal, Offset(left + wide * 0.58f, h * 0.02f), Size(wide * 0.07f, h * 0.42f), CornerRadius(h * 0.04f))
             }
+            11 -> {
+                // A short body with one black bar: the zero-ohm link
+                drawRoundRect(body, Offset(w * 0.34f, h * 0.2f), Size(w * 0.32f, h * 0.6f), CornerRadius(h * 0.2f))
+                drawRect(Color(0xFF111111), Offset(cx - w * 0.015f, h * 0.2f), Size(w * 0.03f, h * 0.6f))
+            }
+            12 -> {
+                // An aluminium bar with cooling fins and a mounting plate under it
+                drawRoundRect(body, Offset(w * 0.14f, h * 0.06f), Size(w * 0.72f, h * 0.7f), CornerRadius(h * 0.06f))
+                for (i in 0 until 9) {
+                    val x = w * 0.19f + w * 0.62f * i / 8f
+                    drawRoundRect(Color.Black.copy(alpha = 0.22f), Offset(x - w * 0.01f, h * 0.14f), Size(w * 0.02f, h * 0.54f), CornerRadius(h * 0.02f))
+                }
+                drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(w * 0.1f, h * 0.8f), Size(w * 0.8f, h * 0.16f), CornerRadius(h * 0.04f))
+            }
+            13 -> {
+                // A ceramic tube with wire wound on it and metal end caps
+                drawRoundRect(body, Offset(w * 0.18f, h * 0.1f), Size(w * 0.64f, h * 0.8f), CornerRadius(h * 0.2f))
+                for (i in 1..9) {
+                    val x = w * 0.18f + w * 0.64f * i / 10f
+                    drawLine(Color.Black.copy(alpha = 0.28f), Offset(x, h * 0.14f), Offset(x + w * 0.012f, h * 0.86f), strokeWidth = h * 0.045f)
+                }
+                drawRoundRect(metal, Offset(w * 0.18f, h * 0.06f), Size(w * 0.07f, h * 0.88f), CornerRadius(h * 0.1f))
+                drawRoundRect(metal, Offset(w * 0.75f, h * 0.06f), Size(w * 0.07f, h * 0.88f), CornerRadius(h * 0.1f))
+            }
+            14 -> {
+                // A steel grid frame for motor braking
+                drawRoundRect(body, Offset(w * 0.16f, h * 0.08f), Size(w * 0.68f, h * 0.84f), CornerRadius(h * 0.05f), style = Stroke(width = h * 0.1f))
+                for (i in 1..5) {
+                    val x = w * 0.16f + w * 0.68f * i / 6f
+                    drawLine(body, Offset(x, h * 0.12f), Offset(x, h * 0.88f), strokeWidth = h * 0.07f)
+                }
+            }
+            15 -> {
+                // A TO-220 body with a mounting hole, standing on three legs
+                legs(listOf(cx - w * 0.1f, cx, cx + w * 0.1f), h * 0.62f, lead)
+                drawRoundRect(body, Offset(w * 0.3f, 0f), Size(w * 0.4f, h * 0.68f), CornerRadius(h * 0.05f))
+                drawCircle(Color(0xFF0A0A0A), h * 0.1f, Offset(cx, h * 0.2f))
+            }
+            16 -> {
+                // A small chip with four pads along its bottom edge
+                drawRoundRect(body, Offset(w * 0.3f, h * 0.06f), Size(w * 0.4f, h * 0.66f), CornerRadius(h * 0.05f))
+                for (i in 0 until 4) {
+                    drawRect(metal, Offset(w * 0.32f + w * 0.095f * i, h * 0.66f), Size(w * 0.06f, h * 0.28f))
+                }
+            }
+            17 -> {
+                // A flat track with a slider knob
+                drawRoundRect(body, Offset(w * 0.12f, h * 0.34f), Size(w * 0.76f, h * 0.32f), CornerRadius(h * 0.08f))
+                drawLine(Color.Black.copy(alpha = 0.4f), Offset(w * 0.18f, h * 0.5f), Offset(w * 0.82f, h * 0.5f), strokeWidth = h * 0.05f, cap = StrokeCap.Round)
+                drawRoundRect(metal, Offset(w * 0.5f, h * 0.06f), Size(w * 0.1f, h * 0.88f), CornerRadius(h * 0.05f))
+            }
+            18 -> {
+                // A strain gauge: a thin foil with a zigzag grid
+                drawRoundRect(body, Offset(w * 0.28f, h * 0.08f), Size(w * 0.44f, h * 0.84f), CornerRadius(h * 0.05f))
+                for (i in 0 until 6) {
+                    val y = h * 0.2f + h * 0.12f * i
+                    drawLine(Color.Black.copy(alpha = 0.45f), Offset(w * 0.34f, y), Offset(w * 0.66f, y), strokeWidth = h * 0.045f, cap = StrokeCap.Round)
+                }
+            }
             else -> {
                 val r = h * 0.4f
                 legs(listOf(cx - r * 0.4f, cx + r * 0.4f), h * 0.7f, lead)
@@ -435,7 +568,7 @@ private fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<Resis
 
 /** A list to pick one row from, in its own window. [row] draws the inside of row i. */
 @Composable
-private fun PickDialog(title: String, note: String?, count: Int, selected: Int, onPick: (Int) -> Unit, onClose: () -> Unit, header: (Int) -> String? = { null }, row: @Composable (Int) -> Unit) {
+internal fun PickDialog(title: String, note: String?, count: Int, selected: Int, onPick: (Int) -> Unit, onClose: () -> Unit, header: (Int) -> String? = { null }, row: @Composable (Int) -> Unit) {
     MouseDialog(onClose, sidePadding = 12.dp) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(12.dp),
@@ -466,7 +599,7 @@ private fun PickDialog(title: String, note: String?, count: Int, selected: Int, 
 }
 
 @Composable
-private fun PickText(title: String, note: String, dim: Boolean = false, warn: Boolean = false) {
+internal fun PickText(title: String, note: String, dim: Boolean = false, warn: Boolean = false) {
     Column {
         BasicText(title, style = TextStyle(color = GColors.TextPrimary.copy(alpha = if (dim) 0.45f else 1f), fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
         if (note.isNotEmpty()) {
@@ -485,7 +618,7 @@ private fun RowStat(name: String, value: String, modifier: Modifier) {
 
 /** The power ratings as a grid of four columns: the drawing grows with the rating, too-small ratings are dimmed. */
 @Composable
-private fun WattDialog(
+internal fun WattDialog(
     type: ResType, sample: List<ResistorMath.Band>?, list: List<Double>, chosen: Double, recommended: Double, watts: Double,
     onPick: (Double) -> Unit, onClose: () -> Unit,
 ) {
@@ -561,7 +694,7 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
     val tol = if (threeBands) 20.0 else state.tol
     val figures = if (banded) (if (state.bands >= 5) 3 else 2) else (if (tol <= 2.0) 3 else 2)
     val standard = if (fixed) ResistorMath.nearest(ohms, tol, figures) else Double.NaN
-    val wattList = if (smd) SMD_WATTS else LEAD_WATTS
+    val wattList = wattsFor(type)
     val recommended = wattList.firstOrNull { it >= watts * 1.5 } ?: wattList.last()
     val watt = if (state.watt > 0.0 && wattList.contains(state.watt)) state.watt else recommended
     // 0 nothing open, 1 type list, 2 power grid, 3 tolerance list
@@ -574,7 +707,8 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
         val code = if (standard.isNaN()) null else when (type.look) {
             2 -> ResistorMath.smdCode(standard, figures)
             1 -> wattText(watt).replace(" ", "") + " " + Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
-            4, 5 -> Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
+            12, 13, 14 -> wattText(watt).replace(" ", "") + " " + Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
+            4, 5, 15, 16 -> Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
             else -> null
         }
         Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
@@ -657,13 +791,7 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
     if (pick == 1) {
         PickDialog(
             t("Resistor type", "রেজিস্টারের ধরন"), null, RES_TYPES.size, typeIndex, { state.type = it; pick = 0 }, { pick = 0 },
-            header = { i ->
-                if (i == 0 || RES_TYPES[i].group != RES_TYPES[i - 1].group) when (RES_TYPES[i].group) {
-                    0 -> t("FIXED", "স্থির মানের")
-                    1 -> t("VARIABLE", "বদলানো যায়")
-                    else -> t("SPECIAL", "বিশেষ")
-                } else null
-            },
+            header = { i -> if (i == 0 || RES_TYPES[i].cat != RES_TYPES[i - 1].cat) resCatName(RES_TYPES[i].cat) else null },
         ) { i ->
             val item = RES_TYPES[i]
             ResistorDrawing(Modifier.size(width = 46.dp, height = 20.dp), item, if (item.look == 0 || item.look == 3) sampleBands else null, 4)

@@ -129,6 +129,12 @@ internal object ConvUi {
     /** v0.1.241: opens the list of modes (set by the calculator screen); used by the menu key of the Convert page. */
     var openModes: (() -> Unit)? = null
 
+    /** v0.1.243: the six field tiles (Electrical, Electronics, ...) float over the answer box while this is true. */
+    var fields by mutableStateOf(false)
+
+    /** Opens the page of a field by its catalog key ("elec", "elcn", "mech", "civil", "med", "agri"); set by the calculator screen. */
+    var openMode: ((String) -> Unit)? = null
+
     /** v0.1.241: the one-hand keyboard shows the Convert page, not the Basic one. */
     var oneHand by mutableStateOf(false)
 
@@ -374,10 +380,13 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             // The menu key opens the same list of modes as the four squares in the top bar
-            ConvKeyBoxW(Modifier.weight(0.8f).height(rowH), "", GColors.Amber, fill, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
-            ConvKeyBoxW(Modifier.weight(2.3f).height(rowH), ConvUi.from.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 1 }
-            ConvKeyBoxW(Modifier.weight(0.8f).height(rowH), "", GColors.Amber, fill, 15, SwapIcon, soft) { ConvUi.swap() }
-            ConvKeyBoxW(Modifier.weight(2.3f).height(rowH), ConvUi.to.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 2 }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, fill, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
+            ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.from.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 1 }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, fill, 15, SwapIcon, soft) { ConvUi.swap() }
+            ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.to.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 2 }
+            // v0.1.243: the same four squares, over the "/" key; it floats the field tiles (only the fields) over the answer box
+            val lit = ConvUi.fields
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (lit) GColors.Ink else GColors.Amber, if (lit) GColors.Amber else fill, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
             val small = if (rowH < 38.dp) 13 else 15
@@ -626,6 +635,7 @@ internal fun ConvertDisplay(
             22.dp, if (lit) GColors.Amber else GColors.TextSecondary, 1.7f,
         )
     }
+        if (ConvUi.fields) FieldTiles()
     }
     when (ConvUi.pick) {
         1 -> UnitPickDialog(feetInch = false, current = ConvUi.from, onPick = { g, unit -> ConvUi.choose(0, g, unit); ConvUi.pick = 0 }, onClose = { ConvUi.pick = 0 })
@@ -736,6 +746,53 @@ private fun UnitPickDialog(feetInch: Boolean, current: UnitExpr.Sel, onPick: (St
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One field of the floating tiles: its catalog key, names, icon paths or glyph, and whether it uses the red tile. */
+private class FieldTile(val key: String, val en: String, val bn: String, val icon: List<String>?, val glyph: String?, val red: Boolean = false)
+
+private val FIELD_TILES get() = listOf(
+    FieldTile("elec", "Electrical", "ইলেকট্রিক্যাল", listOf("M13 2L4 14h7l-1 8 9-12h-7z"), null),
+    FieldTile("elcn", "Electronics", "ইলেকট্রনিক্স", null, "\u03A9"),
+    FieldTile("mech", "Mechanical", "মেকানিক্যাল", listOf("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"), null),
+    FieldTile("civil", "Civil", "সিভিল", listOf("M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"), null),
+    FieldTile("med", "Medical", "মেডিকেল", listOf("M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"), null, red = true),
+    FieldTile("agri", "Agriculture", "কৃষি", CatalogIcons.of("sprout"), null),
+)
+
+/**
+ * v0.1.243: six field tiles (three columns, two rows) floating over the answer box, in the look of the modes page: a dark
+ * tile, a green (red for Medical) rounded icon box with a white icon, the name under it. A tap on a tile opens the page of
+ * that field; a tap outside the tiles closes them.
+ */
+@Composable
+private fun FieldTiles() {
+    val tileFill = if (UiSettings.shownDark) Color(0xFF1D1E23) else Color(0xFFFFFFFF)
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (UiSettings.shownDark) 0.78f else 0.45f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { ConvUi.fields = false },
+    )
+    Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        FIELD_TILES.chunked(3).forEach { rowTiles ->
+            Row(Modifier.fillMaxWidth().weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowTiles.forEach { tile ->
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 84.dp).clip(RoundedCornerShape(20.dp)).background(tileFill)
+                            .clickable { ConvUi.fields = false; ConvUi.openMode?.invoke(tile.key) }.padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                    ) {
+                        val brush = if (tile.red) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFF1667C), Color(0xFFC8324F)))
+                        else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF33C48D), Color(0xFF178E63)))
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(brush), contentAlignment = Alignment.Center) {
+                            if (tile.icon != null) SvgIcon(tile.icon, 22.dp, Color.White, 1.9f)
+                            else BasicText(tile.glyph ?: "", style = TextStyle(color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+                        }
+                        BasicText(t(tile.en, tile.bn), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
                     }
                 }
             }

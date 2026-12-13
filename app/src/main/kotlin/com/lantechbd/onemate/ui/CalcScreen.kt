@@ -347,6 +347,7 @@ fun CalcContent(
     }
     // The menu key of the Convert page opens the list of modes, like the four squares in the top bar
     SideEffect { ConvUi.openModes = { nav.go(modes = true) } }
+    SideEffect { ConvUi.openMode = { key -> CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) } }
     // The Scientific page has no one-hand keyboard: the Convert wish of that keyboard ends there
     LaunchedEffect(UiSettings.sci) { if (UiSettings.sci) ConvUi.oneHand = false }
     // Keep the saved key size inside the limit when the screen is smaller than before
