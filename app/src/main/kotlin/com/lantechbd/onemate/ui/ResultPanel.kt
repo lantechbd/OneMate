@@ -162,25 +162,9 @@ internal fun ReportResult(data: ResultData?, onPaste: ((String) -> Unit)? = null
 internal fun PictureHost(modifier: Modifier, key: Any?, content: @Composable () -> Unit) {
     LaunchedEffect(key) { PictureBus.open = false }
     val data = PictureBus.data
-    val armed = data != null && !PictureBus.open
+    // v0.1.248.1: no swipe-up here any more; the picture opens only from the handle (tap) or from step 6 of the page
     Box(
-        modifier.pointerInput(armed) {
-            if (!armed) return@pointerInput
-            // Watch every touch without taking it: a swipe that starts in the lower part and goes up pulls the picture up,
-            // while taps on the keys and scrolling elsewhere work as before
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val startY = down.position.y
-                val inLowerPart = startY > size.height * 0.55f
-                var done = false
-                while (!done) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull() ?: break
-                    if (inLowerPart && startY - change.position.y > 110f) { PictureBus.open = true; done = true }
-                    if (!change.pressed) done = true
-                }
-            }
-        },
+        modifier,
     ) {
         content()
         if (PictureBus.open && data != null) ResultPanel(data, onClose = { PictureBus.open = false }, onPaste = PictureBus.paste)
@@ -216,7 +200,7 @@ internal fun HandleColorPicker(modifier: Modifier = Modifier) {
 }
 
 /**
- * A wide, low pill with a grip line and an arrow: tap it or drag it to open (or fold) something. The pill is solid; the arrow
+ * A wide, low pill with a grip line and an arrow: tap it to open (or fold) something. The pill is solid; the arrow
  * slowly rises until half of it is outside the top edge and goes back in, so it is clear that something can be pulled out.
  * [up] says which way the arrow points; [onUp] runs on a tap or an upward drag, [onDown] on a downward drag.
  * In developer mode a tap opens the colour editor of the handle instead.
@@ -241,13 +225,7 @@ internal fun PullHandle(up: Boolean, onUp: () -> Unit, modifier: Modifier = Modi
             Modifier.width(88.dp).height(22.dp)
                 .mouseGrab(clickWaits = true)
                 .clickable { if (UiSettings.devMode) editing = true else if (up) onUp() else onDown() }
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragStart = { pulled = 0f },
-                        onVerticalDrag = { _, amount -> pulled += amount },
-                        onDragEnd = { if (pulled < -20f) onUp() else if (pulled > 20f) onDown() },
-                    )
-                },
+                // v0.1.248.1: tap only; dragging the handle no longer opens anything
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(11.dp)).background(GColors.SurfaceHigh))
