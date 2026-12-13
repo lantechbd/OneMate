@@ -1,5 +1,6 @@
 package com.lantechbd.onemate.ui
 
+import com.lantechbd.onemate.engine.SafeChoice
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -785,6 +786,30 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
                 t("This rating is too small for the power here; it will overheat", "এই ওয়াট এখানকার ক্ষমতার জন্য ছোট; গরম হয়ে যাবে"),
                 style = TextStyle(color = Color(0xFFE5645A), fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
             )
+            // v0.1.250: the nearest good rating and the one below which it will overheat, tap to set
+            val minW = SafeChoice.atLeast(wattList, watts)
+            val goodW = SafeChoice.atLeast(wattList, watts * 2.0)
+            if (minW < watts) {
+                BasicText(
+                    t("No single resistor of this type is big enough. See Split the power in step 7.", "এই ধরনের কোনো একটা রেজিস্টর যথেষ্ট বড় নয়। ধাপ ৭-এ পাওয়ার ভাগ করা দেখুন।"),
+                    style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
+                )
+            } else {
+                BasicText(
+                    wattText(goodW) + t(" is good. Below ", " ভালো। ") + wattText(minW) + t(" it will overheat.", " এর নিচে হলে গরম হয়ে যাবে।"),
+                    style = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(minW, goodW).distinct().forEach { w ->
+                        BasicText(
+                            wattText(w),
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (w == goodW) GColors.Amber else GColors.SurfaceHigh)
+                                .clickable { state.watt = w }.padding(horizontal = 12.dp, vertical = 7.dp),
+                            style = TextStyle(color = if (w == goodW) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                        )
+                    }
+                }
+            }
         }
     }
 

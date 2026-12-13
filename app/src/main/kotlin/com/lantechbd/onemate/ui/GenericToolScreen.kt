@@ -170,6 +170,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 
     // v0.1.248: typing into a block of the Circuit Lab (the same keypad writes into it while a block is chosen)
     val labEdit = remember { LabEdit() }
+    // v0.1.250: choices of the safe-choice and cost sections of the Ohm page
+    val safe = remember { SafeState() }
     fun edit(change: (String) -> String) {
         if (labEdit.key != null) labEdit.text = change(labEdit.text) else current[active] = change(current[active])
     }
@@ -341,6 +343,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                             XfPanel(numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN, numbers.getOrNull(2)?.toDouble() ?: Double.NaN, xf)
                         })
                         else null
+                    // v0.1.250: a warning above 50 V on the Ohm page
+                    if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
                     if (panelTool) SectionHead("২", t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
                     ToolResultCard(k, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
@@ -387,6 +391,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     // v0.1.248: the result picture is the last step, open, without a button or a Close key
                     SectionHead("৬", t("Result picture", "ফলাফলের ছবি"))
                     PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
+                    // v0.1.250: wire, fuse, split of the power, supply size and the running cost of the Ohm page
+                    if (hasResistor) {
+                        SectionHead("৭", t("Safe choices", "নিরাপদ বাছাই"))
+                        SafeChoicesPanel(numbers[0]?.toDouble() ?: 0.0, numbers[1]?.toDouble() ?: 0.0, resWatts, resOhms, safe, labEdit)
+                        SectionHead("৮", t("Running cost", "চালানোর খরচ"))
+                        CostPanel(resWatts, safe, labEdit)
+                    }
                 }
             }
             }
