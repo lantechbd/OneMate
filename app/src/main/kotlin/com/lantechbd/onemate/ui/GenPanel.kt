@@ -378,7 +378,7 @@ private fun LinePlot(points: List<Pair<Double, Double>>, dotAt: Pair<Double, Dou
 @Composable
 internal fun GenGraph(id: String, v: List<Double>) {
     val none = t("Type the numbers to see the graph.", "গ্রাফ দেখতে সংখ্যা লিখুন।")
-    fun waiting() = BasicText(none, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily), modifier = Modifier.padding(4.dp))
+    @Composable fun waiting() = BasicText(none, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily), modifier = Modifier.padding(4.dp))
     when (id) {
         "gen:555" -> {
             val r1 = v.pick(0); val r2 = v.pick(1); val c = v.pick(2)
