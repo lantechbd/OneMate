@@ -170,17 +170,27 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     }
 
     // v0.1.248: typing into a block of the Circuit Lab (the same keypad writes into it while a block is chosen)
-    val labEdit = remember { LabEdit() }
+    // v0.1.254: the Default button raises this number; every state holder below starts again when it changes
+    val resetTick = remember { mutableStateOf(0) }
+    val labEdit = remember(resetTick.value) { LabEdit() }
     // v0.1.250: choices of the safe-choice and cost sections of the Ohm page
-    val safe = remember { SafeState() }
+    val safe = remember(resetTick.value) { SafeState() }
     fun edit(change: (String) -> String) {
         if (labEdit.key != null) labEdit.text = change(labEdit.text) else current[active] = change(current[active])
     }
     // The resistor part of the Ohm page: its choices, and the resistance and power it draws from
-    val resistor = remember { ResistorState() }
-    val passive = remember { PassiveState() }
-    val xf = remember { XfState() }
-    val comp = remember { CompState() }
+    val resistor = remember(resetTick.value) { ResistorState() }
+    val passive = remember(resetTick.value) { PassiveState() }
+    val xf = remember(resetTick.value) { XfState() }
+    val comp = remember(resetTick.value) { CompState() }
+    // v0.1.254: puts the boxes, the units and every choice of this page back to what the page starts with
+    fun resetPage() {
+        for (j in 0 until current.size) current[j] = k.defaults.getOrElse(j) { "" }
+        for (j in 0 until unitNow.size) unitNow[j] = k.unitStart.getOrElse(j) { 0 }
+        active = 0
+        keyOpen = false
+        resetTick.value = resetTick.value + 1
+    }
     val panelTool = k.panel != null
     // v0.1.247: the Back key closes the keypad of a panel page first
     androidx.activity.compose.BackHandler(enabled = panelTool && (keyOpen || labEdit.key != null)) { keyOpen = false; labEdit.key = null; labEdit.text = "" }
@@ -246,10 +256,20 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         // Number boxes (v0.1.222): the name stands inside the box, above the typed number
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(t("INPUTS", "ইনপুট"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontFamily = InterFamily))
-            if (panelTool && keyOpen) {
-                BasicText(t("close keypad ✕", "কীবোর্ড বন্ধ ✕"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
-            } else {
-                BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = if (panelTool) GColors.TextSecondary else ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (panelTool && keyOpen) {
+                    BasicText(t("close keypad ✕", "কীবোর্ড বন্ধ ✕"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                } else {
+                    BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = if (panelTool) GColors.TextSecondary else ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                }
+                // v0.1.254: Default puts the page back to its start values
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).clickable { resetPage() }.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SvgIcon(listOf("M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"), 12.dp, ambText, 2.4f)
+                    BasicText(t("Default", "ডিফল্ট"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                }
             }
         }
         val columns = Math.max(1, k.columns)
@@ -277,19 +297,11 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                                     if (panelTool && on && keyOpen) Box(Modifier.padding(start = 2.dp).width(2.dp).height((size + 4).dp).background(GColors.Amber))
                                 }
                             }
-                            // The unit of the box: a tap moves on to the next unit of its list
+                            // The unit of the box: a tap opens a drop-down list of its units (v0.1.254)
                             val options = k.units.getOrNull(i)
                             if (!options.isNullOrEmpty()) {
                                 val at = unitNow[i].coerceIn(0, options.size - 1)
-                                Row(
-                                    Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.Background)
-                                        .clickable { unitNow[i] = (at + 1) % options.size }
-                                        .padding(horizontal = 7.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    BasicText(options[at].first, maxLines = 1, style = TextStyle(color = ambText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                                    SvgIcon(listOf("M8 10l4-4 4 4", "M8 14l4 4 4-4"), 10.dp, GColors.TextSecondary, 2.4f)
-                                }
+                                UnitMenuChip(options.map { it.first }, at, ambText) { unitNow[i] = it }
                             }
                         }
                     }
@@ -382,8 +394,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     val panelName = k.panel ?: ""
                     val nv = numbers.map { it?.toDouble() ?: Double.NaN }
                     SectionHead("৩", "Circuit Lab")
-                    LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
-                        labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
+                    androidx.compose.runtime.key(resetTick.value) {
+                        LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
+                            labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
+                        }
                     }
                     SectionHead("৪", t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
                     SchematicPanel(panelName, k.labels.take(count), nv)

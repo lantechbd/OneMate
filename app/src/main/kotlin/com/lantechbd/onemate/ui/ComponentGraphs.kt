@@ -4,12 +4,19 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -183,6 +190,8 @@ private fun DrawScope.axes(l: Float, r: Float, top: Float, bot: Float) {
  */
 @Composable
 internal fun GraphPanel(id: String, v: List<Double>, gauge: CompGauge?) {
+    // v0.1.254: the Ohm page draws its own graph on a white board, with numbers on the axes and a V-I / P-I switch
+    if (id == "resistor") { OhmGraph(Math.abs(v.at(0)), Math.abs(v.at(1))); return }
     val amber = GColors.Amber
     val green = GColors.Receive
     val red = GColors.Give
@@ -318,5 +327,92 @@ internal fun GraphPanel(id: String, v: List<Double>, gauge: CompGauge?) {
                 BasicText(second, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
             }
         }
+    }
+}
+
+/** v0.1.254: the graph of the Ohm page: a V-I line or a P-I curve on a white board, the dot is the user's own numbers. */
+@Composable
+private fun OhmGraph(volts: Double, amps: Double) {
+    var power by remember { mutableStateOf(false) }
+    val valid = okNum(volts) && okNum(amps) && volts > 0.0 && amps > 0.0
+    val ink = Color(0xFF1B1F24)
+    val soft = Color(0xFF5B6470)
+    val blue = Color(0xFF1F6FD1)
+    val orange = Color(0xFFE08A00)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!valid) {
+            BasicText(t("Type a voltage and a current to see the graph.", "গ্রাফ দেখতে ভোল্টেজ ও কারেন্ট লিখুন।"), style = TextStyle(color = soft, fontSize = 13.sp, fontFamily = InterFamily))
+            return@Column
+        }
+        val ohms = volts / amps
+        val watts = volts * amps
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(false to "V – I", true to "P – I").forEach { (isPower, name) ->
+                val on = power == isPower
+                BasicText(
+                    name,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Color(0xFFFFB020) else Color(0xFFEEF0F3)).clickable { power = isPower }
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    style = TextStyle(color = if (on) Color(0xFF1A1200) else ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                )
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(210.dp)) {
+            val l = 46.dp.toPx()
+            val r = size.width - 14.dp.toPx()
+            val top = 14.dp.toPx()
+            val bot = size.height - 28.dp.toPx()
+            val grid = Color(0xFFE3E6EA)
+            val paint = android.graphics.Paint().apply { isAntiAlias = true; color = android.graphics.Color.rgb(91, 100, 112); textSize = 10.sp.toPx() }
+            val nc = drawContext.canvas.nativeCanvas
+            // The axes run to one and a half times the user's numbers; ticks sit at 0, 0.5, 1 and 1.5 times them
+            val fr = listOf(0.0, 0.5, 1.0, 1.5)
+            val yPoint = if (power) watts else volts
+            val yMax = yPoint * (if (power) 2.25 else 1.5)
+            fun px(i: Double) = l + (r - l) * (i / (amps * 1.5)).toFloat()
+            fun py(y: Double) = bot - (bot - top) * (y / yMax).toFloat()
+            val yTicks = if (power) listOf(0.0, 0.5, 1.0, 1.5, 2.0).map { it * yPoint } else fr.map { it * yPoint }
+            paint.textAlign = android.graphics.Paint.Align.RIGHT
+            yTicks.forEach { y ->
+                drawLine(grid, Offset(l, py(y)), Offset(r, py(y)), 1.dp.toPx())
+                nc.drawText(gnum(y), l - 6.dp.toPx(), py(y) + 3.5.dp.toPx(), paint)
+            }
+            paint.textAlign = android.graphics.Paint.Align.CENTER
+            fr.forEach { f ->
+                val x = px(f * amps)
+                drawLine(grid, Offset(x, top), Offset(x, bot), 1.dp.toPx())
+                nc.drawText(gnum(f * amps), x, bot + 14.dp.toPx(), paint)
+            }
+            paint.textAlign = android.graphics.Paint.Align.RIGHT
+            nc.drawText("A", r, bot + 26.dp.toPx(), paint)
+            paint.textAlign = android.graphics.Paint.Align.LEFT
+            nc.drawText(if (power) "W" else "V", 2.dp.toPx(), top + 4.dp.toPx(), paint)
+            drawLine(soft, Offset(l, bot), Offset(r, bot), 1.4.dp.toPx())
+            drawLine(soft, Offset(l, top), Offset(l, bot), 1.4.dp.toPx())
+            // The line (V = R x I) or the curve (P = R x I x I)
+            val path = Path()
+            for (n in 0..60) {
+                val i = amps * 1.5 * n / 60.0
+                val y = if (power) ohms * i * i else ohms * i
+                if (n == 0) path.moveTo(px(i), py(y)) else path.lineTo(px(i), py(y))
+            }
+            drawPath(path, blue, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+            // Your numbers: a dot with dashed lines to both axes
+            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+            val dx = px(amps)
+            val dy = py(yPoint)
+            drawLine(orange, Offset(dx, bot), Offset(dx, dy), 1.3.dp.toPx(), pathEffect = dash)
+            drawLine(orange, Offset(l, dy), Offset(dx, dy), 1.3.dp.toPx(), pathEffect = dash)
+            drawCircle(orange, 5.dp.toPx(), Offset(dx, dy))
+        }
+        BasicText(
+            "R = " + gnum(ohms) + " Ω  ·  " + gnum(volts) + " V  ·  " + gnum(amps) + " A  ·  " + gnum(watts) + " W",
+            style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+        )
+        BasicText(
+            if (power) t("Across: current. Up: power (P = R × I × I). The dot is your numbers.", "আড়াআড়ি: কারেন্ট। উপরে: পাওয়ার (P = R × I × I)। বিন্দুটি আপনার সংখ্যা।")
+            else t("Across: current. Up: voltage (V = R × I). The slope is the resistance. The dot is your numbers.", "আড়াআড়ি: কারেন্ট। উপরে: ভোল্টেজ (V = R × I)। ঢাল হলো রেজিস্ট্যান্স। বিন্দুটি আপনার সংখ্যা।"),
+            style = TextStyle(color = soft, fontSize = 12.sp, fontFamily = InterFamily),
+        )
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -298,9 +299,17 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             data.figures.forEachIndexed { i, f -> RefChip(f.first, figure == i) { figure = i } }
         }
         // The board: pinch to zoom, hand tool to move, the toolbar for the steps and Default
+        // v0.1.254: on a page the board can be made taller or shorter by dragging the grip under it
+        var naturalPx by remember { mutableStateOf(0) }
+        var extraPx by remember { mutableStateOf(0f) }
+        val boardDensity = androidx.compose.ui.platform.LocalDensity.current
+        val boardMod = if (embedded) {
+            if (extraPx != 0f && naturalPx > 0) Modifier.fillMaxWidth().height(with(boardDensity) { (naturalPx + extraPx).toDp() })
+            else Modifier.fillMaxWidth().aspectRatio((scene.width / scene.height).toFloat().coerceIn(0.4f, 3f))
+                .onSizeChanged { naturalPx = it.height }
+        } else Modifier.weight(1f).fillMaxWidth()
         Box(
-            (if (embedded) Modifier.fillMaxWidth().aspectRatio((scene.width / scene.height).toFloat().coerceIn(0.4f, 3f)) else Modifier.weight(1f).fillMaxWidth())
-                .clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh),
+            boardMod.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh),
         ) {
             // The width is read outside the scrolling box, which would give it endless room
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -315,6 +324,20 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
                 }
             }
             ZoomBar(zoom, Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
+        }
+        if (embedded) {
+            // The grip: drag down to make the board taller, up to make it shorter
+            Box(
+                Modifier.fillMaxWidth().height(26.dp).pointerInput(Unit) {
+                    detectVerticalDragGestures { change, dy ->
+                        change.consume()
+                        extraPx = (extraPx + dy).coerceIn(-naturalPx * 0.4f, naturalPx * 2f)
+                    }
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.width(64.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(GColors.SurfaceHigh))
+            }
         }
         // Export and Share open a sheet with the file types; Close is in the same row
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

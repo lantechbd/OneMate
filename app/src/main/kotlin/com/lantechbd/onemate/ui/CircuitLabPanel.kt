@@ -92,14 +92,19 @@ private val LAB_N = Color(0xFF5B9CFF)
 private val LAB_DC_P = Color(0xFFFF7A59)
 private val LAB_DC_N = Color(0xFF8C97AD)
 
+/** The light blue of the Ohm name box and the More button (v0.1.249); the step heads use it too. */
+internal val OhmBlue = Color(0xFF7CC4FF)
+
 /** A numbered heading of a section of a component page. */
 @Composable
 internal fun SectionHead(number: String, title: String) {
+    // v0.1.254: the number follows the page language (2 in English, ২ in Bangla) and the badge and title use the Ohm light blue
+    val shown = if (UiSettings.shownBangla) number else number.map { c -> if (c in '\u09E6'..'\u09EF') ('0' + (c - '\u09E6')) else c }.joinToString("")
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(GColors.Amber), contentAlignment = Alignment.Center) {
-            BasicText(number, style = TextStyle(color = GColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(OhmBlue), contentAlignment = Alignment.Center) {
+            BasicText(shown, style = TextStyle(color = GColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         }
-        BasicText(title, style = TextStyle(color = GColors.AmberText, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText(title, style = TextStyle(color = OhmBlue, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
     }
 }
 
@@ -109,7 +114,8 @@ private fun DrawScope.drawLabSymbol(kind: String, glow: Float, amber: Color, met
     val h = size.height
     val cx = w / 2f
     val cy = h / 2f
-    val sw = h * 0.08f
+    // v0.1.254: half of the old stroke width (was 0.08)
+    val sw = h * 0.04f
     when (kind) {
         "ac" -> {
             drawCircle(amber, h * 0.38f, Offset(cx, cy), style = Stroke(sw))
@@ -223,7 +229,8 @@ private fun LabWire(phase: Float, reverse: Boolean, dc: Boolean, modifier: Modif
     Canvas(modifier) {
         val y1 = size.height * 0.36f
         val y2 = size.height * 0.64f
-        val sw = 2.dp.toPx()
+        // v0.1.254: wire half as thick (was 2 dp)
+        val sw = 1.dp.toPx()
         val term = 2.6.dp.toPx()
         drawLine(top, Offset(0f, y1), Offset(size.width, y1), sw, StrokeCap.Round)
         drawLine(bottom, Offset(0f, y2), Offset(size.width, y2), sw, StrokeCap.Round)
@@ -245,7 +252,8 @@ private fun LabDrop(phase: Float, modifier: Modifier) {
         val block = (size.width - 4f * gap) / 5f
         val xp = size.width - block * 0.72f
         val xn = size.width - block * 0.28f
-        val sw = 2.dp.toPx()
+        // v0.1.254: wire half as thick (was 2 dp)
+        val sw = 1.dp.toPx()
         val term = 2.6.dp.toPx()
         drawLine(LAB_DC_P, Offset(xp, 0f), Offset(xp, size.height), sw, StrokeCap.Round)
         drawLine(LAB_DC_N, Offset(xn, 0f), Offset(xn, size.height), sw, StrokeCap.Round)

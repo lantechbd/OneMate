@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,24 +133,40 @@ internal fun SubCard(title: String, key: String, safe: SafeState, content: @Comp
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(title, modifier = Modifier.weight(1f, fill = false), style = slabel(14, GColors.TextPrimary, FontWeight.Bold))
-            BasicText(if (shut) "▸" else "▾", modifier = Modifier.padding(start = 8.dp), style = slabel(14, GColors.TextSecondary, FontWeight.Bold))
+            FoldMark(shut)
         }
         if (!shut) content()
     }
 }
 
-/** Two small buttons that fold away or open every card named in [keys]. */
+/** v0.1.254: the fold button of a card: a round-ended pill with a chevron (up while open, down while folded). */
+@Composable
+internal fun FoldMark(shut: Boolean) {
+    Box(
+        Modifier.padding(start = 8.dp).size(width = 46.dp, height = 36.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface),
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(listOf(if (shut) "M6 9l6 6 6-6" else "M6 15l6-6 6 6"), 20.dp, GColors.TextPrimary, 2.4f)
+    }
+}
+
+/** Two pill buttons, in the look of the home page chips, that fold away or open every card named in [keys]. */
 @Composable
 internal fun FoldBar(keys: List<String>, safe: SafeState) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        BasicText(
-            t("Hide all", "সব লুকান"), modifier = Modifier.clickable { keys.forEach { safe.folded[it] = true } }.padding(vertical = 4.dp),
-            style = slabel(13, GColors.TextPrimary, FontWeight.SemiBold),
-        )
-        BasicText(
-            t("Show all", "সব দেখান"), modifier = Modifier.clickable { keys.forEach { safe.folded[it] = false } }.padding(vertical = 4.dp),
-            style = slabel(13, GColors.TextPrimary, FontWeight.SemiBold),
-        )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(true, false).forEach { hide ->
+            Row(
+                Modifier.clip(RoundedCornerShape(22.dp)).background(GColors.SurfaceHigh).clickable { keys.forEach { safe.folded[it] = hide } }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SvgIcon(
+                    listOf(if (hide) "M6 17l6-6 6 6" else "M6 7l6 6 6-6", if (hide) "M6 11l6-6 6 6" else "M6 13l6 6 6-6"),
+                    20.dp, GColors.TextPrimary, 2.2f,
+                )
+                BasicText(if (hide) t("Hide all", "সব লুকান") else t("Show all", "সব দেখান"), style = slabel(15, GColors.TextPrimary, FontWeight.Bold))
+            }
+        }
     }
 }
 

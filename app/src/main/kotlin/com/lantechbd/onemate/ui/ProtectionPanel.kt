@@ -43,7 +43,7 @@ private fun Device(title: String, key: String, safe: SafeState, tag: Tag, about:
             BasicText(title, modifier = Modifier.weight(1f, fill = false), style = slabel(14, GColors.TextPrimary, FontWeight.Bold))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TagChip(tag)
-                BasicText(if (shut) "▸" else "▾", modifier = Modifier.padding(start = 8.dp), style = slabel(14, GColors.TextSecondary, FontWeight.Bold))
+                FoldMark(shut)
             }
         }
         if (!shut) {

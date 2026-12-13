@@ -707,7 +707,7 @@ fun CalcContent(
 
             // Every tool made only of number boxes shares this route; a catalog link such as "agri@5" opens the sixth calculator
             androidx.compose.runtime.key(toolId) {
-                val kinds: List<ToolKind>? = remember(if (toolId == "complex") state.angle else 0) { boxKinds(toolId, state.angle) }
+                val kinds: List<ToolKind>? = remember(if (toolId == "complex") state.angle else 0, UiSettings.shownBangla) { boxKinds(toolId, state.angle) }
                 if (kinds != null) {
                     GenericToolScreen(
                         title = boxTitle(toolId), kinds = kinds,
