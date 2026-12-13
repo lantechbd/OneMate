@@ -182,15 +182,10 @@ fun QrScreen(text: String?, onBack: () -> Unit) {
     val modules = remember(input, style.level) { if (input.isEmpty()) null else QrCode.encode(input, style.level) }
     // A stamp line in the same way as the other result pictures
     val title = t("QR code", "কিউআর কোড")
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            // The page moves up above the keyboard while typing
-            .imePadding().mouseRoom()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        ToolHeader(title, onBack, toolHelp("qr"))
+    // v0.1.264: the page exports like every standard page
+    val page = rememberChromePage()
+    // The page moves up above the keyboard while typing
+    ChromePageHost(page, title, rootModifier = Modifier.imePadding().mouseRoom(), header = { onExport -> ToolHeader(title, onBack, toolHelp("qr"), onExport = onExport) }) {
         val scene = remember(modules, style, dark, input, UiSettings.stamp) {
             if (modules == null || input.isEmpty()) null else QrScenes.scene(modules, style, input, dark, stampLine(context, title), UiSettings.stamp.pos, QrStampSize())
         }
@@ -215,7 +210,7 @@ fun QrScreen(text: String?, onBack: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val info = TextStyle(color = GColors.TextSecondary, fontSize = 14.sp, fontFamily = InterFamily)
             BasicText(t("Type or paste any text or link:", "যেকোনো লেখা বা লিংক লিখুন বা পেস্ট করুন:"), style = info)
             // A small box with a fixed height: a long text scrolls inside it and never pushes the buttons away

@@ -211,13 +211,9 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(t("Graph", "গ্রাফ"), onBack, toolHelp("graph"))
+    // v0.1.264: the page exports like every standard page
+    val page = rememberChromePage()
+    ChromePageHost(page, t("Graph", "গ্রাফ"), header = { onExport -> ToolHeader(t("Graph", "গ্রাফ"), onBack, toolHelp("graph"), onExport = onExport) }) {
         ToolTabs(listOf(t("Functions", "ফাংশন"), t("Graph", "গ্রাফ")), tab) { tab = it }
         if (tab == 0) ToolChips(listOf("y = f(x)", "r = f(θ)", "x(t), y(t)", "f(x, y) = 0", "z = f(x, y)"), gmode) { gmode = it }
 
@@ -229,7 +225,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 4 -> listOf("z = f(X, Y)", "(not used)", "(not used)", "X min", "X max", "Y min", "Y max")
                 else -> listOf("Y1 =", "Y2 =", "Y3 =", "X min", "X max", "Y min", "Y max")
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (i in 0..2) ExprBox(labels[i], texts[i], "", i == active, Modifier.fillMaxWidth()) { active = i }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ExprBox(labels[3], texts[3], fmt(xMin), active == 3, Modifier.weight(1f)) { active = 3 }
