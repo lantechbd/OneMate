@@ -29,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.BaseN
 import com.lantechbd.onemate.engine.EqResult
 import com.lantechbd.onemate.engine.EqRow
@@ -104,7 +105,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader("Base-N", onBack, toolHelp("basen"))
+        ToolHeader("Base-N", onBack, toolHelp("basen"), refIcon = !ChipGrid.hasPicker(opTitles().size))
         // The base of the numbers that are typed
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BASES.forEach { b ->

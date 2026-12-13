@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.CalcException
 import com.lantechbd.onemate.engine.EqResult
 import java.math.BigDecimal
@@ -238,7 +239,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null)
+        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size))
         ToolChips(kinds.map { it.title }, kind, pickerState, compact = true) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
 
         val inputBoxes: @Composable () -> Unit = {
@@ -395,12 +396,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     if (hasResistor) {
                         SectionHead("৭", t("Safe choices", "নিরাপদ বাছাই"))
                         SafeChoicesPanel(numbers[0]?.toDouble() ?: 0.0, numbers[1]?.toDouble() ?: 0.0, resWatts, resOhms, safe, labEdit)
+                        ReferenceNoteCard()
                         SectionHead("৮", t("Running cost", "চালানোর খরচ"))
                         CostPanel(resWatts, safe, labEdit)
                         SectionHead("৯", t("Protection devices", "প্রোটেকশন ডিভাইস"))
                         ProtectionPanel(resWatts, numbers[1]?.toDouble() ?: 0.0, safe)
+                        ReferenceNoteCard()
                         SectionHead("১০", t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"))
                         UpsPanel(resWatts, safe, labEdit)
+                        ReferenceNoteCard()
                     }
                 }
             }

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.CalcException
 import com.lantechbd.onemate.engine.EqResult
 import com.lantechbd.onemate.engine.Evaluator
@@ -276,7 +277,7 @@ fun FunctionScreen(
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"))
+        ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"), refIcon = !ChipGrid.hasPicker(functionKindTitles().size))
         ToolChips(functionKindTitles(), kind, compact = true) { kind = it; active = 0; tab = 0 }
         ToolTabs(listOf(t("Input", "ইনপুট"), t("Result", "ফল")), tab) { tab = it }
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.EquationSolver
 import java.math.BigDecimal
 
@@ -153,7 +154,7 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Header: back button and title
-        ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"))
+        ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"), refIcon = !ChipGrid.hasPicker(kindTitles().size))
 
         // Kinds: the same four-column grid as the other tools (the last cell opens the full list)
         ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }

@@ -224,8 +224,8 @@ internal fun PullHandle(up: Boolean, onUp: () -> Unit, modifier: Modifier = Modi
         Box(
             Modifier.width(88.dp).height(22.dp)
                 .mouseGrab(clickWaits = true)
-                .clickable { if (UiSettings.devMode) editing = true else if (up) onUp() else onDown() }
-                // v0.1.248.1: tap only; dragging the handle no longer opens anything
+                .clickable { if (UiSettings.devMode) editing = true else if (up) onUp() else onDown() },
+            // v0.1.248.1: tap only; dragging the handle no longer opens anything
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(11.dp)).background(GColors.SurfaceHigh))

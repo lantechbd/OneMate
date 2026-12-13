@@ -33,6 +33,9 @@ import com.lantechbd.onemate.engine.SafeChoice
 import com.lantechbd.onemate.engine.ToolFmt
 
 internal fun sf(d: Double): String = ToolFmt.text(ToolFmt.fromDouble(d, 4))
+/** Whole numbers (Int or Long) are shown the same way as a Double. */
+internal fun sf(n: Long): String = sf(n.toDouble())
+internal fun sf(n: Int): String = sf(n.toDouble())
 
 /** v0.1.250: the choices of the safe-choice and cost sections of the Ohm page. */
 internal class SafeState {

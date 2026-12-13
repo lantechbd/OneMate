@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.EqResult
 
 /** One kind of a tool whose input is a piece of typed text: the chip title, a hint and the function that gives the answer lines. */
@@ -65,7 +66,7 @@ internal fun TextToolScreen(title: String, kinds: List<TextKind>, onBack: () -> 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(title, onBack, help)
+        ToolHeader(title, onBack, help, refIcon = !ChipGrid.hasPicker(kinds.size))
         ToolChips(kinds.map { it.title }, kind, compact = true) { kind = it; copied = "" }
         BasicText(k.hint, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
         val shape = RoundedCornerShape(12.dp)

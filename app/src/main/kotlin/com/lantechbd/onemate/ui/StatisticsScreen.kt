@@ -1,5 +1,6 @@
 package com.lantechbd.onemate.ui
 
+import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.GraphHandOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -164,7 +165,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Statistics", "পরিসংখ্যান"), onBack, toolHelp("stats"))
+        ToolHeader(t("Statistics", "পরিসংখ্যান"), onBack, toolHelp("stats"), refIcon = !ChipGrid.hasPicker(statKindTitles().size))
         ToolChips(statKindTitles(), kind, compact = true, onSelect = ::pickKind)
 
         // Tabs
