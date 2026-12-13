@@ -138,6 +138,37 @@ private fun toolProblemText(raw: String): String = when (raw) {
 }
 
 /**
+ * v0.1.267: the numbers a standard page starts with, so the page shows what it holds instead of empty boxes.
+ * Blank boxes get 1 (or 2, or 10) when the page then gives a real answer; a box the page itself fills (0 or a typed default)
+ * is kept. Pages without a live panel, and the Ohm page, keep their own defaults.
+ */
+internal fun sampleOf(k: ToolKind): List<String> {
+    if (k.panel == null || k.panel == "resistor" || k.labels.isEmpty()) return k.defaults
+    // Pages that need real codes or choices (a plain 1 gives no answer there)
+    val fixed = when (k.panel) {
+        "gen:bands" -> listOf("4", "1", "0", "2", "10", "0")
+        "gen:eseries" -> listOf("4700", "24")
+        "gen:combine" -> listOf("1", "100", "220", "330", "0")
+        "gen:smd" -> listOf("472")
+        "gen:capcode" -> listOf("104")
+        "gen:indcode" -> listOf("472")
+        "gen:awg" -> listOf("1")
+        "gen:colorcode" -> listOf("4700")
+        "gen:pinout" -> listOf("3")
+        else -> null
+    }
+    if (fixed != null && fixed.size >= k.labels.size) return fixed
+    val base = List(k.labels.size) { k.defaults.getOrElse(it) { "" } }
+    if (base.none { it.isBlank() }) return k.defaults
+    for (fill in listOf("1", "2", "10")) {
+        val cand = base.map { if (it.isBlank()) fill else it }
+        val ok = try { k.solve(cand.map { BigDecimal(it) }).rows.isNotEmpty() } catch (e: Exception) { false }
+        if (ok) return cand
+    }
+    return k.defaults
+}
+
+/**
  * A tool with chips for its kinds, number boxes, a small keypad and the answer in the free room above the boxes.
  * Tapping a real answer sends it to the calculator through [onUse]; [onBack] closes the tool.
  */
@@ -151,11 +182,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // v0.1.245: pages with a live panel keep the keypad hidden until a box is tapped
     var keyOpen by remember { mutableStateOf(false) }
     // Sixteen boxes are kept for every kind, so switching kind does not lose what was typed
+    // v0.1.267: the sample numbers of every standard page
+    val samples = remember { kinds.map { sampleOf(it) } }
     val values = remember {
         List(kinds.size) { i ->
             mutableStateListOf<String>().apply {
                 repeat(16) { add("") }
-                kinds[i].defaults.forEachIndexed { j, d -> set(j, d) }
+                samples[i].forEachIndexed { j, d -> set(j, d) }
             }
         }
     }
@@ -163,7 +196,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val context = LocalContext.current
     // Put back what was typed the last time this tool was open
     remember {
-        ToolMemory.read(context, memoryKey)?.let { old -> old.forEachIndexed { i, list -> if (i < values.size) list.forEachIndexed { j, v -> if (j < values[i].size) values[i][j] = v } } }
+        ToolMemory.read(context, memoryKey)?.let { old -> old.forEachIndexed { i, list -> if (i < values.size) list.forEachIndexed { j, v -> if (j < values[i].size && (v.isNotEmpty() || samples[i] == kinds[i].defaults)) values[i][j] = v } } }
         true
     }
     // The unit chosen in each box of each kind (v0.1.223); kept with the typed values so a number keeps its meaning
@@ -254,7 +287,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val comp = remember(resetTick.value) { CompState() }
     // v0.1.254: puts the boxes, the units and every choice of this page back to what the page starts with
     fun resetPage() {
-        for (j in 0 until current.size) current[j] = k.defaults.getOrElse(j) { "" }
+        for (j in 0 until current.size) current[j] = samples[kind].getOrElse(j) { "" }
         for (j in 0 until unitNow.size) unitNow[j] = k.unitStart.getOrElse(j) { 0 }
         slotQ[0] = 0; slotQ[1] = 1
         active = 0
@@ -323,7 +356,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         )
     } else null
     // The picture bar and panel come from the tool area (PictureHost); this page only reports its result
-    ReportResult(picture, onPaste = { clip ->
+    // v0.1.267: an untouched sample is shown but not kept in the history
+    val atSample = samples[kind] != k.defaults && (0 until count).all { current[it] == samples[kind].getOrElse(it) { "" } }
+    ReportResult(picture, record = !atSample, onPaste = { clip ->
         val number = Regex("-?[0-9]+([.,][0-9]+)?").find(clip)?.value?.replace(',', '.')
         if (number != null) current[active] = number
     })
@@ -429,6 +464,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             val line = k.line(texts)
             if (line.isNotEmpty()) {
                 BasicText(line, style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+            }
+            if (samples[kind] != k.defaults && (0 until count).all { current[it] == samples[kind].getOrElse(it) { "" } }) {
+                BasicText(t("Sample numbers are shown. Tap a box and type your own.", "নমুনা সংখ্যা দেখানো হয়েছে। বাক্সে চাপ দিয়ে নিজের সংখ্যা লিখুন।"), style = TextStyle(color = ambText, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             }
             val hint = k.hint
             if (hint != null) {

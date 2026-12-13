@@ -134,10 +134,10 @@ internal fun RecordHistory(tool: String, kind: String, expression: String, resul
 
 /** Called by a tool page: [data] is its current result (null while there is none); [onPaste] takes clipboard text into the tool. */
 @Composable
-internal fun ReportResult(data: ResultData?, onPaste: ((String) -> Unit)? = null) {
+internal fun ReportResult(data: ResultData?, record: Boolean = true, onPaste: ((String) -> Unit)? = null) {
     // Every tool answer is also kept in the history, under the name of the tool
     RecordHistory(
-        data?.title ?: "",
+        if (record) data?.title ?: "" else "",
         data?.kind?.substringBefore(':') ?: "",
         if (data == null) "" else (data.kind.substringAfter(':', "").trim()) + (if (data.inputs.isEmpty()) "" else "  " + data.inputs.joinToString(", ") { it.first + " = " + it.second }),
         data?.rows?.joinToString(";  ") { it.first + " = " + it.second } ?: "",
