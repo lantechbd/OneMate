@@ -335,9 +335,20 @@ fun CalcContent(
     // Sideways Scientific screen: function keys on one half, display and number keys on the other
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     fun toggleHand(target: HandSide) {
+        // v0.1.241: the one-hand keyboard keeps the page that is open (Convert stays Convert), and so does the way back
+        if (UiSettings.handSide == target) {
+            if (ConvUi.oneHand) ConvUi.wantConvert = true
+            ConvUi.oneHand = false
+        } else {
+            ConvUi.oneHand = ConvUi.active
+        }
         UiSettings.handSide = if (UiSettings.handSide == target) HandSide.OFF else target
         UiSettings.saveHand(context)
     }
+    // The menu key of the Convert page opens the list of modes, like the four squares in the top bar
+    SideEffect { ConvUi.openModes = { nav.go(modes = true) } }
+    // The Scientific page has no one-hand keyboard: the Convert wish of that keyboard ends there
+    LaunchedEffect(UiSettings.sci) { if (UiSettings.sci) ConvUi.oneHand = false }
     // Keep the saved key size inside the limit when the screen is smaller than before
     LaunchedEffect(displayH, keypadShown) {
         if (keypadShown && displayH > 0f) UiSettings.keyScale = UiSettings.keyScale.coerceIn(UiSettings.DEFAULT_KEY_SCALE, maxKeyScale(displayH, UiSettings.keyScale))
@@ -561,7 +572,7 @@ fun CalcContent(
                     if (side != HandSide.OFF) {
                         // The one-hand keyboard sits 8 dp lower, in the bottom padding
                         Box(Modifier.offset(y = 8.dp).keyPage()) {
-                            OneHandKeypad(side = side, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools)
+                            OneHandKeypad(side = side, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools, convert = ConvUi.oneHand || ConvUi.wantConvert)
                         }
                     } else {
                         Box(

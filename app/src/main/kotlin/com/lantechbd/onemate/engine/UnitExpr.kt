@@ -37,17 +37,50 @@ object UnitExpr {
     /** One way to show a total: [parts] are pairs of number and unit, [text] is the whole in one line, [load] the plain number for the calculator. */
     class Shown(val sel: Sel?, val parts: List<Pair<String, String>>, val text: String, val load: String)
 
-    /** All group titles, A to Z. */
-    fun titles(): List<String> = (UnitConvert.GROUPS.map { it.title } + CURRENCY).sortedBy { it.lowercase() }
+    /** v0.1.241: the kinds of measure in the order of the menu: everyday ones first, rare ones last. */
+    private val GROUP_ORDER = listOf(
+        "Length", "Mass", CURRENCY, "Temperature", "Area", "Volume", "Time", "Speed", "Data", "Energy", "Power", "Pressure",
+        "Force", "Angle", "Fuel", "Flow", "Frequency", "Density", "Torque", "Acceleration", "Units and fractions",
+        "Current", "Voltage", "Resistance", "Capacitance", "Charge", "Data transfer",
+        "Data (1KB=1000B)", "Angular speed", "Dynamic viscosity", "Kinematic viscosity", "Mineralization", "Luminance",
+        "Illuminance", "Radiation", "Radioactivity", "Magnetic flux density", "SI prefixes", "Astronomical distance", "Typography",
+    )
 
-    /** The unit names of a group in the order of the menu. */
-    fun unitsOf(group: String): List<String> {
+    /** v0.1.241: the most used units of a kind first; the units that are not listed follow in their own order. */
+    private val UNIT_ORDER: Map<String, List<String>> = mapOf(
+        "Length" to listOf("in", "m", "km", "ft", "cm", "mm", "mi", "yd", "mil", "nmi"),
+        "Mass" to listOf("kg", "lb", "g", "t", "oz", "mg", "st"),
+        "Area" to listOf("m²", "ft²", "acre", "ha", "km²", "in²", "cm²", "mi²"),
+        "Volume" to listOf("L", "mL", "gal (US)", "m³", "ft³", "fl oz (US)", "cm³", "qt (US)", "pt (US)"),
+        "Time" to listOf("min", "h", "s", "day", "week", "year", "ms"),
+        "Speed" to listOf("km/h", "m/s", "mph", "knot", "ft/s"),
+        "Data" to listOf("MB", "GB", "KB", "TB", "B", "bit"),
+        "Energy" to listOf("kWh", "kcal", "J", "kJ", "cal", "Wh", "BTU", "eV"),
+        "Power" to listOf("kW", "W", "hp", "PS"),
+        "Pressure" to listOf("psi", "bar", "kPa", "atm", "Pa", "mmHg"),
+    )
+
+    /** All group titles: the everyday kinds first, the rare ones last (A to Z inside the unlisted ones). */
+    fun titles(): List<String> = (UnitConvert.GROUPS.map { it.title } + CURRENCY).sortedWith(
+        compareBy<String>({ GROUP_ORDER.indexOf(it).let { i -> if (i < 0) 999 else i } }, { it.lowercase() }),
+    )
+
+    /** The unit names of a group in the order they were defined (the order the numbered tools use). */
+    private fun definedUnits(group: String): List<String> {
         if (group == CURRENCY) {
-            val popular = Currency.POPULAR
+            // US dollar and taka first, then the other everyday money
+            val popular = Currency.POPULAR.sortedBy { c -> if (c == "USD") 0 else if (c == "BDT") 1 else 2 }
             return popular + Currency.NAMES.keys.filter { it !in popular }.sorted()
         }
         val names = UnitConvert.GROUPS.firstOrNull { it.title == group }?.units?.map { it.name } ?: return emptyList()
         return if (group == "Length") names + FT_IN else names
+    }
+
+    /** The unit names of a group in the order of the menu: the most used first. */
+    fun unitsOf(group: String): List<String> {
+        val all = definedUnits(group)
+        val first = UNIT_ORDER[group] ?: return all
+        return all.sortedBy { u -> first.indexOf(u).let { i -> if (i < 0) 999 else i } }
     }
 
     /** Units that match the typed [query] (exact, then beginning, then containing; the kind of measure counts too); all of them when it is empty. */
@@ -72,7 +105,7 @@ object UnitExpr {
     /** A pair of the unit [u] with another unit of the same group, used when the kind of measure changes. */
     fun partnerOf(group: String, u: String): String {
         if (group == CURRENCY) return if (u == "BDT") "USD" else "BDT"
-        return unitsOf(group).firstOrNull { it != u && it != FT_IN } ?: u
+        return definedUnits(group).firstOrNull { it != u && it != FT_IN } ?: u
     }
 
     private fun groupOf(title: String): UnitConvert.Group? = UnitConvert.GROUPS.firstOrNull { it.title == title }

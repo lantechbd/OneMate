@@ -359,8 +359,24 @@ private val ONE_HAND_PILL_H = 44.dp
 
 /** Smaller keyboard on one side of the screen: three rows of editing keys over the round number keys. */
 @Composable
-internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
+internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, convert: Boolean = false) {
     val context = LocalContext.current
+    // v0.1.241: the Convert page on this keyboard. Its number keys write into the Convert line, and the page is marked
+    // as the shown one while it is open. A wish for the Convert page from Scientific opens it here.
+    remember { if (ConvUi.wantConvert) { ConvUi.oneHand = true; ConvUi.wantConvert = false }; true }
+    androidx.compose.runtime.DisposableEffect(convert) {
+        ConvUi.active = convert
+        onDispose { ConvUi.active = false }
+    }
+    // A tap on the word "Basic" or "Convert", or a sideways move, changes the page of this keyboard
+    val seenAsks = remember { intArrayOf(ConvUi.basicAsks, ConvUi.convertAsks) }
+    androidx.compose.runtime.LaunchedEffect(ConvUi.basicAsks) {
+        if (ConvUi.basicAsks != seenAsks[0]) { seenAsks[0] = ConvUi.basicAsks; ConvUi.oneHand = false }
+    }
+    androidx.compose.runtime.LaunchedEffect(ConvUi.convertAsks) {
+        if (ConvUi.convertAsks != seenAsks[1]) { seenAsks[1] = ConvUi.convertAsks; ConvUi.oneHand = true }
+    }
+    val act: (CalcAction) -> Unit = if (convert) convAction(context, onAction) else onAction
     val left = side == HandSide.LEFT
     // Left hand: the same keys as the right hand, each row in the opposite order (digits stay 7 8 9)
     val pills = if (left) listOf(
@@ -381,32 +397,32 @@ internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMem
                 .pointerInput(Unit) { detectTapGestures { } },
             horizontalAlignment = edge,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (convert) ConvTop(rowH = 34.dp, mirror = left) else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 // The backspace arrow points left in both one-hand keyboards (right hand as it always was; left hand no longer mirrored)
                 pills.forEach { ids -> PillRow(ids, ONE_HAND_PILL_H, faces, onAction, onMemory, tools, Modifier.width(ONE_HAND_PILL_W), mirrorBack = false) }
             }
             // A sideways move over the number keys turns the page to the Scientific keyboard (and back)
             // The gap under the last editing row equals the gap between the rows (7 dp); the number keys stay where they are
-            Column(Modifier.padding(top = 7.dp).flipZone().fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ONE_HAND_GAP)) {
+            if (convert && ConvUi.letters) ConvKeys(onAction, Modifier.padding(top = 7.dp).flipZone()) else Column(Modifier.padding(top = 7.dp).flipZone().fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ONE_HAND_GAP)) {
                 val ops = listOf(CalcReducer.DIVIDE, CalcReducer.TIMES, CalcReducer.MINUS)
                 listOf("789", "456", "123").forEachIndexed { r, digits ->
                     Row(horizontalArrangement = Arrangement.spacedBy(ONE_HAND_GAP)) {
-                        if (left) RoundOp(ops[r], onAction)
-                        digits.forEach { d -> RoundDigit(d, onAction) }
-                        if (!left) RoundOp(ops[r], onAction)
+                        if (left) RoundOp(ops[r], act)
+                        digits.forEach { d -> RoundDigit(d, act) }
+                        if (!left) RoundOp(ops[r], act)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(ONE_HAND_GAP)) {
                     val eqKey: @Composable () -> Unit = {
-                        RoundKeyBox(KeyStyles.eqBase(KeyStyles.basic), ring = true, role = KeyRole.EQUALS, onClick = { onAction(CalcAction.Equals) }) { OpGlyph('=', KeyStyles.eqInk(KeyStyles.basic), 22.dp) }
+                        RoundKeyBox(KeyStyles.eqBase(KeyStyles.basic), ring = true, role = KeyRole.EQUALS, onClick = { act(CalcAction.Equals) }) { OpGlyph('=', KeyStyles.eqInk(KeyStyles.basic), 22.dp) }
                     }
                     val dot: @Composable () -> Unit = {
-                        RoundKeyBox(GColors.KeyDigit, onClick = { onAction(CalcAction.Dot) }) { KeyLabel(".", 30, FontWeight.Medium, KeyStyles.digitInk(KeyStyles.basic, GColors.Ink)) }
+                        RoundKeyBox(GColors.KeyDigit, onClick = { act(CalcAction.Dot) }) { KeyLabel(".", 30, FontWeight.Medium, KeyStyles.digitInk(KeyStyles.basic, GColors.Ink)) }
                     }
                     if (left) {
-                        RoundOp(CalcReducer.PLUS, onAction); eqKey(); dot(); RoundDigit('0', onAction)
+                        RoundOp(CalcReducer.PLUS, act); eqKey(); dot(); RoundDigit('0', act)
                     } else {
-                        RoundDigit('0', onAction); dot(); eqKey(); RoundOp(CalcReducer.PLUS, onAction)
+                        RoundDigit('0', act); dot(); eqKey(); RoundOp(CalcReducer.PLUS, act)
                     }
                 }
             }

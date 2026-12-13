@@ -119,6 +119,12 @@ internal object ConvUi {
     /** True while the Convert page is the shown page: the calculator screen shows the Convert box and keyboard. */
     var active by mutableStateOf(false)
 
+    /** v0.1.241: opens the list of modes (set by the calculator screen); used by the menu key of the Convert page. */
+    var openModes: (() -> Unit)? = null
+
+    /** v0.1.241: the one-hand keyboard shows the Convert page, not the Basic one. */
+    var oneHand by mutableStateOf(false)
+
     /** v0.1.240: the blinking hint of the Convert line (a number, then the result), like the one of the Basic page. */
     var hint by mutableStateOf<ConvHint?>(null)
     private var hintSerial = 0
@@ -336,65 +342,65 @@ private val SwapIcon = listOf("M4 8h15l-4-4", "M20 16H5l4 4")
 private val ShiftIcon = listOf("M12 4l-7 8h4v7h6v-7h4z")
 private val BackIcon = listOf("M9 5h11v14H9l-6-7z", "M13 10l4 4", "M17 10l-4 4")
 
-/** The unit keys of a kind of measure: the two chosen units first, then the everyday ones. */
+/** The unit keys of a kind of measure. Length has a fixed row, the biggest unit first; other kinds show the chosen units, then the everyday ones. */
 private fun quickUnits(from: UnitExpr.Sel, to: UnitExpr.Sel): List<String> {
+    if (from.group == "Length") return listOf("m", "ft", "in", "cm", "mm", "mil")
     val order = ArrayList<String>()
     order.add(from.unit)
     if (to.group == from.group) order.add(to.unit)
-    if (from.group == "Length") order.addAll(listOf("in", "ft", "mm", "cm", "m"))
     order.addAll(UnitExpr.unitsOf(from.group))
-    return order.filter { it != UnitExpr.FT_IN }.distinct().take(5)
+    return order.filter { it != UnitExpr.FT_IN }.distinct().take(6)
 }
 
 /**
- * v0.1.236: the Convert page takes the place of the twelve small Basic keys, in the same three low rows: the "from" and
- * "to" unit box, the unit keys with the fraction line, and AC, abc, CE and delete. The numbers and signs are the Basic keys.
+ * v0.1.236: the Convert page takes the place of the twelve small Basic keys, in the same three low rows.
+ * v0.1.241: the top row is four keys of their own (menu, "from" unit, swap, "to" unit, no words); the unit row holds six
+ * units and the fraction line. [rowH] is the height of a row (smaller on the one-hand keyboard); [mirror] puts the last
+ * row in the order of the left hand.
  */
 @Composable
-private fun ConvTop() {
-    val view = LocalView.current
+internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     val fill = KeyStyles.pillFill(KeyStyles.basic)
     val red = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
     val soft = RoundedCornerShape(13.dp)
+    val unitInk = GColors.TextPrimary
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(Modifier.fillMaxWidth().height(38.dp).clip(soft).background(fill), verticalAlignment = Alignment.CenterVertically) {
-            UnitSide(t("FROM", "থেকে"), ConvUi.from.unit) { ConvUi.pick = 1 }
-            val interaction = remember { MutableInteractionSource() }
-            Box(
-                Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh)
-                    .clickable(interactionSource = interaction, indication = null) { keyTap(view); ConvUi.swap() },
-                contentAlignment = Alignment.Center,
-            ) { SvgIcon(SwapIcon, 16.dp, GColors.Amber, 2.2f) }
-            UnitSide(t("TO", "তে"), ConvUi.to.unit) { ConvUi.pick = 2 }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            // The menu key opens the same list of modes as the four squares in the top bar
+            ConvKeyBoxW(Modifier.weight(0.8f).height(rowH), "", GColors.Amber, fill, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
+            ConvKeyBoxW(Modifier.weight(2.3f).height(rowH), ConvUi.from.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 1 }
+            ConvKeyBoxW(Modifier.weight(0.8f).height(rowH), "", GColors.Amber, fill, 15, SwapIcon, soft) { ConvUi.swap() }
+            ConvKeyBoxW(Modifier.weight(2.3f).height(rowH), ConvUi.to.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 2 }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
+            val small = if (rowH < 38.dp) 13 else 15
             for (u in quickUnits(ConvUi.from, ConvUi.to)) {
-                ConvKey(u, height = 38.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 15, shape = UnitKeyShape) { ConvUi.unit(u) }
+                ConvKey(u, height = rowH, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = small, shape = UnitKeyShape) { ConvUi.unit(u) }
             }
-            ConvKey("/", height = 38.dp, ink = GColors.TextSecondary, size = 18, shape = UnitKeyShape) { ConvUi.type("/") }
+            ConvKey("/", height = rowH, ink = GColors.TextSecondary, size = 18, shape = UnitKeyShape) { ConvUi.type("/") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ConvKey("AC", height = 38.dp, ink = red, size = 16, shape = soft) { ConvUi.clearAll() }
-            ConvKey("abc", height = 38.dp, ink = GColors.TextSecondary, size = 15, shape = soft) { ConvUi.letters = true }
-            ConvKey("CE", height = 38.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 16, shape = soft) { ConvUi.clearEntry() }
-            ConvKey("", height = 38.dp, ink = GColors.TextSecondary, icon = BackIcon, shape = soft) { ConvUi.back() }
+            if (!mirror) {
+                ConvKey("AC", height = rowH, ink = red, size = 16, shape = soft) { ConvUi.clearAll() }
+                ConvKey("abc", height = rowH, ink = GColors.TextSecondary, size = 15, shape = soft) { ConvUi.letters = true }
+                ConvKey("CE", height = rowH, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 16, shape = soft) { ConvUi.clearEntry() }
+                ConvKey("", height = rowH, ink = GColors.TextSecondary, icon = BackIcon, shape = soft) { ConvUi.back() }
+            } else {
+                ConvKey("", height = rowH, ink = GColors.TextSecondary, icon = BackIcon, shape = soft) { ConvUi.back() }
+                ConvKey("CE", height = rowH, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 16, shape = soft) { ConvUi.clearEntry() }
+                ConvKey("abc", height = rowH, ink = GColors.TextSecondary, size = 15, shape = soft) { ConvUi.letters = true }
+                ConvKey("AC", height = rowH, ink = red, size = 16, shape = soft) { ConvUi.clearAll() }
+            }
         }
     }
 }
 
-/** One half of the long unit box: a small word and the chosen unit; a tap opens the list. */
+private val MenuIcon = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
+
+/** A key of the Convert page whose width comes from [modifier] (a weight in a row). */
 @Composable
-private fun RowScope.UnitSide(word: String, unit: String, onClick: () -> Unit) {
-    val view = LocalView.current
-    val interaction = remember { MutableInteractionSource() }
-    Column(
-        Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = interaction, indication = null) { keyTap(view); onClick() },
-        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        BasicText(word, style = TextStyle(color = GColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold))
-        BasicText("$unit ▾", style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-    }
-}
+private fun ConvKeyBoxW(modifier: Modifier, label: String, ink: Color, fill: Color, size: Int, icon: List<String>?, shape: Shape, onClick: () -> Unit) =
+    ConvKeyBox(modifier, label, ink, fill, size, icon, shape, onClick)
 
 /** "=" on the Convert page: reads the line and puts the result in the answer box (and a line in the history). */
 internal fun convertNow(context: android.content.Context, onAction: (CalcAction) -> Unit) {

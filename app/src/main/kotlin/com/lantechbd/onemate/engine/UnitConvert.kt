@@ -19,7 +19,7 @@ object UnitConvert {
     private fun u(name: String, factor: Double) = UnitDef(name, factor)
 
     val GROUPS: List<Group> = listOf(
-        Group("Length", listOf(UnitDef("m", 1.0), UnitDef("km", 1000.0), UnitDef("cm", 0.01), UnitDef("mm", 0.001), UnitDef("in", 0.0254), UnitDef("ft", 0.3048), UnitDef("yd", 0.9144), UnitDef("mi", 1609.344), UnitDef("nmi", 1852.0))),
+        Group("Length", listOf(UnitDef("m", 1.0), UnitDef("km", 1000.0), UnitDef("cm", 0.01), UnitDef("mm", 0.001), UnitDef("in", 0.0254), UnitDef("ft", 0.3048), UnitDef("yd", 0.9144), UnitDef("mi", 1609.344), UnitDef("nmi", 1852.0), UnitDef("mil", 0.0000254))),
         Group("Area", listOf(UnitDef("m²", 1.0), UnitDef("km²", 1e6), UnitDef("cm²", 1e-4), UnitDef("ha", 1e4), UnitDef("in²", 0.00064516), UnitDef("ft²", 0.09290304), UnitDef("acre", 4046.8564224), UnitDef("mi²", 2589988.110336))),
         Group("Volume", listOf(UnitDef("L", 1.0), UnitDef("mL", 0.001), UnitDef("m³", 1000.0), UnitDef("cm³", 0.001), UnitDef("gal (US)", 3.785411784), UnitDef("qt (US)", 0.946352946), UnitDef("pt (US)", 0.473176473), UnitDef("fl oz (US)", 0.0295735295625), UnitDef("ft³", 28.316846592))),
         Group("Mass", listOf(UnitDef("kg", 1.0), UnitDef("g", 0.001), UnitDef("mg", 1e-6), UnitDef("t", 1000.0), UnitDef("lb", 0.45359237), UnitDef("oz", 0.028349523125), UnitDef("st", 6.35029318))),
