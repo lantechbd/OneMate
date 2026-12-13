@@ -490,14 +490,14 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         else if (k.panel != null && k.panel.startsWith("comp:")) ({
                             CompPanel(k.panel.removePrefix("comp:"), numbers.map { it?.toDouble() ?: Double.NaN }, comp) { i, text -> current[i] = text }
                         })
-                        else if (isGenPanel(k.panel)) ({ GenSchematic(k.panel ?: "", k.labels.take(count), numbers.map { it?.toDouble() ?: Double.NaN }) })
+                        else if (isGenPanel(k.panel) && k.panel != "gen:plain") ({ GenSchematic(k.panel ?: "", k.labels.take(count), numbers.map { it?.toDouble() ?: Double.NaN }) })
                         else if (k.panel == "xf") ({
                             XfPanel(numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN, numbers.getOrNull(2)?.toDouble() ?: Double.NaN, xf)
                         })
                         else null
                     // v0.1.250: a warning above 50 V on the Ohm page
                     if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
-                    if (panelTool) SectionHead("২", t("Own circuit", "নিজের সার্কিট"))
+                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain") t("Answer", "উত্তর") else t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
                     ToolResultCard(kShown, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }
