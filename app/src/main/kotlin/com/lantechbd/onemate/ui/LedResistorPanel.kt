@@ -179,7 +179,7 @@ private fun LedCircuit(ledColor: Color, on: Boolean, level: Float, phase: Float)
 
 /** Small label under a part of the circuit. */
 @Composable
-private fun CircuitLabel(text: String, modifier: Modifier, strong: Boolean = false) {
+internal fun CircuitLabel(text: String, modifier: Modifier, strong: Boolean = false) {
     BasicText(
         text, modifier = modifier, maxLines = 2,
         style = TextStyle(
@@ -190,7 +190,7 @@ private fun CircuitLabel(text: String, modifier: Modifier, strong: Boolean = fal
 }
 
 @Composable
-private fun StatBox(name: String, value: String, note: String, good: Boolean, modifier: Modifier) {
+internal fun StatBox(name: String, value: String, note: String, good: Boolean, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(GColors.Background).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         BasicText(name, maxLines = 1, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
         BasicText(value, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
@@ -234,7 +234,7 @@ private fun PickRow(ohms: Double, supply: Double, ledV: Double, wantMa: Double, 
 
 /** A red warning line: what is wrong and what is needed. */
 @Composable
-private fun WarnLine(wrong: String, need: String) {
+internal fun WarnLine(wrong: String, need: String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x22E5645A)).padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         BasicText(t("Something is wrong: ", "ভুল হচ্ছে: ") + wrong, style = TextStyle(color = Color(0xFFE5645A), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         BasicText(t("Needed: ", "দরকার: ") + need, style = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontFamily = InterFamily))
@@ -243,7 +243,7 @@ private fun WarnLine(wrong: String, need: String) {
 
 /** The On / Off switch of the live circuit. */
 @Composable
-private fun PowerSwitch(on: Boolean, onToggle: () -> Unit) {
+internal fun PowerSwitch(on: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) GColors.Amber else GColors.Background).clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),

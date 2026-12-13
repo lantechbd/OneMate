@@ -168,6 +168,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     }
     // The resistor part of the Ohm page: its choices, and the resistance and power it draws from
     val resistor = remember { ResistorState() }
+    val passive = remember { PassiveState() }
     val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
         val volt = numbers[0]?.toDouble() ?: Double.NaN
         val amp = numbers[1]?.toDouble() ?: Double.NaN
@@ -249,6 +250,12 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     val headerEnd: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorUnitSeg(resistor) }) else null
                     val cardExtra: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorPanel(resistor, resOhms, resWatts) })
                         else if (k.panel == "ledr") ({ LedResistorPanel(numbers[0]?.toDouble() ?: Double.NaN, numbers[1]?.toDouble() ?: Double.NaN, numbers[2]?.toDouble() ?: Double.NaN, resistor) })
+                        else if (k.panel == "cap" || k.panel == "ind") ({
+                            RcRlPanel(
+                                k.panel == "cap", numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN,
+                                numbers.getOrNull(2)?.toDouble() ?: Double.NaN, numbers.getOrNull(3)?.toDouble() ?: Double.NaN, passive,
+                            )
+                        })
                         else null
                     ToolResultCard(k, result, onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }
