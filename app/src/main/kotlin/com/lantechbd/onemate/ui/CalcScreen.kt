@@ -364,7 +364,7 @@ fun CalcContent(
         MouseUi.on = !MouseUi.on
     }
     // The mouse may work on the display texts only while nothing covers them, and may paste into the calculator
-    val displayFree = !showModes && toolOpen == null && lineMenu == null && labelFor == null && labelForLine == null && removeAsk == null && !showMemory
+    val displayFree = !showModes && toolOpen == null && lineMenu == null && labelFor == null && labelForLine == null && ConvUi.noteFor == null && removeAsk == null && !showMemory
     SideEffect {
         MouseUi.contentFree = displayFree
         MouseUi.paste = { text -> onAction(CalcAction.Paste(text)) }
@@ -472,7 +472,7 @@ fun CalcContent(
                 )
             }
             // v0.1.230: on the Convert page its own box (typed line, result) covers the answer box.
-            if (ConvUi.active && !UiSettings.sci) ConvertDisplay(modifier = Modifier.fillMaxSize().padding(top = 16.dp, bottom = 16.dp))
+            if (ConvUi.active && !UiSettings.sci) ConvertDisplay(modifier = Modifier.fillMaxSize().padding(top = 16.dp, bottom = 16.dp), lines = state.lines, lineNames = lineNames, onAction = onAction, onSaveLine = { lineMenu = it })
             // v0.1.235: the words Basic, Convert, Scientific float over the top left of the answer box on all three pages
             // (not over the expanded Scientific keyboard, whose own word row is there). The turn to the other keypad is
             // started from here, because this place stays while the keypad changes.
@@ -624,6 +624,15 @@ fun CalcContent(
                 token = token, expression = state.lines.firstOrNull { it.id == id }?.expression.orEmpty(), existing = lineLabels[id]?.get(token).orEmpty(),
                 onSave = { text -> onLineLabel(id, token, text); labelForLine = null },
                 onDismiss = { labelForLine = null },
+            )
+        }
+
+        // v0.1.240: the note box of a number of the Convert line
+        ConvUi.noteFor?.let { i ->
+            LabelDialog(
+                token = ConvUi.terms().getOrNull(i).orEmpty().trim(), expression = "", existing = ConvUi.notes[i].orEmpty(),
+                onSave = { text -> ConvUi.saveNote(i, text) },
+                onDismiss = { ConvUi.noteFor = null },
             )
         }
 

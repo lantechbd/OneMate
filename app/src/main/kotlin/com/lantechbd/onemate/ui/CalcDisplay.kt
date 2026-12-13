@@ -726,7 +726,7 @@ BasicText(
 }
 
 /** The pulsing amber box around a fresh result: it asks to be saved. Drawn outside the text, so nothing moves. */
-private fun Modifier.savePulse(pulse: Float): Modifier = drawBehind {
+internal fun Modifier.savePulse(pulse: Float): Modifier = drawBehind {
     val dx = 5.dp.toPx()
     val dy = 3.dp.toPx()
     val topLeft = Offset(-dx, -dy)

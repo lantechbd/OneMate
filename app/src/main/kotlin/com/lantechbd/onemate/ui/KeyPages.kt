@@ -58,6 +58,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lantechbd.onemate.calc.CalcAction
 import com.lantechbd.onemate.calc.CalcState
+import com.lantechbd.onemate.calc.HistoryLine
+import com.lantechbd.onemate.calc.NumberHint
+import com.lantechbd.onemate.calc.NumberHints
 import com.lantechbd.onemate.engine.UnitExpr
 
 // v0.1.231: the Convert page has its "from" and "to" units back, in one long box under the answer box, so a plain number
@@ -78,6 +81,9 @@ internal object BasicPagesUi {
 }
 
 /** State of the Convert page; it lives here so a page turn does not lose what was typed. */
+/** v0.1.240: one blink of the Convert page: the term (or -1), whether it is the result's turn, and whether the result follows. */
+internal data class ConvHint(val serial: Int, val at: Long, val term: Int, val result: Boolean, val thenResult: Boolean)
+
 internal object ConvUi {
     /** The typed line. New letters go to its end. */
     var text by mutableStateOf("")
@@ -113,6 +119,49 @@ internal object ConvUi {
     /** True while the Convert page is the shown page: the calculator screen shows the Convert box and keyboard. */
     var active by mutableStateOf(false)
 
+    /** v0.1.240: the blinking hint of the Convert line (a number, then the result), like the one of the Basic page. */
+    var hint by mutableStateOf<ConvHint?>(null)
+    private var hintSerial = 0
+
+    /** Notes the user wrote for the terms of the typed line, by the number of the term (0 = the first). */
+    val notes = androidx.compose.runtime.mutableStateMapOf<Int, String>()
+
+    /** The term whose note box is open (shown by the calculator screen), or null. */
+    var noteFor by mutableStateOf<Int?>(null)
+
+    /** The line text that was last converted with "=", and the id of the history line made for it. */
+    var loggedText: String? = null
+    var loggedId by mutableStateOf<Long?>(null)
+
+    /** A converted line is on its way to the history: its id is taken when it arrives; [wantMenu] opens its save box then. */
+    var pendingLog = false
+    var wantMenu = false
+
+    private val signs = Regex(" [+−×÷] ")
+
+    /** The terms of the typed line (the pieces between the signs); the last one may be empty. */
+    fun terms(): List<String> = text.split(signs)
+
+    /** Starts a blink: term [term] (-1 for none) or the result; [thenResult] lets the result follow the number. */
+    fun startHint(term: Int, result: Boolean, thenResult: Boolean) {
+        hintSerial++
+        hint = ConvHint(hintSerial, android.os.SystemClock.uptimeMillis(), term, result, thenResult)
+    }
+
+    /** Saves (or removes, when blank) the note of term [i]; the blink moves on to the result. */
+    fun saveNote(i: Int, note: String) {
+        if (note.isBlank()) notes.remove(i) else notes[i] = note.trim()
+        noteFor = null
+        val h = hint
+        if (h != null && !h.result && h.thenResult) startHint(-1, true, false)
+    }
+
+    /** Drops the notes of terms that are no longer in the line. */
+    private fun trimNotes() {
+        val n = terms().size
+        notes.keys.filter { it >= n }.forEach { notes.remove(it) }
+    }
+
     fun type(piece: String) {
         problem = null
         text += piece
@@ -121,7 +170,10 @@ internal object ConvUi {
     /** A sign between two terms, with one space on each side. */
     fun sign(c: Char) {
         problem = null
-        text = text.trimEnd() + " " + c + " "
+        val before = text.trimEnd()
+        text = before + " " + c + " "
+        // The number written before the sign blinks, so a note can be added (not after another sign, nor on an empty line)
+        if (before.isNotEmpty() && before.last() !in "+−×÷" && before.any { it.isDigit() }) startHint(terms().size - 2, false, false)
     }
 
     fun back() {
@@ -130,6 +182,7 @@ internal object ConvUi {
         if (t.isEmpty()) return
         // A sign goes away together with its spaces
         text = if (t.length >= 3 && t.endsWith(" ") && t[t.length - 2] in "+−×÷" && t[t.length - 3] == ' ') t.dropLast(3) else t.dropLast(1)
+        trimNotes()
     }
 
     /** CE: takes away the last piece of the line (a number, a unit or a sign), the one just written. */
@@ -138,6 +191,7 @@ internal object ConvUi {
         val t = text.trimEnd()
         val i = t.lastIndexOf(' ')
         text = if (i < 0) "" else t.substring(0, i + 1)
+        trimNotes()
     }
 
     /** AC: clears the whole line and what was shown for it. */
@@ -145,6 +199,11 @@ internal object ConvUi {
         problem = null
         text = ""
         lastGood = null
+        notes.clear()
+        hint = null
+        noteFor = null
+        loggedText = null
+        loggedId = null
     }
 
     /** Writes a unit after the number at the end of the line. */
@@ -351,7 +410,14 @@ internal fun convertNow(context: android.content.Context, onAction: (CalcAction)
                 val tool = if (total.group == UnitExpr.CURRENCY) "currency" else "convert"
                 // A plain number is written with its "from" unit in the history line
                 val line = if (ConvUi.text.any { it.isLetter() }) total.expr else total.expr + " " + ConvUi.from.unit
+                ConvUi.loggedText = ConvUi.text
+                ConvUi.loggedId = null
+                ConvUi.pendingLog = true
                 onAction(CalcAction.Seq(listOf(CalcAction.LogLine(tool, line + " = " + shown.text), CalcAction.LoadExpression(shown.load))))
+                // The last number blinks first (when it has no note yet), then the result; a tap on the result asks to save it
+                val last = ConvUi.terms().lastIndex
+                val needsNote = ConvUi.terms().lastOrNull().orEmpty().any { it.isDigit() } && ConvUi.notes[last].isNullOrEmpty()
+                if (needsNote) ConvUi.startHint(last, false, true) else ConvUi.startHint(-1, true, false)
             }
         }
     }
@@ -402,7 +468,13 @@ internal fun ConvKeys(onAction: (CalcAction) -> Unit, modifier: Modifier = Modif
  * unit (it follows the typing). The three words that change the page float over it, drawn by the calculator screen.
  */
 @Composable
-internal fun ConvertDisplay(modifier: Modifier = Modifier) {
+internal fun ConvertDisplay(
+    modifier: Modifier = Modifier,
+    lines: List<HistoryLine> = emptyList(),
+    lineNames: Map<Long, String> = emptyMap(),
+    onAction: (CalcAction) -> Unit = {},
+    onSaveLine: (HistoryLine) -> Unit = {},
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val rates = remember { readCache(context) }
@@ -425,12 +497,51 @@ internal fun ConvertDisplay(modifier: Modifier = Modifier) {
     val ground = if (UiSettings.shownDark) Color(0xFF000000) else Color(0xFFE9EAEE)
     val quiet = GColors.TextSecondary
     val still = remember { MutableInteractionSource() }
-    Column(
+
+    // v0.1.240: the history line made by "=" for this text (its id arrives a moment after the key), and its name
+    val lastId = lines.lastOrNull()?.id
+    LaunchedEffect(lastId) {
+        if (ConvUi.pendingLog && lastId != null) {
+            ConvUi.pendingLog = false
+            ConvUi.loggedId = lastId
+            if (ConvUi.wantMenu) { ConvUi.wantMenu = false; lines.lastOrNull()?.let(onSaveLine) }
+        }
+    }
+    val logged = ConvUi.loggedId?.takeIf { ConvUi.loggedText == text }
+    val named = logged != null && lineNames[logged].orEmpty().isNotEmpty()
+
+    // The save icon: converts the line like "=" when that was not done yet, then opens the save box of its history line
+    fun saveNow() {
+        val id = ConvUi.loggedId
+        val line = if (id != null && ConvUi.loggedText == text) lines.firstOrNull { it.id == id } else null
+        if (line != null) onSaveLine(line)
+        else {
+            convertNow(context, onAction)
+            if (ConvUi.problem == null) ConvUi.wantMenu = true
+        }
+    }
+
+    // v0.1.240: blinking like the Basic page. First the number before a sign (a tap writes its note), after "=" the last
+    // number and then the result (a tap on it opens the save box).
+    val hint = ConvUi.hint
+    val pulse = rememberHintPulse(remember(hint?.serial) { hint?.let { NumberHint(it.serial, it.at, null, "", it.result) } })
+    val termCount = ConvUi.terms().size
+    val numberTerm = if (pulse != null && hint != null && !hint.result && hint.term in 0 until termCount && ConvUi.notes[hint.term].isNullOrEmpty()) hint.term else -1
+    val resultBlink = pulse != null && hint != null && hint.result && logged != null && !named
+    LaunchedEffect(hint?.serial) {
+        val h = hint
+        if (h != null && !h.result && h.thenResult) {
+            kotlinx.coroutines.delay(NumberHints.SHOW_MS)
+            if (ConvUi.hint?.serial == h.serial) ConvUi.startHint(-1, true, false)
+        }
+    }
+
+    Box(
         modifier.clip(RoundedCornerShape(14.dp)).background(ground)
             // A tap on the box itself does nothing (and does not reach the calculator's box under it)
-            .clickable(interactionSource = still, indication = null) { }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(interactionSource = still, indication = null) { },
     ) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         // Room for the three floating words
         Spacer(Modifier.height(22.dp))
         ConvUi.problem?.let {
@@ -440,14 +551,36 @@ internal fun ConvertDisplay(modifier: Modifier = Modifier) {
         // The typed line, with the mark of the writing place at its end
         val line = buildAnnotatedString {
             if (text.isEmpty()) withStyle(SpanStyle(color = quiet.copy(alpha = 0.6f))) { append(t("Write a number", "সংখ্যা লিখুন")) }
-            else append(text)
+            else {
+                var pos = 0
+                var index = 0
+                fun term(piece: String, i: Int) {
+                    if (i == numberTerm) withStyle(SpanStyle(color = GColors.TextPrimary, background = GColors.Amber.copy(alpha = 0.08f + 0.34f * (pulse ?: 0f)))) { append(piece) }
+                    else append(piece)
+                    // A written note stands small and amber after its term
+                    ConvUi.notes[i]?.takeIf { it.isNotEmpty() && piece.isNotBlank() }?.let { n ->
+                        withStyle(SpanStyle(color = GColors.Amber, fontSize = 13.sp)) { append(" «$n»") }
+                    }
+                }
+                for (m in Regex(" [+−×÷] ").findAll(text)) {
+                    term(text.substring(pos, m.range.first), index)
+                    append(m.value)
+                    pos = m.range.last + 1
+                    index++
+                }
+                term(text.substring(pos), index)
+            }
             withStyle(SpanStyle(color = GColors.Amber)) { append("|") }
         }
-        BasicText(
-            line, modifier = Modifier.fillMaxWidth(),
-            style = TextStyle(color = quiet, fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End),
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // The amber "#" while a number blinks: a tap writes its note
+            if (numberTerm >= 0) HashBubble(pulse ?: 0f, Modifier.padding(end = 8.dp)) { ConvUi.noteFor = numberTerm }
+            BasicText(
+                line, modifier = Modifier.weight(1f).then(if (numberTerm >= 0) Modifier.clickable { ConvUi.noteFor = numberTerm } else Modifier),
+                style = TextStyle(color = quiet, fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End),
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (main != null) {
             val letters = main.text.length
             val big = if (letters <= 12) 44 else if (letters <= 17) 34 else 26
@@ -459,12 +592,27 @@ internal fun ConvertDisplay(modifier: Modifier = Modifier) {
                     if (part.second.isNotEmpty()) withStyle(SpanStyle(fontSize = (big * 0.52f).sp, color = if (pale) ink else quiet)) { append(" " + part.second) }
                 }
             }
-            BasicText(
-                result, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                style = TextStyle(color = ink, fontSize = big.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                BasicText(
+                    result,
+                    modifier = if (resultBlink) Modifier.savePulse(pulse ?: 0f).clickable { saveNow() } else Modifier,
+                    style = TextStyle(color = ink, fontSize = big.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+    }
+    // The save icon in the top right corner of the box: grey, amber when the line has a name or its result asks to be saved
+    Box(
+        Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { saveNow() },
+        contentAlignment = Alignment.Center,
+    ) {
+        val lit = named || resultBlink
+        SvgIcon(
+            listOf("M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M7 3v5h8V3", "M7 21v-7h10v7"),
+            22.dp, if (lit) GColors.Amber else GColors.TextSecondary, 1.7f,
+        )
+    }
     }
     when (ConvUi.pick) {
         1 -> UnitPickDialog(feetInch = false, current = ConvUi.from, onPick = { g, unit -> ConvUi.choose(0, g, unit); ConvUi.pick = 0 }, onClose = { ConvUi.pick = 0 })
