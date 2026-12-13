@@ -208,13 +208,10 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
         ReportResult(data)
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(if (vector) t("Vector", "ভেক্টর") else t("Matrix", "ম্যাট্রিক্স"), onBack, toolHelp(if (vector) "vector" else "matrix"))
+    // v0.1.263: the page exports like every standard page
+    val page = rememberChromePage()
+    val pageTitle = if (vector) t("Vector", "ভেক্টর") else t("Matrix", "ম্যাট্রিক্স")
+    ChromePageHost(page, pageTitle, header = { onExport -> ToolHeader(pageTitle, onBack, toolHelp(if (vector) "vector" else "matrix"), onExport = onExport) }) {
         ToolTabs(listOf("A", "B", "C", "k", t("Result", "ফল")), tab) { tab = it; clampActive() }
 
         if (tab in 0..2) {
@@ -228,7 +225,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                 }
             }
             // The grid takes the free room
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (r in 0 until rowsOf(tab)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (c in 0 until colsOf(tab)) {
@@ -282,7 +279,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                     if (p < arity - 1) BasicText("  ", style = TextStyle(fontSize = 8.sp))
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val a = answer()
                 val note = a.note
                 if (note != null) {

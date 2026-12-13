@@ -82,17 +82,14 @@ internal fun NotebookScreen(insertText: String, onBack: () -> Unit) {
     }
 
     BackHandler(enabled = editing != null) { finish() }
-    Column(
-        Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(t("Notebook", "নোটবুক"), { if (editing != null) finish() else onBack() }, toolHelp("notebook"))
+    // v0.1.263: the page exports like every standard page
+    val page = rememberChromePage()
+    ChromePageHost(page, t("Notebook", "নোটবুক"), header = { onExport -> ToolHeader(t("Notebook", "নোটবুক"), { if (editing != null) finish() else onBack() }, toolHelp("notebook"), onExport = onExport) }) {
         if (editing == null) {
             CatalogSearch(query, { query = it.take(40) }, Modifier.fillMaxWidth(), t("Search the notes", "নোটে খুঁজুন"))
             RefButton(t("New note", "নতুন নোট"), { startEdit(null) })
             val shown = NotebookStore.visible(notes, query)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (shown.isEmpty()) BasicText(if (notes.isEmpty()) t("No notes yet.", "এখনো কোনো নোট নেই।") else t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
                 shown.forEach { n ->
                     Column(
