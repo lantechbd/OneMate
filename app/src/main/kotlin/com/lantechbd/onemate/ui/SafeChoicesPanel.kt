@@ -241,6 +241,21 @@ internal fun SafeChoicesPanel(volts: Double, amps: Double, watts: Double, ohms: 
                         style = slabel(11, GColors.TextSecondary),
                     )
                 }
+                // v0.1.259: the size a shop sells it by (RM): the smallest common shop size that is not below the GOOD area
+                val rmCu = shopRm(cu.goodArea)
+                val rmAl = shopRm(al.goodArea)
+                BasicText(
+                    t("Shop size: ", "দোকানের সাইজ: ") + t("Copper ", "তামা ") + (rmCu ?: t("above 95 RM, ask the supplier", "৯৫ RM-এর উপরে, সরবরাহকারীকে জিজ্ঞেস করুন")) +
+                        "  ·  " + t("Alum. ", "অ্যালু. ") + (rmAl ?: t("above 95 RM, ask the supplier", "৯৫ RM-এর উপরে, সরবরাহকারীকে জিজ্ঞেস করুন")),
+                    style = slabel(13, GColors.TextPrimary, FontWeight.SemiBold),
+                )
+                BasicText(
+                    t(
+                        "RM is the size marked on the cable, about its area in mm². Brands differ a little, so check that the total area of the real cable is not below the GOOD value.",
+                        "RM হলো তারের গায়ে লেখা সাইজ, মোটামুটি mm² ক্ষেত্রফল। ব্র্যান্ডভেদে সামান্য আলাদা, তাই আসল তারের মোট ক্ষেত্রফল ভালো মানের নিচে নয় তা দেখে নিন।",
+                    ),
+                    style = slabel(11, GColors.TextSecondary),
+                )
                 Row(Modifier.clickable { safe.moreUnits = !safe.moreUnits }.padding(vertical = 2.dp)) {
                     BasicText((if (safe.moreUnits) "▾ " else "▸ ") + t("More units", "আরও একক"), style = slabel(12, GColors.TextPrimary, FontWeight.SemiBold))
                 }
@@ -369,4 +384,13 @@ internal fun CostPanel(watts: Double, safe: SafeState, edit: LabEdit) {
             )
         }
     }
+}
+
+/** v0.1.259: common shop sizes of house and power wire (RM, about mm²). */
+private val SHOP_RM = listOf(1.0, 1.3, 1.5, 2.0, 3.0, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0, 70.0, 95.0)
+
+/** The smallest common shop size that is not below [area] (mm²), written like "1.5 RM"; null above the list. */
+private fun shopRm(area: Double): String? {
+    val size = SHOP_RM.firstOrNull { it >= area - 1e-9 } ?: return null
+    return (if (size == Math.floor(size)) size.toInt().toString() else size.toString()) + " RM"
 }

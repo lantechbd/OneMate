@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -73,6 +74,43 @@ internal fun UnitMenuChip(names: List<String>, at: Int, textColor: Color, onPick
                         val on = i == at
                         Box(
                             Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else Color.Transparent)
+                                .clickable { open = false; onPick(i) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                        ) {
+                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * v0.1.259: the name of a number box (for example "Voltage ▾") that opens a list of other names to put in its place.
+ * [shown] is the chosen name, [names] the list, [at] the chosen index; [onPick] gets the index the user taps.
+ */
+@Composable
+internal fun NameMenu(shown: String, names: List<String>, at: Int, textColor: Color, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.clip(RoundedCornerShape(6.dp)).clickable { open = true }.padding(end = 6.dp, top = 2.dp, bottom = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            BasicText(shown, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = TextStyle(color = textColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            SvgIcon(listOf("M7 10l5 5 5-5"), 10.dp, textColor, 2.6f)
+        }
+        if (open) {
+            val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
+            Popup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+                Column(
+                    Modifier.widthIn(min = 150.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    names.forEachIndexed { i, name ->
+                        val on = i == at
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else Color.Transparent)
                                 .clickable { open = false; onPick(i) }.padding(horizontal = 14.dp, vertical = 9.dp),
                         ) {
                             BasicText(name, maxLines = 1, style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))

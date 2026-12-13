@@ -325,20 +325,7 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             }
             ZoomBar(zoom, Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
         }
-        if (embedded) {
-            // The grip: drag down to make the board taller, up to make it shorter
-            Box(
-                Modifier.fillMaxWidth().height(26.dp).pointerInput(Unit) {
-                    detectVerticalDragGestures { change, dy ->
-                        change.consume()
-                        extraPx = (extraPx + dy).coerceIn(-naturalPx * 0.4f, naturalPx * 2f)
-                    }
-                },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.width(64.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(GColors.SurfaceHigh))
-            }
-        }
+        // v0.1.259: the drag grip that resized the board is gone (a touch on it while scrolling resized the board)
         // Export and Share open a sheet with the file types; Close is in the same row
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefButton(t("Export", "এক্সপোর্ট"), { sheetFor = "export" }, modifier = Modifier.weight(1f))

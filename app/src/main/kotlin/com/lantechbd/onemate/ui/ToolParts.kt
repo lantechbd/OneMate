@@ -357,12 +357,19 @@ internal fun ToolKeypadCompact(
     val keyHeight = 46.dp
     val gap = 8.dp
     val shape = RoundedCornerShape(12.dp)
+    // v0.1.259: no 00 key; AC sits at the bottom of the third digit column, CE under the delete key, and the page has no extra close bar
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-        listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", "."), listOf("9", "6", "3", "00")).forEach { column ->
+        listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", "."), listOf("9", "6", "3", "AC")).forEach { column ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
                 column.forEach { key ->
-                    Key(modifier = Modifier.fillMaxWidth(), container = GColors.KeyDigit, shape = shape, height = keyHeight, onClick = { if (key == ".") onDot() else onDigit(key) }) {
-                        KeyLabel(key, 22, FontWeight.Medium, GColors.Ink)
+                    if (key == "AC") {
+                        Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onClearAll) {
+                            KeyLabel("AC", 15, FontWeight.Bold, ambText)
+                        }
+                    } else {
+                        Key(modifier = Modifier.fillMaxWidth(), container = GColors.KeyDigit, shape = shape, height = keyHeight, onClick = { if (key == ".") onDot() else onDigit(key) }) {
+                            KeyLabel(key, 22, FontWeight.Medium, GColors.Ink)
+                        }
                     }
                 }
             }
@@ -372,14 +379,15 @@ internal fun ToolKeypadCompact(
             Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onBack, onLongClick = onClearField) {
                 KeyLabel("⌫", 18, FontWeight.Medium, ambText)
             }
+            // CE clears the box that is being typed in; AC (bottom of the digits) clears every box
             if (onSign == null) {
-                Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onClearAll) {
-                    KeyLabel("AC", 15, FontWeight.Bold, ambText)
+                Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onClearField) {
+                    KeyLabel("CE", 15, FontWeight.Bold, ambText)
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 3.dp, bottomEnd = 3.dp), height = keyHeight, onClick = onClearAll) {
-                        KeyLabel("AC", 14, FontWeight.Bold, ambText)
+                    Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 3.dp, bottomEnd = 3.dp), height = keyHeight, onClick = onClearField) {
+                        KeyLabel("CE", 14, FontWeight.Bold, ambText)
                     }
                     Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 12.dp, bottomEnd = 12.dp), height = keyHeight, onClick = onSign) {
                         KeyLabel("±", 20, FontWeight.Medium, GColors.TextPrimary)

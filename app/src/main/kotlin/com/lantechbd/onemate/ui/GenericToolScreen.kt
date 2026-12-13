@@ -77,7 +77,34 @@ internal class ToolKind(
     val units: List<List<Pair<String, String>>> = emptyList(),
     /** The unit each box starts with (index in its list of [units]). */
     val unitStart: List<Int> = emptyList(),
-)
+) {
+    /** The same kind with another answer shown large (v0.1.259: the Ohm page can show voltage or current as its answer). */
+    fun withMain(main: String?): ToolKind = ToolKind(title, labels, solve, line, hint, defaults, columns, diagram, main, signed, panel, units, unitStart)
+}
+
+/** v0.1.259: the three quantities of the Ohm page: 0 voltage, 1 current, 2 resistance. */
+private fun ohmName(q: Int): String = when (q) { 0 -> t("Voltage", "ভোল্টেজ"); 1 -> t("Current", "কারেন্ট"); else -> t("Resistance", "রোধ") }
+
+private fun ohmUnits(q: Int): List<Pair<String, String>> = when (q) {
+    0 -> listOf("µV" to "0.000001", "mV" to "0.001", "V" to "1", "kV" to "1000", "MV" to "1000000")
+    1 -> listOf("nA" to "0.000000001", "µA" to "0.000001", "mA" to "0.001", "A" to "1", "kA" to "1000")
+    else -> listOf("mΩ" to "0.001", "Ω" to "1", "kΩ" to "1000", "MΩ" to "1000000")
+}
+
+/** The unit a box starts with when it takes a quantity (V, A or Ω). */
+private fun ohmUnitStart(q: Int): Int = when (q) { 0 -> 2; 1 -> 3; else -> 1 }
+
+/** Turns the two typed boxes (in base units) into voltage and current: a typed resistance gives the missing one. */
+private fun ohmCanonical(slots: List<Int>, typed: List<BigDecimal?>): List<BigDecimal?> {
+    fun of(q: Int): BigDecimal? = if (slots[0] == q) typed.getOrNull(0) else if (slots[1] == q) typed.getOrNull(1) else null
+    val volt = of(0); val amp = of(1); val res = of(2)
+    return when {
+        volt != null && amp != null -> listOf(volt, amp)
+        res != null && amp != null -> listOf(amp.multiply(res), amp)
+        res != null && volt != null && res.signum() != 0 -> listOf(volt, volt.divide(res, java.math.MathContext(15)))
+        else -> listOf(null, null)
+    }
+}
 
 /** What was typed in the boxes of each tool, kept while the app runs so a tool opens as it was left. */
 internal object ToolMemory {
@@ -148,8 +175,25 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         if (hasUnits) ToolMemory.read(context, memoryKey + "#units")?.let { old -> old.forEachIndexed { i, list -> if (i < unitSel.size) list.forEachIndexed { j, v -> if (j < unitSel[i].size) unitSel[i][j] = v.toIntOrNull() ?: 0 } } }
         true
     }
+    // v0.1.259: on the Ohm page each of the two boxes can hold voltage (0), current (1) or resistance (2); the third one is the answer
+    val ohmKind = kinds.indexOfFirst { it.panel == "resistor" }
+    val slotQ = remember {
+        val list = mutableStateListOf(0, 1)
+        if (ohmKind >= 0) {
+            val saved = ToolMemory.read(context, memoryKey + "#slots")?.firstOrNull()
+            if (saved != null && saved.size >= 2) { list[0] = (saved[0].toIntOrNull() ?: 0).coerceIn(0, 2); list[1] = (saved[1].toIntOrNull() ?: 1).coerceIn(0, 2) }
+            // An old save has no slots and the shorter unit lists: the saved unit numbers move one place on
+            else if (hasUnits) ToolMemory.read(context, memoryKey + "#units")?.let {
+                val units = unitSel[ohmKind]
+                for (j in 0..1) units[j] = units[j] + 1
+            }
+            if (list[0] == list[1]) { list[0] = 0; list[1] = 1 }
+        }
+        list
+    }
     DisposableEffect(memoryKey) {
         onDispose {
+            if (ohmKind >= 0) ToolMemory.write(context, memoryKey + "#slots", listOf(slotQ.map { it.toString() }))
             ToolMemory.write(context, memoryKey, values.map { it.toList() })
             if (hasUnits) ToolMemory.write(context, memoryKey + "#units", unitSel.map { list -> list.map { it.toString() } })
         }
@@ -161,15 +205,29 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val texts = current.take(count)
     val unitNow = unitSel[kind]
     // A box with a unit gives its number in the base unit (50 mA becomes 0.05)
-    val numbers = texts.mapIndexed { i, text ->
+    val ohmPick = k.panel == "resistor"
+    fun unitsOf(i: Int): List<Pair<String, String>>? = if (ohmPick) ohmUnits(slotQ[i]) else k.units.getOrNull(i)
+    val typed = texts.mapIndexed { i, text ->
         val n = parseToolNumber(text)
-        val options = k.units.getOrNull(i)
+        val options = unitsOf(i)
         if (n == null || options.isNullOrEmpty()) n else n.multiply(BigDecimal(options[unitNow[i].coerceIn(0, options.size - 1)].second))
     }
-    val result = remember(kind, texts.joinToString("|"), unitNow.take(count).joinToString(",")) {
-        if (numbers.all { it != null }) {
+    // On the Ohm page the rest of the page always works with voltage and current; a typed resistance is turned into the missing one
+    val ohmUnknown = if (ohmPick) 3 - slotQ[0] - slotQ[1] else 2
+    val ohmZeroR = ohmPick && ohmUnknown == 1 && typed.getOrNull(if (slotQ[0] == 2) 0 else 1)?.signum() == 0
+    val numbers: List<BigDecimal?> = if (ohmPick) ohmCanonical(slotQ.toList(), typed) else typed
+    val kShown = if (ohmPick && ohmUnknown != 2) k.withMain(if (ohmUnknown == 0) "V" else "I") else k
+    val labelsNow = if (ohmPick) slotQ.map { ohmName(it) } else k.labels
+    val result = remember(kind, texts.joinToString("|"), unitNow.take(count).joinToString(","), slotQ.joinToString(",")) {
+        if (ohmZeroR) EqResult(emptyList(), "Resistance cannot be zero")
+        else if (numbers.all { it != null }) {
             try {
-                k.solve(numbers.map { it!! })
+                val base = k.solve(numbers.map { it!! })
+                if (ohmPick && ohmUnknown != 2 && base.rows.isNotEmpty()) {
+                    val unknownRow = if (ohmUnknown == 0) com.lantechbd.onemate.engine.ToolFmt.row("V (V)", numbers[0]!!.toDouble())
+                        else com.lantechbd.onemate.engine.ToolFmt.row("I (A)", numbers[1]!!.toDouble())
+                    EqResult(listOf(unknownRow) + base.rows, base.note)
+                } else base
             } catch (e: ArithmeticException) {
                 EqResult(emptyList(), "Math error")
             } catch (e: CalcException) {
@@ -198,9 +256,24 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     fun resetPage() {
         for (j in 0 until current.size) current[j] = k.defaults.getOrElse(j) { "" }
         for (j in 0 until unitNow.size) unitNow[j] = k.unitStart.getOrElse(j) { 0 }
+        slotQ[0] = 0; slotQ[1] = 1
         active = 0
         keyOpen = false
         resetTick.value = resetTick.value + 1
+    }
+    // v0.1.259: a name chosen for a box of the Ohm page; the same name in the other box swaps the two boxes, a new name clears the box
+    fun pickSlot(i: Int, q: Int) {
+        if (slotQ[i] == q) return
+        val other = 1 - i
+        if (slotQ[other] == q) {
+            val text = current[i]; current[i] = current[other]; current[other] = text
+            val unit = unitNow[i]; unitNow[i] = unitNow[other]; unitNow[other] = unit
+            slotQ[other] = slotQ[i]
+        } else {
+            current[i] = ""
+            unitNow[i] = ohmUnitStart(q)
+        }
+        slotQ[i] = q
     }
     val panelTool = k.panel != null
     // v0.1.247: the Back key closes the keypad of a panel page first
@@ -216,7 +289,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val picture = if (result != null && result.rows.isNotEmpty()) {
         ResultData(
             title, k.title,
-            k.labels.take(count).zip(texts).filter { it.second.isNotBlank() },
+            labelsNow.take(count).zip(texts).filter { it.second.isNotBlank() },
             result.rows.map { it.label to it.text },
             k.diagram, numbers.map { it?.toDouble() ?: Double.NaN },
             // Complex tools draw their numbers on the Argand plane
@@ -302,7 +375,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
+                                if (ohmPick) NameMenu(ohmName(slotQ[i]), listOf(0, 1, 2).map { ohmName(it) }, slotQ[i], ambText) { pickSlot(i, it) }
+                                else BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
                                 val len = current[i].length
                                 val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +386,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                                 }
                             }
                             // The unit of the box: a tap opens a drop-down list of its units (v0.1.254)
-                            val options = k.units.getOrNull(i)
+                            val options = unitsOf(i)
                             if (!options.isNullOrEmpty()) {
                                 val at = unitNow[i].coerceIn(0, options.size - 1)
                                 UnitMenuChip(options.map { it.first }, at, ambText) { unitNow[i] = it }
@@ -362,8 +436,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             } else {
                 // v0.1.222: the answers sit in one card, the main one large with a RESULT badge
                 if (result.rows.isNotEmpty()) {
-                    val mainOverride: Pair<String, String>? = if (hasResistor) resistorMain(resOhms, resistor.unit) else null
-                    val headerEnd: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorUnitSeg(resistor) }) else null
+                    val mainOverride: Pair<String, String>? = if (hasResistor && ohmUnknown == 2) resistorMain(resOhms, resistor.unit) else null
+                    val headerEnd: (@Composable () -> Unit)? = if (hasResistor && ohmUnknown == 2) ({ ResistorUnitSeg(resistor) }) else null
                     val cardExtra: (@Composable () -> Unit)? = if (hasResistor) ({ ResistorPanel(resistor, resOhms, resWatts) })
                         else if (k.panel == "ledr") ({ LedResistorPanel(numbers[0]?.toDouble() ?: Double.NaN, numbers[1]?.toDouble() ?: Double.NaN, numbers[2]?.toDouble() ?: Double.NaN, resistor) })
                         else if (k.panel == "cap" || k.panel == "ind") ({
@@ -383,7 +457,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
                     if (panelTool) SectionHead("২", t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
-                    ToolResultCard(k, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
+                    ToolResultCard(kShown, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }
                 val note = result.note
                 if (note != null) {
@@ -396,7 +470,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 }
                 if (result.rows.isNotEmpty()) {
                     val whole = k.title + "\n" + result.rows.joinToString("\n") { (if (it.label.isEmpty()) "" else it.label + " = ") + it.text }
-                    val useRow = result.rows.firstOrNull { k.mainRow != null && it.label.startsWith(k.mainRow) && it.numeric != null } ?: result.rows.firstOrNull { it.numeric != null }
+                    val useRow = result.rows.firstOrNull { kShown.mainRow != null && it.label.startsWith(kShown.mainRow) && it.numeric != null } ?: result.rows.firstOrNull { it.numeric != null }
                     val useNumber = useRow?.numeric
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (panelTool && useNumber != null) {
@@ -461,16 +535,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         if (!panelTool) PicturePeek()
         if (!panelTool) inputBoxes()
 
-        // Close bar of the keypad (panel pages only): a cross closes it
-        if (panelTool && (keyOpen || labEdit.key != null)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            BasicText(
-                "✕",
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber.copy(alpha = 0.16f))
-                    .border(1.dp, GColors.Amber, RoundedCornerShape(10.dp))
-                    .clickable { keyOpen = false; labEdit.key = null; labEdit.text = "" }.padding(horizontal = 20.dp, vertical = 6.dp),
-                style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
-            )
-        }
+        // v0.1.259: the extra close bar above the keypad is gone (it was pressed by mistake); "close keypad" in the INPUTS row and a tap outside still close it
         if (!panelTool || keyOpen || labEdit.key != null) ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
