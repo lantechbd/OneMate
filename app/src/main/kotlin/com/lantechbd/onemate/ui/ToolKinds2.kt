@@ -111,7 +111,7 @@ internal fun numberTheoryKinds(): List<ToolKind> = listOf(
 internal fun engineeringKinds(): List<ToolKind> = listOf(
     ToolKind(t("Ohm", "ওম"), listOf(t("Voltage", "ভোল্টেজ"), t("Current", "কারেন্ট")), Engineering::ohm, hint = t("Resistance and power from volts and amps", "ভোল্ট ও অ্যাম্পিয়ার থেকে রোধ ও ক্ষমতা"), mainRow = "R", signed = false, panel = "resistor",
         units = listOf(listOf("µV" to "0.000001", "mV" to "0.001", "V" to "1", "kV" to "1000", "MV" to "1000000"), listOf("nA" to "0.000000001", "µA" to "0.000001", "mA" to "0.001", "A" to "1", "kA" to "1000")), unitStart = listOf(2, 3)),
-    ToolKind(t("AC power", "এসি ক্ষমতা"), listOf("V", "I", "pf"), Engineering::acPower, hint = t("Apparent, real and reactive power; pf = power factor", "আপাত, প্রকৃত ও রিয়্যাকটিভ ক্ষমতা; pf = পাওয়ার ফ্যাক্টর"), defaults = listOf("", "", "1"), panel = "gen:plain"),
+    ToolKind(t("AC power", "এসি ক্ষমতা"), listOf("V", "I", "pf"), Engineering::acPower, hint = t("Apparent, real and reactive power; pf = power factor", "আপাত, প্রকৃত ও রিয়্যাকটিভ ক্ষমতা; pf = পাওয়ার ফ্যাক্টর"), defaults = listOf("", "", "1"), panel = "gen:ptri"),
     ToolKind("R ∥ ‒", listOf("R1", "R2", "R3", "R4"), Engineering::resistors, hint = t("Series and parallel total; 0 skips a box", "সিরিজ ও প্যারালাল মোট; 0 দিলে বাক্স বাদ"), defaults = listOf("", "", "0", "0")),
     ToolKind("RC", listOf("R Ω", "C µF"), Engineering::rcCircuit, hint = t("Time constant and cut-off frequency", "সময় ধ্রুবক ও কাট-অফ ফ্রিকোয়েন্সি"), panel = "gen:rc"),
     ToolKind("XL · XC", listOf("f Hz", "L mH", "C µF"), Engineering::reactance, hint = t("Reactances and resonance frequency", "রি-অ্যাকট্যান্স ও রেজোন্যান্স ফ্রিকোয়েন্সি"), panel = "gen:xlxc"),
@@ -123,7 +123,7 @@ internal fun engineeringKinds(): List<ToolKind> = listOf(
     ToolKind(t("Concrete", "কংক্রিট"), listOf("L m", "W m", "H m", "cement", "sand", "stone"), Engineering::concrete, hint = t("Materials for a slab; mix parts such as 1 : 2 : 4", "স্ল্যাবের মালমসলা; মিশ্রণ যেমন ১ : ২ : ৪"), defaults = listOf("", "", "", "1", "2", "4"), columns = 3),
     ToolKind(t("Rebar", "রড"), listOf("dia mm", "length m", "count"), Engineering::rebar, hint = t("Weight of steel bars (d²/162 kg per metre)", "রডের ওজন (d²/162 কেজি প্রতি মিটার)"), defaults = listOf("", "", "1")),
     ToolKind(t("Slope", "ঢাল"), listOf("rise", "run"), Engineering::slope, hint = t("Grade, angle and length", "ঢালের হার, কোণ ও দৈর্ঘ্য")),
-    ToolKind(t("3-phase", "থ্রি-ফেজ"), listOf("V line", "I line", "pf"), Engineering::threePhase, hint = t("Three-phase power", "তিন-ফেজ ক্ষমতা"), defaults = listOf("", "", "1"), panel = "gen:plain"),
+    ToolKind(t("3-phase", "থ্রি-ফেজ"), listOf("V line", "I line", "pf"), Engineering::threePhase, hint = t("Three-phase power", "তিন-ফেজ ক্ষমতা"), defaults = listOf("", "", "1"), panel = "gen:ptri3"),
     ToolKind(t("Divider", "ডিভাইডার"), listOf("Vin", "R1", "R2"), Engineering::divider, hint = t("Voltage divider", "ভোল্টেজ ডিভাইডার"), panel = "gen:divider"),
     ToolKind("LED R", listOf("supply V", "LED V", "LED mA"), Engineering::led, hint = t("Series resistor for a LED", "LED-র সাথে সিরিজ রোধ"), defaults = listOf("", "2", "20"), panel = "ledr"),
     ToolKind(t("Transformer", "ট্রান্সফরমার"), listOf("Vp", "Np", "Ns", "Is A"), Engineering::transformer, hint = t("Ideal transformer", "আদর্শ ট্রান্সফরমার"), panel = "gen:plain"),

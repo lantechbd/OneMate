@@ -122,7 +122,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -580,6 +580,40 @@ internal fun GenPicture(id: String, v: List<Double>) {
                     BasicText(t("In series", "সিরিজে"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     BasicText(t("In parallel", "প্যারালালে"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 }
+            }
+            "gen:ptri", "gen:ptri3" -> {
+                // The power triangle: P along the bottom, Q upwards, S the slope; S = V*I (single phase) or sqrt(3)*V*I (three phase)
+                val volt = v.pick(0)
+                val amp = v.pick(1)
+                val pf = v.pick(2)
+                if (good(volt) && good(amp) && good(pf) && pf in 0.0..1.0 && volt >= 0.0 && amp >= 0.0) {
+                    val s = (if (id == "gen:ptri3") Math.sqrt(3.0) else 1.0) * volt * amp
+                    val p = s * pf
+                    val q = s * Math.sqrt(1.0 - pf * pf)
+                    val phi = Math.acos(pf)
+                    val pCol = GColors.Amber
+                    val qCol = Color(0xFF7CC4FF)
+                    val sCol = GColors.TextPrimary
+                    Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+                        val sw = 3.dp.toPx()
+                        val len = Math.min(size.width * 0.8f, size.height * 2.2f)
+                        val ox = (size.width - len * pf.toFloat()) / 2f
+                        val oy = size.height * 0.88f
+                        val ex = ox + len * pf.toFloat()
+                        val ey = oy - len * Math.sin(phi).toFloat()
+                        drawLine(pCol, Offset(ox, oy), Offset(ex, oy), sw, StrokeCap.Round)
+                        drawLine(qCol, Offset(ex, oy), Offset(ex, ey), sw, StrokeCap.Round)
+                        drawLine(sCol, Offset(ox, oy), Offset(ex, ey), sw, StrokeCap.Round)
+                        // The angle mark at the corner where S meets P
+                        val ar = len * 0.18f
+                        drawArc(sCol, -Math.toDegrees(phi).toFloat(), Math.toDegrees(phi).toFloat(), false, Offset(ox - ar, oy - ar), Size(2f * ar, 2f * ar), style = Stroke(sw / 2f))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        BasicText("P " + gtxt(p) + " W", style = TextStyle(color = pCol, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        BasicText("Q " + gtxt(q) + " var", style = TextStyle(color = qCol, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        BasicText("S " + gtxt(s) + " VA   φ " + gtxt(Math.toDegrees(phi)) + "°", style = TextStyle(color = sCol, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    }
+                } else BasicText(t("Type voltage, current and a power factor from 0 to 1.", "ভোল্টেজ, কারেন্ট ও ০ থেকে ১ এর মধ্যে পাওয়ার ফ্যাক্টর লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
             "gen:pinout" -> {
                 // The pin list as a picture: one row per pin; for RJ45 the real wire colours are shown beside each pin
