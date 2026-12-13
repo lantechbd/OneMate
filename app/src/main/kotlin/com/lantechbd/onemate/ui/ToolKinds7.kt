@@ -4,6 +4,7 @@ import com.lantechbd.onemate.engine.AgriAdv
 import com.lantechbd.onemate.engine.AgriAdv2
 import com.lantechbd.onemate.engine.AgriAdv3
 import com.lantechbd.onemate.engine.AgriAdv4
+import com.lantechbd.onemate.engine.ComponentTools
 import com.lantechbd.onemate.engine.ElectricalAdv
 import com.lantechbd.onemate.engine.EngExtra
 import com.lantechbd.onemate.engine.TransformerTools
@@ -195,4 +196,14 @@ internal fun engineeringExtraKinds(): List<ToolKind> = listOf(
     ToolKind(t("Capacitor", "ক্যাপাসিটর"), listOf("V", "R Ω", "C µF", "time ms"), ElectricalAdv::rcTransient, hint = t("Pick the kind, watch it charge, and see the warnings", "ধরন বেছে চার্জ হওয়া দেখুন, সতর্কতাও দেখুন"), panel = "cap"),
     ToolKind(t("Inductor", "ইন্ডাক্টর"), listOf("V", "R Ω", "L mH", "time ms"), ElectricalAdv::rlTransient, hint = t("Pick the kind, watch the current rise, and see the warnings", "ধরন বেছে কারেন্ট বাড়া দেখুন, সতর্কতাও দেখুন"), panel = "ind"),
     ToolKind(t("Transformer", "ট্রান্সফরমার"), listOf(t("Primary V", "প্রাইমারি V"), t("Secondary V", "সেকেন্ডারি V"), t("Load VA", "লোড VA")), TransformerTools::basic, hint = t("Turns ratio and currents of an ideal transformer", "আদর্শ ট্রান্সফরমারের টার্ন অনুপাত ও কারেন্ট"), signed = false, panel = "xf", defaults = listOf("230", "", "")),
+    ToolKind(t("Diodes", "ডায়োড"), listOf("supply V", "series R Ω", "drop V"), ComponentTools::diode, hint = t("Pick the diode and see the current and heat", "ডায়োড বেছে কারেন্ট ও তাপ দেখুন"), signed = false, panel = "comp:diode", defaults = listOf("", "", "0.7")),
+    ToolKind(t("Transistors", "ট্রানজিস্টর"), listOf("drive V", "load mA", "gain hFE"), ComponentTools::bjt, hint = t("Base resistor to switch a load with a transistor", "ট্রানজিস্টরে লোড সুইচ করতে বেস রেজিস্টর"), signed = false, panel = "comp:bjt", defaults = listOf("5", "", "100")),
+    ToolKind(t("MOSFETs", "MOSFET"), listOf("supply V", "load A", "Rds(on) mΩ"), ComponentTools::fet, hint = t("Voltage lost and heat of a MOSFET switch", "MOSFET সুইচে হারানো ভোল্টেজ ও তাপ"), signed = false, panel = "comp:fet", defaults = listOf("", "", "22")),
+    ToolKind(t("Integrated circuits", "ইন্টিগ্রেটেড সার্কিট"), listOf("input V", "output V", "current mA"), ComponentTools::icPower, hint = t("Heat of an IC or a linear regulator", "IC বা লিনিয়ার রেগুলেটরের তাপ"), signed = false, panel = "comp:ic", defaults = listOf("", "0", "")),
+    ToolKind(t("Relays", "রিলে"), listOf("coil V", "coil Ω", "load A"), ComponentTools::relay, hint = t("Coil current and contact load of a relay", "রিলের কয়েল কারেন্ট ও কন্টাক্ট লোড"), signed = false, panel = "comp:relay", defaults = listOf("5", "", "0")),
+    ToolKind(t("Switches and buttons", "সুইচ ও বোতাম"), listOf("volts", "amps"), ComponentTools::contact, hint = t("Current and power through a switch", "সুইচের ভেতর দিয়ে কারেন্ট ও ক্ষমতা"), signed = false, panel = "comp:switch"),
+    ToolKind(t("Connectors and jacks", "কানেক্টর ও জ্যাক"), listOf("volts", "amps"), ComponentTools::contact, hint = t("Current and power through a connector", "কানেক্টরের ভেতর দিয়ে কারেন্ট ও ক্ষমতা"), signed = false, panel = "comp:conn"),
+    ToolKind(t("Protection parts", "সুরক্ষা পার্ট"), listOf("volts", "load A"), ComponentTools::protection, hint = t("Fuse size for a load", "লোডের জন্য ফিউজের মাপ"), signed = false, panel = "comp:prot"),
+    ToolKind(t("Timing parts", "টাইমিং পার্ট"), listOf("CL pF", "stray pF"), ComponentTools::crystal, hint = t("Loading capacitors of a crystal", "ক্রিস্টালের লোডিং ক্যাপাসিটর"), signed = false, panel = "comp:time", defaults = listOf("20", "3")),
+    ToolKind(t("Sensors and transducers", "সেন্সর ও ট্রান্সডিউসার"), listOf("supply V", "current mA"), ComponentTools::sensor, hint = t("Supply and power of a sensor", "সেন্সরের সাপ্লাই ও ক্ষমতা"), signed = false, panel = "comp:sensor"),
 )

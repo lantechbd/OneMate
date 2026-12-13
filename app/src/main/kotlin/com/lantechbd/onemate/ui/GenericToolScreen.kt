@@ -172,6 +172,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val resistor = remember { ResistorState() }
     val passive = remember { PassiveState() }
     val xf = remember { XfState() }
+    val comp = remember { CompState() }
     val panelTool = k.panel != null
     val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
         val volt = numbers[0]?.toDouble() ?: Double.NaN
@@ -314,6 +315,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                                 k.panel == "cap", numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN,
                                 numbers.getOrNull(2)?.toDouble() ?: Double.NaN, numbers.getOrNull(3)?.toDouble() ?: Double.NaN, passive,
                             )
+                        })
+                        else if (k.panel != null && k.panel.startsWith("comp:")) ({
+                            CompPanel(k.panel.removePrefix("comp:"), numbers.map { it?.toDouble() ?: Double.NaN }, comp) { i, text -> current[i] = text }
                         })
                         else if (k.panel == "xf") ({
                             XfPanel(numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN, numbers.getOrNull(2)?.toDouble() ?: Double.NaN, xf)
