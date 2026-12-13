@@ -150,8 +150,9 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     val page = rememberChromePage()
     ChromePageHost(page, t("Equation", "সমীকরণ"), header = { onExport ->
         ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"), refIcon = !ChipGrid.hasPicker(kindTitles().size), onExport = onExport)
-        ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }
     }) {
+        // The chips move up with the page (v0.1.258)
+        ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }
 
         // The answer takes all the free room between the header and the number boxes
         Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {

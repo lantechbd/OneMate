@@ -254,45 +254,16 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         val number = Regex("-?[0-9]+([.,][0-9]+)?").find(clip)?.value?.replace(',', '.')
         if (number != null) current[active] = number
     })
-    // v0.1.255: the header block (tool header and chips) is drawn on top and can slide away or float; this Spacer keeps its room
     val probe = remember { PageProbe() }
     var exportOpen by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     val workScope = androidx.compose.runtime.rememberCoroutineScope()
     val bodyScroll = rememberScrollState()
-    val dens = androidx.compose.ui.platform.LocalDensity.current
-    val chrome = rememberChromeAnim()
-    DisposableEffect(Unit) {
-        ToolChrome.reset()
-        ToolChrome.enabled = true
-        onDispose { ToolChrome.enabled = false; ToolChrome.reset() }
-    }
-    // A scroll up (finger up) hides the header; a short drag down shows it over the page; at the page top it comes back in place
-    val chromeNested = remember {
-        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-            var acc = 0f
-            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                val dy = available.y
-                if (dy == 0f) return androidx.compose.ui.geometry.Offset.Zero
-                if (dy * acc < 0f) acc = 0f
-                acc += dy
-                val d = dens.density
-                if (!ToolChrome.collapsed) {
-                    if (acc < -56f * d && bodyScroll.maxValue > ToolChrome.headPx * 1.2f) {
-                        ToolChrome.collapsed = true; ToolChrome.floating = false; acc = 0f
-                    }
-                } else if (acc > 28f * d) {
-                    if (bodyScroll.value <= 0) { ToolChrome.collapsed = false; ToolChrome.floating = false } else ToolChrome.floating = true
-                    acc = 0f
-                } else if (acc < -28f * d) {
-                    ToolChrome.floating = false; acc = 0f
-                }
-                return androidx.compose.ui.geometry.Offset.Zero
-            }
-        }
-    }
+    // v0.1.258: the OneMate row and the tool header row stay; the chips and everything under them move up as one page
+    val collapse = remember { PageCollapse() }
     Box(
         Modifier.fillMaxSize().background(GColors.Background)
+            .placedInWindow { pos, _, _ -> collapse.rootTop = pos.y }
             .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ },
     ) {
     Column(
@@ -301,7 +272,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Spacer(Modifier.height(with(dens) { (chrome.space * ToolChrome.headPx).toDp() }))
+        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }))
 
         val inputBoxes: @Composable () -> Unit = {
         // Number boxes (v0.1.222): the name stands inside the box, above the typed number
@@ -355,14 +326,22 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             }
         }
         }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().collapseHost(collapse).placedInWindow { pos, _, _ -> collapse.contentTop = pos.y },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
         if (panelTool) inputBoxes()
         // v0.1.246.1: panel pages show no keypad until a box is tapped; a tap outside or a scroll hides it again
         LaunchedEffect(bodyScroll.isScrollInProgress) { if (panelTool && bodyScroll.isScrollInProgress) keyOpen = false }
         // The answer takes all the free room between the chips and the number boxes
         Column(
             Modifier.weight(1f).fillMaxWidth()
-                .placedInWindow { pos, w, h -> probe.body = androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset(pos.x, pos.y), androidx.compose.ui.geometry.Size(w, h)) }
-                .nestedScroll(chromeNested).verticalScroll(bodyScroll)
+                .placedInWindow { pos, w, h ->
+                    probe.body = androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset(pos.x, pos.y), androidx.compose.ui.geometry.Size(w, h))
+                    collapse.bodyPlaced(bodyScroll, pos.y, h)
+                }
+                .nestedScroll(collapse.nested).verticalScroll(bodyScroll)
                 .then(if (panelTool) Modifier.pointerInput(Unit) { detectTapGestures { keyOpen = false; labEdit.key = null; labEdit.text = "" } } else Modifier),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -475,6 +454,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             }
             }
         }
+        }
 
         // The picture arrow sits above the value boxes
         // v0.1.248: panel pages show the result picture as step 6, so the pull handle is not needed there
@@ -504,23 +484,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
         )
     }
-    // v0.1.255: the header block, drawn over the page; it slides up and away on scroll and floats back on a short drag down
-    val extra16 = with(dens) { 16.dp.toPx() }
-    Column(
-        Modifier.align(Alignment.TopStart).fillMaxWidth()
-            .graphicsLayer {
-                val shift = (1f - chrome.visible) * (ToolChrome.headPx + extra16)
-                translationY = -shift
-            }
-            .then(if (chrome.space < 0.99f) Modifier.shadow(10.dp) else Modifier)
-            .background(GColors.Background)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-            .onSizeChanged { ToolChrome.headPx = it.height },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }))
-        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
-    }
+    PageScrollBar(collapse)
     }
     if (exportOpen) {
         PageExportSheet(
@@ -534,7 +498,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 runPageExport(
                     context, bodyScroll, probe, title, kind0, big, share,
                     prepare = {
-                        ToolChrome.reset()
+                        collapse.reset()
                         keyOpen = false
                         if (expand) safe.folded.keys.toList().forEach { safe.folded[it] = false }
                     },

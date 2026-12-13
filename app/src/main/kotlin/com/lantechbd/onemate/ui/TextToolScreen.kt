@@ -62,8 +62,9 @@ internal fun TextToolScreen(title: String, kinds: List<TextKind>, onBack: () -> 
     val page = rememberChromePage()
     ChromePageHost(page, title, rootModifier = Modifier.imePadding(), header = { onExport ->
         ToolHeader(title, onBack, help, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = onExport)
-        ToolChips(kinds.map { it.title }, kind, compact = true) { kind = it; copied = "" }
     }) {
+        // The chips move up with the page (v0.1.258)
+        ToolChips(kinds.map { it.title }, kind, compact = true) { kind = it; copied = "" }
         BasicText(k.hint, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
         val shape = RoundedCornerShape(12.dp)
         BasicTextField(

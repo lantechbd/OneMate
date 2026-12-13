@@ -695,7 +695,7 @@ fun CalcContent(
         // v0.1.236: the page marks of the twelve small Basic keys are gone (Basic and Convert no longer slide)
 
         // Tool screens keep the OneMate menu row (More, Khata, history, account) on top; the tool fills the rest
-        // v0.1.257: the OneMate menu row always stays; only the tool header block under it slides (ToolChrome)
+        // v0.1.258: the OneMate menu row and the tool header row stay; the rest of the page moves up as one page
         if (toolOpen != null) Box(Modifier.fillMaxSize().background(GColors.Background)) {
         Column(Modifier.fillMaxSize()) {
             // The camera in full screen hides this row (the way back is on the camera itself)

@@ -162,8 +162,9 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
     val page = rememberChromePage()
     ChromePageHost(page, t("Statistics", "পরিসংখ্যান"), header = { onExport ->
         ToolHeader(t("Statistics", "পরিসংখ্যান"), onBack, toolHelp("stats"), refIcon = !ChipGrid.hasPicker(statKindTitles().size), onExport = onExport)
-        ToolChips(statKindTitles(), kind, compact = true, onSelect = ::pickKind)
     }) {
+        // The chips move up with the page (v0.1.258)
+        ToolChips(statKindTitles(), kind, compact = true, onSelect = ::pickKind)
 
         // Tabs
         val tabs = if (kind == 0) listOf(t("Data", "তথ্য") to 0, t("Result", "ফল") to 1, t("Plot", "চিত্র") to 3)
