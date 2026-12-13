@@ -3,7 +3,7 @@
 User: "2" (serial 2 of the copy list: Electronics EL19-EL93, 68 pending pages).
 
 ## Done in v0.1.277
-- All Electronics Advanced calculators in `electronicsKinds()` (70 kinds, EL19-EL90) plus EL89 Battery life and EL93 BOM total now use the standard page: frame, sample numbers, step 2 answer chain, Result picture, export.
+- All Electronics Advanced calculators in `electronicsKinds()` (70 kinds, EL19-EL90) plus EL89 Battery life (EL89 Battery life on the plain frame) and EL93 BOM total now use the standard page: frame, sample numbers, step 2 answer chain, Result picture, export.
 - 65 pages have a chain of boxes (`gen:el_<Object>_<fn>`, new file ui/GenElChains.kt, generated from the engine's own row labels, so picture and answer cannot disagree). Hook in GenPanel (`chainSpec`, `GenSchematic`, chain branch).
 - 6 pages stay on the plain frame (`gen:plain`) because their engine gives under 2 labelled rows or a non-standard signature: Watt and fuse (EL31), K-map 3 and K-map 4 (EL48), Seven segment (EL53), Thermistor/PT100 (EL55), Battery types (EL63).
 - No drawings on these pages (no exact standard picture without risk); boxes only.
