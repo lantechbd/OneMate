@@ -240,7 +240,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size))
-        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
+        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor") { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
 
         val inputBoxes: @Composable () -> Unit = {
         // Number boxes (v0.1.222): the name stands inside the box, above the typed number

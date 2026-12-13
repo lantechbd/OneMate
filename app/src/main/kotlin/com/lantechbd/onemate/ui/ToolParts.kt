@@ -163,7 +163,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
  * button that opens the full list; the chosen option always stays visible.
  */
 @Composable
-internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, onSelect: (Int) -> Unit) {
+internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, omega: Boolean = false, onSelect: (Int) -> Unit) {
     // The state of the full list can be owned by the page (its header search icon opens it too)
     val own = remember { mutableStateOf(false) }
     val pickerState = picker ?: own
@@ -185,10 +185,15 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                     .clickable { onPicker(true) }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    titles.getOrElse(selected) { "" }, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
-                )
+                // v0.1.253: the Ohm page shows an omega sign before the name
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (omega) BasicText("Ω", style = TextStyle(color = ChipBlue, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                    BasicText(
+                        titles.getOrElse(selected) { "" }, modifier = Modifier.weight(1f, fill = false), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    )
+                }
             }
             Spacer(Modifier.weight(1f))
             // v0.1.252: the reference-only warning icon, no box, close to More
