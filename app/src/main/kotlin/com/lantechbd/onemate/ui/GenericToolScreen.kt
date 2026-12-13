@@ -334,6 +334,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val bodyScroll = rememberScrollState()
     // v0.1.258: the OneMate row and the tool header row stay; the chips and everything under them move up as one page
     val collapse = remember { PageCollapse() }
+    // v0.1.260: the numbered sections of the page, for choosing them in the export
+    val sectionSink = remember { SectionSink() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSectionSink provides sectionSink) {
     Box(
         Modifier.fillMaxSize().background(GColors.Background)
             .placedInWindow { pos, _, _ -> collapse.rootTop = pos.y }
@@ -401,7 +404,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         }
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().collapseHost(collapse).placedInWindow { pos, _, _ -> collapse.contentTop = pos.y },
+            Modifier.weight(1f).fillMaxWidth().collapseHost(collapse).placedInWindow { pos, _, _ -> collapse.contentTop = pos.y; probe.lead = pos.y },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
         ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
@@ -551,10 +554,12 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     }
     PageScrollBar(collapse)
     }
+    }
     if (exportOpen) {
         PageExportSheet(
             canExpand = hasResistor,
             onDismiss = { exportOpen = false },
+            sink = sectionSink,
         ) { kind0, expand, big, share ->
             exportOpen = false
             exporting = true
@@ -570,6 +575,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     restore = {
                         if (expand) { safe.folded.clear(); safe.folded.putAll(savedFolds) }
                     },
+                    sink = sectionSink,
                 )
                 exporting = false
             }

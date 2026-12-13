@@ -65,7 +65,27 @@ internal fun Modifier.placedInWindow(onPlaced: (androidx.compose.ui.geometry.Off
 internal class PageProbe {
     var page: Rect = Rect.Zero
     var body: Rect = Rect.Zero
+    /** Window y of the top of the block under the fixed rows (the chips); the rows above it are kept in every export. */
+    var lead: Float = 0f
 }
+
+/** v0.1.260: one numbered section heading of a page, with its place (window y) as last seen. */
+internal class SectionMark(val number: String) {
+    var title: String = ""
+    var y: Float = 0f
+}
+
+/** v0.1.260: the numbered sections of a page and the ones chosen for the export (null = all). */
+internal class SectionSink {
+    val marks = androidx.compose.runtime.mutableStateListOf<SectionMark>()
+    var picked by mutableStateOf<Set<String>?>(null)
+    fun sorted(): List<SectionMark> = marks.sortedBy { it.y }
+}
+
+internal val LocalSectionSink = androidx.compose.runtime.compositionLocalOf<SectionSink?> { null }
+
+/** The key of the part above the first numbered heading (inputs and answer); the headings use their own numbers. */
+internal const val INPUTS_SECTION = "\u09E7"
 
 /** One piece of text found on the page, with its place in the stitched page picture. */
 internal class ShotText(val x: Float, val y: Float, val h: Float, val text: String)
@@ -117,7 +137,7 @@ private fun readNodes(activity: Activity): List<Pair<Rect, String>> {
  * in steps and joining the screen pictures, then the part below the body. The scroll place is put back afterwards.
  * Returns null when the phone gives no screen picture.
  */
-internal suspend fun capturePage(context: Context, scroll: ScrollState?, probe: PageProbe, wantTexts: Boolean): PageShot? {
+internal suspend fun capturePage(context: Context, scroll: ScrollState?, probe: PageProbe, wantTexts: Boolean, sink: SectionSink? = null): PageShot? {
     val activity = activityOf(context) ?: return null
     val page = probe.page
     // A page whose body does not scroll is taken as one screen picture (the body is an empty strip at the bottom)
@@ -138,6 +158,10 @@ internal suspend fun capturePage(context: Context, scroll: ScrollState?, probe: 
     val botH = pBottom - bBottom
     val max = scroll?.maxValue ?: 0
     val totalH = topH + max + h + botH
+    // v0.1.260: the places of the numbered headings inside the body, seen at the top of the page
+    val picked = sink?.picked
+    val sortedMarks = if (picked != null && sink != null) sink.sorted() else emptyList()
+    val markY = sortedMarks.map { (it.y - body.top).toInt().coerceIn(0, max + h) }
     var f = 1f
     if (w.toFloat() * totalH > MAX_PIXELS) f = Math.sqrt((MAX_PIXELS / (w.toFloat() * totalH)).toDouble()).toFloat()
     val outW = Math.max(1, (w * f).toInt())
@@ -199,7 +223,52 @@ internal suspend fun capturePage(context: Context, scroll: ScrollState?, probe: 
     first.recycle()
     scroll?.scrollTo(saved)
     if (failed) { out.recycle(); return null }
+    if (picked != null && sortedMarks.isNotEmpty()) {
+        val cropped = cropSections(out, f, texts, picked, sortedMarks, markY, (probe.lead - page.top).toInt().coerceIn(0, topH), topH, max + h, botH)
+        if (cropped != null) { out.recycle(); return cropped }
+    }
     return PageShot(out, texts)
+}
+
+/**
+ * v0.1.260: keeps the fixed rows at the top and only the chosen sections of the page picture (cut in the stitched picture
+ * at the places of the numbered headings). Section "1" is the chips, inputs and answer above the first heading.
+ * All distances are in unscaled pixels; [f] is the scale of [src]. Returns null when nothing is left to keep.
+ */
+private fun cropSections(
+    src: Bitmap, f: Float, texts: List<ShotText>, picked: Set<String>, marks: List<SectionMark>, markY: List<Int>,
+    head: Int, topH: Int, contentH: Int, botH: Int,
+): PageShot? {
+    val segs = ArrayList<IntArray>()
+    segs.add(intArrayOf(0, head))
+    val firstContent = markY.firstOrNull() ?: contentH
+    if (INPUTS_SECTION in picked) segs.add(intArrayOf(head, topH + firstContent))
+    marks.forEachIndexed { i, m ->
+        if (m.number in picked) {
+            val a = markY[i]
+            val b = if (i + 1 < marks.size) markY[i + 1] else contentH
+            segs.add(intArrayOf(topH + a, topH + b))
+        }
+    }
+    if (INPUTS_SECTION in picked && botH > 0) segs.add(intArrayOf(topH + contentH, topH + contentH + botH))
+    val kept = segs.filter { it[1] > it[0] }
+    if (kept.size < 2) return null
+    val total = kept.sumOf { it[1] - it[0] }
+    val outH = Math.max(1, (total * f).toInt())
+    val out = Bitmap.createBitmap(src.width, outH, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    var dst = 0
+    val moved = ArrayList<ShotText>()
+    for (seg in kept) {
+        val len = seg[1] - seg[0]
+        val s = android.graphics.Rect(0, (seg[0] * f).toInt(), src.width, Math.min(src.height, (seg[1] * f).toInt()))
+        val d = android.graphics.RectF(0f, dst * f, src.width.toFloat(), (dst + len) * f)
+        canvas.drawBitmap(src, s, d, paint)
+        for (t in texts) if (t.y >= seg[0] && t.y < seg[1]) moved.add(ShotText(t.x, t.y - seg[0] + dst, t.h, t.text))
+        dst += len
+    }
+    return PageShot(out, moved)
 }
 
 /** The picture made larger for the optional 4K size (3840 px wide); the memory limit may stop it earlier on a long page. */
@@ -305,11 +374,11 @@ private fun textPdf(texts: List<ShotText>, title: String): ByteArray {
  */
 internal suspend fun runPageExport(
     context: Context, scroll: ScrollState?, probe: PageProbe, title: String, kind: PageKind, big: Boolean, share: Boolean,
-    prepare: () -> Unit, restore: () -> Unit,
+    prepare: () -> Unit, restore: () -> Unit, sink: SectionSink? = null,
 ) {
     prepare()
     delay(320)
-    val shot = try { capturePage(context, scroll, probe, kind == PageKind.PDF_TEXT) } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+    val shot = try { capturePage(context, scroll, probe, kind == PageKind.PDF_TEXT, sink) } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
     restore()
     if (shot == null) {
         Toast.makeText(context, t("The page picture could not be taken.", "পেজের ছবি তোলা যায়নি।"), Toast.LENGTH_LONG).show()
@@ -361,7 +430,9 @@ internal fun ExportButton(onClick: () -> Unit) {
 
 /** The bottom sheet with the four export choices; [onGo] gets the choice, the "open folded cards" and "4K" ticks, and Share or Save. */
 @Composable
-internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, onGo: (PageKind, Boolean, Boolean, Boolean) -> Unit) {
+internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: SectionSink? = null, onGo: (PageKind, Boolean, Boolean, Boolean) -> Unit) {
+    // Every export starts with all sections
+    androidx.compose.runtime.LaunchedEffect(Unit) { sink?.picked = null }
     var sel by remember { mutableStateOf(PageKind.PDF_PICTURE) }
     var expand by remember { mutableStateOf(true) }
     var big by remember { mutableStateOf(false) }
@@ -377,12 +448,12 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, onGo: (P
                 BasicText(t("Export whole page", "পুরো পেজ এক্সপোর্ট"), style = exStyle(17, GColors.TextPrimary, FontWeight.Bold))
                 BasicText(t("From the top to the last step, all together", "হোম থেকে শেষ ধাপ পর্যন্ত, সবটা একসাথে"), style = exStyle(12, GColors.TextSecondary))
                 @Composable
-                fun Option(kind: PageKind, badge: String, badgeColor: Color, name: String, tag: String?, note: String) {
+                fun Option(kind: PageKind, badge: String, badgeColor: Color, name: String, tag: String?, note: String, modifier: Modifier = Modifier.fillMaxWidth()) {
                     val on = sel == kind
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) GColors.Amber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
+                        modifier.clip(RoundedCornerShape(14.dp)).background(if (on) GColors.Amber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
                             .clickable { sel = kind }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(GColors.Background), contentAlignment = Alignment.Center) {
                             BasicText(badge, style = exStyle(12, badgeColor, FontWeight.ExtraBold))
@@ -402,8 +473,47 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, onGo: (P
                 }
                 Option(PageKind.PDF_PICTURE, "PDF", GColors.Amber, t("PDF · Picture", "PDF · ছবি"), t("same as the app", "অ্যাপের হুবহু"), t("Pages made of the picture; text cannot be copied or edited", "পাতায় ভাগ করা ছবি, কপি/এডিট হয় না"))
                 Option(PageKind.PDF_TEXT, "PDF", Color(0xFF7CC4FF), t("PDF · Editable text", "PDF · এডিটেবল লেখা"), t("big screen", "বড় স্ক্রিন"), t("Real text you can select, copy and open in a PDF editor; pictures are not in it", "সিলেক্ট/কপি করা যায় এমন লেখা, ছবি থাকে না"))
-                Option(PageKind.PNG, "PNG", GColors.TextPrimary, "PNG", null, t("One long picture", "একটা লম্বা ছবি"))
-                Option(PageKind.JPG, "JPG", GColors.TextPrimary, "JPG", null, t("One long picture, smaller file", "একটা লম্বা ছবি, ছোট ফাইল"))
+                // v0.1.260: PNG and JPG sit side by side on one line
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Option(PageKind.PNG, "PNG", GColors.TextPrimary, "PNG", null, t("One long picture", "একটা লম্বা ছবি"), Modifier.weight(1f))
+                    Option(PageKind.JPG, "JPG", GColors.TextPrimary, "JPG", null, t("Smaller file", "ছোট ফাইল"), Modifier.weight(1f))
+                }
+                // v0.1.260: choose which numbered sections go into the file (one chip for every heading the page has)
+                val sections = sink?.sorted().orEmpty()
+                if (sink != null && sections.isNotEmpty()) {
+                    val keys = listOf(INPUTS_SECTION) + sections.map { it.number }
+                    val names = HashMap<String, String>()
+                    names[INPUTS_SECTION] = t("Inputs and answer", "ইনপুট ও ফল")
+                    sections.forEach { names[it.number] = it.title }
+                    val picked = sink.picked
+                    BasicText(t("SECTIONS", "সেকশন"), style = exStyle(10, GColors.TextSecondary, FontWeight.SemiBold))
+                    val cells = listOf("") + keys
+                    cells.chunked(6).forEach { rowCells ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowCells.forEach { key ->
+                                val on = if (key.isEmpty()) picked == null else (picked != null && key in picked)
+                                Box(
+                                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                                        .clickable {
+                                            if (key.isEmpty()) sink.picked = null
+                                            else {
+                                                val now = (picked ?: emptySet()).toMutableSet()
+                                                if (!now.add(key)) now.remove(key)
+                                                sink.picked = if (now.isEmpty() || now.size == keys.size) null else now
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    BasicText(if (key.isEmpty()) t("All", "সব") else sectionNumberShown(key), maxLines = 1, style = exStyle(13, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.Bold))
+                                }
+                            }
+                            repeat(6 - rowCells.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    if (picked != null) {
+                        BasicText(keys.filter { it in picked }.joinToString("  ·  ") { sectionNumberShown(it) + " " + names[it] }, style = exStyle(11, GColors.TextSecondary))
+                    }
+                }
                 if (sel == PageKind.PNG || sel == PageKind.JPG) {
                     Row(Modifier.fillMaxWidth().clickable { big = !big }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ExTick(big)

@@ -91,7 +91,7 @@ internal fun ChromePageHost(
         ) {
             header { page.exportOpen = true }
             Column(
-                Modifier.weight(1f).fillMaxWidth().collapseHost(c).placedInWindow { pos, _, _ -> c.contentTop = pos.y },
+                Modifier.weight(1f).fillMaxWidth().collapseHost(c).placedInWindow { pos, _, _ -> c.contentTop = pos.y; page.probe.lead = pos.y },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) { content() }
         }
