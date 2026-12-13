@@ -169,9 +169,10 @@ internal fun PageScrollBar(c: PageCollapse) {
                     }
                 },
         )
-        if (pos > trackPx * 1.5f) {
+        // Hidden at the very end of the page so it never sits on the last row of buttons; at the right edge otherwise
+        if (pos > trackPx * 1.5f && state.maxValue - state.value > 48) {
             Box(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).size(44.dp).clip(CircleShape)
+                Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp).size(40.dp).clip(CircleShape)
                     .background(GColors.Amber)
                     .clickable {
                         scope.launch {
