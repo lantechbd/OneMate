@@ -172,6 +172,8 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     val cells = ChipGrid.visible(titles.size, selected)
     // v0.1.222: the options sit together in one capsule; the full list opens from a separate icon button
     // v0.1.248: [compact] pages with a long list show only the open tool's name and one wide "More" button
+    // v0.1.249: the selected-tool name and the More button are light blue
+    val ChipBlue = androidx.compose.ui.graphics.Color(0xFF7CC4FF)
     val compactRow = compact && ChipGrid.hasPicker(titles.size)
     if (compactRow) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -183,7 +185,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
             ) {
                 BasicText(
                     titles.getOrElse(selected) { "" }, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -191,8 +193,8 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                 Modifier.widthIn(min = 104.dp).height(40.dp).clip(box).background(GColors.Surface).clickable { onPicker(true) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             ) {
-                BasicText(t("More", "আরও"), style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, GColors.TextPrimary, 2f)
+                BasicText(t("More", "আরও"), style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, ChipBlue, 2f)
             }
         }
     } else if (cells.isNotEmpty()) {
