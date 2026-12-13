@@ -69,17 +69,17 @@ internal fun FormulaScreen(physics: Boolean, onBack: () -> Unit, onUse: (String)
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val shownGroup = groups.firstOrNull { it.title == chosen }
-        androidx.activity.compose.BackHandler(enabled = shownGroup != null) { chosen = null }
+    val shownGroup = groups.firstOrNull { it.title == chosen }
+    androidx.activity.compose.BackHandler(enabled = shownGroup != null) { chosen = null }
+    // v0.1.263: the page exports like every standard page
+    val page = rememberChromePage()
+    ChromePageHost(page, if (physics) "Physics formulas" else "Math formulas", header = { onExport ->
         ToolHeader(
             if (shownGroup != null) t(shownGroup.title, shownGroup.bn) else if (physics) t("Physics formulas", "পদার্থবিজ্ঞানের সূত্র") else t("Math formulas", "গণিতের সূত্র"),
             { if (shownGroup != null) chosen = null else onBack() }, toolHelp("formulas"),
+            onExport = onExport,
         )
+    }) {
         CatalogSearch(query, { query = it.take(40) }, Modifier.fillMaxWidth(), t("Search a formula", "সূত্র খুঁজুন"))
         if (physics && query.isBlank() && shownGroup == null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,7 +87,7 @@ internal fun FormulaScreen(physics: Boolean, onBack: () -> Unit, onUse: (String)
                 RefChip(t("Constants", "ধ্রুবক"), showConstants) { showConstants = true }
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (query.isNotBlank()) {
                 if (hits.isEmpty()) BasicText(t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
                 hits.forEach { (g, f) ->

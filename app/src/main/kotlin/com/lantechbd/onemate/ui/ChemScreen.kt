@@ -76,18 +76,15 @@ internal fun ChemScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(t("Chemistry", "রসায়ন"), onBack, toolHelp("chem"))
+    // v0.1.263: the page exports like every standard page
+    val page = rememberChromePage()
+    ChromePageHost(page, t("Chemistry", "রসায়ন"), header = { onExport -> ToolHeader(t("Chemistry", "রসায়ন"), onBack, toolHelp("chem"), onExport = onExport) }) {
         Row(Modifier.wheelArea(sideways = true).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefChip(t("Balance", "সমীকরণ মেলান"), tab == 0) { tab = 0 }
             RefChip(t("Molar mass", "মোলার ভর"), tab == 1) { tab = 1 }
             RefChip(t("Substance", "পদার্থ"), tab == 2) { tab = 2 }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {
                 0 -> {
                     RefField(equation, { equation = it.take(200) }, "H2 + O2 -> H2O")

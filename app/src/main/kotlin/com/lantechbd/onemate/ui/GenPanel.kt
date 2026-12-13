@@ -120,7 +120,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -546,6 +546,69 @@ internal fun GenPicture(id: String, v: List<Double>) {
                 ChipCode(if (good(code)) gtxt(code) else "—", Color(0xFF3A3F47), Color(0xFFFFFFFF), Color(0xFFC0C0C0))
                 BasicText(t("Inductor code: two digits and a number of zeros, in microhenry (472 = 4700 µH).", "ইন্ডাক্টর কোড: দুই অঙ্ক ও শূন্যের সংখ্যা, মাইক্রোহেনরিতে (৪৭২ = ৪৭০০ µH)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
             }
+            "gen:combine" -> {
+                // The typed parts drawn twice: in series (one row) and in parallel (one ladder)
+                val kind = v.pick(0).let { if (good(it) && it.toInt() in 1..3) it.toInt() else 1 }
+                val n = (1..4).count { good(v.pick(it)) && v.pick(it) != 0.0 }.coerceIn(1, 4)
+                val amber = GColors.Amber
+                val wire = GColors.TextSecondary
+                Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+                    val sw = 2.5.dp.toPx()
+                    val half = size.width / 2f
+                    val cy = size.height / 2f
+                    // Series: a row of parts
+                    val sx0 = half * 0.06f
+                    val sx1 = half * 0.94f
+                    drawLine(wire, Offset(sx0, cy), Offset(sx1, cy), sw, StrokeCap.Round)
+                    val cell = (sx1 - sx0) / n
+                    for (i in 0 until n) partAcross(kind, sx0 + cell * i + cell * 0.12f, sx0 + cell * (i + 1) - cell * 0.12f, cy, amber, sw)
+                    // Parallel: two rails with the parts between them
+                    val px0 = half + half * 0.12f
+                    val px1 = half + half * 0.88f
+                    val yt = size.height * 0.16f
+                    val yb = size.height * 0.84f
+                    drawLine(wire, Offset(px0, yt), Offset(px1, yt), sw, StrokeCap.Round)
+                    drawLine(wire, Offset(px0, yb), Offset(px1, yb), sw, StrokeCap.Round)
+                    for (i in 0 until n) {
+                        val x = px0 + (px1 - px0) * (i + 0.5f) / n
+                        partDown(kind, x, yt, yb, amber, sw)
+                    }
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    BasicText(t("In series", "সিরিজে"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    BasicText(t("In parallel", "প্যারালালে"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                }
+            }
+            "gen:eseries" -> {
+                // One decade on a log ruler: a tick for every value of the series and a marker for the typed value
+                val x = v.pick(0)
+                val n = v.pick(1).let { if (good(it)) it.toInt() else 24 }
+                val list = com.lantechbd.onemate.engine.Electronics.series(n)
+                if (good(x) && x > 0.0 && list != null) {
+                    val dec = Math.floor(Math.log10(x))
+                    val amber = GColors.Amber
+                    val red = GColors.Give
+                    val ink = GColors.TextPrimary
+                    Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+                        val l = size.width * 0.04f
+                        val r = size.width * 0.96f
+                        val y = size.height * 0.55f
+                        drawLine(Color(0x66FFFFFF), Offset(l, y), Offset(r, y), 1.5.dp.toPx())
+                        fun px(value: Double): Float = l + (Math.log10(value / Math.pow(10.0, dec))).toFloat() * (r - l)
+                        for (e in list) {
+                            val gx = px(e * Math.pow(10.0, dec))
+                            drawLine(amber, Offset(gx, y - 14.dp.toPx()), Offset(gx, y + 14.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                        }
+                        val mx = px(x)
+                        drawLine(red, Offset(mx, y - 28.dp.toPx()), Offset(mx, y + 28.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+                        drawCircle(red, 5.dp.toPx(), Offset(mx, y - 28.dp.toPx()))
+                    }
+                    BasicText(
+                        t("One decade, from ", "একটি দশক, ") + gtxt(Math.pow(10.0, dec)) + t(" to ", " থেকে ") + gtxt(Math.pow(10.0, dec + 1.0)) + t(" Ω (log ruler). Amber: values of E", " Ω (লগ রুলার)। অ্যাম্বার: E") + n + t(". Red: your value.", "-এর মান। লাল: আপনার মান।"),
+                        style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
+                    )
+                } else BasicText(t("Type a value above zero and a series: 6, 12, 24, 48, 96 or 192.", "শূন্যের বেশি মান ও সিরিজ লিখুন: ৬, ১২, ২৪, ৪৮, ৯৬ বা ১৯২।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+            }
             else -> {
                 // Wire cross-section as a circle: the size is drawn to a scale of 10 dp per mm, up to 12 mm
                 val d = v.pick(0)
@@ -564,5 +627,38 @@ internal fun GenPicture(id: String, v: List<Double>) {
                 )
             }
         }
+    }
+}
+
+
+/** A part drawn between x0 and x1 on the horizontal line y: kind 1 resistor, 2 capacitor, 3 inductor. */
+private fun DrawScope.partAcross(kind: Int, x0: Float, x1: Float, y: Float, color: Color, sw: Float) {
+    when (kind) {
+        2 -> {
+            val mid = (x0 + x1) / 2f
+            drawLine(color, Offset(x0, y), Offset(mid - 6f, y), sw, StrokeCap.Round)
+            drawLine(color, Offset(mid + 6f, y), Offset(x1, y), sw, StrokeCap.Round)
+            drawLine(color, Offset(mid - 6f, y - 18f), Offset(mid - 6f, y + 18f), sw * 1.6f, StrokeCap.Round)
+            drawLine(color, Offset(mid + 6f, y - 18f), Offset(mid + 6f, y + 18f), sw * 1.6f, StrokeCap.Round)
+        }
+        3 -> {
+            val rad = (x1 - x0) / 8f
+            for (i in 0 until 4) drawArc(color, 180f, 180f, false, Offset(x0 + i * 2f * rad, y - rad), Size(2f * rad, 2f * rad), style = Stroke(sw))
+        }
+        else -> zig(Offset(x0, y), Offset(x1, y), color, sw)
+    }
+}
+
+/** The same part drawn downwards between y0 and y1 on the vertical line x. */
+private fun DrawScope.partDown(kind: Int, x: Float, y0: Float, y1: Float, color: Color, sw: Float) {
+    when (kind) {
+        2 -> capPlates(x, y0, y1, color, sw)
+        3 -> {
+            val rad = (y1 - y0) / 10f
+            drawLine(color, Offset(x, y0), Offset(x, y0 + rad), sw, StrokeCap.Round)
+            for (i in 0 until 4) drawArc(color, -90f, 180f, false, Offset(x - rad, y0 + rad + i * 2f * rad), Size(2f * rad, 2f * rad), style = Stroke(sw))
+            drawLine(color, Offset(x, y1 - rad), Offset(x, y1), sw, StrokeCap.Round)
+        }
+        else -> zig(Offset(x, y0), Offset(x, y1), color, sw)
     }
 }

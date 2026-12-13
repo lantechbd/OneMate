@@ -97,10 +97,11 @@ internal fun CurrencyScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // The answer is also kept in the history
     RecordHistory(t("Currency", "মুদ্রা রূপান্তর"), "", if (value == null) "" else "$amount $from \u2192 $to", if (result == null) "" else money(result) + " " + to)
 
-    Box(Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }) {
-        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToolHeader(t("Currency", "মুদ্রা রূপান্তর"), onBack, toolHelp("currency"))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // v0.1.263: the page exports like every standard page (one-page scroll, scrollbar, export button)
+    val page = rememberChromePage()
+    Box(Modifier.fillMaxSize()) {
+        ChromePageHost(page, t("Currency", "মুদ্রা রূপান্তর"), header = { onExport -> ToolHeader(t("Currency", "মুদ্রা রূপান্তর"), onBack, toolHelp("currency"), onExport = onExport) }) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RefField(amount, { amount = it.take(15) }, t("Amount", "পরিমাণ"), keyboard = KeyboardType.Decimal)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CodeBox(from, Modifier.weight(1f)) { picking = 0 }
