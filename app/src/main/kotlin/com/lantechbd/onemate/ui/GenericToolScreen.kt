@@ -108,6 +108,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // The full list of options opens from the "More" key and from the search box in the header
     val pickerState = remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(0) }
+    // v0.1.245: pages with a live panel keep the keypad hidden until a box is tapped
+    var keyOpen by remember { mutableStateOf(false) }
     // Sixteen boxes are kept for every kind, so switching kind does not lose what was typed
     val values = remember {
         List(kinds.size) { i ->
@@ -169,6 +171,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // The resistor part of the Ohm page: its choices, and the resistance and power it draws from
     val resistor = remember { ResistorState() }
     val passive = remember { PassiveState() }
+    val xf = remember { XfState() }
+    val panelTool = k.panel != null
     val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
         val volt = numbers[0]?.toDouble() ?: Double.NaN
         val amp = numbers[1]?.toDouble() ?: Double.NaN
@@ -227,6 +231,61 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null)
         ToolChips(kinds.map { it.title }, kind, pickerState) { kind = it; active = 0 }
 
+        val inputBoxes: @Composable () -> Unit = {
+        // Number boxes (v0.1.222): the name stands inside the box, above the typed number
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText(t("INPUTS", "ইনপুট"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontFamily = InterFamily))
+            if (panelTool && keyOpen && result != null) {
+                BasicText(t("close keypad", "কীবোর্ড বন্ধ"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+            } else {
+                BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            }
+        }
+        val columns = Math.max(1, k.columns)
+        val many = count > 6
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (rowStart in 0 until count step columns) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for (i in rowStart until Math.min(rowStart + columns, count)) {
+                        val shape = RoundedCornerShape(12.dp)
+                        val on = i == active
+                        Row(
+                            Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
+                                .then(if (on) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
+                                .clickable { active = i; keyOpen = true }
+                                .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
+                                val len = current[i].length
+                                val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
+                                BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            }
+                            // The unit of the box: a tap moves on to the next unit of its list
+                            val options = k.units.getOrNull(i)
+                            if (!options.isNullOrEmpty()) {
+                                val at = unitNow[i].coerceIn(0, options.size - 1)
+                                Row(
+                                    Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.Background)
+                                        .clickable { unitNow[i] = (at + 1) % options.size }
+                                        .padding(horizontal = 7.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    BasicText(options[at].first, maxLines = 1, style = TextStyle(color = ambText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                                    SvgIcon(listOf("M8 10l4-4 4 4", "M8 14l4 4 4-4"), 10.dp, GColors.TextSecondary, 2.4f)
+                                }
+                            }
+                        }
+                    }
+                    // An unfinished last row keeps the box width of the full rows
+                    val used = Math.min(rowStart + columns, count) - rowStart
+                    repeat(columns - used) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        }
+        if (panelTool) inputBoxes()
         // The answer takes all the free room between the chips and the number boxes
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.foundation.text.selection.SelectionContainer {
@@ -255,6 +314,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                                 k.panel == "cap", numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN,
                                 numbers.getOrNull(2)?.toDouble() ?: Double.NaN, numbers.getOrNull(3)?.toDouble() ?: Double.NaN, passive,
                             )
+                        })
+                        else if (k.panel == "xf") ({
+                            XfPanel(numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN, numbers.getOrNull(2)?.toDouble() ?: Double.NaN, xf)
                         })
                         else null
                     ToolResultCard(k, result, onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
@@ -288,60 +350,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 
         // The picture arrow sits above the value boxes
         PicturePeek()
-        // Number boxes (v0.1.222): the name stands inside the box, above the typed number
-        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText(t("INPUTS", "ইনপুট"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontFamily = InterFamily))
-            BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-        }
-        val columns = Math.max(1, k.columns)
-        val many = count > 6
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (rowStart in 0 until count step columns) {
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    for (i in rowStart until Math.min(rowStart + columns, count)) {
-                        val shape = RoundedCornerShape(12.dp)
-                        val on = i == active
-                        Row(
-                            Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
-                                .then(if (on) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
-                                .clickable { active = i }
-                                .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
-                                val len = current[i].length
-                                val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
-                                BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                            }
-                            // The unit of the box: a tap moves on to the next unit of its list
-                            val options = k.units.getOrNull(i)
-                            if (!options.isNullOrEmpty()) {
-                                val at = unitNow[i].coerceIn(0, options.size - 1)
-                                Row(
-                                    Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.Background)
-                                        .clickable { unitNow[i] = (at + 1) % options.size }
-                                        .padding(horizontal = 7.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    BasicText(options[at].first, maxLines = 1, style = TextStyle(color = ambText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                                    SvgIcon(listOf("M8 10l4-4 4 4", "M8 14l4 4 4-4"), 10.dp, GColors.TextSecondary, 2.4f)
-                                }
-                            }
-                        }
-                    }
-                    // An unfinished last row keeps the box width of the full rows
-                    val used = Math.min(rowStart + columns, count) - rowStart
-                    repeat(columns - used) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
+        if (!panelTool) inputBoxes()
 
-        ToolKeypadCompact(
+        if (!panelTool || keyOpen || result == null) ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },
-            onNext = { active = (active + 1) % count },
+            onNext = { if (panelTool && result != null && active == count - 1) keyOpen = false else active = (active + 1) % count },
             onClearAll = { for (i in 0 until count) current[i] = ""; active = 0 },
             onClearField = { edit { "" } },
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,

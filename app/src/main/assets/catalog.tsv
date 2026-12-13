@@ -203,6 +203,9 @@ I	EL93	Project book and BOM	প্রজেক্ট খাতা, BOM	notebook	
 I	EL94	Audio signal generator	অডিও সিগন্যাল জেনারেটর	speaker		
 I	EL95	Mic oscilloscope	মাইকে অসিলোস্কোপ	mic		
 I	EL96	Datasheet search	ডেটাশিট খোঁজা	book		
+I	EL97	Capacitor	ক্যাপাসিটর	capacitor	eng@244	
+I	EL98	Inductor	ইন্ডাক্টর	coil	eng@245	
+I	EL99	Transformer	ট্রান্সফরমার	transformer	eng@246	
 I	MC1	Units	একক	swap	convert	
 I	MC2	Torque, power, RPM	টর্ক, পাওয়ার, RPM	gear	~eng@7	
 I	MC3	Gear ratio	গিয়ার অনুপাত	gears	eng@8	
@@ -967,7 +970,7 @@ S	elec	4	Protection and safety	প্রোটেকশন ও নিরাপ�
 S	elec	5	Power system	পাওয়ার সিস্টেম		E42 E51 E52 E53 E54 E55 E56 E62	bolt
 S	elec	6	Solar, backup and energy	সোলার, ব্যাকআপ ও শক্তি	E9	E10 E43 E44 E45 E59 E60	sun
 S	elec	7	Control and learning	কন্ট্রোল ও শেখা		E49 E57	control
-S	elcn	1	Parts and codes	যন্ত্রাংশ ও কোড	EL1 EL2 EL3 EL4 EL9 EL17 EL18	EL40 EL41 EL49 EL54 EL60 EL61 EL62 EL63 EL64 EL91 EL96	resistor
+S	elcn	1	Parts and codes	যন্ত্রাংশ ও কোড	EL97 EL98 EL99 EL1 EL2 EL3 EL4 EL9 EL17 EL18	EL40 EL41 EL49 EL54 EL60 EL61 EL62 EL63 EL64 EL91 EL96	resistor
 S	elcn	2	Circuits	সার্কিট	EL5 EL6 EL7 EL8 EL10 EL11 EL12 EL13 EL14 EL15 EL16	EL19 EL20 EL21 EL22 EL23 EL24 EL25 EL26 EL27 EL28 EL29 EL30 EL31 EL32 EL59 EL65 EL66 EL67 EL68 EL70 EL94	circuit
 S	elcn	3	Power electronics	পাওয়ার ইলেকট্রনিক্স		EL71 EL72 EL73 EL74 EL75 EL76 EL77	transformer
 S	elcn	4	PCB design	পিসিবি ডিজাইন		EL33 EL34 EL35 EL36 EL37 EL38 EL39 EL78 EL79 EL80 EL81 EL82 EL83	pcb

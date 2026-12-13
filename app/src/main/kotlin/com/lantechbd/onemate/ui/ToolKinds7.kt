@@ -4,7 +4,9 @@ import com.lantechbd.onemate.engine.AgriAdv
 import com.lantechbd.onemate.engine.AgriAdv2
 import com.lantechbd.onemate.engine.AgriAdv3
 import com.lantechbd.onemate.engine.AgriAdv4
+import com.lantechbd.onemate.engine.ElectricalAdv
 import com.lantechbd.onemate.engine.EngExtra
+import com.lantechbd.onemate.engine.TransformerTools
 
 /**
  * The advanced calculators of the Agriculture mode (crop, soil, water, protection, weather, animals, fish, machines,
@@ -189,4 +191,8 @@ internal fun engineeringExtraKinds(): List<ToolKind> = listOf(
     ToolKind(t("Learning curve", "লার্নিং কার্ভ"), listOf("first unit time or cost", "learning rate %", "unit number"), EngExtra::learningCurve, hint = t("Type your own figures; nothing is assumed.", "নিজের সংখ্যা দিন; কিছু ধরে নেওয়া হয়নি।"), defaults = listOf("100", "80", "8")), // EM3
     ToolKind(t("Team capacity", "টিমের ক্ষমতা"), listOf("people", "hours per day", "working days", "efficiency %", "work in hours"), EngExtra::teamCapacity, hint = t("Type your own figures; nothing is assumed.", "নিজের সংখ্যা দিন; কিছু ধরে নেওয়া হয়নি।"), defaults = listOf("4", "8", "20", "75", "400")), // EM4
     ToolKind(t("Bill of materials total", "BOM-এর মোট"), listOf("boards", "spare %", "qty 1", "price 1", "qty 2", "price 2", "qty 3", "price 3", "qty 4", "price 4", "qty 5", "price 5", "qty 6", "price 6"), EngExtra::bomTotal, hint = t("Type your own figures; nothing is assumed.", "নিজের সংখ্যা দিন; কিছু ধরে নেওয়া হয়নি।"), defaults = listOf("10", "10", "2", "5", "1", "20", "4", "1.5", "0", "0", "0", "0", "0", "0")), // EL93
+    // v0.1.245: standalone pages of the Electronics list (catalog EL97 to EL99); the places 244, 245 and 246 are fixed
+    ToolKind(t("Capacitor", "ক্যাপাসিটর"), listOf("V", "R Ω", "C µF", "time ms"), ElectricalAdv::rcTransient, hint = t("Pick the kind, watch it charge, and see the warnings", "ধরন বেছে চার্জ হওয়া দেখুন, সতর্কতাও দেখুন"), panel = "cap"),
+    ToolKind(t("Inductor", "ইন্ডাক্টর"), listOf("V", "R Ω", "L mH", "time ms"), ElectricalAdv::rlTransient, hint = t("Pick the kind, watch the current rise, and see the warnings", "ধরন বেছে কারেন্ট বাড়া দেখুন, সতর্কতাও দেখুন"), panel = "ind"),
+    ToolKind(t("Transformer", "ট্রান্সফরমার"), listOf(t("Primary V", "প্রাইমারি V"), t("Secondary V", "সেকেন্ডারি V"), t("Load VA", "লোড VA")), TransformerTools::basic, hint = t("Turns ratio and currents of an ideal transformer", "আদর্শ ট্রান্সফরমারের টার্ন অনুপাত ও কারেন্ট"), signed = false, panel = "xf", defaults = listOf("230", "", "")),
 )
