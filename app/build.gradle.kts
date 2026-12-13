@@ -20,8 +20,8 @@ android {
         applicationId = "com.lantechbd.onemate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 402
-        versionName = "0.1.273"
+        versionCode = 403
+        versionName = "0.1.274"
         buildConfigField("boolean", "FEATURE_MEASURE", measureOn.toString())
         buildConfigField("boolean", "FEATURE_DRAW", drawOn.toString())
     }

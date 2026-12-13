@@ -1,0 +1,52 @@
+package com.lantechbd.onemate.ui
+
+import com.lantechbd.onemate.engine.ElectricalAdv
+import com.lantechbd.onemate.engine.EqResult
+import java.math.BigDecimal
+
+/** Answer chains of the Electrical Advanced pages. The keys are the exact row labels the engine writes, so picture and answer cannot disagree. */
+internal val ADV_CHAINS: Map<String, Pair<(List<BigDecimal>) -> EqResult, List<Pair<String, List<String>>>>> = mapOf(
+    "gen:adv_deltaToStar" to Pair(ElectricalAdv::deltaToStar, listOf("" to listOf("Ra (Ω)", "Rb (Ω)", "Rc (Ω)"))),
+    "gen:adv_starToDelta" to Pair(ElectricalAdv::starToDelta, listOf("" to listOf("Rab (Ω)", "Rbc (Ω)", "Rca (Ω)"))),
+    "gen:adv_twoMesh" to Pair(ElectricalAdv::twoMesh, listOf("" to listOf("node voltage across R3 (V)", "I1 from V1 (A)", "I2 from V2 (A)"), "" to listOf("I3 through R3 (A)", "power in R3 (W)"))),
+    "gen:adv_thevenin" to Pair(ElectricalAdv::thevenin, listOf("" to listOf("Vth (V)", "Rth = Rn (Ω)", "In (A)"), "" to listOf("most power a load can take (W)", "load current (A)", "load voltage (V)"), "" to listOf("load power (W)"))),
+    "gen:adv_rlc" to Pair(ElectricalAdv::rlc, listOf("" to listOf("XL (Ω)", "XC (Ω)", "Z (Ω)"), "" to listOf("phase (°)", "I (A)", "power factor"), "" to listOf("P (W)", "VR (V)", "VL (V)"), "" to listOf("VC (V)", "resonance f₀ (Hz)", "Q"), "" to listOf("bandwidth (Hz)"))),
+    "gen:adv_thd" to Pair(ElectricalAdv::thd, listOf("" to listOf("THD (%)", "true RMS", "distortion factor"), "" to listOf("K-factor", "triplen (3rd, 9th) in the neutral, 3 × (A)"))),
+    "gen:adv_unbalance" to Pair(ElectricalAdv::unbalance, listOf("" to listOf("average", "unbalance (%)", "neutral current (A)"))),
+    "gen:adv_motorSpeed" to Pair(ElectricalAdv::motorSpeed, listOf("" to listOf("synchronous speed (rpm)", "slip (%)", "torque (N·m)"), "" to listOf("input (kW)", "efficiency (%)"))),
+    "gen:adv_starter" to Pair(ElectricalAdv::starter, listOf("" to listOf("full-load current (A)", "DOL: contactor AC-3 at least (A)", "DOL: overload setting (A)"), "" to listOf("DOL: starting current, about 6 × (A)", "star-delta: main and delta contactor (A)", "star-delta: star contactor (A)"), "" to listOf("star-delta: overload setting, in the phase (A)", "star-delta: starting current, about 2 × (A)"))),
+    "gen:adv_vfd" to Pair(ElectricalAdv::vfd, listOf("" to listOf("speed (rpm)", "output voltage (V)", "V/Hz"), "" to listOf("torque available (%)", "power available (kW)"))),
+    "gen:adv_transformerTests" to Pair(ElectricalAdv::transformerTests, listOf("" to listOf("core loss (W)", "no-load power factor", "Rc (Ω)"), "" to listOf("Xm (Ω)", "full-load copper loss (W)", "Zeq (Ω)"), "" to listOf("Req (Ω)", "Xeq (Ω)"))),
+    "gen:adv_transformerEfficiency" to Pair(ElectricalAdv::transformerEfficiency, listOf("" to listOf("output (kW)", "losses (W)", "efficiency (%)"), "" to listOf("load of best efficiency (%)", "best efficiency at this pf (%)", "regulation, lagging (%)"))),
+    "gen:adv_rewinding" to Pair(ElectricalAdv::rewinding, listOf("" to listOf("core area (cm²)", "turns per volt", "primary turns"), "" to listOf("secondary turns, +5 % (turns)", "primary current (A)", "primary wire (mm)"), "" to listOf("secondary current (A)", "secondary wire (mm)"))),
+    "gen:adv_shortCircuit" to Pair(ElectricalAdv::shortCircuit, listOf("" to listOf("full-load current (A)", "fault at the terminals (kA)", "fault level (MVA)"), "" to listOf("fault at the cable end (kA)"))),
+    "gen:adv_cableHeat" to Pair(ElectricalAdv::cableHeat, listOf("" to listOf("smallest conductor for the fault (mm²)", "rating after derating (A)"))),
+    "gen:adv_earthing" to Pair(ElectricalAdv::earthing, listOf("" to listOf("one rod (Ω)", "plate (Ω)", "rods for 5 Ω, about"))),
+    "gen:adv_earthLoop" to Pair(ElectricalAdv::earthLoop, listOf("" to listOf("current for an instant trip (A)", "largest loop impedance (Ω)", "with the 0.8 rule for a cold test (Ω)"), "" to listOf("fault current with your loop (A)", "largest earth resistance for the RCD (Ω)", "touch voltage at trip (V)"))),
+    "gen:adv_ct" to Pair(ElectricalAdv::ct, listOf("" to listOf("ratio", "secondary current (A)", "loading of the CT (%)"), "" to listOf("burden at rated current (VA)"))),
+    "gen:adv_lightning" to Pair(ElectricalAdv::lightning, listOf("" to listOf("ground strikes (per km² a year)", "collection area (m²)", "strikes to the building a year"), "" to listOf("one strike in about (years)", "ground radius covered by a rod as high as the roof, 45° (m)"))),
+    "gen:adv_conduit" to Pair(ElectricalAdv::conduit, listOf("" to listOf("fill limit (%)", "smallest conduit inner dia (mm)", "fill of your conduit (%)"), "" to listOf("tray width, one layer (mm)"))),
+    "gen:adv_busbarLoss" to Pair(ElectricalAdv::busbarLoss, listOf("" to listOf("bar area (mm²)", "bar rating, about (A)", "bar area for your load (mm²)"), "" to listOf("cable loss (W)", "energy lost a year (kWh)", "cost a year"))),
+    "gen:adv_demand" to Pair(ElectricalAdv::demand, listOf("" to listOf("maximum demand (kW)", "maximum demand (kVA)", "current (A)"), "" to listOf("board ways with spare"))),
+    "gen:adv_lighting" to Pair(ElectricalAdv::lighting, listOf("" to listOf("lamps", "lux you get", "load (W)"), "" to listOf("W per m²"))),
+    "gen:adv_fanAc" to Pair(ElectricalAdv::fanAc, listOf("" to listOf("floor (m²)", "ceiling fans, one per 12 m²", "AC, about 140 W per m² (ton)"), "" to listOf("exhaust fan (m³/h)", "exhaust fan (CFM)"))),
+    "gen:adv_pumpMotor" to Pair(ElectricalAdv::pumpMotor, listOf("" to listOf("water power (kW)", "shaft power (kW)", "electrical input (kW)"), "" to listOf("shaft power (HP)"))),
+    "gen:adv_sag" to Pair(ElectricalAdv::sag, listOf("" to listOf("sag (m)", "conductor length (m)", "sag as % of span"), "" to listOf("loading used (kg/m)"))),
+    "gen:adv_saving" to Pair(ElectricalAdv::saving, listOf("" to listOf("saved a year (kWh)", "saved (%)", "money saved a year"), "" to listOf("CO₂ saved, 0.6 kg/kWh (kg)", "pays back in (months)"))),
+    "gen:adv_solarPump" to Pair(ElectricalAdv::solarPump, listOf("" to listOf("water energy a day (kWh)", "electrical energy a day (kWh)", "array (Wp)"), "" to listOf("average flow in sun hours (m³/h)", "panels"))),
+    "gen:adv_strings" to Pair(ElectricalAdv::strings, listOf("" to listOf("Voc on the coldest morning (V)", "Vmp of a hot cell (V)", "most panels in a string"), "" to listOf("fewest panels in a string"))),
+    "gen:adv_batteryBank" to Pair(ElectricalAdv::batteryBank, listOf("" to listOf("energy needed (kWh)", "bank capacity (Ah)", "in series"), "" to listOf("strings in parallel", "batteries", "bank you get (Ah)"))),
+    "gen:adv_evCharge" to Pair(ElectricalAdv::evCharge, listOf("" to listOf("energy into the battery (kWh)", "energy from the socket (kWh)", "time (hours)"), "" to listOf("cost", "range added (km)", "cost per km"))),
+    "gen:adv_perUnit" to Pair(ElectricalAdv::perUnit, listOf("" to listOf("base impedance (Ω)", "base current (A)", "impedance (pu)"), "" to listOf("fault level through it (MVA)", "fault current through it (kA)", "pu on the new base"), "" to listOf("fault level (MVA)"))),
+    "gen:adv_loadFlow" to Pair(ElectricalAdv::loadFlow, listOf("" to listOf("receiving voltage (kV line)", "voltage drop (%)", "angle (°)"), "" to listOf("current (A)", "line loss (kW)", "loss (% of the load)"))),
+    "gen:adv_idmt" to Pair(ElectricalAdv::idmt, listOf("" to listOf("multiple of pick-up", "operating time (s)", "upstream relay should take at least (s)"))),
+    "gen:adv_substation" to Pair(ElectricalAdv::substation, listOf("" to listOf("future demand (kVA)", "rating needed (kVA)", "HV current (A)"), "" to listOf("LV current (A)", "LV fault level (kA)"))),
+    "gen:adv_groundGrid" to Pair(ElectricalAdv::groundGrid, listOf("" to listOf("grid resistance (Ω)", "ground potential rise (V)", "tolerable touch voltage, 50 kg (V)"), "" to listOf("tolerable step voltage, 50 kg (V)"))),
+    "gen:adv_pulling" to Pair(ElectricalAdv::pulling, listOf("" to listOf("after the straight run (N)", "after the bend (N)", "largest pull on the conductors (N)"))),
+    "gen:adv_scaling" to Pair(ElectricalAdv::scaling, listOf("" to listOf("value", "of range (%)", "raw count, 12-bit"), "" to listOf("raw count, Siemens 0 to 27648", "signal for the wanted value"))),
+    "gen:adv_heaterLift" to Pair(ElectricalAdv::heaterLift, listOf("" to listOf("heater (kW)", "energy (kWh)", "heater current (A)"), "" to listOf("element resistance (Ω)", "lift motor (kW)"))),
+    "gen:adv_netMetering" to Pair(ElectricalAdv::netMetering, listOf("" to listOf("used directly (kWh)", "exported (kWh)", "bill without solar"), "" to listOf("bill with solar", "saving", "net energy from the grid (kWh)"))),
+    "gen:adv_audit" to Pair(ElectricalAdv::audit, listOf("" to listOf("total a day (kWh)", "total a month (kWh)", "cost a month"))),
+    "gen:adv_genFuel" to Pair(ElectricalAdv::genFuel, listOf("" to listOf("load (kW)", "fuel (L/h)", "hours on the tank"), "" to listOf("fuel cost an hour", "fuel cost per kWh", "generator full current (A)"))),
+    "gen:adv_quality" to Pair(ElectricalAdv::quality, listOf("" to listOf("voltage deviation (%)", "frequency deviation (%)"))),
+)
