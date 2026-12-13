@@ -52,6 +52,20 @@ internal fun genHasLab(panel: String): Boolean = panel in setOf("gen:555", "gen:
 /** Which pages draw a graph step. */
 internal fun genHasGraph(panel: String): Boolean = panel in setOf("gen:555", "gen:opamp", "gen:lm317", "gen:zener", "gen:divider", "gen:rc", "gen:xlxc", "gen:pack")
 
+/** The engine function and the answer rows of a chain page (E5 to E9), in reading order. */
+private fun chainSpec(id: String): Pair<(List<java.math.BigDecimal>) -> com.lantechbd.onemate.engine.EqResult, List<Pair<String, List<String>>>>? = when (id) {
+    "gen:vdrop" -> Pair(com.lantechbd.onemate.engine.Electrical::voltageDrop, listOf(
+        "1-phase" to listOf("drop 1-phase (V)", "drop 1-phase (%)", "loss 1-phase (W)"),
+        "3-phase" to listOf("drop 3-phase (V)", "drop 3-phase (%)", "loss 3-phase (W)")))
+    "gen:mcb" -> Pair(com.lantechbd.onemate.engine.Electrical::breaker, listOf(
+        "1-phase" to listOf("I 1-phase (A)", "1-phase × 1.25 (A)", "MCB 1-phase"),
+        "3-phase" to listOf("I 3-phase (A)", "3-phase × 1.25 (A)", "MCB 3-phase")))
+    "gen:house" -> Pair(com.lantechbd.onemate.engine.Electrical::houseLoad, listOf("" to listOf("connected (kW)", "demand (kW)", "current (A)", "main breaker")))
+    "gen:bill" -> Pair(com.lantechbd.onemate.engine.Electrical::bill, listOf("" to listOf("kWh a day", "kWh total"), "" to listOf("cost a day", "cost total")))
+    "gen:backup" -> Pair(com.lantechbd.onemate.engine.Electrical::backup, listOf("" to listOf("stored (Wh)", "usable (Wh)", "backup (h)", "backup (min)")))
+    else -> null
+}
+
 /** A step number written with Bangla digits (the section heading turns it to the page language). */
 internal fun stepNo(n: Int): String = n.toString().map { c -> '\u09E6' + (c - '0') }.joinToString("")
 
@@ -122,7 +136,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable", "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -687,6 +701,32 @@ internal fun GenPicture(id: String, v: List<Double>) {
                     }
                     BasicText(t("Sized by voltage drop only. The cable's current rating must be checked too.", "শুধু ভোল্টেজ ড্রপ ধরে সাইজ। তারের কারেন্ট-রেটিংও আলাদা করে দেখতে হবে।"), style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                 } else BasicText(t("Type current, length, volts and the allowed drop (all above zero).", "কারেন্ট, দৈর্ঘ্য, ভোল্ট ও অনুমোদিত ড্রপ লিখুন (সবই শূন্যের বেশি)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+            }
+            "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup" -> {
+                // The answer as a chain of boxes, one row per group, read from the engine's own rows so picture and answer agree
+                val spec = chainSpec(id)
+                val res = if (spec != null && v.all { good(it) }) try { spec.first(v.map { java.math.BigDecimal(it) }) } catch (e: Exception) { null } else null
+                if (spec != null && res != null && res.rows.isNotEmpty()) {
+                    spec.second.forEach { (name, keys) ->
+                        if (name.isNotEmpty()) BasicText(name, style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        keys.chunked(3).forEach { part ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                part.forEachIndexed { i, key ->
+                                    if (i > 0) BasicText("→", style = TextStyle(color = GColors.TextSecondary, fontSize = 16.sp, fontFamily = InterFamily))
+                                    Column(
+                                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 6.dp, vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        BasicText(key, maxLines = 2, style = TextStyle(color = GColors.TextSecondary, fontSize = 11.sp, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                                        BasicText(res.rows.firstOrNull { it.label == key }?.text ?: "-", maxLines = 1, style = TextStyle(color = if (i == part.size - 1) GColors.Amber else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val note = res.note
+                    if (note != null) BasicText(note, style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                } else BasicText(t("Type the numbers above; every value must be valid.", "উপরে সংখ্যা লিখুন; প্রতিটি মান ঠিক থাকতে হবে।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
             "gen:pinout" -> {
                 // The pin list as a picture: one row per pin; for RJ45 the real wire colours are shown beside each pin
