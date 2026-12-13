@@ -122,7 +122,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -650,6 +650,43 @@ internal fun GenPicture(id: String, v: List<Double>) {
                     }
                     BasicText(t("Input kW ÷ (V × pf) gives the 1-phase current; ÷ (√3 × V × pf) gives the 3-phase line current.", "ইনপুট kW ÷ (V × pf) = ১-ফেজ কারেন্ট; ÷ (√3 × V × pf) = ৩-ফেজ লাইন কারেন্ট।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                 } else BasicText(t("Type kW, volts, a power factor above 0 and an efficiency from 1 to 100.", "kW, ভোল্ট, ০-র বেশি পাওয়ার ফ্যাক্টর ও ১ থেকে ১০০ দক্ষতা লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+            }
+            "gen:cable" -> {
+                // Source, cable and load; the sizes are read from the engine's own answer so the picture never disagrees with it
+                val vals = (0..3).map { v.pick(it) }
+                val res = if (vals.all { good(it) }) try { com.lantechbd.onemate.engine.Electrical.cableSize(vals.map { java.math.BigDecimal(it) }) } catch (e: Exception) { null } else null
+                fun row(label: String): String? = res?.rows?.firstOrNull { it.label == label }?.text
+                val use1 = row("Cu 1-phase use")
+                if (res != null && res.rows.isNotEmpty() && use1 != null) {
+                    val amber = GColors.Amber
+                    val wire = GColors.TextSecondary
+                    Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+                        val sw = 3.dp.toPx()
+                        val y = size.height * 0.45f
+                        val bw = 46.dp.toPx()
+                        val bh = 44.dp.toPx()
+                        drawRoundRect(wire, Offset(0f, y - bh / 2f), Size(bw, bh), CornerRadius(10.dp.toPx()), style = Stroke(sw))
+                        drawRoundRect(wire, Offset(size.width - bw, y - bh / 2f), Size(bw, bh), CornerRadius(10.dp.toPx()), style = Stroke(sw))
+                        drawLine(amber, Offset(bw, y), Offset(size.width - bw, y), sw * 1.6f, StrokeCap.Round)
+                        // Arrow head showing the current direction
+                        val mx = size.width / 2f
+                        drawLine(amber, Offset(mx - 8.dp.toPx(), y - 8.dp.toPx()), Offset(mx, y), sw, StrokeCap.Round)
+                        drawLine(amber, Offset(mx - 8.dp.toPx(), y + 8.dp.toPx()), Offset(mx, y), sw, StrokeCap.Round)
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        BasicText(t("Supply", "সরবরাহ"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+                        BasicText(gtxt(vals[1]) + " m · " + gtxt(vals[0]) + " A", style = TextStyle(color = amber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        BasicText(t("Load", "লোড"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.End))
+                    }
+                    BasicText(t("Allowed drop ", "অনুমোদিত ড্রপ ") + (row("allowed drop (V)") ?: "") + " V", style = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontFamily = InterFamily))
+                    listOf("Cu 1-phase use" to t("Copper, 1-phase", "তামা, ১-ফেজ"), "Cu 3-phase use" to t("Copper, 3-phase", "তামা, ৩-ফেজ"), "Al 1-phase use" to t("Aluminium, 1-phase", "অ্যালুমিনিয়াম, ১-ফেজ")).forEach { (key, name) ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp)) {
+                            BasicText(name, modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+                            BasicText(row(key) ?: "-", style = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        }
+                    }
+                    BasicText(t("Sized by voltage drop only. The cable's current rating must be checked too.", "শুধু ভোল্টেজ ড্রপ ধরে সাইজ। তারের কারেন্ট-রেটিংও আলাদা করে দেখতে হবে।"), style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                } else BasicText(t("Type current, length, volts and the allowed drop (all above zero).", "কারেন্ট, দৈর্ঘ্য, ভোল্ট ও অনুমোদিত ড্রপ লিখুন (সবই শূন্যের বেশি)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
             "gen:pinout" -> {
                 // The pin list as a picture: one row per pin; for RJ45 the real wire colours are shown beside each pin
