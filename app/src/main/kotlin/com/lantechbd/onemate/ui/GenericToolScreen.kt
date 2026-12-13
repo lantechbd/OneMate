@@ -155,6 +155,7 @@ internal fun sampleOf(k: ToolKind): List<String> {
         "gen:awg" -> listOf("1")
         "gen:colorcode" -> listOf("4700")
         "gen:pinout" -> listOf("3")
+        "gen:kwflow" -> listOf("5", "230", "0.8", "90")
         "gen:ptri" -> listOf("230", "10", "0.8")
         "gen:ptri3" -> listOf("400", "10", "0.8")
         else -> null
@@ -499,7 +500,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         else null
                     // v0.1.250: a warning above 50 V on the Ohm page
                     if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
-                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain") t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else t("Own circuit", "নিজের সার্কিট"))
+                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain") t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else if (k.panel == "gen:kwflow") t("From kW to amps", "kW থেকে অ্যাম্পিয়ার") else t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
                     ToolResultCard(kShown, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }

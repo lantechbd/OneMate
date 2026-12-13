@@ -122,7 +122,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -614,6 +614,42 @@ internal fun GenPicture(id: String, v: List<Double>) {
                         BasicText("S " + gtxt(s) + " VA   φ " + gtxt(Math.toDegrees(phi)) + "°", style = TextStyle(color = sCol, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     }
                 } else BasicText(t("Type voltage, current and a power factor from 0 to 1.", "ভোল্টেজ, কারেন্ট ও ০ থেকে ১ এর মধ্যে পাওয়ার ফ্যাক্টর লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+            }
+            "gen:kwflow" -> {
+                // The steps of the answer, same formulas as the engine: input kW = kW / eff, kVA = input / pf, I = input / (V * pf) or / (sqrt(3) * V * pf)
+                val kw = v.pick(0)
+                val volt = v.pick(1)
+                val pf = v.pick(2)
+                val eff = v.pick(3) / 100.0
+                if (good(kw) && good(volt) && good(pf) && good(eff) && kw > 0.0 && volt > 0.0 && pf > 0.0 && pf <= 1.0 && eff > 0.0 && eff <= 1.0) {
+                    val input = kw / eff
+                    val kva = input / pf
+                    val i1 = input * 1000.0 / (volt * pf)
+                    val i3 = input * 1000.0 / (Math.sqrt(3.0) * volt * pf)
+                    @Composable
+                    fun Step(top: String, value: String, modifier: Modifier, hot: Boolean = false) {
+                        Column(
+                            modifier.clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            BasicText(top, maxLines = 1, style = TextStyle(color = GColors.TextSecondary, fontSize = 11.sp, fontFamily = InterFamily))
+                            BasicText(value, maxLines = 1, style = TextStyle(color = if (hot) GColors.Amber else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        }
+                    }
+                    val arrow = TextStyle(color = GColors.TextSecondary, fontSize = 16.sp, fontFamily = InterFamily)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Step(t("Output", "আউটপুট"), gtxt(kw) + " kW", Modifier.weight(1f))
+                        BasicText("÷ η", style = arrow)
+                        Step(t("Input", "ইনপুট"), gtxt(input) + " kW", Modifier.weight(1f))
+                        BasicText("÷ pf", style = arrow)
+                        Step("kVA", gtxt(kva), Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Step(t("1-phase current", "১-ফেজ কারেন্ট"), gtxt(i1) + " A", Modifier.weight(1f), hot = true)
+                        Step(t("3-phase current", "৩-ফেজ কারেন্ট"), gtxt(i3) + " A", Modifier.weight(1f), hot = true)
+                    }
+                    BasicText(t("Input kW ÷ (V × pf) gives the 1-phase current; ÷ (√3 × V × pf) gives the 3-phase line current.", "ইনপুট kW ÷ (V × pf) = ১-ফেজ কারেন্ট; ÷ (√3 × V × pf) = ৩-ফেজ লাইন কারেন্ট।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+                } else BasicText(t("Type kW, volts, a power factor above 0 and an efficiency from 1 to 100.", "kW, ভোল্ট, ০-র বেশি পাওয়ার ফ্যাক্টর ও ১ থেকে ১০০ দক্ষতা লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
             "gen:pinout" -> {
                 // The pin list as a picture: one row per pin; for RJ45 the real wire colours are shown beside each pin

@@ -12,4 +12,4 @@ E14 Generator size | E15 Series-parallel, RC, XL/XC (Partial) | E16 AWG and mm2 
 ## Other engineering (serials to be added from the catalog lists)
 Mechanical Advanced (70), Civil Advanced (97), rest of Engineering Basic: waiting for the user's screenshots.
 
-Status log: 0.1.268 = E2-E14 and E16 got the plain standard page. 0.1.269 = E2 power triangle picture done. Next: E3.
+Status log: 0.1.268 = E2-E14 and E16 got the plain standard page. 0.1.269 = E2 power triangle. 0.1.270 = E3 kW-to-amps steps. Next: E4.
