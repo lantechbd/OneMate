@@ -82,7 +82,7 @@ internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: B
  * With [onSearch] a small box with only a search icon sits before the capture/help/language box, on the title line.
  */
 @Composable
-internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, extra: (@Composable () -> Unit)? = null) {
+internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, extra: (@Composable () -> Unit)? = null) {
     val ambText = GColors.AmberText
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     var open by remember { mutableStateOf(false) }
@@ -106,7 +106,8 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             // Optional extra control (for example the language switch) just before the icon box
             extra?.invoke()
             // v0.1.252: pages with the Ohm / More row carry the warning icon there; all others carry it here
-            if (refIcon) RefNoteIcon()
+            if (refIcon) RefNoteIcon(boxed = onExport != null)
+            if (refIcon && onExport != null) ExportButton(onExport)
             // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
             // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
             val boxShape = RoundedCornerShape(14.dp)
@@ -163,7 +164,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
  * button that opens the full list; the chosen option always stays visible.
  */
 @Composable
-internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, omega: Boolean = false, onSelect: (Int) -> Unit) {
+internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, omega: Boolean = false, onExport: (() -> Unit)? = null, onSelect: (Int) -> Unit) {
     // The state of the full list can be owned by the page (its header search icon opens it too)
     val own = remember { mutableStateOf(false) }
     val pickerState = picker ?: own
@@ -177,34 +178,45 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     // v0.1.249: the selected-tool name and the More button are light blue
     val ChipBlue = androidx.compose.ui.graphics.Color(0xFF7CC4FF)
     val compactRow = compact && ChipGrid.hasPicker(titles.size)
+    // v0.1.255: on a narrow screen the small icon inside More goes first; on a very narrow one the export button moves into the list
+    val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val tight = screenDp < 350
+    val veryTight = screenDp < 310
     if (compactRow) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val box = RoundedCornerShape(14.dp)
-            Box(
-                Modifier.widthIn(min = 96.dp, max = 210.dp).height(40.dp).clip(box).background(GColors.Surface)
-                    .clickable { onPicker(true) }.padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                // v0.1.253: the Ohm page shows an omega sign before the name
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (omega) BasicText("Ω", style = TextStyle(color = ChipBlue, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
-                    BasicText(
-                        titles.getOrElse(selected) { "" }, modifier = Modifier.weight(1f, fill = false), maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
-                    )
+            // The name box takes the free room; a long name gets an ellipsis
+            Box(Modifier.weight(1f)) {
+                Box(
+                    Modifier.widthIn(min = 72.dp, max = 210.dp).height(40.dp).clip(box).background(GColors.Surface)
+                        .clickable { onPicker(true) }.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // v0.1.253: the Ohm page shows an omega sign before the name
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (omega) BasicText("Ω", style = TextStyle(color = ChipBlue, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        BasicText(
+                            titles.getOrElse(selected) { "" }, modifier = Modifier.weight(1f, fill = false), maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            // v0.1.252: the reference-only warning icon, no box, close to More
-            RefNoteIcon()
+            Spacer(Modifier.width(6.dp))
+            // v0.1.255: the reference-only warning icon and the export icon, each in a small rounded box (no outline)
+            RefNoteIcon(boxed = true)
+            if (onExport != null && !veryTight) {
+                Spacer(Modifier.width(6.dp))
+                ExportButton(onExport)
+            }
             Spacer(Modifier.width(6.dp))
             Row(
-                Modifier.widthIn(min = 104.dp).height(40.dp).clip(box).background(GColors.Surface).clickable { onPicker(true) }.padding(horizontal = 14.dp),
+                Modifier.widthIn(min = if (tight) 72.dp else 104.dp).height(40.dp).clip(box).background(GColors.Surface).clickable { onPicker(true) }.padding(horizontal = if (tight) 12.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             ) {
                 BasicText(t("More", "আরও"), style = TextStyle(color = ChipBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, ChipBlue, 2f)
+                if (!tight) SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, ChipBlue, 2f)
             }
         }
     } else if (cells.isNotEmpty()) {
@@ -248,6 +260,16 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
         // The full list as a grid: four columns, as many rows as the options need
         MouseDialog({ onPicker(false); pickQuery = "" }, sidePadding = 12.dp) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(10.dp)) {
+                if (veryTight && onExport != null) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).clickable { onPicker(false); pickQuery = ""; onExport() }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, GColors.Amber, 2.2f)
+                        BasicText(t("Export page", "পেজ এক্সপোর্ট"), style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 // Search the long list by name, the same box as the calculator lists
                 CatalogSearch(pickQuery, { pickQuery = it.take(40) }, Modifier.fillMaxWidth(), t("Search a calculator", "ক্যালকুলেটর খুঁজুন"))
                 Spacer(Modifier.height(8.dp))

@@ -76,7 +76,7 @@ import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-private fun activityOf(context: Context): Activity? {
+internal fun activityOf(context: Context): Activity? {
     var c: Context? = context
     while (c is ContextWrapper) {
         if (c is Activity) return c
@@ -86,7 +86,7 @@ private fun activityOf(context: Context): Activity? {
 }
 
 /** Takes a picture of what is on the screen right now; [done] gets null when the phone could not make one. */
-private fun captureScreen(context: Context, done: (Bitmap?) -> Unit) {
+internal fun captureScreen(context: Context, done: (Bitmap?) -> Unit) {
     val activity = activityOf(context) ?: return done(null)
     val view = activity.window.decorView
     if (view.width <= 0 || view.height <= 0) return done(null)

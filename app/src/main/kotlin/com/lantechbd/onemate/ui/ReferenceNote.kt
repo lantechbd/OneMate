@@ -36,9 +36,11 @@ internal fun referenceBn() =
 
 /** A small warning triangle without a box; a tap opens the reference-only note. Sits on the Ohm / More row or in the tool header. */
 @Composable
-internal fun RefNoteIcon() {
+internal fun RefNoteIcon(boxed: Boolean = false) {
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.size(36.dp).clickable { open = true }, contentAlignment = Alignment.Center) {
+    // v0.1.255: on the Ohm / More row the icon sits in a small rounded box like the chips (no outline)
+    val shapeMod = if (boxed) Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface) else Modifier.size(36.dp)
+    Box(shapeMod.clickable { open = true }, contentAlignment = Alignment.Center) {
         SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 26.dp, GColors.Amber, 2f)
     }
     if (open) {
