@@ -69,7 +69,7 @@ private fun chainSpec(id: String): Pair<(List<java.math.BigDecimal>) -> com.lant
     "gen:pfcap" -> Pair(com.lantechbd.onemate.engine.Electrical::pfCapacitor, listOf("" to listOf("capacitor (kvar)", "kVA before", "kVA after"), "" to listOf("C 1-phase (µF)", "C per phase, delta (µF)")))
     "gen:gensize" -> Pair(com.lantechbd.onemate.engine.Electrical::generator, listOf("" to listOf("peak (kW)", "generator (kW)", "generator (kVA)")))
     "gen:awgmm" -> Pair(com.lantechbd.onemate.engine.Electrical::awg, listOf("" to listOf("diameter (mm)", "area (mm²)", "nearest mm² size", "Cu Ω per km")))
-    else -> ADV_CHAINS[id]
+    else -> ADV_CHAINS[id] ?: EL_CHAINS[id]
 }
 
 /** True for the chain pages (E5 and on): their step 2 is called "Steps of the answer". */
@@ -145,7 +145,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id.startsWith("gen:adv_") || id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable", "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup", "gen:solar", "gen:motor", "gen:xfmr", "gen:pfcap", "gen:gensize", "gen:awgmm")) { GenPicture(id, v); return }
+    if (id.startsWith("gen:adv_") || id.startsWith("gen:el_") || id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout", "gen:ptri", "gen:ptri3", "gen:kwflow", "gen:cable", "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup", "gen:solar", "gen:motor", "gen:xfmr", "gen:pfcap", "gen:gensize", "gen:awgmm")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -711,7 +711,7 @@ internal fun GenPicture(id: String, v: List<Double>) {
                     BasicText(t("Sized by voltage drop only. The cable's current rating must be checked too.", "শুধু ভোল্টেজ ড্রপ ধরে সাইজ। তারের কারেন্ট-রেটিংও আলাদা করে দেখতে হবে।"), style = TextStyle(color = GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                 } else BasicText(t("Type current, length, volts and the allowed drop (all above zero).", "কারেন্ট, দৈর্ঘ্য, ভোল্ট ও অনুমোদিত ড্রপ লিখুন (সবই শূন্যের বেশি)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
-            in ADV_CHAINS.keys, "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup", "gen:solar", "gen:motor", "gen:xfmr", "gen:pfcap", "gen:gensize", "gen:awgmm" -> {
+            in ADV_CHAINS.keys, in EL_CHAINS.keys, "gen:vdrop", "gen:mcb", "gen:house", "gen:bill", "gen:backup", "gen:solar", "gen:motor", "gen:xfmr", "gen:pfcap", "gen:gensize", "gen:awgmm" -> {
                 // The answer as a chain of boxes, one row per group, read from the engine's own rows so picture and answer agree
                 val spec = chainSpec(id)
                 val res = if (spec != null && v.all { good(it) }) try { spec.first(v.map { java.math.BigDecimal(it) }) } catch (e: Exception) { null } else null
