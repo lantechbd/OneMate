@@ -695,14 +695,11 @@ fun CalcContent(
         // v0.1.236: the page marks of the twelve small Basic keys are gone (Basic and Convert no longer slide)
 
         // Tool screens keep the OneMate menu row (More, Khata, history, account) on top; the tool fills the rest
-        // v0.1.255: a box tool lets the OneMate row slide away with its own header (ToolChrome); other tools keep the row in place
+        // v0.1.257: the OneMate menu row always stays; only the tool header block under it slides (ToolChrome)
         if (toolOpen != null) Box(Modifier.fillMaxSize().background(GColors.Background)) {
-        val chromeAnim = rememberChromeAnim()
-        val chromeDens = androidx.compose.ui.platform.LocalDensity.current
         Column(Modifier.fillMaxSize()) {
             // The camera in full screen hides this row (the way back is on the camera itself)
-            if (ToolChrome.enabled) Spacer(Modifier.height(with(chromeDens) { (chromeAnim.space * ToolChrome.topPx).toDp() }))
-            else if (!(toolOpen == "measure" && ArFull.on)) Box(Modifier.padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
+            if (!(toolOpen == "measure" && ArFull.on)) Box(Modifier.padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
                 TopRow(user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() }, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome)
             }
             PictureHost(Modifier.weight(1f).fillMaxWidth(), toolOpen) {
@@ -908,15 +905,6 @@ fun CalcContent(
 
             }
                 }
-        if (ToolChrome.enabled) Box(
-            Modifier.align(Alignment.TopStart).fillMaxWidth()
-                .graphicsLayer { translationY = -(1f - chromeAnim.visible) * (ToolChrome.topPx + ToolChrome.headPx + 16f * chromeDens.density) }
-                .background(GColors.Background)
-                .padding(start = 16.dp, end = 16.dp)
-                .onSizeChanged { ToolChrome.topPx = it.height },
-        ) {
-            TopRow(user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() }, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome)
-        }
         }
 
         // The More sheet is drawn over a tool that stays open under it, so the tool is still there when Back returns to it

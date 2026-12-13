@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -180,7 +181,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // v0.1.248: typing into a block of the Circuit Lab (the same keypad writes into it while a block is chosen)
     // v0.1.254: the Default button raises this number; every state holder below starts again when it changes
     val resetTick = remember { mutableStateOf(0) }
-    val labEdit = remember(resetTick.value) { LabEdit() }
+    // v0.1.257: the Default icon of the Circuit Lab step restarts only the lab
+    val labTick = remember { mutableStateOf(0) }
+    val labEdit = remember(resetTick.value, labTick.value) { LabEdit() }
     // v0.1.250: choices of the safe-choice and cost sections of the Ohm page
     val safe = remember(resetTick.value) { SafeState() }
     fun edit(change: (String) -> String) {
@@ -275,7 +278,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 acc += dy
                 val d = dens.density
                 if (!ToolChrome.collapsed) {
-                    if (acc < -56f * d && bodyScroll.maxValue > (ToolChrome.topPx + ToolChrome.headPx) * 1.2f) {
+                    if (acc < -56f * d && bodyScroll.maxValue > ToolChrome.headPx * 1.2f) {
                         ToolChrome.collapsed = true; ToolChrome.floating = false; acc = 0f
                     }
                 } else if (acc > 28f * d) {
@@ -309,14 +312,6 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     BasicText(t("close keypad ✕", "কীবোর্ড বন্ধ ✕"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                 } else {
                     BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = if (panelTool) GColors.TextSecondary else ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                }
-                // v0.1.254: Default puts the page back to its start values
-                Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).clickable { resetPage() }.padding(horizontal = 9.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    SvgIcon(listOf("M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"), 12.dp, ambText, 2.4f)
-                    BasicText(t("Default", "ডিফল্ট"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 }
             }
         }
@@ -442,8 +437,14 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     // v0.1.247: the standard sections of a component page after its own circuit
                     val panelName = k.panel ?: ""
                     val nv = numbers.map { it?.toDouble() ?: Double.NaN }
-                    SectionHead("৩", "Circuit Lab")
-                    androidx.compose.runtime.key(resetTick.value) {
+                    SectionHead("৩", "Circuit Lab", end = {
+                        Box(
+                            Modifier.size(width = 44.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh)
+                                .clickable { labTick.value = labTick.value + 1; labEdit.key = null; labEdit.text = "" },
+                            contentAlignment = Alignment.Center,
+                        ) { SvgIcon(listOf("M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"), 16.dp, ambText, 2.4f) }
+                    })
+                    androidx.compose.runtime.key(resetTick.value, labTick.value) {
                         LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
                             labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
                         }
@@ -508,8 +509,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     Column(
         Modifier.align(Alignment.TopStart).fillMaxWidth()
             .graphicsLayer {
-                val shift = (1f - chrome.visible) * (ToolChrome.topPx + ToolChrome.headPx + extra16)
-                translationY = (1f - chrome.space) * ToolChrome.topPx - shift
+                val shift = (1f - chrome.visible) * (ToolChrome.headPx + extra16)
+                translationY = -shift
             }
             .then(if (chrome.space < 0.99f) Modifier.shadow(10.dp) else Modifier)
             .background(GColors.Background)

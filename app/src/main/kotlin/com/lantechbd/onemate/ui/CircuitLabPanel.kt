@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,7 +98,7 @@ internal val OhmBlue = Color(0xFF7CC4FF)
 
 /** A numbered heading of a section of a component page. */
 @Composable
-internal fun SectionHead(number: String, title: String) {
+internal fun SectionHead(number: String, title: String, end: (@Composable () -> Unit)? = null) {
     // v0.1.254: the number follows the page language (2 in English, ২ in Bangla) and the badge and title use the Ohm light blue
     val shown = if (UiSettings.shownBangla) number else number.map { c -> if (c in '\u09E6'..'\u09EF') ('0' + (c - '\u09E6')) else c }.joinToString("")
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,6 +106,10 @@ internal fun SectionHead(number: String, title: String) {
             BasicText(shown, style = TextStyle(color = GColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         }
         BasicText(title, style = TextStyle(color = OhmBlue, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        if (end != null) {
+            Spacer(Modifier.weight(1f))
+            end()
+        }
     }
 }
 

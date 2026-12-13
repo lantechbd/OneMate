@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * v0.1.255: the top "chrome" of a box-tool page (OneMate row, tool header, tool chips) can slide away while the page is
+ * v0.1.255: the header block of a tool page (tool header and tool chips; v0.1.257: the OneMate menu row always stays) can slide away while the page is
  * scrolled, and slide back as a floating bar over the page on a short drag down.
  * [collapsed] releases the room the chrome takes; [floating] shows it over the page without moving the page.
  */

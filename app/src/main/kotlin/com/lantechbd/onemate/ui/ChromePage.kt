@@ -59,7 +59,7 @@ internal class ChromePage {
             acc += dy
             val d = density
             if (!ToolChrome.collapsed) {
-                if (acc < -56f * d && sc.maxValue > (ToolChrome.topPx + ToolChrome.headPx) * 1.2f) {
+                if (acc < -56f * d && sc.maxValue > ToolChrome.headPx * 1.2f) {
                     ToolChrome.collapsed = true; ToolChrome.floating = false; acc = 0f
                 }
             } else if (acc > 28f * d) {
@@ -129,8 +129,8 @@ internal fun ChromePageHost(
         Column(
             Modifier.align(Alignment.TopStart).fillMaxWidth()
                 .graphicsLayer {
-                    val shift = (1f - chrome.visible) * (ToolChrome.topPx + ToolChrome.headPx + extra16)
-                    translationY = (1f - chrome.space) * ToolChrome.topPx - shift
+                    val shift = (1f - chrome.visible) * (ToolChrome.headPx + extra16)
+                    translationY = -shift
                 }
                 .then(if (chrome.space < 0.99f) Modifier.shadow(10.dp) else Modifier)
                 .background(GColors.Background)
