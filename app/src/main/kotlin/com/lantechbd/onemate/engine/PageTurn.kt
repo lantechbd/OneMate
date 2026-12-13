@@ -17,12 +17,12 @@ object PageTurn {
     fun progress(drag: Float, width: Float, forward: Boolean): Float {
         if (width <= 0f) return 0f
         val along = if (forward) -drag else drag
-        // Progress 1 = 0.714 of the width, so with COMMIT 0.98 the finger must travel 70% of the width to finish the turn
-        return (along / (width * 0.714f)).coerceIn(0f, 1f)
+        // v0.1.236: progress 1 = 0.51 of the width, so with COMMIT 0.98 the finger must travel 50% of the width to finish the turn
+        return (along / (width * 0.51f)).coerceIn(0f, 1f)
     }
 
     /** True when lifting the finger completes the turn. [speed] is positive in the direction of the turn. */
-    // A fast flick does not count: the finger has to travel 70% of the width (progress 1 = 0.714 of the width)
+    // A fast flick does not count: the finger has to travel 50% of the width (progress 1 = 0.51 of the width)
     fun completes(progress: Float, speed: Float): Boolean = progress >= COMMIT
 
     /**

@@ -203,6 +203,8 @@ internal object FlipUi {
             if (!done) {
                 // Not turned far enough: the old keypad comes back under the flat picture before the picture is removed
                 recording = false
+                // The turn from Scientific did not finish: the wish for the Convert page goes with it
+                ConvUi.wantConvert = false
                 switchKeypad(context)
                 withFrameMillis { }
                 withFrameMillis { }
@@ -258,9 +260,9 @@ internal fun Modifier.keyPage(): Modifier = onGloballyPositioned {
 
 /**
  * Put on a box that stays while the keypad inside it changes. One finger moved sideways over the number keys changes
- * the page; taps are not touched. v0.1.235: the three pages stand in a row, Scientific - Basic - Convert. On Basic a move
- * to the right turns to Scientific (a turning page that follows the finger) and a move to the left brings Convert; on
- * Scientific a move to the left and on Convert a move to the right go back to Basic. The other direction does nothing.
+ * the page; taps are not touched. v0.1.236: the three pages turn round in a ring. On Basic a move
+ * to the left turns to the next page of the ring Basic - Scientific - Convert, a move to the right to the page before it (v0.1.236); a
+ * turn to Scientific is a turning page, Basic and Convert change by the small pager. A move over the small keys does nothing.
  */
 internal fun Modifier.pageFlip(): Modifier = composed {
     val context = LocalContext.current
@@ -288,17 +290,20 @@ internal fun Modifier.pageFlip(): Modifier = composed {
                     val dx = c.position.x - start.x
                     val dy = c.position.y - start.y
                     if (!turning && !swallow && !FlipUi.busy && FlipUi.zoneDown == down.id && abs(dx) >= need && abs(dx) > abs(dy) * 0.6f) {
-                        val right = dx > 0f
-                        val flip = if (UiSettings.sci) !right else !ConvUi.active && right
+                        // v0.1.236: the pages turn round in a ring, Basic - Scientific - Convert - Basic. A move to the
+                        // left goes to the next page, a move to the right to the one before.
+                        val left = dx < 0f
+                        val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
+                        // Only Scientific <-> Basic and Convert <-> Scientific are page turns; Basic <-> Convert is the small pager
+                        val flip = when (here) { 0 -> left; 1 -> !left; else -> true }
+                        if (here == 2) ConvUi.wantConvert = left
                         if (flip) {
                             turning = true
-                            goForward = dx < 0f
+                            goForward = left
                             FlipUi.begin(context, goForward, scope)
                         } else {
                             swallow = true
-                            if (!UiSettings.sci) {
-                                if (ConvUi.active) { if (right) ConvUi.basicAsks += 1 } else ConvUi.convertAsks += 1
-                            }
+                            if (here == 0) ConvUi.convertAsks += 1 else ConvUi.basicAsks += 1
                         }
                     }
                     if (swallow) event.changes.forEach { it.consume() }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -130,6 +132,21 @@ internal object ConvUi {
         text = if (t.length >= 3 && t.endsWith(" ") && t[t.length - 2] in "+−×÷" && t[t.length - 3] == ' ') t.dropLast(3) else t.dropLast(1)
     }
 
+    /** CE: takes away the last piece of the line (a number, a unit or a sign), the one just written. */
+    fun clearEntry() {
+        problem = null
+        val t = text.trimEnd()
+        val i = t.lastIndexOf(' ')
+        text = if (i < 0) "" else t.substring(0, i + 1)
+    }
+
+    /** AC: clears the whole line and what was shown for it. */
+    fun clearAll() {
+        problem = null
+        text = ""
+        lastGood = null
+    }
+
     /** Writes a unit after the number at the end of the line. */
     fun unit(name: String) {
         problem = null
@@ -161,11 +178,16 @@ internal object ConvUi {
 internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, state: CalcState?) {
     val n = BasicPagesUi.COUNT
     // The pager has a huge page count and starts in the middle, so it can be turned either way without an end
-    val start = remember { (Int.MAX_VALUE / 2).let { it - it % n } }
+    // v0.1.236: opens on the Convert page when it was asked for from Scientific (no flash of the Basic page)
+    val start = remember { (Int.MAX_VALUE / 2).let { it - it % n + (if (ConvUi.wantConvert) 1 else 0) } }
     val pager = rememberPagerState(initialPage = start, pageCount = { Int.MAX_VALUE })
-    SideEffect {
-        BasicPagesUi.page = pager.currentPage % n
-        ConvUi.active = pager.settledPage % n == 1
+    // v0.1.236: the first value is set at once; later changes are followed as state, not on a chance recomposition
+    remember { ConvUi.active = start % n == 1; ConvUi.wantConvert = false; true }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage % n == 1 }.collect { ConvUi.active = it }
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage % n }.collect { BasicPagesUi.page = it }
     }
     DisposableEffect(Unit) { onDispose { BasicPagesUi.bounds = null; ConvUi.active = false } }
     // A tap on the word "Basic" in the Convert box turns the page back, the same way a swipe does
@@ -192,19 +214,13 @@ internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: (
             if (pager.currentPage != convert || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(convert)
         }
     }
-    LaunchedEffect(Unit) {
-        if (ConvUi.wantConvert) {
-            ConvUi.wantConvert = false
-            val now = pager.currentPage
-            pager.scrollToPage(now - now % n + 1)
-        }
-    }
     Box(
         Modifier.fillMaxWidth().onGloballyPositioned {
             BasicPagesUi.bounds = it.boundsInRoot()
         },
     ) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth(), pageSpacing = 8.dp) { p ->
+        // v0.1.236: a move over these small keys no longer turns the page (the big keys below do that)
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth(), pageSpacing = 8.dp, userScrollEnabled = false) { p ->
             when (p % n) {
                 0 -> FnBasicPage(faces, onAction, onMemory, tools)
                 else -> ConvTop()
@@ -229,18 +245,19 @@ private val ConvGap = 8.dp
 private val PadKeyHeight = 64.dp
 private val LetterKeyHeight = 50.dp
 private val ConvKeyShape = RoundedCornerShape(22.dp)
+private val UnitKeyShape = RoundedCornerShape(9.dp)
 
 /** The face of one key of the Convert keyboard; its place and size come from [modifier]. */
 @Composable
 private fun ConvKeyBox(
     modifier: Modifier, label: String, ink: Color = GColors.TextPrimary, fill: Color = KeyStyles.pillFill(KeyStyles.basic),
-    size: Int = 26, icon: List<String>? = null, onClick: () -> Unit,
+    size: Int = 26, icon: List<String>? = null, shape: Shape = ConvKeyShape, onClick: () -> Unit,
 ) {
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
-        modifier.clip(ConvKeyShape).background(if (pressed) GColors.SurfaceHigh else fill)
+        modifier.clip(shape).background(if (pressed) GColors.SurfaceHigh else fill)
             .clickable(interactionSource = interaction, indication = null) { keyTap(view); onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -253,8 +270,8 @@ private fun ConvKeyBox(
 @Composable
 private fun RowScope.ConvKey(
     label: String, height: Dp = PadKeyHeight, ink: Color = GColors.TextPrimary, fill: Color = KeyStyles.pillFill(KeyStyles.basic),
-    size: Int = 26, icon: List<String>? = null, onClick: () -> Unit,
-) = ConvKeyBox(Modifier.weight(1f).height(height), label, ink, fill, size, icon, onClick)
+    size: Int = 26, icon: List<String>? = null, shape: Shape = ConvKeyShape, onClick: () -> Unit,
+) = ConvKeyBox(Modifier.weight(1f).height(height), label, ink, fill, size, icon, shape, onClick)
 
 private val SwapIcon = listOf("M4 8h15l-4-4", "M20 16H5l4 4")
 private val ShiftIcon = listOf("M12 4l-7 8h4v7h6v-7h4z")
@@ -290,9 +307,11 @@ private fun ConvTop() {
             UnitSide(t("TO", "তে"), ConvUi.to.unit) { ConvUi.pick = 2 }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            // v0.1.236: lightly rounded small keys; the last one opens the letters
             for (u in quickUnits(ConvUi.from, ConvUi.to)) {
-                ConvKey(u, height = 44.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 15) { ConvUi.unit(u) }
+                ConvKey(u, height = 40.dp, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 15, shape = UnitKeyShape) { ConvUi.unit(u) }
             }
+            ConvKey("abc", height = 40.dp, ink = GColors.TextSecondary, size = 14, shape = UnitKeyShape) { ConvUi.letters = true }
         }
     }
 }
@@ -313,7 +332,7 @@ private fun RowScope.UnitSide(word: String, unit: String, onClick: () -> Unit) {
 
 /**
  * The keyboard of the Convert page, in the place of the Basic number keys: a big number pad with the signs, delete, the
- * fraction line and "=", and a second face with the letters a-z. A sideways move over it turns the page to Scientific.
+ * fraction line and "=", and a second face with the letters a-z. A sideways move over it turns the page round in the ring Basic - Scientific - Convert.
  */
 @Composable
 internal fun ConvKeys(onAction: (CalcAction) -> Unit, modifier: Modifier = Modifier) {
@@ -360,6 +379,8 @@ internal fun ConvKeys(onAction: (CalcAction) -> Unit, modifier: Modifier = Modif
             }
         }
     } else Column(modifier.fillMaxWidth(), verticalArrangement = gap) {
+        // v0.1.236: right column from the top: delete, CE, fraction line, "="; the signs keep their column; AC is at the bottom left
+        val red = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
             for (c in "789") ConvKey(c.toString()) { digit(c) }
             ConvKey("÷", ink = amber, fill = soft, size = 28) { ConvUi.sign('÷') }
@@ -368,28 +389,19 @@ internal fun ConvKeys(onAction: (CalcAction) -> Unit, modifier: Modifier = Modif
         Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
             for (c in "456") ConvKey(c.toString()) { digit(c) }
             ConvKey("×", ink = amber, fill = soft, size = 28) { ConvUi.sign('×') }
+            ConvKey("CE", ink = red, fill = soft, size = 22) { ConvUi.clearEntry() }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
+            for (c in "123") ConvKey(c.toString()) { digit(c) }
+            ConvKey("−", ink = amber, fill = soft, size = 28) { ConvUi.sign('−') }
             ConvKey("/", ink = GColors.TextSecondary, fill = soft, size = 24) { ConvUi.type("/") }
         }
-        // The last two rows share one tall "=" key in the fifth place
-        Box(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = gap) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-                    for (c in "123") ConvKey(c.toString()) { digit(c) }
-                    ConvKey("−", ink = amber, fill = soft, size = 28) { ConvUi.sign('−') }
-                    Spacer(Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
-                    ConvKey("abc", ink = GColors.TextSecondary, fill = soft, size = 16) { ConvUi.letters = true }
-                    ConvKey("0") { digit('0') }
-                    ConvKey(".") { ConvUi.type(".") }
-                    ConvKey("+", ink = amber, fill = soft, size = 28) { ConvUi.sign('+') }
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-            Row(Modifier.matchParentSize(), horizontalArrangement = gap) {
-                Spacer(Modifier.weight(1f)); Spacer(Modifier.weight(1f)); Spacer(Modifier.weight(1f)); Spacer(Modifier.weight(1f))
-                ConvKeyBox(Modifier.weight(1f).fillMaxHeight(), "=", ink = GColors.Ink, fill = GColors.Amber, size = 32) { finish() }
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
+            ConvKey("AC", ink = red, fill = soft, size = 22) { ConvUi.clearAll() }
+            ConvKey("0") { digit('0') }
+            ConvKey(".") { ConvUi.type(".") }
+            ConvKey("+", ink = amber, fill = soft, size = 28) { ConvUi.sign('+') }
+            ConvKey("=", ink = GColors.Ink, fill = GColors.Amber, size = 32) { finish() }
         }
     }
 }
@@ -477,26 +489,29 @@ internal fun ConvertDisplay(modifier: Modifier = Modifier) {
 @Composable
 internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
     val view = LocalView.current
+    // Pages: 0 Basic, 1 Convert, 2 Scientific. v0.1.236: the words stand in the order Basic, Scientific, Convert
     val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
+    val ids = listOf(0, 2, 1)
     val names = listOf(t("Basic", "বেসিক"), t("Convert", "কনভার্ট"), t("Scientific", "সায়েন্টিফিক"))
     Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-        names.forEachIndexed { i, name ->
+        ids.forEach { id ->
+            val name = names[id]
             val interaction = remember { MutableInteractionSource() }
             Box(
                 Modifier.fillMaxHeight().clickable(interactionSource = interaction, indication = null) {
-                    if (i != here) {
+                    if (id != here) {
                         keyTap(view)
                         when {
-                            here == 0 && i == 1 -> ConvUi.convertAsks += 1
-                            here == 1 && i == 0 -> ConvUi.basicAsks += 1
-                            here == 2 && i == 1 -> { ConvUi.wantConvert = true; onTurn() }
-                            else -> onTurn()
+                            here == 0 && id == 1 -> ConvUi.convertAsks += 1
+                            here == 1 && id == 0 -> ConvUi.basicAsks += 1
+                            here == 2 && id == 1 -> { ConvUi.wantConvert = true; onTurn() }
+                            else -> { ConvUi.wantConvert = false; onTurn() }
                         }
                     }
                 }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(name, style = TextStyle(color = if (i == here) GColors.TextPrimary else GColors.TabText, fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+                BasicText(name, style = TextStyle(color = if (id == here) GColors.TextPrimary else GColors.TabText, fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
             }
         }
     }

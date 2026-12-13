@@ -138,8 +138,8 @@ class Version0123Test {
     @Test
     fun pageTurnRules() {
         assertEquals(0f, PageTurn.progress(100f, 1000f, true), 0f)
-        assertEquals(0.5f, PageTurn.progress(-400f, 1000f, true), 0.001f)
-        assertEquals(0.5f, PageTurn.progress(400f, 1000f, false), 0.001f)
+        assertEquals(0.5f, PageTurn.progress(-255f, 1000f, true), 0.001f)
+        assertEquals(0.5f, PageTurn.progress(255f, 1000f, false), 0.001f)
         assertTrue(PageTurn.completes(0.1f, 1f))
         assertFalse(PageTurn.completes(0.9f, -1f))
         assertFalse(PageTurn.completes(0.3f, 0f))
