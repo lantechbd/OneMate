@@ -227,6 +227,16 @@ private fun compCalc(id: String, v: List<Double>, type: CompType, stored: Double
     return CCalc(stats, warns, infos, glow, rating, recommended, ratings, ratingUnit(id))
 }
 
+/** v0.1.247: how much of its rating a part is loaded with, for the graph at the end of the page. */
+internal class CompGauge(val fraction: Float, val rating: Double, val unit: String, val needed: Boolean)
+
+internal fun compGauge(id: String, v: List<Double>, state: CompState): CompGauge? {
+    val types = COMP_TYPES[id] ?: return null
+    val type = types[(state.type[id] ?: 0).coerceIn(0, types.size - 1)]
+    val calc = compCalc(id, v, type, state.rating[id] ?: 0.0)
+    return CompGauge(calc.glow, calc.rating, calc.unit, type.flag != 2 && id != "sensor" && calc.rating > 0.0)
+}
+
 /**
  * v0.1.246: live page of a part of the Electronics list: a circuit with the part drawn, an On / Off switch, the kind and
  * rating as drop-downs, readouts and warnings. [id] names the page; [v] are the typed numbers; [setBox] fills a box of the

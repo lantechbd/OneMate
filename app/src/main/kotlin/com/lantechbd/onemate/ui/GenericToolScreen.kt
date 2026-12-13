@@ -176,6 +176,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val xf = remember { XfState() }
     val comp = remember { CompState() }
     val panelTool = k.panel != null
+    // v0.1.247: the Back key closes the keypad of a panel page first
+    androidx.activity.compose.BackHandler(enabled = panelTool && keyOpen) { keyOpen = false }
     val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
         val volt = numbers[0]?.toDouble() ?: Double.NaN
         val amp = numbers[1]?.toDouble() ?: Double.NaN
@@ -239,7 +241,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(t("INPUTS", "ইনপুট"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontFamily = InterFamily))
             if (panelTool && keyOpen) {
-                BasicText(t("close keypad", "কীবোর্ড বন্ধ"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                BasicText(t("close keypad ✕", "কীবোর্ড বন্ধ ✕"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
             } else {
                 BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             }
@@ -332,7 +334,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                             XfPanel(numbers.getOrNull(0)?.toDouble() ?: Double.NaN, numbers.getOrNull(1)?.toDouble() ?: Double.NaN, numbers.getOrNull(2)?.toDouble() ?: Double.NaN, xf)
                         })
                         else null
-                    ToolResultCard(k, result, onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
+                    if (panelTool) SectionHead("২", t("Own circuit", "নিজের সার্কিট"))
+                    // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
+                    ToolResultCard(k, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }
                 val note = result.note
                 if (note != null) {
@@ -345,7 +349,12 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 }
                 if (result.rows.isNotEmpty()) {
                     val whole = k.title + "\n" + result.rows.joinToString("\n") { (if (it.label.isEmpty()) "" else it.label + " = ") + it.text }
+                    val useRow = result.rows.firstOrNull { k.mainRow != null && it.label.startsWith(k.mainRow) && it.numeric != null } ?: result.rows.firstOrNull { it.numeric != null }
+                    val useNumber = useRow?.numeric
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (panelTool && useNumber != null) {
+                            BasicText(t("Use in calculator", "ক্যালকুলেটরে বসান"), modifier = Modifier.clickable { onUse(if (useNumber.startsWith(TOOL_MINUS)) "($useNumber)" else useNumber) }.padding(vertical = 4.dp), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        }
                         BasicText(t("Copy", "কপি"), modifier = Modifier.clickable { clipboard.setText(AnnotatedString(whole)) }.padding(vertical = 4.dp), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         BasicText(t("Share", "শেয়ার"), modifier = Modifier.clickable {
                             val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, whole) }
@@ -353,8 +362,19 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         }.padding(vertical = 4.dp), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     }
                 }
-                if (result.rows.any { it.numeric != null }) {
+                if (!panelTool && result.rows.any { it.numeric != null }) {
                     BasicText(t("Tap an answer to use it in the calculator", "উত্তরে ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+                }
+                if (panelTool) {
+                    // v0.1.247: the standard sections of a component page after its own circuit
+                    val panelName = k.panel ?: ""
+                    val nv = numbers.map { it?.toDouble() ?: Double.NaN }
+                    SectionHead("৩", "Circuit Lab")
+                    LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN))
+                    SectionHead("৪", t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
+                    SchematicPanel(panelName, k.labels.take(count), nv)
+                    SectionHead("৫", t("Graph", "গ্রাফ"))
+                    GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
                 }
             }
             }
@@ -365,14 +385,14 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         PicturePeek()
         if (!panelTool) inputBoxes()
 
-        // Done bar of the keypad (panel pages only)
+        // Close bar of the keypad (panel pages only): a cross closes it
         if (panelTool && keyOpen) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             BasicText(
-                t("✓ Done", "✓ হয়েছে"),
+                "✕",
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber.copy(alpha = 0.16f))
                     .border(1.dp, GColors.Amber, RoundedCornerShape(10.dp))
-                    .clickable { keyOpen = false }.padding(horizontal = 18.dp, vertical = 7.dp),
-                style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                    .clickable { keyOpen = false }.padding(horizontal = 20.dp, vertical = 6.dp),
+                style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
             )
         }
         if (!panelTool || keyOpen) ToolKeypadCompact(
