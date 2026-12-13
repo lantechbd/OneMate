@@ -159,14 +159,11 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
         if (have < (if (i == 0) 1 else 2)) tab = 0
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(t("Statistics", "পরিসংখ্যান"), onBack, toolHelp("stats"), refIcon = !ChipGrid.hasPicker(statKindTitles().size))
+    val page = rememberChromePage()
+    ChromePageHost(page, t("Statistics", "পরিসংখ্যান"), header = { onExport ->
+        ToolHeader(t("Statistics", "পরিসংখ্যান"), onBack, toolHelp("stats"), refIcon = !ChipGrid.hasPicker(statKindTitles().size), onExport = onExport)
         ToolChips(statKindTitles(), kind, compact = true, onSelect = ::pickKind)
+    }) {
 
         // Tabs
         val tabs = if (kind == 0) listOf(t("Data", "তথ্য") to 0, t("Result", "ফল") to 1, t("Plot", "চিত্র") to 3)
@@ -195,7 +192,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                     BasicText("x", modifier = Modifier.weight(1f).padding(start = 4.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     BasicText(second, modifier = Modifier.weight(1f).padding(start = 4.dp), maxLines = 1, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(tableScroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().chromeBody(page, tableScroll).verticalScroll(tableScroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     rows.forEachIndexed { r, cell ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText((r + 1).toString(), modifier = Modifier.width(28.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
@@ -227,7 +224,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                 }
             }
             1 -> {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val note = result.note
                     if (result.rows.isEmpty()) {
                         BasicText(note ?: t("Enter the data first", "আগে তথ্য দিন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
@@ -249,7 +246,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
             }
             else -> {
                 // Estimate tab
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (model == null) {
                         BasicText(result.note ?: t("Enter the data first", "আগে তথ্য দিন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
                     } else {

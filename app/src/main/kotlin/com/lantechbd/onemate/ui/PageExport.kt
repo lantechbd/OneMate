@@ -117,13 +117,15 @@ private fun readNodes(activity: Activity): List<Pair<Rect, String>> {
  * in steps and joining the screen pictures, then the part below the body. The scroll place is put back afterwards.
  * Returns null when the phone gives no screen picture.
  */
-internal suspend fun capturePage(context: Context, scroll: ScrollState, probe: PageProbe, wantTexts: Boolean): PageShot? {
+internal suspend fun capturePage(context: Context, scroll: ScrollState?, probe: PageProbe, wantTexts: Boolean): PageShot? {
     val activity = activityOf(context) ?: return null
     val page = probe.page
-    val body = probe.body
-    if (body.height < 40f || page.height < body.height) return null
-    val saved = scroll.value
-    scroll.scrollTo(0)
+    // A page whose body does not scroll is taken as one screen picture (the body is an empty strip at the bottom)
+    val body = if (scroll == null) Rect(page.left, page.bottom, page.right, page.bottom) else probe.body
+    if (page.height < 40f) return null
+    if (scroll != null && (body.height < 40f || page.height < body.height)) return null
+    val saved = scroll?.value ?: 0
+    scroll?.scrollTo(0)
     delay(260)
     val first = grab(context) ?: return null
     val w = first.width
@@ -134,7 +136,7 @@ internal suspend fun capturePage(context: Context, scroll: ScrollState, probe: P
     val h = bBottom - bTop
     val topH = bTop - top
     val botH = pBottom - bBottom
-    val max = scroll.maxValue
+    val max = scroll?.maxValue ?: 0
     val totalH = topH + max + h + botH
     var f = 1f
     if (w.toFloat() * totalH > MAX_PIXELS) f = Math.sqrt((MAX_PIXELS / (w.toFloat() * totalH)).toDouble()).toFloat()
@@ -179,14 +181,14 @@ internal suspend fun capturePage(context: Context, scroll: ScrollState, probe: P
     val step = Math.max(1, (h * 0.8f).toInt())
     var firstFrame = true
     while (true) {
-        val sNow = scroll.value
+        val sNow = scroll?.value ?: 0
         val from = Math.max(0, drawn - sNow)
         put(frame, bTop + from, bBottom, topH + drawn)
         drawn = sNow + h
         collect(sNow, firstFrame)
         firstFrame = false
         if (sNow >= max) break
-        scroll.scrollTo(Math.min(sNow + step, max))
+        scroll?.scrollTo(Math.min(sNow + step, max))
         delay(260)
         if (frame !== first) frame.recycle()
         val next = grab(context)
@@ -195,7 +197,7 @@ internal suspend fun capturePage(context: Context, scroll: ScrollState, probe: P
     }
     if (frame !== first) frame.recycle()
     first.recycle()
-    scroll.scrollTo(saved)
+    scroll?.scrollTo(saved)
     if (failed) { out.recycle(); return null }
     return PageShot(out, texts)
 }
@@ -302,7 +304,7 @@ private fun textPdf(texts: List<ShotText>, title: String): ByteArray {
  * [prepare] opens folded cards and closes the keypad before the picture; [restore] puts them back.
  */
 internal suspend fun runPageExport(
-    context: Context, scroll: ScrollState, probe: PageProbe, title: String, kind: PageKind, big: Boolean, share: Boolean,
+    context: Context, scroll: ScrollState?, probe: PageProbe, title: String, kind: PageKind, big: Boolean, share: Boolean,
     prepare: () -> Unit, restore: () -> Unit,
 ) {
     prepare()

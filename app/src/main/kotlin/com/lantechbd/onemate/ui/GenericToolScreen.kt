@@ -517,7 +517,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             .onSizeChanged { ToolChrome.headPx = it.height },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = { exportOpen = true })
+        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }))
         ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
     }
     }

@@ -147,20 +147,14 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         active = 0
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        // Header: back button and title
-        ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"), refIcon = !ChipGrid.hasPicker(kindTitles().size))
-
-        // Kinds: the same four-column grid as the other tools (the last cell opens the full list)
+    val page = rememberChromePage()
+    ChromePageHost(page, t("Equation", "সমীকরণ"), header = { onExport ->
+        ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"), refIcon = !ChipGrid.hasPicker(kindTitles().size), onExport = onExport)
         ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }
+    }) {
 
         // The answer takes all the free room between the header and the number boxes
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BasicText(equationText(kind, texts), style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             if (result == null) {
                 BasicText(t("Type all the numbers", "সব সংখ্যা লিখুন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))

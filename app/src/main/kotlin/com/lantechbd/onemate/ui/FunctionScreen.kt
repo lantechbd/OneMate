@@ -271,18 +271,15 @@ fun FunctionScreen(
         current[active] = change(current[active])
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"), refIcon = !ChipGrid.hasPicker(functionKindTitles().size))
+    val page = rememberChromePage()
+    ChromePageHost(page, t("Function tools", "ফাংশন টুল"), header = { onExport ->
+        ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"), refIcon = !ChipGrid.hasPicker(functionKindTitles().size), onExport = onExport)
         ToolChips(functionKindTitles(), kind, compact = true) { kind = it; active = 0; tab = 0 }
+    }) {
         ToolTabs(listOf(t("Input", "ইনপুট"), t("Result", "ফল")), tab) { tab = it }
 
         if (tab == 0) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 groups(kind, labels.size).forEach { group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         group.forEach { i ->
@@ -322,7 +319,7 @@ fun FunctionScreen(
                 extraVariables = if (kind == K_CALC) listOf("Y", "A", "B", "D", "F") else if (kind == K_VERIFY) listOf("=", "≠", "<", ">", "≤", "≥") else emptyList(),
             )
         } else {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val o = outcome
                 if (running || o == null) {
                     BasicText("…", style = TextStyle(color = GColors.TextSecondary, fontSize = 28.sp, fontFamily = InterFamily))

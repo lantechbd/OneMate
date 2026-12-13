@@ -107,7 +107,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             extra?.invoke()
             // v0.1.252: pages with the Ohm / More row carry the warning icon there; all others carry it here
             if (refIcon) RefNoteIcon(boxed = onExport != null)
-            if (refIcon && onExport != null) ExportButton(onExport)
+            if (onExport != null) ExportButton(onExport)
             // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
             // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
             val boxShape = RoundedCornerShape(14.dp)

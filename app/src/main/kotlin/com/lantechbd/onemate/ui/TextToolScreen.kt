@@ -59,15 +59,11 @@ internal fun TextToolScreen(title: String, kinds: List<TextKind>, onBack: () -> 
     }
     // This page has no picture; an older one from another tool is cleared
     ReportResult(null)
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .imePadding()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader(title, onBack, help, refIcon = !ChipGrid.hasPicker(kinds.size))
+    val page = rememberChromePage()
+    ChromePageHost(page, title, rootModifier = Modifier.imePadding(), header = { onExport ->
+        ToolHeader(title, onBack, help, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = onExport)
         ToolChips(kinds.map { it.title }, kind, compact = true) { kind = it; copied = "" }
+    }) {
         BasicText(k.hint, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
         val shape = RoundedCornerShape(12.dp)
         BasicTextField(
@@ -95,7 +91,7 @@ internal fun TextToolScreen(title: String, kinds: List<TextKind>, onBack: () -> 
                 style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (result != null) {
                 result.rows.forEach { row ->
                     Column(Modifier.fillMaxWidth().clickable { clipboard.setText(AnnotatedString(row.text)); copied = row.label }) {

@@ -99,13 +99,10 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         base = newBase
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader("Base-N", onBack, toolHelp("basen"), refIcon = !ChipGrid.hasPicker(opTitles().size))
+    val page = rememberChromePage()
+    ChromePageHost(page, "Base-N", header = { onExport ->
+        ToolHeader("Base-N", onBack, toolHelp("basen"), refIcon = !ChipGrid.hasPicker(opTitles().size), onExport = onExport)
+    }) {
         // The base of the numbers that are typed
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BASES.forEach { b ->
@@ -124,7 +121,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         ToolTabs(listOf(t("Input", "ইনপুট"), t("Result", "ফল")), tab) { tab = it }
 
         if (tab == 0) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("A" to textA, "B" to textB).forEachIndexed { i, (name, text) ->
                     val value = if (i == 0) valueA else valueB
                     Column(Modifier.fillMaxWidth()) {
@@ -187,7 +184,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             }
         } else {
             ToolChips(opTitles(), op, compact = true) { op = it }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (valueA == null || valueB == null) {
                     BasicText(t("A number is outside the 32-bit range", "একটি সংখ্যা ৩২ বিটের সীমার বাইরে"), style = TextStyle(color = ambText, fontSize = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                 } else {
