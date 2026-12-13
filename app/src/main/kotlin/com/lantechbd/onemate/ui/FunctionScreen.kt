@@ -277,7 +277,7 @@ fun FunctionScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"))
-        ToolChips(functionKindTitles(), kind) { kind = it; active = 0; tab = 0 }
+        ToolChips(functionKindTitles(), kind, compact = true) { kind = it; active = 0; tab = 0 }
         ToolTabs(listOf(t("Input", "ইনপুট"), t("Result", "ফল")), tab) { tab = it }
 
         if (tab == 0) {

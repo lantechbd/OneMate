@@ -295,7 +295,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(t("Algebra", "বীজগণিত"), onBack, toolHelp("cas"))
-        ToolChips(casModes.map { it.title }, mode) { selectMode(it); shown = emptyList() }
+        ToolChips(casModes.map { it.title }, mode, compact = true) { selectMode(it); shown = emptyList() }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val exprLabel = when (mode) { 8 -> "Y′ ="; 9, 15, 16, 17 -> "f(X, Y) ="; 26 -> "f(X, Y, A) ="; 18 -> "(p);(q)"; 19 -> "matrix"; 22 -> "Y′ ="; 23 -> "0"; 25 -> "x(n) ="; 11 -> "(top)÷(bottom)"; else -> "f(X) =" }
             ExprBox(exprLabel, texts[0], "", active == 0, Modifier.fillMaxWidth()) { active = 0 }

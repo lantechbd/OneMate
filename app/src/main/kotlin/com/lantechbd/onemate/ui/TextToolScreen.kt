@@ -66,7 +66,7 @@ internal fun TextToolScreen(title: String, kinds: List<TextKind>, onBack: () -> 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(title, onBack, help)
-        ToolChips(kinds.map { it.title }, kind) { kind = it; copied = "" }
+        ToolChips(kinds.map { it.title }, kind, compact = true) { kind = it; copied = "" }
         BasicText(k.hint, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
         val shape = RoundedCornerShape(12.dp)
         BasicTextField(

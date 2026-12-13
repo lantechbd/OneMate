@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -167,8 +168,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         } else null
     }
 
+    // v0.1.248: typing into a block of the Circuit Lab (the same keypad writes into it while a block is chosen)
+    val labEdit = remember { LabEdit() }
     fun edit(change: (String) -> String) {
-        current[active] = change(current[active])
+        if (labEdit.key != null) labEdit.text = change(labEdit.text) else current[active] = change(current[active])
     }
     // The resistor part of the Ohm page: its choices, and the resistance and power it draws from
     val resistor = remember { ResistorState() }
@@ -177,7 +180,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val comp = remember { CompState() }
     val panelTool = k.panel != null
     // v0.1.247: the Back key closes the keypad of a panel page first
-    androidx.activity.compose.BackHandler(enabled = panelTool && keyOpen) { keyOpen = false }
+    androidx.activity.compose.BackHandler(enabled = panelTool && (keyOpen || labEdit.key != null)) { keyOpen = false; labEdit.key = null; labEdit.text = "" }
     val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
         val volt = numbers[0]?.toDouble() ?: Double.NaN
         val amp = numbers[1]?.toDouble() ?: Double.NaN
@@ -234,7 +237,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null)
-        ToolChips(kinds.map { it.title }, kind, pickerState) { kind = it; active = 0; keyOpen = false }
+        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
 
         val inputBoxes: @Composable () -> Unit = {
         // Number boxes (v0.1.222): the name stands inside the box, above the typed number
@@ -243,7 +246,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             if (panelTool && keyOpen) {
                 BasicText(t("close keypad ✕", "কীবোর্ড বন্ধ ✕"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
             } else {
-                BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = if (panelTool) GColors.TextSecondary else ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             }
         }
         val columns = Math.max(1, k.columns)
@@ -256,8 +259,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         val on = i == active
                         Row(
                             Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
-                                .then(if (on) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
-                                .clickable { active = i; keyOpen = true }
+                                .then(if (on && !panelTool) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
+                                .clickable { active = i; keyOpen = true; labEdit.key = null; labEdit.text = "" }
                                 .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -265,7 +268,11 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                                 BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
                                 val len = current[i].length
                                 val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
-                                BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                                    // v0.1.248: panel pages show the box in typing by a small amber cursor, not by a different box colour
+                                    if (panelTool && on && keyOpen) Box(Modifier.padding(start = 2.dp).width(2.dp).height((size + 4).dp).background(GColors.Amber))
+                                }
                             }
                             // The unit of the box: a tap moves on to the next unit of its list
                             val options = k.units.getOrNull(i)
@@ -297,7 +304,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         // The answer takes all the free room between the chips and the number boxes
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(bodyScroll)
-                .then(if (panelTool) Modifier.pointerInput(Unit) { detectTapGestures { keyOpen = false } } else Modifier),
+                .then(if (panelTool) Modifier.pointerInput(Unit) { detectTapGestures { keyOpen = false; labEdit.key = null; labEdit.text = "" } } else Modifier),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             androidx.compose.foundation.text.selection.SelectionContainer {
@@ -353,13 +360,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     val useNumber = useRow?.numeric
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (panelTool && useNumber != null) {
-                            BasicText(t("Use in calculator", "ক্যালকুলেটরে বসান"), modifier = Modifier.clickable { onUse(if (useNumber.startsWith(TOOL_MINUS)) "($useNumber)" else useNumber) }.padding(vertical = 4.dp), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            BasicText(t("Use in calculator", "ক্যালকুলেটরে বসান"), modifier = Modifier.clickable { onUse(if (useNumber.startsWith(TOOL_MINUS)) "($useNumber)" else useNumber) }.padding(vertical = 4.dp), style = TextStyle(color = if (panelTool) GColors.TextPrimary else ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         }
-                        BasicText(t("Copy", "কপি"), modifier = Modifier.clickable { clipboard.setText(AnnotatedString(whole)) }.padding(vertical = 4.dp), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        BasicText(t("Copy", "কপি"), modifier = Modifier.clickable { clipboard.setText(AnnotatedString(whole)) }.padding(vertical = 4.dp), style = TextStyle(color = if (panelTool) GColors.TextPrimary else ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         BasicText(t("Share", "শেয়ার"), modifier = Modifier.clickable {
                             val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, whole) }
                             context.startActivity(Intent.createChooser(send, null))
-                        }.padding(vertical = 4.dp), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        }.padding(vertical = 4.dp), style = TextStyle(color = if (panelTool) GColors.TextPrimary else ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     }
                 }
                 if (!panelTool && result.rows.any { it.numeric != null }) {
@@ -370,11 +377,16 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     val panelName = k.panel ?: ""
                     val nv = numbers.map { it?.toDouble() ?: Double.NaN }
                     SectionHead("৩", "Circuit Lab")
-                    LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN))
+                    LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
+                        labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
+                    }
                     SectionHead("৪", t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
                     SchematicPanel(panelName, k.labels.take(count), nv)
                     SectionHead("৫", t("Graph", "গ্রাফ"))
                     GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
+                    // v0.1.248: the result picture is the last step, open, without a button or a Close key
+                    SectionHead("৬", t("Result picture", "ফলাফলের ছবি"))
+                    PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
                 }
             }
             }
@@ -382,25 +394,29 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         }
 
         // The picture arrow sits above the value boxes
-        PicturePeek()
+        // v0.1.248: panel pages show the result picture as step 6, so the pull handle is not needed there
+        if (!panelTool) PicturePeek()
         if (!panelTool) inputBoxes()
 
         // Close bar of the keypad (panel pages only): a cross closes it
-        if (panelTool && keyOpen) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        if (panelTool && (keyOpen || labEdit.key != null)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             BasicText(
                 "✕",
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber.copy(alpha = 0.16f))
                     .border(1.dp, GColors.Amber, RoundedCornerShape(10.dp))
-                    .clickable { keyOpen = false }.padding(horizontal = 20.dp, vertical = 6.dp),
+                    .clickable { keyOpen = false; labEdit.key = null; labEdit.text = "" }.padding(horizontal = 20.dp, vertical = 6.dp),
                 style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
             )
         }
-        if (!panelTool || keyOpen) ToolKeypadCompact(
+        if (!panelTool || keyOpen || labEdit.key != null) ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },
-            onNext = { if (panelTool && active == count - 1) keyOpen = false else active = (active + 1) % count },
-            onClearAll = { for (i in 0 until count) current[i] = ""; active = 0 },
+            onNext = {
+                if (labEdit.key != null) { labEdit.key = null; labEdit.text = "" }
+                else if (panelTool && active == count - 1) keyOpen = false else active = (active + 1) % count
+            },
+            onClearAll = { if (labEdit.key != null) labEdit.text = "" else { for (i in 0 until count) current[i] = ""; active = 0 } },
             onClearField = { edit { "" } },
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
         )

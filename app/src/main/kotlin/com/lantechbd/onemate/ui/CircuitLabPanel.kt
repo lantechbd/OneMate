@@ -4,9 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +22,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,27 +52,45 @@ private fun fm(d: Double): String = ToolFmt.text(ToolFmt.fromDouble(d, 4))
 /**
  * v0.1.247: the page's own part inside the Circuit Lab. [key] names its block ("" when the part is not in the chain),
  * [value] replaces the block's value when it is a real number, [absent] tells that the part has no place in the chain.
+ * v0.1.248: [box] is the number box of the page that holds this value (-1 when the value is computed, not typed).
  */
-internal class LabOwn(val key: String, val value: Double, val absent: Boolean = false)
+internal class LabOwn(val key: String, val value: Double, val absent: Boolean = false, val box: Int = -1)
 
-private class Opt(val label: String, val a: Double, val b: Double = 0.0)
+/**
+ * v0.1.248: the typed value of a Circuit Lab block. While [key] is set, the keypad of the page writes into [text];
+ * the Lab reads it live. [key] is null when no block is being typed.
+ */
+internal class LabEdit {
+    var key by mutableStateOf<String?>(null)
+    var text by mutableStateOf("")
+}
 
-/** The blocks that can be tapped, in this order: transformer, fuse, bridge, capacitor, inductor, resistor, relay, lamp. */
-private val LAB_KEYS = listOf("xf", "fuse", "br", "cap", "ind", "res", "relay", "lamp")
+/** A value of the Circuit Lab that can be typed: its names, unit, start value and quick presets. */
+private class LabTarget(val key: String, val en: String, val bn: String, val unit: String, val presets: List<Double>)
 
-private val LAB_OPTS: List<List<Opt>> = listOf(
-    listOf(6.0, 9.0, 12.0, 15.0, 18.0, 24.0).map { Opt(it.toInt().toString() + " V", it) },
-    listOf(Opt("0.5 A", 0.5), Opt("1 A", 1.0), Opt("2 A", 2.0)),
-    listOf(Opt("Silicon", 1.4), Opt("Schottky", 0.8)),
-    listOf(100.0, 470.0, 1000.0, 2200.0, 4700.0, 10000.0).map { Opt(it.toInt().toString() + " µF", it) },
-    listOf(Opt("1 mH", 1.0), Opt("4.7 mH", 4.7), Opt("10 mH", 10.0), Opt("47 mH", 47.0), Opt("100 mH", 100.0)),
-    listOf(Opt("1 Ω", 1.0), Opt("4.7 Ω", 4.7), Opt("10 Ω", 10.0), Opt("22 Ω", 22.0), Opt("47 Ω", 47.0), Opt("100 Ω", 100.0)),
-    listOf(Opt("5 A", 5.0), Opt("10 A", 10.0), Opt("16 A", 16.0)),
-    listOf(Opt("12 V 5 W", 12.0, 5.0), Opt("12 V 10 W", 12.0, 10.0), Opt("12 V 21 W", 12.0, 21.0), Opt("6 V 3 W", 6.0, 3.0)),
+private val LAB_TARGETS = listOf(
+    LabTarget("ac", "Mains", "উৎস", "V", listOf(110.0, 120.0, 220.0, 230.0, 240.0)),
+    LabTarget("fuse", "Fuse", "ফিউজ", "A", listOf(0.5, 1.0, 2.0, 5.0)),
+    LabTarget("xf", "Transformer secondary", "ট্রান্সফর্মার সেকেন্ডারি", "V", listOf(6.0, 9.0, 12.0, 15.0, 18.0, 24.0)),
+    LabTarget("br", "Bridge drop", "ব্রিজের ড্রপ", "V", listOf(0.8, 1.4)),
+    LabTarget("cap", "Capacitor", "ক্যাপাসিটর", "µF", listOf(100.0, 470.0, 1000.0, 2200.0, 4700.0, 10000.0)),
+    LabTarget("ind", "Inductor", "ইন্ডাক্টর", "mH", listOf(1.0, 4.7, 10.0, 47.0, 100.0)),
+    LabTarget("res", "Resistor", "রেজিস্টর", "Ω", listOf(1.0, 4.7, 10.0, 22.0, 47.0, 100.0)),
+    LabTarget("relay", "Relay contact", "রিলে কন্টাক্ট", "A", listOf(5.0, 10.0, 16.0)),
+    LabTarget("lampV", "Lamp voltage", "বাতির ভোল্ট", "V", listOf(6.0, 12.0, 24.0)),
+    LabTarget("lampW", "Lamp power", "বাতির ক্ষমতা", "W", listOf(3.0, 5.0, 10.0, 21.0)),
 )
 
-/** The unit written after a value that comes from the page's own box. */
-private val LAB_UNITS = listOf(" V", " A", " V", " µF", " mH", " Ω", " A", "")
+/** Start values of every typed value of the Lab. */
+private val LAB_START = mapOf(
+    "ac" to 230.0, "fuse" to 1.0, "xf" to 12.0, "br" to 1.4, "cap" to 4700.0,
+    "ind" to 10.0, "res" to 10.0, "relay" to 10.0, "lampV" to 12.0, "lampW" to 5.0,
+)
+
+private val LAB_L = Color(0xFFFFB21E)
+private val LAB_N = Color(0xFF5B9CFF)
+private val LAB_DC_P = Color(0xFFFF7A59)
+private val LAB_DC_N = Color(0xFF8C97AD)
 
 /** A numbered heading of a section of a component page. */
 @Composable
@@ -170,60 +192,166 @@ private fun DrawScope.drawLabSymbol(kind: String, glow: Float, amber: Color, met
     }
 }
 
-/** One block of the circuit: its picture, its name and its value. A tap changes the value when [onClick] is given. */
+/** One block of the circuit: its picture, its name and its value. No outline: the chosen block has a lighter ground and a short bar. */
 @Composable
 private fun LabBlock(kind: String, name: String, value: String, selected: Boolean, glow: Float, onClick: (() -> Unit)?, modifier: Modifier) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     val amber = GColors.Amber
     val metal = GColors.TextPrimary
     Column(
         modifier.clip(shape)
-            .background(if (selected) amber.copy(alpha = 0.14f) else GColors.Background)
-            .border(if (selected) 2.dp else 1.dp, if (selected) amber else GColors.TextSecondary.copy(alpha = 0.3f), shape)
+            .background(if (selected) amber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 2.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Canvas(Modifier.fillMaxWidth().height(34.dp)) { drawLabSymbol(kind, glow, amber, metal) }
         BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 9.sp, fontFamily = InterFamily))
-        BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.AmberText, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
-    }
-}
-
-/** A short wire between two blocks with a dot of current running along it. */
-@Composable
-private fun LabWire(phase: Float, reverse: Boolean, modifier: Modifier) {
-    val wire = GColors.TextSecondary
-    val dot = GColors.Amber
-    Canvas(modifier) {
-        val y = size.height / 2f
-        drawLine(wire, Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
-        val p = if (reverse) 1f - phase else phase
-        drawCircle(dot, 2.6.dp.toPx(), Offset(size.width * p, y))
-    }
-}
-
-/** The wire that goes down from the end of the first row to the start of the second row. */
-@Composable
-private fun LabDrop(phase: Float, modifier: Modifier) {
-    val wire = GColors.TextSecondary
-    val dot = GColors.Amber
-    Canvas(modifier) {
-        val gap = 10.dp.toPx()
-        val block = (size.width - 4f * gap) / 5f
-        val x = size.width - block / 2f
-        drawLine(wire, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx(), StrokeCap.Round)
-        drawCircle(dot, 2.6.dp.toPx(), Offset(x, size.height * phase))
+        BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        Box(Modifier.padding(top = 3.dp).width(if (selected) 22.dp else 0.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(amber))
     }
 }
 
 /**
- * v0.1.247: the standard chain of every component page. The page's own part sits in it with the page's own value;
- * a tap on any other block moves it to its next typical value. Below the chain: output, load of each part and warnings.
+ * The two wires between two blocks: live (L) above and neutral (N) below. After the bridge they are DC plus and minus.
+ * A dot of current runs along each wire, the two in opposite ways. A dot at each end marks the terminal.
  */
 @Composable
-internal fun LabPanel(own: LabOwn) {
-    val pick = remember { mutableStateListOf(2, 1, 0, 4, 2, 2, 1, 0) }
+private fun LabWire(phase: Float, reverse: Boolean, dc: Boolean, modifier: Modifier) {
+    val top = if (dc) LAB_DC_P else LAB_L
+    val bottom = if (dc) LAB_DC_N else LAB_N
+    Canvas(modifier) {
+        val y1 = size.height * 0.36f
+        val y2 = size.height * 0.64f
+        val sw = 2.dp.toPx()
+        val term = 2.6.dp.toPx()
+        drawLine(top, Offset(0f, y1), Offset(size.width, y1), sw, StrokeCap.Round)
+        drawLine(bottom, Offset(0f, y2), Offset(size.width, y2), sw, StrokeCap.Round)
+        drawCircle(top, term, Offset(0f, y1))
+        drawCircle(top, term, Offset(size.width, y1))
+        drawCircle(bottom, term, Offset(0f, y2))
+        drawCircle(bottom, term, Offset(size.width, y2))
+        val p = if (reverse) 1f - phase else phase
+        drawCircle(Color.White, 1.8.dp.toPx(), Offset(size.width * p, y1))
+        drawCircle(Color.White, 1.8.dp.toPx(), Offset(size.width * (1f - p), y2))
+    }
+}
+
+/** The two wires that go down from the end of the first row to the start of the second row. */
+@Composable
+private fun LabDrop(phase: Float, modifier: Modifier) {
+    Canvas(modifier) {
+        val gap = 12.dp.toPx()
+        val block = (size.width - 4f * gap) / 5f
+        val xp = size.width - block * 0.72f
+        val xn = size.width - block * 0.28f
+        val sw = 2.dp.toPx()
+        val term = 2.6.dp.toPx()
+        drawLine(LAB_DC_P, Offset(xp, 0f), Offset(xp, size.height), sw, StrokeCap.Round)
+        drawLine(LAB_DC_N, Offset(xn, 0f), Offset(xn, size.height), sw, StrokeCap.Round)
+        drawCircle(LAB_DC_P, term, Offset(xp, 0f))
+        drawCircle(LAB_DC_P, term, Offset(xp, size.height))
+        drawCircle(LAB_DC_N, term, Offset(xn, 0f))
+        drawCircle(LAB_DC_N, term, Offset(xn, size.height))
+        drawCircle(Color.White, 1.8.dp.toPx(), Offset(xp, size.height * phase))
+        drawCircle(Color.White, 1.8.dp.toPx(), Offset(xn, size.height * (1f - phase)))
+    }
+}
+
+/** A small key of the wire colours: L, N, DC plus, DC minus. */
+@Composable
+private fun LabLegend() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOf(
+            LAB_L to t("L live", "L লাইভ"), LAB_N to t("N neutral", "N নিউট্রাল"),
+            LAB_DC_P to t("DC +", "ডিসি +"), LAB_DC_N to t("DC −", "ডিসি −"),
+        ).forEach { (c, name) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(c))
+                BasicText(name, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontFamily = InterFamily))
+            }
+        }
+    }
+}
+
+/**
+ * The box under the circuit where the value of the tapped block is typed with the page's keypad. [current] is the value
+ * in use; while nothing is typed it is shown dim. The chips set a typical value at once.
+ */
+@Composable
+private fun LabEditor(target: LabTarget, current: Double, edit: LabEdit, onPreset: (Double) -> Unit, onLampSwitch: ((String) -> Unit)?) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText(
+                t(target.en, target.bn) + t(" value", " এর মান"),
+                style = TextStyle(color = GColors.AmberText, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+            )
+            BasicText(
+                "✕", modifier = Modifier.clickable { edit.key = null; edit.text = "" }.padding(horizontal = 8.dp, vertical = 2.dp),
+                style = TextStyle(color = GColors.AmberText, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+            )
+        }
+        if (onLampSwitch != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("lampV" to t("Volts", "ভোল্ট"), "lampW" to t("Watts", "ওয়াট")).forEach { (k, name) ->
+                    val on = target.key == k
+                    BasicText(
+                        name,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                            .clickable { onLampSwitch(k) }.padding(horizontal = 14.dp, vertical = 6.dp),
+                        style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val typing = edit.text.isNotEmpty()
+                BasicText(
+                    if (typing) edit.text else fm(current), maxLines = 1, softWrap = false,
+                    style = TextStyle(color = if (typing) GColors.TextPrimary else GColors.TextSecondary, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                )
+                Box(Modifier.padding(start = 2.dp).width(2.dp).height(28.dp).background(GColors.Amber))
+            }
+            BasicText(
+                target.unit,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Background).padding(horizontal = 12.dp, vertical = 10.dp),
+                style = TextStyle(color = GColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+            )
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            target.presets.forEach { p ->
+                val on = Math.abs(p - current) < 1e-9
+                BasicText(
+                    fm(p),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                        .clickable { edit.text = ""; onPreset(p) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                    style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                )
+            }
+        }
+        BasicText(
+            t("Type any value with the keypad. The chips are quick presets. The result changes as you type.", "কিপ্যাডে যেকোনো মান লিখুন। চিপগুলো দ্রুত ধরা মান। লেখার সাথে সাথে ফল বদলায়।"),
+            style = TextStyle(color = GColors.TextSecondary, fontSize = 11.sp, fontFamily = InterFamily),
+        )
+    }
+}
+
+/**
+ * v0.1.247: the standard chain of every component page. The page's own part sits in it with the page's own value.
+ * v0.1.248: the blocks are joined by two wires (live and neutral, plus and minus after the bridge), have no outline,
+ * and a tap on a block opens a box where its value is typed with the page's keypad. A tap on the page's own part moves
+ * the typing to the matching number box of the page ([onOwnTap] gets that box). Below the chain: output, load of each part and warnings.
+ */
+@Composable
+internal fun LabPanel(own: LabOwn, edit: LabEdit, onOwnTap: (Int) -> Unit) {
+    val vals = remember { mutableStateMapOf<String, Double>().apply { putAll(LAB_START) } }
     var phase by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -234,54 +362,92 @@ internal fun LabPanel(own: LabOwn) {
             }
         }
     }
-    val ownIndex = LAB_KEYS.indexOf(own.key)
-    val ownReal = ownIndex >= 0 && !own.value.isNaN() && !own.value.isInfinite() && own.value > 0.0
-    fun value(i: Int): Double = if (ownReal && i == ownIndex) own.value else LAB_OPTS[i][pick[i]].a
-    fun shown(i: Int): String = if (ownReal && i == ownIndex) fm(own.value) + LAB_UNITS[i] else LAB_OPTS[i][pick[i]].label
-    val lamp = LAB_OPTS[7][pick[7]]
-    val out = CircuitLab.solve(LabInput(230.0, value(0), 50.0, value(2), 1.0, value(3), 25.0, value(4), 1.0, value(5), 5.0, value(6), value(1), lamp.a, lamp.b))
-    val lampGlow = if (out == null) 0f else (out.lampWatts / lamp.b).toFloat().coerceIn(0.1f, 1.2f)
+    // What is typed goes into the value at once, when it is a real number above zero
+    LaunchedEffect(edit.text, edit.key) {
+        val k = edit.key
+        val d = edit.text.toDoubleOrNull()
+        if (k != null && d != null && d > 0.0 && !d.isInfinite()) vals[k] = d
+    }
+    val ownReal = own.key.isNotEmpty() && !own.value.isNaN() && !own.value.isInfinite() && own.value > 0.0
+    fun value(k: String): Double = if (ownReal && own.key == k) own.value else (vals[k] ?: LAB_START[k] ?: 1.0)
+    fun shown(k: String): String = when (k) {
+        "ac" -> fm(value("ac")) + " V"
+        "xf" -> fm(value("ac")) + ":" + fm(value("xf"))
+        "br" -> {
+            val d = value("br")
+            if (Math.abs(d - 1.4) < 1e-9) t("Silicon", "সিলিকন") else if (Math.abs(d - 0.8) < 1e-9) t("Schottky", "শটকি") else fm(d) + " V"
+        }
+        "fuse", "relay" -> fm(value(k)) + " A"
+        "cap" -> fm(value("cap")) + " µF"
+        "ind" -> fm(value("ind")) + " mH"
+        "res" -> fm(value("res")) + " Ω"
+        else -> fm(value("lampV")) + " V " + fm(value("lampW")) + " W"
+    }
+    val lampV = value("lampV")
+    val lampW = value("lampW")
+    val out = CircuitLab.solve(
+        LabInput(value("ac"), value("xf"), 50.0, value("br"), 1.0, value("cap"), 25.0, value("ind"), 1.0, value("res"), 5.0, value("relay"), value("fuse"), lampV, lampW),
+    )
+    val lampGlow = if (out == null) 0f else (out.lampWatts / lampW).toFloat().coerceIn(0.1f, 1.2f)
     val names = mapOf(
         "ac" to t("Mains", "উৎস"), "fuse" to t("Fuse", "ফিউজ"), "xf" to t("Transformer", "ট্রান্সফর্মার"),
         "br" to t("Bridge", "ব্রিজ"), "cap" to t("Capacitor", "ক্যাপাসিটর"), "ind" to t("Inductor", "ইন্ডাক্টর"),
         "res" to t("Resistor", "রেজিস্টর"), "relay" to t("Relay", "রিলে"), "lamp" to t("Lamp", "বাতি"),
     )
     val block: @Composable (String, Modifier) -> Unit = { key, m ->
-        val i = LAB_KEYS.indexOf(key)
-        val tap: (() -> Unit)? = if (i < 0 || (ownReal && i == ownIndex)) null else ({ pick[i] = (pick[i] + 1) % LAB_OPTS[i].size })
-        val text = if (key == "ac") "230 V" else if (key == "xf") "230:" + fm(value(0)) else shown(i)
-        LabBlock(key, names[key] ?: key, text, key == own.key, if (key == "lamp") lampGlow else 0f, tap, m)
+        val ownBlock = ownReal && own.key == key
+        val editKey = edit.key
+        val typing = editKey != null && (editKey == key || (key == "lamp" && editKey.startsWith("lamp")))
+        val tap: (() -> Unit)? = if (ownBlock) {
+            if (own.box >= 0) ({ onOwnTap(own.box) }) else null
+        } else ({
+            edit.text = ""
+            edit.key = if (key == "lamp") "lampV" else key
+        })
+        LabBlock(key, names[key] ?: key, shown(key), key == own.key || typing, if (key == "lamp") lampGlow else 0f, tap, m)
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val note = if (own.absent) t(
-            "This part is not in the standard circuit, so it does not change the output. Tap a block to change its value.",
-            "এই যন্ত্র স্ট্যান্ডার্ড সার্কিটে নেই, তাই আউটপুট বদলায় না। যেকোনো ব্লকে চাপলে তার মান বদলায়।",
+            "This part is not in the standard circuit, so it does not change the output. Tap a block to type its value.",
+            "এই যন্ত্র স্ট্যান্ডার্ড সার্কিটে নেই, তাই আউটপুট বদলায় না। যেকোনো ব্লকে চাপলে তার মান লিখতে পারবেন।",
         ) else if (ownReal) t(
-            "The value of this page sits in the circuit. Tap another block to change its value.",
-            "এই পেজের মান সার্কিটে বসেছে। অন্য ব্লকে চাপলে তার মান বদলায়।",
-        ) else t("Tap a block to change its value.", "ব্লকে চাপলে তার মান বদলায়।")
+            "The value of this page sits in the circuit. Tap another block to type its value.",
+            "এই পেজের মান সার্কিটে বসেছে। অন্য ব্লকে চাপলে তার মান লিখতে পারবেন।",
+        ) else t("Tap a block to type its value.", "ব্লকে চাপলে তার মান লিখতে পারবেন।")
         BasicText(note, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+        LabLegend()
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 listOf("ac", "fuse", "xf", "br", "cap").forEachIndexed { n, key ->
-                    if (n > 0) LabWire(phase, false, Modifier.width(10.dp).padding(top = 6.dp).height(34.dp))
+                    // The wire before the capacitor comes after the bridge, so it is DC
+                    if (n > 0) LabWire(phase, false, n >= 4, Modifier.width(12.dp).fillMaxHeight())
                     block(key, Modifier.weight(1f))
                 }
             }
-            LabDrop(phase, Modifier.fillMaxWidth().height(16.dp))
-            Row(Modifier.fillMaxWidth()) {
+            LabDrop(phase, Modifier.fillMaxWidth().height(18.dp))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(GColors.Receive.copy(alpha = 0.16f)).padding(horizontal = 2.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(GColors.Receive.copy(alpha = 0.16f)).padding(horizontal = 2.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     BasicText(t("Output", "আউটপুট"), maxLines = 1, style = TextStyle(color = GColors.Receive, fontSize = 9.sp, fontFamily = InterFamily))
-                    BasicText(if (out == null) "—" else fm(out.lampVolts) + " V", maxLines = 1, modifier = Modifier.padding(top = 10.dp, bottom = 10.dp), style = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                    BasicText(if (out == null) "—" else fm(out.lampVolts) + " V", maxLines = 1, modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                 }
                 listOf("lamp", "relay", "res", "ind").forEach { key ->
-                    LabWire(phase, true, Modifier.width(10.dp).padding(top = 6.dp).height(34.dp))
+                    LabWire(phase, true, true, Modifier.width(12.dp).fillMaxHeight())
                     block(key, Modifier.weight(1f))
                 }
             }
+        }
+        // The box where the tapped block is typed (the page's keypad writes into it)
+        val editing = edit.key
+        val target = LAB_TARGETS.firstOrNull { it.key == editing }
+        if (target != null) {
+            LabEditor(
+                target, value(target.key), edit,
+                onPreset = { p -> vals[target.key] = p },
+                onLampSwitch = if (target.key.startsWith("lamp")) ({ k -> edit.text = ""; edit.key = k }) else null,
+            )
         }
         if (out == null) {
             BasicText(
@@ -289,12 +455,12 @@ internal fun LabPanel(own: LabOwn) {
                 style = TextStyle(color = GColors.Give, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
             )
         } else {
-            val over = out.lampVolts > lamp.a * 1.05
-            val dim = out.lampVolts < lamp.a * 0.8
+            val over = out.lampVolts > lampV * 1.05
+            val dim = out.lampVolts < lampV * 0.8
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatBox(t("OUTPUT", "আউটপুট"), fm(out.lampVolts) + " V", if (over) t("above the lamp", "বাতির সীমার উপরে") else if (dim) t("dim", "ম্লান") else t("good", "ঠিক"), !over, Modifier.weight(1f))
                 StatBox(t("CURRENT", "কারেন্ট"), fm(out.amps) + " A", "", true, Modifier.weight(1f))
-                StatBox(t("LAMP", "বাতি"), fm(out.lampWatts) + " W", fm(out.lampWatts / lamp.b * 100.0) + "%", out.lampWatts <= lamp.b * 1.05, Modifier.weight(1f))
+                StatBox(t("LAMP", "বাতি"), fm(out.lampWatts) + " W", fm(out.lampWatts / lampW * 100.0) + "%", out.lampWatts <= lampW * 1.05, Modifier.weight(1f))
             }
             val loadNames = listOf(
                 t("Fuse", "ফিউজ"), t("Transformer", "ট্রান্সফর্মার"), t("Bridge", "ব্রিজ"), t("Capacitor", "ক্যাপাসিটর"),
@@ -331,16 +497,16 @@ internal fun LabPanel(own: LabOwn) {
 internal fun labOwnFor(panel: String, v: List<Double>, resOhms: Double): LabOwn {
     fun at(i: Int): Double = if (i < v.size) v[i] else Double.NaN
     return when (panel) {
-        "cap" -> LabOwn("cap", at(2))
-        "ind" -> LabOwn("ind", at(2))
-        "xf" -> LabOwn("xf", at(1))
+        "cap" -> LabOwn("cap", at(2), box = 2)
+        "ind" -> LabOwn("ind", at(2), box = 2)
+        "xf" -> LabOwn("xf", at(1), box = 1)
         "resistor" -> LabOwn("res", resOhms)
         "ledr" -> {
             val volts = at(0) - at(1)
             val amps = at(2) / 1000.0
             LabOwn("res", if (volts > 0.0 && amps > 0.0) volts / amps else Double.NaN)
         }
-        "comp:diode" -> LabOwn("br", 2.0 * at(2))
+        "comp:diode" -> LabOwn("br", 2.0 * at(2), box = 2)
         "comp:prot" -> LabOwn("fuse", Double.NaN)
         "comp:relay" -> LabOwn("relay", Double.NaN)
         else -> LabOwn("", Double.NaN, true)

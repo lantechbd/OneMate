@@ -185,7 +185,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 }
             }
         } else {
-            ToolChips(opTitles(), op) { op = it }
+            ToolChips(opTitles(), op, compact = true) { op = it }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (valueA == null || valueB == null) {
                     BasicText(t("A number is outside the 32-bit range", "একটি সংখ্যা ৩২ বিটের সীমার বাইরে"), style = TextStyle(color = ambText, fontSize = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))

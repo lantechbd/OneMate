@@ -485,12 +485,13 @@ fun CalcContent(
             }
             // v0.1.230: on the Convert page its own box (typed line, result) covers the answer box.
             if (ConvUi.active && !UiSettings.sci) ConvertDisplay(modifier = Modifier.fillMaxSize().padding(top = 16.dp, bottom = 16.dp), lines = state.lines, lineNames = lineNames, onAction = onAction, onSaveLine = { lineMenu = it })
+            // v0.1.248: the words stand 9 dp higher (half the distance from the box edge, was 19 dp top padding)
             // v0.1.235: the words Basic, Convert, Scientific float over the top left of the answer box on all three pages
             // (not over the expanded Scientific keyboard, whose own word row is there). The turn to the other keypad is
             // started from here, because this place stays while the keypad changes.
             val convScope = androidx.compose.runtime.rememberCoroutineScope()
             if (!(UiSettings.sci && SciUi.full)) {
-                ModeWords(Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 19.dp)) { FlipUi.turnNow(context, convScope) }
+                ModeWords(Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 10.dp)) { FlipUi.turnNow(context, convScope) }
             }
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
             if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 3.5.dp)) {

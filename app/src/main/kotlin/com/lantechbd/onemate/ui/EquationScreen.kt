@@ -156,7 +156,7 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"))
 
         // Kinds: the same four-column grid as the other tools (the last cell opens the full list)
-        ToolChips(kindTitles(), kind) { pickKind(it) }
+        ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }
 
         // The answer takes all the free room between the header and the number boxes
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {

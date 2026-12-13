@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -160,7 +161,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
  * button that opens the full list; the chosen option always stays visible.
  */
 @Composable
-internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, onSelect: (Int) -> Unit) {
+internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, onSelect: (Int) -> Unit) {
     // The state of the full list can be owned by the page (its header search icon opens it too)
     val own = remember { mutableStateOf(false) }
     val pickerState = picker ?: own
@@ -170,7 +171,31 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     var pickQuery by remember { mutableStateOf("") }
     val cells = ChipGrid.visible(titles.size, selected)
     // v0.1.222: the options sit together in one capsule; the full list opens from a separate icon button
-    if (cells.isNotEmpty()) {
+    // v0.1.248: [compact] pages with a long list show only the open tool's name and one wide "More" button
+    val compactRow = compact && ChipGrid.hasPicker(titles.size)
+    if (compactRow) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val box = RoundedCornerShape(14.dp)
+            Box(
+                Modifier.widthIn(min = 96.dp, max = 210.dp).height(40.dp).clip(box).background(GColors.Surface)
+                    .clickable { onPicker(true) }.padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    titles.getOrElse(selected) { "" }, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.widthIn(min = 104.dp).height(40.dp).clip(box).background(GColors.Surface).clickable { onPicker(true) }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            ) {
+                BasicText(t("More", "আরও"), style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, GColors.TextPrimary, 2f)
+            }
+        }
+    } else if (cells.isNotEmpty()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val capsule = RoundedCornerShape(14.dp)
             Row(

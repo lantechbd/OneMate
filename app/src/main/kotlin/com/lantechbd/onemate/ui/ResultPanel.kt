@@ -17,6 +17,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -282,9 +283,11 @@ internal fun PicturePeek(modifier: Modifier = Modifier) {
 /**
  * The full-screen result picture: the coloured board (white or black), zoom with the hand tool, and Export, Share,
  * Copy and Paste. [onPaste] puts clipboard text into the tool when it can take it.
+ * v0.1.248: [embedded] shows the same picture as a step inside a scrolling page: no header, no Close button, the board is as
+ * high as the picture needs, and the page stays open after Paste.
  */
 @Composable
-internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((String) -> Unit)? = null) {
+internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((String) -> Unit)? = null, embedded: Boolean = false) {
     val context = LocalContext.current
     var dark by remember { mutableStateOf(false) }
     var format by remember { mutableStateOf(ExportFormat.PNG) }
@@ -293,19 +296,19 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
     val csv = remember(data) { ResultScenes.csv(data.title, data.kind, data.inputs, data.rows) }
     val text = remember(data) { ResultScenes.text(data.title, data.kind, data.inputs, data.rows) }
     val zoom = rememberZoomState()
-    BackHandler { onClose() }
+    if (!embedded) BackHandler { onClose() }
 
     fun note(how: String) = ExportStore.record(context, data.title, format.label, how, scene, csv, text)
     // "export" or "share" while the sheet with the file types is open
     var sheetFor by remember { mutableStateOf<String?>(null) }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the panel covers the tool: touches stop here */ }
+        if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the panel covers the tool: touches stop here */ }
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Result picture", "ফলাফলের ছবি"), onClose, toolHelp("resultpic"))
+        if (!embedded) ToolHeader(t("Result picture", "ফলাফলের ছবি"), onClose, toolHelp("resultpic"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefChip(t("White board", "সাদা বোর্ড"), !dark) { dark = false }
             RefChip(t("Black board", "কালো বোর্ড"), dark) { dark = true }
@@ -317,7 +320,10 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             data.figures.forEachIndexed { i, f -> RefChip(f.first, figure == i) { figure = i } }
         }
         // The board: pinch to zoom, hand tool to move, the toolbar for the steps and Default
-        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)) {
+        Box(
+            (if (embedded) Modifier.fillMaxWidth().aspectRatio((scene.width / scene.height).toFloat().coerceIn(0.4f, 3f)) else Modifier.weight(1f).fillMaxWidth())
+                .clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh),
+        ) {
             // The width is read outside the scrolling box, which would give it endless room
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val w = maxWidth
@@ -336,7 +342,7 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefButton(t("Export", "এক্সপোর্ট"), { sheetFor = "export" }, modifier = Modifier.weight(1f))
             RefButton(t("Share", "শেয়ার"), { sheetFor = "share" }, modifier = Modifier.weight(1f), filled = false)
-            RefButton(t("✕ Close", "✕ বন্ধ"), onClose, modifier = Modifier.weight(1f), filled = false)
+            if (!embedded) RefButton(t("✕ Close", "✕ বন্ধ"), onClose, modifier = Modifier.weight(1f), filled = false)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefButton(t("Copy text", "লেখা কপি"), {
@@ -353,22 +359,13 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             if (onPaste != null) {
                 RefButton(t("Paste", "পেস্ট"), {
                     val clip = ExportKit.pasteText(context)
-                    if (clip != null) { onPaste(clip); onClose() } else Toast.makeText(context, t("Nothing to paste", "পেস্ট করার কিছু নেই"), Toast.LENGTH_SHORT).show()
+                    if (clip != null) { onPaste(clip); if (!embedded) onClose() } else Toast.makeText(context, t("Nothing to paste", "পেস্ট করার কিছু নেই"), Toast.LENGTH_SHORT).show()
                 }, modifier = Modifier.weight(1f), filled = false)
             }
         }
     }
-    sheetFor?.let { mode ->
-        val noRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        Box(
-            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)).clickable(interactionSource = noRipple, indication = null) { sheetFor = null },
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(GColors.Surface)
-                    .clickable(interactionSource = noRipple, indication = null) { }.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+    // v0.1.248: the list of file types, shared by the bottom sheet (full page) and the dialog (embedded)
+    val sheetItems: @Composable androidx.compose.foundation.layout.ColumnScope.(String) -> Unit = { mode ->
                 BasicText(
                     if (mode == "export") t("Export as", "এই ফরম্যাটে এক্সপোর্ট") else t("Share as", "এই ফরম্যাটে শেয়ার"),
                     style = label(17, GColors.TextPrimary, FontWeight.Bold),
@@ -394,6 +391,29 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
                         repeat(3 - rowFormats.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+    }
+    if (!embedded) sheetFor?.let { mode ->
+        val noRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Box(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)).clickable(interactionSource = noRipple, indication = null) { sheetFor = null },
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(GColors.Surface)
+                    .clickable(interactionSource = noRipple, indication = null) { }.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                sheetItems(mode)
+            }
+        }
+    }
+    if (embedded) sheetFor?.let { mode ->
+        MouseDialog({ sheetFor = null }, sidePadding = 12.dp) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).blockTaps().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                sheetItems(mode)
             }
         }
     }
