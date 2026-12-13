@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,7 +122,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
-    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries")) { GenPicture(id, v); return }
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg", "gen:combine", "gen:eseries", "gen:pinout")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -577,6 +579,36 @@ internal fun GenPicture(id: String, v: List<Double>) {
                 Row(Modifier.fillMaxWidth()) {
                     BasicText(t("In series", "সিরিজে"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     BasicText(t("In parallel", "প্যারালালে"), modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                }
+            }
+            "gen:pinout" -> {
+                // The pin list as a picture: one row per pin; for RJ45 the real wire colours are shown beside each pin
+                val item = com.lantechbd.onemate.engine.Electronics.pinoutList(v.pick(0).let { if (good(it)) it.toInt() else 0 })
+                if (item == null) {
+                    BasicText(t("Type a connector number from 1 to 9.", "১ থেকে ৯ এর মধ্যে সংযোজকের নম্বর লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+                } else {
+                    val wireColour = mapOf("orange" to Color(0xFFFF8C1A), "green" to Color(0xFF2EAD4B), "blue" to Color(0xFF2F6FED), "brown" to Color(0xFF8B5A2B), "white" to Color(0xFFF2F2F2))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        BasicText(item.first, style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        item.second.forEach { (pin, use) ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.size(width = 56.dp, height = 26.dp).clip(RoundedCornerShape(13.dp)).background(GColors.Amber), contentAlignment = Alignment.Center) {
+                                    BasicText(pin, maxLines = 1, style = TextStyle(color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                                }
+                                // A wire swatch when the use is a colour name such as "white/orange" or "blue"
+                                val parts = use.split('/')
+                                if (parts.all { wireColour.containsKey(it) }) {
+                                    val base = wireColour.getValue(parts.last())
+                                    Box(Modifier.size(width = 44.dp, height = 14.dp).clip(RoundedCornerShape(7.dp)).background(base)) {
+                                        if (parts.size == 2) Row(Modifier.fillMaxSize()) {
+                                            for (i in 0 until 6) { Box(Modifier.weight(1f).fillMaxHeight().background(if (i % 2 == 0) wireColour.getValue("white") else base)) }
+                                        }
+                                    }
+                                }
+                                BasicText(use, modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontFamily = InterFamily))
+                            }
+                        }
+                    }
                 }
             }
             "gen:eseries" -> {

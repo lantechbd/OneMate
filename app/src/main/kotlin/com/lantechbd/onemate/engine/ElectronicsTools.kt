@@ -219,6 +219,9 @@ object Electronics {
         "DC barrel jack" to listOf("centre pin" to "usually + (check the label)", "sleeve" to "usually − (ground)"),
     )
 
+    /** Name and pin list of connector number [k] (1 to 9) for the picture, or null. */
+    fun pinoutList(k: Int): Pair<String, List<Pair<String, String>>>? = PINOUTS.getOrNull(k - 1)
+
     /** EL18: connector pinouts (v = connector number from 1 to 9). */
     fun pinout(v: List<BigDecimal>): EqResult {
         val k = v[0].toInt()
