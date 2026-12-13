@@ -427,7 +427,10 @@ internal fun convertNow(context: android.content.Context, onAction: (CalcAction)
             val total = r.total
             val shown = UnitExpr.show(total, ConvUi.target(total), rates)
             if (shown == null) ConvUi.problem = t("Math error", "গণনায় ভুল")
-            else {
+            else if (ConvUi.pendingLog || (ConvUi.loggedId != null && ConvUi.loggedText == ConvUi.text)) {
+                // v0.1.261.1: the same line is already in the history; a second "=" must not write it again
+                ConvUi.problem = null
+            } else {
                 ConvUi.problem = null
                 val tool = if (total.group == UnitExpr.CURRENCY) "currency" else "convert"
                 // A plain number is written with its "from" unit in the history line
@@ -570,6 +573,14 @@ internal fun ConvertDisplay(
             BasicText(it, modifier = Modifier.padding(start = 8.dp, top = 2.dp), style = TextStyle(color = Color(0xFFFF8A7A), fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
         }
         Spacer(Modifier.weight(1f))
+        // v0.1.261.1: the last lines made by "=" stand above the typed line, so the user sees that the line went to the history
+        lines.filter { it.expression == "Convert" || it.expression == "Currency" }.takeLast(2).forEach { past ->
+            BasicText(
+                past.result, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                style = TextStyle(color = quiet.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
         // The typed line, with the mark of the writing place at its end
         val line = buildAnnotatedString {
             if (text.isEmpty()) withStyle(SpanStyle(color = quiet.copy(alpha = 0.6f))) { append(t("Write a number", "সংখ্যা লিখুন")) }
