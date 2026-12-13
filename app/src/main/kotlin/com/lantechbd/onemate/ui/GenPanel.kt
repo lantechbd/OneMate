@@ -3,13 +3,18 @@ package com.lantechbd.onemate.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -38,6 +43,15 @@ private fun good(d: Double): Boolean = !d.isNaN() && !d.isInfinite()
 
 /** True for the panel names this file draws. */
 internal fun isGenPanel(panel: String?): Boolean = panel != null && panel.startsWith("gen:")
+
+/** v0.1.262: pages of the picture kind (colour bands, chip codes, wire size) have no Circuit Lab; this says which pages keep it. */
+internal fun genHasLab(panel: String): Boolean = panel in setOf("gen:555", "gen:opamp", "gen:lm317", "gen:zener", "gen:divider", "gen:rc", "gen:xlxc")
+
+/** Which pages draw a graph step. */
+internal fun genHasGraph(panel: String): Boolean = panel in setOf("gen:555", "gen:opamp", "gen:lm317", "gen:zener", "gen:divider", "gen:rc", "gen:xlxc", "gen:pack")
+
+/** A step number written with Bangla digits (the section heading turns it to the page language). */
+internal fun stepNo(n: Int): String = n.toString().map { c -> '\u09E6' + (c - '0') }.joinToString("")
 
 // ---------- small drawing helpers (all vector, round caps) ----------
 
@@ -106,6 +120,7 @@ private fun DrawScope.icBox(tl: Offset, size: Size, color: Color, sw: Float) {
 /** The circuit of the tool, drawn with the page's own numbers; the numbers are written under it. */
 @Composable
 internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
+    if (id in setOf("gen:bands", "gen:colorcode", "gen:smd", "gen:capcode", "gen:indcode", "gen:awg")) { GenPicture(id, v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
     val ink = GColors.TextPrimary
@@ -184,6 +199,69 @@ internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
                     ground(xa, bot - 8f, wire, sw)
                     dot(xr, yIn, ink); dot(xa, yNode, ink)
                 }
+                "gen:divider" -> {
+                    // Voltage divider: R1 from the top rail to the middle node, R2 from the node to ground, Vout at the node
+                    val x0 = w * 0.3f
+                    val yTop = top + 4f
+                    val yMid = (top + bot) / 2f
+                    drawCircle(amber, 6f, Offset(w * 0.1f, yTop))
+                    drawLine(wire, Offset(w * 0.1f, yTop), Offset(x0, yTop), sw, StrokeCap.Round)
+                    zig(Offset(x0, yTop), Offset(x0, yMid), amber, sw)
+                    zig(Offset(x0, yMid), Offset(x0, bot - 8f), amber, sw)
+                    ground(x0, bot - 8f, wire, sw)
+                    dot(x0, yMid, ink)
+                    drawLine(wire, Offset(x0, yMid), Offset(w * 0.9f, yMid), sw, StrokeCap.Round)
+                    drawCircle(amber, 6f, Offset(w * 0.9f, yMid))
+                }
+                "gen:rc" -> {
+                    // RC (or RL) low-pass: the series part on the top wire, the shunt part to ground, Vout at the node
+                    val coil = v.pick(1).let { !good(it) || it <= 0.0 } && v.pick(2).let { good(it) && it > 0.0 }
+                    val yTop = (top + bot) / 2f - 14f
+                    val x1 = w * 0.18f
+                    val x2 = w * 0.5f
+                    drawCircle(amber, 6f, Offset(w * 0.08f, yTop))
+                    drawLine(wire, Offset(w * 0.08f, yTop), Offset(x1, yTop), sw, StrokeCap.Round)
+                    zig(Offset(x1, yTop), Offset(x2, yTop), amber, sw)
+                    val xn = w * 0.62f
+                    drawLine(wire, Offset(x2, yTop), Offset(xn, yTop), sw, StrokeCap.Round)
+                    dot(xn, yTop, ink)
+                    if (coil) {
+                        val rad = (bot - yTop - 28f) / 8f
+                        for (i in 0 until 4) drawArc(ink, -90f, 180f, false, Offset(xn - rad, yTop + 6f + i * 2f * rad), Size(2f * rad, 2f * rad), style = Stroke(sw))
+                    } else {
+                        capPlates(xn, yTop, bot - 8f, ink, sw)
+                    }
+                    ground(xn, bot - 8f, wire, sw)
+                    drawLine(wire, Offset(xn, yTop), Offset(w * 0.92f, yTop), sw, StrokeCap.Round)
+                    drawCircle(amber, 6f, Offset(w * 0.92f, yTop))
+                }
+                "gen:xlxc" -> {
+                    // Series coil and capacitor across a source
+                    val cy = (top + bot) / 2f
+                    drawCircle(amber, 6f, Offset(w * 0.08f, cy - 24f))
+                    drawCircle(amber, 6f, Offset(w * 0.08f, cy + 24f))
+                    drawLine(wire, Offset(w * 0.08f, cy - 24f), Offset(w * 0.2f, top), sw, StrokeCap.Round)
+                    drawLine(wire, Offset(w * 0.2f, top), Offset(w * 0.34f, top), sw, StrokeCap.Round)
+                    val rad = (w * 0.5f - w * 0.34f) / 8f
+                    for (i in 0 until 4) drawArc(amber, 180f, 180f, false, Offset(w * 0.34f + i * 2f * rad, top - rad), Size(2f * rad, 2f * rad), style = Stroke(sw))
+                    drawLine(wire, Offset(w * 0.5f, top), Offset(w * 0.8f, top), sw, StrokeCap.Round)
+                    capPlates(w * 0.8f, top, bot - 8f, ink, sw)
+                    drawLine(wire, Offset(w * 0.8f, bot - 8f), Offset(w * 0.2f, bot - 8f), sw, StrokeCap.Round)
+                    drawLine(wire, Offset(w * 0.2f, bot - 8f), Offset(w * 0.08f, cy + 24f), sw, StrokeCap.Round)
+                }
+                "gen:pack" -> {
+                    // Cells in a grid: series along the row, parallel strings in the rows
+                    val sCells = Math.max(1, Math.min(6, (v.pick(2).takeIf { good(it) } ?: 1.0).toInt()))
+                    val pCells = Math.max(1, Math.min(4, (v.pick(3).takeIf { good(it) } ?: 1.0).toInt()))
+                    val cw = (w * 0.8f) / sCells
+                    val ch = (bot - top) / pCells
+                    for (r in 0 until pCells) for (c in 0 until sCells) {
+                        val x = w * 0.1f + c * cw
+                        val y = top + r * ch
+                        drawRoundRect(amber, Offset(x + cw * 0.12f, y + ch * 0.2f), Size(cw * 0.7f, ch * 0.6f), CornerRadius(6f), style = Stroke(sw))
+                        drawRect(ink, Offset(x + cw * 0.82f, y + ch * 0.38f), Size(cw * 0.08f, ch * 0.24f))
+                    }
+                }
                 else -> {
                     // Zener shunt regulator: Vin, series Rs, Zener and load in parallel to ground
                     val yl = top + 4f
@@ -208,6 +286,10 @@ internal fun GenSchematic(id: String, labels: List<String>, v: List<Double>) {
             "gen:555" -> "f = 1.44 / ((R1 + 2·R2) · C)"
             "gen:opamp" -> t("Inverting gain = −Rf / Rin · Non-inverting gain = 1 + Rf / Rin", "ইনভার্টিং গেইন = −Rf / Rin · নন-ইনভার্টিং গেইন = 1 + Rf / Rin")
             "gen:lm317" -> "Vout = 1.25 × (1 + R2 / R1)"
+            "gen:divider" -> "Vout = Vin × R2 / (R1 + R2)"
+            "gen:rc" -> "fc = 1 / (2π R C)   ·   fc = R / (2π L)"
+            "gen:xlxc" -> "XL = 2π f L  ·  XC = 1 / (2π f C)  ·  f0 = 1 / (2π √(L C))"
+            "gen:pack" -> t("Pack V = cell V × series · Pack mAh = cell mAh × parallel", "প্যাক V = সেল V × সিরিজ · প্যাক mAh = সেল mAh × প্যারালাল")
             else -> "Rs = (Vin − Vz) / (Iload + Iz)"
         }
         BasicText(formula, style = TextStyle(color = GColors.AmberText, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
@@ -322,6 +404,48 @@ internal fun GenGraph(id: String, v: List<Double>) {
             val vout = 1.25 * (1.0 + r2 / r1) + 50e-6 * r2
             LinePlot(pts, r2 to vout, false, "Vout = " + gtxt(vout) + " V", t("Across: R2 (Ω). Up: output voltage with your R1. The dot is your R2.", "আড়াআড়ি: R2 (Ω)। উপরে: আপনার R1 সহ আউটপুট ভোল্টেজ। বিন্দুটি আপনার R2।"), false)
         }
+        "gen:divider" -> {
+            val vin = v.pick(0); val r1 = v.pick(1); val r2 = v.pick(2)
+            if (!(good(vin) && good(r1) && good(r2) && r1 > 0.0 && r2 >= 0.0)) { waiting(); return }
+            val maxR2 = Math.max(r2 * 2.0, r1 * 3.0)
+            val pts = ArrayList<Pair<Double, Double>>()
+            for (i in 0..24) { val x = maxR2 * i / 24.0; pts.add(x to vin * x / (r1 + x)) }
+            val vout = vin * r2 / (r1 + r2)
+            LinePlot(pts, r2 to vout, false, "Vout = " + gtxt(vout) + " V", t("Across: R2. Up: output voltage with your Vin and R1. The dot is your R2.", "আড়াআড়ি: R2। উপরে: আপনার Vin ও R1 সহ আউটপুট ভোল্টেজ। বিন্দুটি আপনার R2।"), false)
+        }
+        "gen:rc" -> {
+            val res = v.pick(0); val c = v.pick(1) / 1e6
+            val l = if (v.size > 2) v.pick(2) / 1000.0 else Double.NaN
+            val fc = if (good(res) && res > 0.0 && good(c) && c > 0.0) 1.0 / (2.0 * Math.PI * res * c)
+                else if (good(res) && res > 0.0 && good(l) && l > 0.0) res / (2.0 * Math.PI * l) else Double.NaN
+            if (!good(fc)) { waiting(); return }
+            val pts = ArrayList<Pair<Double, Double>>()
+            for (i in 0..40) { val lf = -2.0 + 4.0 * i / 40.0; val f = fc * Math.pow(10.0, lf); pts.add(lf to 1.0 / Math.sqrt(1.0 + (f / fc) * (f / fc))) }
+            LinePlot(pts, 0.0 to 0.7071, false, "fc = " + gtxt(fc) + " Hz", t("Across: frequency from fc ÷ 100 to fc × 100 (log). Up: output / input. The dot is the cut-off, where the output is 70.7 %.", "আড়াআড়ি: ফ্রিকোয়েন্সি fc ÷ ১০০ থেকে fc × ১০০ (লগ)। উপরে: আউটপুট / ইনপুট। বিন্দুটি কাট-অফ, যেখানে আউটপুট ৭০.৭%।"), false)
+        }
+        "gen:xlxc" -> {
+            val f = v.pick(0); val l = v.pick(1) / 1000.0; val c = v.pick(2) / 1e6
+            if (!(good(l) && good(c) && l > 0.0 && c > 0.0)) { waiting(); return }
+            val f0 = 1.0 / (2.0 * Math.PI * Math.sqrt(l * c))
+            val x0 = 2.0 * Math.PI * f0 * l
+            val xl = ArrayList<Pair<Double, Double>>()
+            val xc = ArrayList<Pair<Double, Double>>()
+            for (i in 0..40) {
+                val x = f0 * (0.25 + 3.75 * i / 40.0)
+                xl.add(x to Math.min(2.0 * Math.PI * x * l, 3.0 * x0))
+                xc.add(x to Math.min(1.0 / (2.0 * Math.PI * x * c), 3.0 * x0))
+            }
+            LinePlot(xl, if (good(f) && f > 0.0) (f to Math.min(2.0 * Math.PI * f * l, 3.0 * x0)) else null, false, "f0 = " + gtxt(f0) + " Hz",
+                t("Across: frequency. Up: reactance in Ω. Amber: XL, light blue: XC; they cross at the resonance f0.", "আড়াআড়ি: ফ্রিকোয়েন্সি। উপরে: রিঅ্যাকট্যান্স (Ω)। অ্যাম্বার: XL, হালকা নীল: XC; দুটি f0-তে (রেজোন্যান্স) কাটাকাটি করে।"), false, xc)
+        }
+        "gen:pack" -> {
+            val mah = v.pick(1); val par = v.pick(3); val load = v.pick(4); val use = v.pick(5)
+            if (!(good(mah) && good(par) && good(load) && mah > 0.0 && par > 0.0 && load > 0.0)) { waiting(); return }
+            val usable = if (good(use) && use > 0.0) use else 100.0
+            val hours = mah * par * usable / 100.0 / load
+            val pts = listOf(0.0 to 100.0, hours to 100.0 - usable)
+            LinePlot(pts, null, false, t("Run time about ", "চলার সময় প্রায় ") + gtxt(hours) + " h", t("Across: hours. Up: charge left in %. The line stops at the usable share of the pack.", "আড়াআড়ি: ঘণ্টা। উপরে: বাকি চার্জ (%)। রেখাটি প্যাকের ব্যবহারযোগ্য অংশে থামে।"), false)
+        }
         else -> {
             val vin = v.pick(0); val vz = v.pick(1)
             if (!(good(vin) && good(vz) && vz > 0.0 && vin > 0.0)) { waiting(); return }
@@ -332,6 +456,113 @@ internal fun GenGraph(id: String, v: List<Double>) {
                 pts.add(x to Math.min(x, vz))
             }
             LinePlot(pts, vin to Math.min(vin, vz), false, t("Output stays at ", "আউটপুট থাকে ") + gtxt(Math.min(vin, vz)) + " V", t("Across: input voltage. Up: output voltage. Above Vz the Zener holds the output flat; the dot is your Vin.", "আড়াআড়ি: ইনপুট ভোল্টেজ। উপরে: আউটপুট ভোল্টেজ। Vz-এর উপরে জেনার আউটপুট সমান রাখে; বিন্দুটি আপনার Vin।"), false)
+        }
+    }
+}
+
+
+// ---------- picture pages: colour bands, chip codes, wire size ----------
+
+private val BAND_COLORS = listOf(
+    Color(0xFF111111), Color(0xFF7B3F00), Color(0xFFD32F2F), Color(0xFFF57C00), Color(0xFFFDD835), Color(0xFF388E3C),
+    Color(0xFF1976D2), Color(0xFF7B1FA2), Color(0xFF9E9E9E), Color(0xFFFFFFFF), Color(0xFFC9A227), Color(0xFFC0C0C0),
+)
+
+/** A resistor with its colour bands; [bands] are colour numbers 0 to 11 (black … white, gold, silver). */
+@Composable
+private fun ResistorBands(bands: List<Int>) {
+    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+        val w = size.width
+        val h = size.height
+        val cy = h / 2f
+        val sw = 3.dp.toPx()
+        drawLine(Color(0xFFB0B0B0), Offset(w * 0.04f, cy), Offset(w * 0.2f, cy), sw, StrokeCap.Round)
+        drawLine(Color(0xFFB0B0B0), Offset(w * 0.8f, cy), Offset(w * 0.96f, cy), sw, StrokeCap.Round)
+        val bx = w * 0.2f
+        val bw = w * 0.6f
+        val bh = h * 0.5f
+        drawRoundRect(Color(0xFFD9B77E), Offset(bx, cy - bh / 2f), Size(bw, bh), CornerRadius(bh * 0.4f))
+        val n = bands.size
+        // The last band stands a little apart from the others, as on a real resistor
+        for (i in 0 until n) {
+            val gap = if (i == n - 1) 0.06f else 0f
+            val x = bx + bw * (0.12f + 0.72f * (i.toFloat() / Math.max(1, n - 1)) * 0.9f + gap)
+            val c = BAND_COLORS[bands[i].coerceIn(0, 11)]
+            drawRect(c, Offset(x, cy - bh / 2f), Size(bw * 0.06f, bh))
+        }
+    }
+}
+
+/** A chip part (SMD resistor, capacitor, inductor) with its code printed on it. */
+@Composable
+private fun ChipCode(code: String, body: Color, ink: Color, end: Color) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 22.dp, height = 70.dp).clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp)).background(end))
+        Box(Modifier.size(width = 150.dp, height = 70.dp).background(body), contentAlignment = Alignment.Center) {
+            BasicText(code, style = TextStyle(color = ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        }
+        Box(Modifier.size(width = 22.dp, height = 70.dp).clip(RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)).background(end))
+    }
+}
+
+/** The picture of a part page: what is typed, drawn as the real part. */
+@Composable
+internal fun GenPicture(id: String, v: List<Double>) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Background).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (id) {
+            "gen:bands" -> {
+                val n = v.pick(0)
+                if (good(n) && (n.toInt() == 4 || n.toInt() == 5)) {
+                    val colours = (1..n.toInt()).map { v.pick(it) }
+                    if (colours.all { good(it) && it.toInt() in 0..11 }) ResistorBands(colours.map { it.toInt() })
+                    else BasicText(t("Type the colour numbers 0 to 11.", "রঙের নম্বর ০ থেকে ১১ লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+                } else BasicText(t("Bands must be 4 or 5.", "ব্যান্ড ৪ বা ৫ হতে হবে।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+                BasicText(t("0 black · 1 brown · 2 red · 3 orange · 4 yellow · 5 green · 6 blue · 7 violet · 8 grey · 9 white · 10 gold · 11 silver", "০ কালো · ১ বাদামি · ২ লাল · ৩ কমলা · ৪ হলুদ · ৫ সবুজ · ৬ নীল · ৭ বেগুনি · ৮ ধূসর · ৯ সাদা · ১০ সোনালি · ১১ রুপালি"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+            }
+            "gen:colorcode" -> {
+                val ohms = v.pick(0)
+                if (good(ohms) && ohms >= 1.0 && ohms <= 9.9e10) {
+                    // The same rule as the answer: two digits and a power of ten, gold tolerance
+                    var mult = 0
+                    var x = ohms
+                    while (x >= 99.5) { x /= 10.0; mult++ }
+                    if (x < 10.0 && mult > 0) { x *= 10.0; mult-- }
+                    val digits = Math.round(x).toInt()
+                    ResistorBands(listOf(digits / 10, digits % 10, mult.coerceIn(0, 9), 10))
+                } else BasicText(t("Type a value from 1 Ω to 99 GΩ.", "১ Ω থেকে ৯৯ GΩ-এর মধ্যে মান লিখুন।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
+            }
+            "gen:smd" -> {
+                val code = v.pick(0)
+                ChipCode(if (good(code)) gtxt(code) else "—", Color(0xFF1A1A1A), Color(0xFFFFFFFF), Color(0xFFC0C0C0))
+                BasicText(t("The first digits are the value, the last digit is the number of zeros (472 = 47 × 100 Ω).", "প্রথম অঙ্কগুলো মান, শেষ অঙ্কটি শূন্যের সংখ্যা (৪৭২ = ৪৭ × ১০০ Ω)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+            }
+            "gen:capcode" -> {
+                val code = v.pick(0)
+                ChipCode(if (good(code)) gtxt(code) else "—", Color(0xFFB8864B), Color(0xFF2B1B0A), Color(0xFFC0C0C0))
+                BasicText(t("Capacitor code: two digits and a number of zeros, in picofarads (104 = 100000 pF = 100 nF).", "ক্যাপাসিটর কোড: দুই অঙ্ক ও শূন্যের সংখ্যা, পিকোফ্যারাডে (১০৪ = ১০০০০০ pF = ১০০ nF)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+            }
+            "gen:indcode" -> {
+                val code = v.pick(0)
+                ChipCode(if (good(code)) gtxt(code) else "—", Color(0xFF3A3F47), Color(0xFFFFFFFF), Color(0xFFC0C0C0))
+                BasicText(t("Inductor code: two digits and a number of zeros, in microhenry (472 = 4700 µH).", "ইন্ডাক্টর কোড: দুই অঙ্ক ও শূন্যের সংখ্যা, মাইক্রোহেনরিতে (৪৭২ = ৪৭০০ µH)।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+            }
+            else -> {
+                // Wire cross-section as a circle: the size is drawn to a scale of 10 dp per mm, up to 12 mm
+                val d = v.pick(0)
+                Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val rad = if (good(d) && d > 0.0) (Math.min(d, 12.0) * 5.0).dp.toPx() else 0f
+                    if (rad > 0f) {
+                        drawCircle(Color(0xFFC77D3A), rad, Offset(cx, cy))
+                        drawCircle(Color(0x33FFFFFF), rad * 0.55f, Offset(cx - rad * 0.2f, cy - rad * 0.2f))
+                    }
+                }
+                BasicText(
+                    if (good(d) && d > 0.0) t("Drawn to scale: 10 dp = 1 mm (diameter ", "মাপমতো আঁকা: ১০ dp = ১ মিমি (ব্যাস ") + gtxt(d) + " mm)" else t("Type the wire diameter in mm.", "তারের ব্যাস মিমিতে লিখুন।"),
+                    style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
+                )
+            }
         }
     }
 }

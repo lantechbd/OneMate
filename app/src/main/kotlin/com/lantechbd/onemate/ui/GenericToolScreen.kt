@@ -494,29 +494,34 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     // v0.1.247: the standard sections of a component page after its own circuit
                     val panelName = k.panel ?: ""
                     val nv = numbers.map { it?.toDouble() ?: Double.NaN }
-                    SectionHead("৩", "Circuit Lab", end = {
-                        Box(
-                            Modifier.size(width = 44.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh)
-                                .clickable { labTick.value = labTick.value + 1; labEdit.key = null; labEdit.text = "" },
-                            contentAlignment = Alignment.Center,
-                        ) { SvgIcon(listOf("M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"), 16.dp, ambText, 2.4f) }
-                    })
-                    androidx.compose.runtime.key(resetTick.value, labTick.value) {
-                        LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
-                            labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
+                    // v0.1.262: a "gen:" page draws its circuit or part in step 2; it keeps only the steps that fit it, numbered in order
+                    val gen = isGenPanel(panelName)
+                    var stepAt = 3
+                    if (!gen || genHasLab(panelName)) {
+                        SectionHead(stepNo(stepAt++), "Circuit Lab", end = {
+                            Box(
+                                Modifier.size(width = 44.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh)
+                                    .clickable { labTick.value = labTick.value + 1; labEdit.key = null; labEdit.text = "" },
+                                contentAlignment = Alignment.Center,
+                            ) { SvgIcon(listOf("M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"), 16.dp, ambText, 2.4f) }
+                        })
+                        androidx.compose.runtime.key(resetTick.value, labTick.value) {
+                            LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
+                                labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
+                            }
                         }
                     }
-                    // v0.1.261: a "gen:" page draws its circuit in step 2, so it has no separate circuit diagram step
-                    val gen = isGenPanel(panelName)
                     if (!gen) {
-                        SectionHead("৪", t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
+                        SectionHead(stepNo(stepAt++), t("Circuit diagram", "সার্কিট ডায়াগ্রাম"))
                         SchematicPanel(panelName, k.labels.take(count), nv)
                     }
-                    SectionHead(if (gen) "৪" else "৫", t("Graph", "গ্রাফ"))
-                    if (gen) GenGraph(panelName, nv)
-                    else GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
+                    if (!gen || genHasGraph(panelName)) {
+                        SectionHead(stepNo(stepAt++), t("Graph", "গ্রাফ"))
+                        if (gen) GenGraph(panelName, nv)
+                        else GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
+                    }
                     // v0.1.248: the result picture is the last step, open, without a button or a Close key
-                    SectionHead(if (gen) "৫" else "৬", t("Result picture", "ফলাফলের ছবি"))
+                    SectionHead(stepNo(stepAt++), t("Result picture", "ফলাফলের ছবি"))
                     PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
                     // v0.1.250: wire, fuse, split of the power, supply size and the running cost of the Ohm page
                     if (hasResistor) {
