@@ -502,7 +502,7 @@ internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
                 }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(name, style = TextStyle(color = if (id == here) GColors.TextPrimary else GColors.TabText, fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+                BasicText(name, style = TextStyle(color = if (id == here) GColors.TextPrimary else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
             }
         }
     }
