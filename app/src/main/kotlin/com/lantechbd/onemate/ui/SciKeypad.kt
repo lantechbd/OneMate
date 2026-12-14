@@ -768,7 +768,7 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
 private fun NumberRows(onAction: (CalcAction) -> Unit, modifier: Modifier = Modifier) {
     val gap = 5.dp
     // A sideways move over the number keys turns the page to the Basic keypad
-    Column(modifier.flipZone(), verticalArrangement = Arrangement.spacedBy(gap)) {
+    Column(modifier.flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(gap)) {
         listOf("789", "456", "123").forEachIndexed { i, digits ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 digits.forEach { d -> NumKey(d.toString()) { onAction(CalcAction.Digit(d)) } }

@@ -29,3 +29,4 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - 2026-12-14 v0.1.279.2: zoom limit 1000%.
 - 2026-12-14 v0.1.279.3: app zoom wins over board zoom while zoomed.
 - 2026-12-14 v0.1.279.4: one-finger move while zoomed; page turn only over the number-key zone.
+- 2026-12-14 v0.1.279.5: page turn always over the Basic number block.
