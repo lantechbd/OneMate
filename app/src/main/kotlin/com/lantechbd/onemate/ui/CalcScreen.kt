@@ -184,7 +184,7 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
         }
         // History, Khata and Account keep the same fixed header (OneMate name, More, Khata, camera/ruler, History, Account) on top
         if (nav.screen != Screen.Calc) Column(Modifier.fillMaxSize().background(GColors.Background)) {
-            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp)) {
+            Box(Modifier.fillMaxWidth().zIndex(1f).windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp)) {
                 TopRow(
                     user = user, photo = ownerProfile.photo,
                     onModes = { askCalc("modes") },
@@ -604,7 +604,7 @@ fun CalcContent(
         // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on; a key press hides it
         if (UiSettings.sci && SciUi.full && SciUi.menu && !landscape) {
             Box(
-                Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                Modifier.align(Alignment.TopStart).fillMaxWidth().zIndex(1f).padding(start = 16.dp, end = 16.dp, top = 6.dp)
                     .clip(RoundedCornerShape(16.dp)).background(GColors.Background),
             ) {
                 TopRow(
@@ -700,7 +700,8 @@ fun CalcContent(
         if (toolOpen != null) Box(Modifier.fillMaxSize().background(GColors.Background)) {
         Column(Modifier.fillMaxSize()) {
             // The camera in full screen hides this row (the way back is on the camera itself)
-            if (!(toolOpen == "measure" && ArFull.on)) Box(Modifier.padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
+            // v0.1.279.8.1: zIndex keeps the row above the zoomed page that is drawn after it
+            if (!(toolOpen == "measure" && ArFull.on)) Box(Modifier.zIndex(1f).padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
                 TopRow(user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() }, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome)
             }
             PictureHost(Modifier.weight(1f).fillMaxWidth(), toolOpen) {
