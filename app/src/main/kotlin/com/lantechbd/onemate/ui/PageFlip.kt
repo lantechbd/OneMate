@@ -63,6 +63,11 @@ internal object FlipUi {
     var zoneDown: PointerId? = null
     /** Where the keypad shown now is, in window pixels. */
     var page by mutableStateOf<Rect?>(null)
+    /** v0.1.279.4: where the number keys (the place a swipe starts) are now, in window pixels; only this part turns. */
+    var zone: Rect? = null
+    /** The drag zone of the keypad that was shown when the turn started. */
+    var oldZone = Rect.Zero
+        private set
     /** The picture of the old screen while a page is turning. */
     var shot by mutableStateOf<Bitmap?>(null)
         private set
@@ -151,6 +156,7 @@ internal object FlipUi {
                 if (mine != turn) return@request
                 if (result != PixelCopy.SUCCESS) { plain(); return@request }
                 oldPage = old
+                oldZone = zone?.takeIf { it.width > 1f && it.height > 1f } ?: old
                 shot = bitmap
                 val needsNew = FlipMath.needsNewPicture(style)
                 if (needsNew && layer == null) style = FlipMath.PAGE
@@ -261,7 +267,10 @@ internal fun Modifier.flipRecorder(): Modifier = composed {
 }
 
 /** Put on the number keys: a sideways move that starts here turns the page (see [pageFlip]). */
-internal fun Modifier.flipZone(): Modifier = pointerInput(Unit) {
+internal fun Modifier.flipZone(): Modifier = onGloballyPositioned {
+    val at = it.positionInWindow()
+    FlipUi.zone = Rect(at.x, at.y, at.x + it.size.width, at.y + it.size.height)
+}.pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         FlipUi.zoneDown = down.id
@@ -357,13 +366,15 @@ internal fun PageTurnOverlay() {
             // Keys are not pressed while the page is moving
             .pointerInput(Unit) { awaitEachGesture { do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed }) } },
     ) {
-        val old = FlipUi.oldPage
-        val now = FlipUi.page ?: old
-        val top = minOf(old.top, now.top).coerceAtLeast(0f)
-        val bottom = maxOf(old.bottom, now.bottom).coerceAtMost(picture.height.toFloat())
-        val w = picture.width.toFloat()
+        // v0.1.279.4: only the place of the number keys (the drag zone) turns; the rest of the keypad changes at once
+        val zone = FlipUi.oldZone
+        val left = zone.left.coerceAtLeast(0f)
+        val right = zone.right.coerceAtMost(picture.width.toFloat())
+        val top = zone.top.coerceAtLeast(0f)
+        val bottom = zone.bottom.coerceAtMost(picture.height.toFloat())
+        val w = right - left
         val h = bottom - top
-        if (h < 1f) return@Canvas
+        if (h < 1f || w < 1f) return@Canvas
         val progress = FlipUi.progress
         val forward = FlipUi.forward
         val style = FlipUi.style
@@ -372,16 +383,16 @@ internal fun PageTurnOverlay() {
             val at = FlipUi.layerOrigin
             val rows = dustRows(w, h)
             val frame = FlipFrame(
-                w, h, forward, FlipFace(picture, 0f, top), newPicture?.let { FlipFace(it, -at.x, top - at.y) },
+                w, h, forward, FlipFace(picture, left, top), newPicture?.let { FlipFace(it, left - at.x, top - at.y) },
                 FlipUi.fingerY - top, background,
                 dust.getOrPut(rows) { IntArray(rows * FlipMath.DUST_ACROSS) },
             )
-            translate(-origin.x, top - origin.y) { clipRect(0f, 0f, w, h) { drawFlipEffect(style, progress, frame) } }
+            translate(left - origin.x, top - origin.y) { clipRect(0f, 0f, w, h) { drawFlipEffect(style, progress, frame) } }
             return@Canvas
         }
         val (foldTop, foldBottom) = PageTurn.fold(progress, w, forward)
         // The same part of the old screen, moved to page coordinates
-        val source = android.graphics.Rect(0, top.toInt(), picture.width, bottom.toInt())
+        val source = android.graphics.Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
         val target = android.graphics.RectF(0f, 0f, w, h)
         val far = 4f * w
         fun half(rightOfFold: Boolean) = Path().apply {
@@ -396,7 +407,7 @@ internal fun PageTurnOverlay() {
         val normal = Offset(sign * h / length, -sign * (foldBottom - foldTop) / length)
         val lift = (progress * w / 60.dp.toPx()).coerceIn(0f, 1f)
         val fold = Offset(foldTop, 0f)
-        translate(-origin.x, top - origin.y) {
+        translate(left - origin.x, top - origin.y) {
             clipRect(0f, 0f, w, h) {
                 // Shade on the new keypad beside the fold
                 clipPath(turned) {

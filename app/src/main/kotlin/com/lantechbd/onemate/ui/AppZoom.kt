@@ -29,6 +29,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
@@ -62,9 +68,43 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
     var offY by remember { mutableStateOf(0f) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     SideEffect { AppZoom.scale = scale }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    // v0.1.279.4: a vertical drag first moves the zoomed picture to its edge, then the page content scrolls
+    val connection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (scale <= 1.01f || available.y == 0f) return Offset.Zero
+                val moved = (offY + available.y * scale).coerceIn(box.height * (1f - scale), 0f)
+                val used = moved - offY
+                offY = moved
+                return Offset(0f, used / scale)
+            }
+        }
+    }
     Box(
         Modifier.fillMaxSize()
+            .onSizeChanged { box = it }
             .onGloballyPositioned { origin = it.boundsInRoot().topLeft }
+            // v0.1.279.4: one finger moves the zoomed picture where nothing else used the move (sideways, or a page without scroll)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    var moved = 0f
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Final)
+                        if (ev.changes.size != 1 || scale <= 1.01f) { moved = 0f; continue }
+                        val ch = ev.changes[0]
+                        if (!ch.pressed) { moved = 0f; continue }
+                        if (ch.changedToDown()) moved = 0f
+                        if (ch.isConsumed || !ch.positionChanged()) continue
+                        val d = ch.positionChange()
+                        moved += d.getDistance()
+                        if (moved < viewConfiguration.touchSlop) continue
+                        offX = (offX + d.x).coerceIn(this.size.width * (1f - scale), 0f)
+                        offY = (offY + d.y).coerceIn(this.size.height * (1f - scale), 0f)
+                        ch.consume()
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     // 0 = waiting for two fingers, 1 = zooming, 2 = the two fingers started inside a page area with its own zoom
@@ -112,7 +152,7 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
             },
     ) {
         Box(
-            Modifier.fillMaxSize().graphicsLayer {
+            Modifier.fillMaxSize().nestedScroll(connection).graphicsLayer {
                 scaleX = scale; scaleY = scale
                 translationX = offX; translationY = offY
                 transformOrigin = TransformOrigin(0f, 0f)
