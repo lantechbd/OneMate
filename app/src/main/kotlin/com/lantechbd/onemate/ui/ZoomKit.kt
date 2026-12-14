@@ -78,7 +78,8 @@ fun Modifier.pinchZoom(state: ZoomState): Modifier = this.ownsPinch().pointerInp
         do {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val down = event.changes.count { it.pressed }
-            if (down >= 2) {
+            // v0.1.279.3: while the whole app is zoomed, the board does not zoom or take the two fingers
+            if (down >= 2 && AppZoom.scale <= 1.01f) {
                 val zoom = event.calculateZoom()
                 if (zoom != 1f) state.zoomBy(zoom)
                 event.changes.forEach { if (it.positionChanged()) it.consume() }

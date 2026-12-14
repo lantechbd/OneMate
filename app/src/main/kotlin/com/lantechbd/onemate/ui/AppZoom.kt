@@ -15,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,9 @@ import androidx.compose.ui.unit.sp
 /** Areas that handle their own two-finger zoom (graphs, QR preview, picture board). The app-wide zoom leaves them alone. */
 internal object AppZoom {
     val regions = HashMap<Any, Rect>()
+
+    /** v0.1.279.3: the zoom of the whole app now; while it is above 100 % the areas above give up their own zoom. */
+    var scale by mutableStateOf(1f)
 }
 
 /** Marks the part of the screen that has its own pinch gesture so the app-wide zoom does not take it. */
@@ -57,6 +61,7 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
     var offX by remember { mutableStateOf(0f) }
     var offY by remember { mutableStateOf(0f) }
     var origin by remember { mutableStateOf(Offset.Zero) }
+    SideEffect { AppZoom.scale = scale }
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.boundsInRoot().topLeft }
@@ -85,7 +90,8 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
                         if (down < 2) { mode = 0; continue }
                         if (mode == 0) {
                             val c = ev.calculateCentroid(useCurrent = true) + origin
-                            mode = if (AppZoom.regions.values.any { it.contains(c) }) 2 else 1
+                            // While the whole app is zoomed, the app zoom works everywhere (the own zoom of a graph or board is off)
+                            mode = if (scale <= 1.01f && AppZoom.regions.values.any { it.contains(c) }) 2 else 1
                         }
                         if (mode != 1) continue
                         val z = ev.calculateZoom()
