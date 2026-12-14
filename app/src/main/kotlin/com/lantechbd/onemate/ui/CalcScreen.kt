@@ -228,6 +228,8 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
     // The box of the gear: above the page, in the usual text size
     PageSettingsSheet(onAllSettings = { MouseUi.settingsAsked = true; nav.go(screen = Screen.Account) })
     }
+    // v0.1.279.9: a page that is opened (Account, History, Khata, a tool, the More sheet) starts at normal size; zoom works on it from there
+    LaunchedEffect(nav.screen, nav.tool, nav.modes) { AppZoom.reset() }
     // The copy message belongs to the History page: it goes away when that page is left
     LaunchedEffect(nav.screen) { if (nav.screen != Screen.History) InstantToast.clear() }
 }

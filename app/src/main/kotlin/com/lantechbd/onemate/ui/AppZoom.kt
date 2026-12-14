@@ -60,6 +60,9 @@ internal object AppZoom {
     val offX: Float get() = offXState.value
     val offY: Float get() = offYState.value
 
+    /** v0.1.279.9: back to 100 % (a page that is opened starts at normal size). */
+    fun reset() { scaleState.value = 1f; offXState.value = 0f; offYState.value = 0f }
+
     /** Top-left corner and width of the zoom host on the screen, in pixels. */
     var hostOrigin: Offset = Offset.Zero
     var hostWidth: Float = 0f
