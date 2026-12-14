@@ -1117,13 +1117,27 @@ fun t(en: String, bn: String): String = if (UiSettings.shownBangla) bn else en
 fun tApp(en: String, bn: String): String = if (UiSettings.bangla) bn else en
 
 /** OneMate design tokens. Every colour follows the dark/light setting. */
+/**
+ * v0.1.279.8: counts the open tool pages. While one is open on the plain Light look, the tool page gets the clean white
+ * background, filled cards and blue heading bars (design F). The Dark theme and every other look are never touched.
+ */
+object ToolLook {
+    var count by mutableStateOf(0)
+    /** True only while a tool page is the page on screen (a page over it, such as Account, switches it off). */
+    val on: Boolean get() = count > 0 && UiSettings.nav?.screen == Screen.Calc
+}
+
 object GColors {
     private val d get() = UiSettings.shownDark
     private val sk get() = SKINS[UiSettings.shownSkin]
     /** The colours of the app theme that is on (null while the standard look is on). */
     private val th get() = AppThemes.active?.palFor(d)
     val Background get() = th?.bg ?: sk?.background ?: if (d) Color(0xFF0A0A0A) else Color(0xFFF3F4F6)
-    val Surface get() = th?.card ?: sk?.surface ?: if (d) Color(0xFF1A1A1A) else Color(0xFFFFFFFF)
+    val Surface get() = th?.card ?: sk?.surface ?: if (d) Color(0xFF1A1A1A) else if (ToolLook.on) Color(0xFFF1F4F9) else Color(0xFFFFFFFF)
+    /** True on a tool page of the plain Light look (white page, filled cards, blue heading bars). */
+    val PlainLightTool: Boolean get() = !d && th == null && sk == null && ToolLook.on
+    /** Page background of the tool pages: clean white in the plain Light look, the usual background everywhere else. */
+    val ToolPageBg: Color get() = if (PlainLightTool) Color(0xFFFFFFFF) else Background
     val SurfaceHigh get() = th?.chip ?: sk?.surfaceHigh ?: if (d) Color(0xFF242424) else Color(0xFFE7E9ED)
     /** Digit keys and light panels. Light theme: clean white (cool grey-white background, white cards and keys). */
     val KeyDigit get() = th?.key ?: sk?.keyDigit ?: if (d) Color(0xFFF2F2EE) else Color(0xFFFFFFFF)

@@ -386,9 +386,11 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val collapse = remember { PageCollapse() }
     // v0.1.260: the numbered sections of the page, for choosing them in the export
     val sectionSink = remember { SectionSink() }
+    // v0.1.279.8: tells the theme that a tool page is open (white page and design F in the plain Light look)
+    androidx.compose.runtime.DisposableEffect(Unit) { ToolLook.count += 1; onDispose { ToolLook.count -= 1 } }
     androidx.compose.runtime.CompositionLocalProvider(LocalSectionSink provides sectionSink) {
     Box(
-        Modifier.fillMaxSize().background(GColors.Background)
+        Modifier.fillMaxSize().background(GColors.ToolPageBg)
             .placedInWindow { pos, _, _ -> collapse.rootTop = pos.y }
             .pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ },
     ) {

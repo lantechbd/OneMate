@@ -67,7 +67,7 @@ internal class SafeState {
 }
 
 internal val RedText = Color(0xFFE5645A)
-internal val GoodGreen = Color(0xFF5ED08A)
+internal val GoodGreen: Color get() = if (UiSettings.shownDark) Color(0xFF5ED08A) else Color(0xFF1E8E4E)
 
 internal fun slabel(size: Int, color: Color, weight: FontWeight = FontWeight.Normal) =
     TextStyle(color = color, fontSize = size.sp, fontWeight = weight, fontFamily = InterFamily)
@@ -77,8 +77,8 @@ internal fun slabel(size: Int, color: Color, weight: FontWeight = FontWeight.Nor
 internal fun OverVoltBanner() {
     BasicText(
         t("Above 50 V. Shock danger. Switch off the supply before you touch the circuit.", "৫০ ভোল্টের উপরে। শকের ঝুঁকি আছে। সার্কিট ধরার আগে সাপ্লাই বন্ধ করুন।"),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF3A1614)).padding(horizontal = 12.dp, vertical = 10.dp),
-        style = slabel(13, Color(0xFFFF8A80), FontWeight.SemiBold),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (UiSettings.shownDark) Color(0xFF3A1614) else Color(0xFFFDE7E4)).padding(horizontal = 12.dp, vertical = 10.dp),
+        style = slabel(13, if (UiSettings.shownDark) Color(0xFFFF8A80) else Color(0xFF9B1C14), FontWeight.SemiBold),
     )
 }
 
@@ -196,7 +196,7 @@ internal fun SafeChoicesPanel(volts: Double, amps: Double, watts: Double, ohms: 
     SafeTyping(safe, edit)
     val current = Math.abs(amps)
     val v = Math.abs(volts)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // ---- Wire
         FoldBar(listOf("s_wire", "s_fuse", "s_split", "s_supply"), safe)
         SubCard(t("Wire", "তার") + " (" + sf(current) + " A)", "s_wire", safe) {
@@ -364,7 +364,7 @@ internal fun CostPanel(watts: Double, safe: SafeState, edit: LabEdit) {
     val perHour = watts / 1000.0
     val perDay = perHour * safe.hours
     val perMonth = perDay * 30.0
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Use", "ব্যবহার"), style = slabel(12, GColors.TextSecondary))
             NumBox(safe.hours, t("h/day", "ঘণ্টা/দিন"), "hours", edit, 88.dp)

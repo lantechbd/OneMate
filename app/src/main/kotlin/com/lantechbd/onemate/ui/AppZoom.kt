@@ -36,6 +36,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -46,8 +48,59 @@ import androidx.compose.ui.unit.sp
 internal object AppZoom {
     val regions = HashMap<Any, Rect>()
 
+    /** v0.1.279.8: zoom and move of the whole app as shared state, so a part kept still (the top row) can follow them. */
+    val scaleState = mutableStateOf(1f)
+    val offXState = mutableStateOf(0f)
+    val offYState = mutableStateOf(0f)
+
     /** v0.1.279.3: the zoom of the whole app now; while it is above 100 % the areas above give up their own zoom. */
-    var scale by mutableStateOf(1f)
+    var scale: Float
+        get() = scaleState.value
+        set(v) { scaleState.value = v }
+    val offX: Float get() = offXState.value
+    val offY: Float get() = offYState.value
+
+    /** Top-left corner and width of the zoom host on the screen, in pixels. */
+    var hostOrigin: Offset = Offset.Zero
+    var hostWidth: Float = 0f
+
+    /** Last place of the top row at 100 % zoom, in pixels; a row that appears while zoomed starts from it. */
+    var rowSpot: Offset = Offset.Zero
+}
+
+/**
+ * v0.1.279.8: keeps a part of the page (the top row with the name, More and the icons) still while the rest is zoomed:
+ * it stays on its own place and at its own size. A plain background covers the zoomed page behind it (status bar included).
+ */
+internal fun Modifier.fixedInZoom(): Modifier = composed {
+    var spot by remember { mutableStateOf(AppZoom.rowSpot) }
+    this
+        .onGloballyPositioned { c ->
+            // Only at 100 % is the place on the screen the true place of the row
+            if (AppZoom.scale <= 1.01f) {
+                val p = c.positionInRoot() - AppZoom.hostOrigin
+                AppZoom.rowSpot = p
+                if ((p - spot).getDistance() > 0.5f) spot = p
+            }
+        }
+        .graphicsLayer {
+            val s = AppZoom.scale
+            if (s > 1.01f) {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = 1f / s; scaleY = 1f / s
+                translationX = -(AppZoom.offX + (s - 1f) * spot.x) / s
+                translationY = -(AppZoom.offY + (s - 1f) * spot.y) / s
+            }
+        }
+        .drawBehind {
+            if (AppZoom.scale > 1.01f) {
+                drawRect(
+                    color = GColors.Background,
+                    topLeft = Offset(-spot.x, -spot.y),
+                    size = androidx.compose.ui.geometry.Size(AppZoom.hostWidth, size.height + spot.y),
+                )
+            }
+        }
 }
 
 /** Marks the part of the screen that has its own pinch gesture so the app-wide zoom does not take it. */
@@ -63,11 +116,10 @@ internal fun Modifier.ownsPinch(): Modifier = composed {
  */
 @Composable
 internal fun AppZoomHost(content: @Composable () -> Unit) {
-    var scale by remember { mutableStateOf(1f) }
-    var offX by remember { mutableStateOf(0f) }
-    var offY by remember { mutableStateOf(0f) }
+    var scale by AppZoom.scaleState
+    var offX by AppZoom.offXState
+    var offY by AppZoom.offYState
     var origin by remember { mutableStateOf(Offset.Zero) }
-    SideEffect { AppZoom.scale = scale }
     var box by remember { mutableStateOf(IntSize.Zero) }
     // v0.1.279.4: a vertical drag first moves the zoomed picture to its edge, then the page content scrolls
     val connection = remember {
@@ -83,8 +135,8 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
     }
     Box(
         Modifier.fillMaxSize()
-            .onSizeChanged { box = it }
-            .onGloballyPositioned { origin = it.boundsInRoot().topLeft }
+            .onSizeChanged { box = it; AppZoom.hostWidth = it.width.toFloat() }
+            .onGloballyPositioned { origin = it.boundsInRoot().topLeft; AppZoom.hostOrigin = origin }
             // v0.1.279.4: one finger moves the zoomed picture where nothing else used the move (sideways, or a page without scroll)
             .pointerInput(Unit) {
                 awaitPointerEventScope {

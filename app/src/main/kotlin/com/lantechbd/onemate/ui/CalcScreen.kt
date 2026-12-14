@@ -190,7 +190,8 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
                     onModes = { askCalc("modes") },
                     onKhata = { khataPrefill = null; nav.go(screen = Screen.Khata) },
                     onHistory = { nav.go(screen = Screen.History) },
-                    onAccount = { nav.go(screen = Screen.Account) },
+                    // v0.1.279.8: Account again closes it and shows the page that was under it
+                    onAccount = { if (nav.screen == Screen.Account) nav.back() else nav.go(screen = Screen.Account) },
                     onScan = { askCalc("scan") },
                     onMeasure = { askCalc("measure") },
                     onHome = { UiSettings.setSci(appContext, false); nav.home() },
@@ -999,7 +1000,8 @@ private fun TopRow(
     val land = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // The sideways top row is lower than the upright one, so the keys get the room
     val chipH = if (land) 32.dp else ChipHeight
-    BoxWithConstraints(Modifier.fillMaxWidth().zIndex(1f)) {
+    // v0.1.279.8: while the app is zoomed, this row stays still and at its own size (only the page below zooms)
+    BoxWithConstraints(Modifier.fillMaxWidth().zIndex(1f).fixedInZoom()) {
         val gap = 6.25.dp
         val unit = (maxWidth - gap * 3 - chipH) / 5.65f
         val rowW = maxWidth
@@ -1084,7 +1086,14 @@ private fun TopRow(
                 if (part != 2) {
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
                 // Account: the picture of a signed-in user, or a person icon
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onAccount), contentAlignment = Alignment.Center) {
+                val accountOpen = UiSettings.nav?.screen == Screen.Account
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().padding(vertical = 3.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (accountOpen) GColors.Amber.copy(alpha = 0.22f) else Color.Transparent)
+                        .clickable(onClick = onAccount),
+                    contentAlignment = Alignment.Center,
+                ) {
                     if (user != null) {
                         val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
                         PhotoAvatar(photo, initial, 26)

@@ -70,7 +70,7 @@ internal fun ToolResultCard(
     val mainUnit = mainOverride?.second ?: parts.second
     val amber = GColors.AmberText
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

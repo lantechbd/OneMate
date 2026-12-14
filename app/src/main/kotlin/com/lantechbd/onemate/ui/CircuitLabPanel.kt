@@ -96,7 +96,7 @@ private val LAB_DC_P = Color(0xFFFF7A59)
 private val LAB_DC_N = Color(0xFF8C97AD)
 
 /** The light blue of the Ohm name box and the More button (v0.1.249); the step heads use it too. */
-internal val OhmBlue = Color(0xFF7CC4FF)
+internal val OhmBlue: Color get() = if (UiSettings.shownDark) Color(0xFF7CC4FF) else Color(0xFF0F4C81)
 
 /** A section number written in the digits of the page language (2 in English, ২ in Bangla). */
 internal fun sectionNumberShown(number: String): String =
@@ -115,11 +115,17 @@ internal fun SectionHead(number: String, title: String, end: (@Composable () -> 
         sink.marks.add(mark)
         onDispose { sink.marks.remove(mark) }
     }
-    Row(Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(OhmBlue), contentAlignment = Alignment.Center) {
-            BasicText(shown, style = TextStyle(color = GColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+    // v0.1.279.8: on the plain Light look every heading is a full-width blue bar with a white title (design F)
+    val bar = GColors.PlainLightTool
+    Row(
+        Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(top = 16.dp, bottom = 4.dp)
+            .then(if (bar) Modifier.toolCardShadow(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0F4C81)).padding(horizontal = 12.dp, vertical = 8.dp) else Modifier),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(if (bar) Color.White else OhmBlue), contentAlignment = Alignment.Center) {
+            BasicText(shown, style = TextStyle(color = if (bar) Color(0xFF0F4C81) else GColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         }
-        BasicText(title, style = TextStyle(color = OhmBlue, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText(title, style = TextStyle(color = if (bar) Color.White else OhmBlue, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         if (end != null) {
             Spacer(Modifier.weight(1f))
             end()
@@ -308,7 +314,7 @@ private fun LabLegend() {
 @Composable
 private fun LabEditor(target: LabTarget, current: Double, edit: LabEdit, onPreset: (Double) -> Unit, onLampSwitch: ((String) -> Unit)?) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp),
+        Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -443,7 +449,7 @@ internal fun LabPanel(own: LabOwn, edit: LabEdit, onOwnTap: (Int) -> Unit) {
         ) else t("Tap a block to type its value.", "ব্লকে চাপলে তার মান লিখতে পারবেন।")
         BasicText(note, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
         LabLegend()
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Column(Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 listOf("ac", "fuse", "xf", "br", "cap").forEachIndexed { n, key ->
                     // The wire before the capacitor comes after the bridge, so it is DC

@@ -32,3 +32,4 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - 2026-12-14 v0.1.279.5: page turn always over the Basic number block.
 - 2026-12-14 v0.1.279.6: page turn over the whole Basic keypad (fix of 0.1.279.5).
 - 2026-12-14 v0.1.279.7: page turn back to the whole keypad of old+new page.
+- 2026-12-14 v0.1.279.8: top row fixed while zoomed; Account button toggles open/close; Light design F on tool pages (white page, blue heading bars, filled cards).
