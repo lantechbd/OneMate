@@ -49,6 +49,7 @@ internal fun Graph3D(f: (Double, Double) -> Double, key: String, xMin: Double, x
                 // Mouse wheel: zoom the surface
                 .wheelArea(onWheel = { dp, _ -> zoom = (zoom * com.lantechbd.onemate.engine.MouseWheel.zoom(dp)).coerceIn(0.4f, 3f) })
                 .mouseGrab()
+                .ownsPinch()
                 .pointerInput(Unit) {
                 detectTransformGestures { _, pan, z, _ ->
                     yaw += pan.x / 140f

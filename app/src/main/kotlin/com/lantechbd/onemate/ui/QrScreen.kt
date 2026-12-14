@@ -196,7 +196,7 @@ fun QrScreen(text: String?, onBack: () -> Unit) {
         if (scene != null) {
             Box(
                 Modifier.fillMaxWidth().height(previewH.dp).clip(RoundedCornerShape(16.dp)).background(if (dark) Color(0xFF111111) else Color(0xFFF2F2F2))
-                    .pointerInput(Unit) { detectTransformGestures { _, _, zoom, _ -> if (zoom != 1f) previewH = (previewH * zoom).coerceIn(90f, 440f) } },
+                    .ownsPinch().pointerInput(Unit) { detectTransformGestures { _, _, zoom, _ -> if (zoom != 1f) previewH = (previewH * zoom).coerceIn(90f, 440f) } },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.fillMaxSize().padding(8.dp)) {

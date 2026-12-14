@@ -277,6 +277,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                             xMin = nx0; xMax = nx0 + nsx; yMax = ny1; yMin = ny1 - nsy
                         })
                         .mouseGrab()
+                        .ownsPinch()
                         .pointerInput(Unit) {
                             detectTransformGestures { centroid, pan, zoom, _ ->
                                 val w = size.width.toFloat()

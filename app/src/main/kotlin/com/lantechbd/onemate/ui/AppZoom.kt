@@ -1,0 +1,129 @@
+package com.lantechbd.onemate.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Areas that handle their own two-finger zoom (graphs, QR preview, picture board). The app-wide zoom leaves them alone. */
+internal object AppZoom {
+    val regions = HashMap<Any, Rect>()
+}
+
+/** Marks the part of the screen that has its own pinch gesture so the app-wide zoom does not take it. */
+internal fun Modifier.ownsPinch(): Modifier = composed {
+    val key = remember { Any() }
+    DisposableEffect(key) { onDispose { AppZoom.regions.remove(key) } }
+    this.onGloballyPositioned { AppZoom.regions[key] = it.boundsInRoot() }
+}
+
+/**
+ * Two-finger pinch zoom (100 % to 300 %) and two-finger drag for everything inside, on every page.
+ * One finger is never touched, so scrolling, taps, keypads and text input work as before.
+ */
+@Composable
+internal fun AppZoomHost(content: @Composable () -> Unit) {
+    var scale by remember { mutableStateOf(1f) }
+    var offX by remember { mutableStateOf(0f) }
+    var offY by remember { mutableStateOf(0f) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(
+        Modifier.fillMaxSize()
+            .onGloballyPositioned { origin = it.boundsInRoot().topLeft }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    // 0 = waiting for two fingers, 1 = zooming, 2 = the two fingers started inside a page area with its own zoom
+                    var mode = 0
+                    // Double tap while zoomed goes back to 100 %: the time and place of the last quick tap
+                    var downAt = 0L
+                    var downPos = Offset.Zero
+                    var lastTapAt = -10000L
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        val down = ev.changes.count { it.pressed }
+                        if (ev.changes.size == 1) {
+                            val ch = ev.changes[0]
+                            if (ch.changedToDown()) { downAt = ch.uptimeMillis; downPos = ch.position }
+                            if (ch.changedToUp() && ch.uptimeMillis - downAt < 250L && (ch.position - downPos).getDistance() < 40f) {
+                                if (scale > 1.01f && ch.uptimeMillis - lastTapAt < 300L) {
+                                    scale = 1f; offX = 0f; offY = 0f; lastTapAt = -10000L
+                                    ch.consume()
+                                } else lastTapAt = ch.uptimeMillis
+                            }
+                        }
+                        if (down >= 2) lastTapAt = -10000L
+                        if (down < 2) { mode = 0; continue }
+                        if (mode == 0) {
+                            val c = ev.calculateCentroid(useCurrent = true) + origin
+                            mode = if (AppZoom.regions.values.any { it.contains(c) }) 2 else 1
+                        }
+                        if (mode != 1) continue
+                        val z = ev.calculateZoom()
+                        val pan = ev.calculatePan()
+                        val c = ev.calculateCentroid(useCurrent = false)
+                        val next = (scale * z).coerceIn(1f, 3f)
+                        val f = next / scale
+                        var nx = c.x - (c.x - offX) * f + pan.x
+                        var ny = c.y - (c.y - offY) * f + pan.y
+                        // The picture may not leave the screen
+                        nx = nx.coerceIn(this.size.width * (1f - next), 0f)
+                        ny = ny.coerceIn(this.size.height * (1f - next), 0f)
+                        if (next <= 1.001f) { nx = 0f; ny = 0f }
+                        scale = next; offX = nx; offY = ny
+                        ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                    }
+                }
+            },
+    ) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = scale; scaleY = scale
+                translationX = offX; translationY = offY
+                transformOrigin = TransformOrigin(0f, 0f)
+            },
+        ) { content() }
+        if (scale > 1.01f) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 96.dp)
+                    .background(GColors.Amber, RoundedCornerShape(50))
+                    .clickable { scale = 1f; offX = 0f; offY = 0f }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                BasicText(
+                    (scale * 100f).toInt().toString() + "% ↺",
+                    style = TextStyle(color = GColors.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                )
+            }
+        }
+    }
+}

@@ -49,8 +49,11 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 val frame: Modifier = if (fullScreen) Modifier.fillMaxSize().background(GColors.Background).windowInsetsPadding(WindowInsets.displayCutout) else Modifier
                 androidx.compose.foundation.layout.Box(frame) {
                     // Every written text can be selected and copied by touching it for a moment
-                    androidx.compose.foundation.text.selection.SelectionContainer {
-                        CalcScreen()
+                    // Two-finger zoom for every page; one finger is left alone
+                    com.lantechbd.onemate.ui.AppZoomHost {
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            CalcScreen()
+                        }
                     }
                     com.lantechbd.onemate.ui.PlaceStampRefresher()
                     com.lantechbd.onemate.ui.InAppWebHost()

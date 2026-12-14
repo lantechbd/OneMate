@@ -72,7 +72,7 @@ fun rememberZoomState(): ZoomState = remember { ZoomState() }
  * Two-finger pinch changes the zoom. One finger is never taken (so scrolling and taps of the content keep working);
  * only while two fingers are down the touches are consumed.
  */
-fun Modifier.pinchZoom(state: ZoomState): Modifier = this.pointerInput(state) {
+fun Modifier.pinchZoom(state: ZoomState): Modifier = this.ownsPinch().pointerInput(state) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         do {
