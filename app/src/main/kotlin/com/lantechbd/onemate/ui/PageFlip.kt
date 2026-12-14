@@ -372,10 +372,10 @@ internal fun PageTurnOverlay() {
             .pointerInput(Unit) { awaitEachGesture { do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed }) } },
     ) {
         // v0.1.279.4: only the place of the number keys (the drag zone) turns; the rest of the keypad changes at once
-        // v0.1.279.6: the turning place is always the whole Basic keypad (its height is the most), the same for all three keypads
-        val zone = FlipUi.basicPage ?: FlipUi.page?.let { n ->
-            Rect(minOf(FlipUi.oldPage.left, n.left), minOf(FlipUi.oldPage.top, n.top), maxOf(FlipUi.oldPage.right, n.right), maxOf(FlipUi.oldPage.bottom, n.bottom))
-        } ?: FlipUi.oldPage
+        // v0.1.279.7: back to the first way: the whole keypad of the old and of the new page (the higher and lower of the two), full width
+        val oldRect = FlipUi.oldPage
+        val newRect = FlipUi.page ?: oldRect
+        val zone = Rect(0f, minOf(oldRect.top, newRect.top), picture.width.toFloat(), maxOf(oldRect.bottom, newRect.bottom))
         val left = zone.left.coerceAtLeast(0f)
         val right = zone.right.coerceAtMost(picture.width.toFloat())
         val top = zone.top.coerceAtLeast(0f)
