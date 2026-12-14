@@ -65,8 +65,8 @@ internal object FlipUi {
     var page by mutableStateOf<Rect?>(null)
     /** v0.1.279.4: where the number keys (the place a swipe starts) are now, in window pixels; only this part turns. */
     var zone: Rect? = null
-    /** v0.1.279.5: the number block of the Basic and Convert keypads (the biggest one); every turn uses at least this place. */
-    var basicZone: Rect? = null
+    /** v0.1.279.6: the whole Basic / Convert keypad (small keys and number keys); every turn has exactly this place. */
+    var basicPage: Rect? = null
     /** The drag zone of the keypad that was shown when the turn started. */
     var oldZone = Rect.Zero
         private set
@@ -269,11 +269,9 @@ internal fun Modifier.flipRecorder(): Modifier = composed {
 }
 
 /** Put on the number keys: a sideways move that starts here turns the page (see [pageFlip]). */
-internal fun Modifier.flipZone(sci: Boolean = false): Modifier = onGloballyPositioned {
+internal fun Modifier.flipZone(@Suppress("UNUSED_PARAMETER") sci: Boolean = false): Modifier = onGloballyPositioned {
     val at = it.positionInWindow()
-    val place = Rect(at.x, at.y, at.x + it.size.width, at.y + it.size.height)
-    FlipUi.zone = place
-    if (!sci) FlipUi.basicZone = place
+    FlipUi.zone = Rect(at.x, at.y, at.x + it.size.width, at.y + it.size.height)
 }.pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -284,7 +282,10 @@ internal fun Modifier.flipZone(sci: Boolean = false): Modifier = onGloballyPosit
 /** Put on the whole keypad: its place is the page that turns. */
 internal fun Modifier.keyPage(): Modifier = onGloballyPositioned {
     val at = it.positionInWindow()
-    FlipUi.page = Rect(at.x, at.y, at.x + it.size.width, at.y + it.size.height)
+    val place = Rect(at.x, at.y, at.x + it.size.width, at.y + it.size.height)
+    FlipUi.page = place
+    // The Basic / Convert keypad is the biggest place a turn may have
+    if (!UiSettings.sci) FlipUi.basicPage = place
 }
 
 /**
@@ -371,11 +372,10 @@ internal fun PageTurnOverlay() {
             .pointerInput(Unit) { awaitEachGesture { do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed }) } },
     ) {
         // v0.1.279.4: only the place of the number keys (the drag zone) turns; the rest of the keypad changes at once
-        // v0.1.279.5: the turning place is always the biggest number block (Basic), the same for the three keypads
-        var zone = FlipUi.oldZone
-        for (r in listOf(FlipUi.zone, FlipUi.basicZone)) {
-            if (r != null && r.width > 1f && r.height > 1f) zone = Rect(minOf(zone.left, r.left), minOf(zone.top, r.top), maxOf(zone.right, r.right), maxOf(zone.bottom, r.bottom))
-        }
+        // v0.1.279.6: the turning place is always the whole Basic keypad (its height is the most), the same for all three keypads
+        val zone = FlipUi.basicPage ?: FlipUi.page?.let { n ->
+            Rect(minOf(FlipUi.oldPage.left, n.left), minOf(FlipUi.oldPage.top, n.top), maxOf(FlipUi.oldPage.right, n.right), maxOf(FlipUi.oldPage.bottom, n.bottom))
+        } ?: FlipUi.oldPage
         val left = zone.left.coerceAtLeast(0f)
         val right = zone.right.coerceAtMost(picture.width.toFloat())
         val top = zone.top.coerceAtLeast(0f)
