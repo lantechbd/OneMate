@@ -499,6 +499,10 @@ fun HistoryScreen(
                                     else -> { pinError = null; pinStep = PinStep.Create(e.id) }
                                 }
                             },
+                            onSplit = { i ->
+                                if (e.locked) Toast.makeText(context, t("This entry is locked. Tap the lock and enter your PIN first.", "এই হিসাবটি লক করা। আগে লকে চাপ দিয়ে পিন দিন।"), Toast.LENGTH_SHORT).show()
+                                else if (vm.splitEntry(e.id, i)) InstantToast.show(context, t("Split into two cards", "দুটি কার্ডে ভাগ হয়েছে"))
+                            },
                             onDelete = {
                                 if (e.locked) Toast.makeText(context, t("This entry is locked. Tap the lock and enter your PIN first.", "এই হিসাবটি লক করা। আগে লকে চাপ দিয়ে পিন দিন।"), Toast.LENGTH_SHORT).show()
                                 else {
@@ -542,6 +546,15 @@ fun HistoryScreen(
                         .clickable(enabled = chosen.isNotEmpty()) { exportAsk = true },
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Export", "এক্সপোর্ট"), maxLines = 1, style = label(15, if (chosen.isEmpty()) GColors.TextSecondary else GColors.TextPrimary, FontWeight.Bold)) }
+                // v0.1.280: lines that continue each other (each starts with the result before it) become one card
+                Box(
+                    Modifier.weight(0.9f).height(58.dp).clip(RoundedCornerShape(18.dp)).background(GColors.SurfaceHigh)
+                        .clickable(enabled = chosen.size >= 2) {
+                            if (vm.mergeEntries(selected)) { endSelect(); InstantToast.show(context, t("Joined into one card", "এক কার্ডে জোড়া লেগেছে")) }
+                            else InstantToast.show(context, t("These lines are not one chain. Mark lines where each starts with the result before it (and none is locked).", "এগুলো একটানা হিসাব নয়। যেগুলোর প্রতিটি আগের ফলাফল দিয়ে শুরু, সেগুলো মার্ক করুন (লক করা থাকবে না)।"))
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(t("Merge", "মার্জ"), maxLines = 1, style = label(15, if (chosen.size >= 2) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Bold)) }
                 Box(
                     Modifier.weight(0.8f).height(58.dp).clip(RoundedCornerShape(18.dp)).background(GColors.SurfaceHigh)
                         .clickable(enabled = chosen.isNotEmpty()) { confirmDeleteMarked = true },
@@ -727,11 +740,15 @@ private sealed interface PinStep {
 private fun HistoryRow(
     e: HistoryEntry, selectMode: Boolean, marked: Boolean,
     onUse: () -> Unit, onView: () -> Unit, onImport: () -> Unit, onAdd: () -> Unit, onCopyResult: () -> Unit, onTogglePin: () -> Unit, onToggleStar: () -> Unit, onExport: () -> Unit, onLongPress: () -> Unit, onRename: () -> Unit, onEditNote: (String) -> Unit, onToKhata: () -> Unit, onToggleLock: () -> Unit, onDelete: () -> Unit,
+    onSplit: (Int) -> Unit = {},
 ) {
     val time = remember(e.createdAt) { SimpleDateFormat("d MMM, h:mm a", Locale.getDefault()).format(Date(e.createdAt)) }
     // The list of number labels is folded by default; tap the "Details" line to open or close it
     var expanded by remember(e.id) { mutableStateOf(false) }
     val noteLines = remember(e.notes) { e.notes.lines().filter { it.contains('\t') } }
+    // v0.1.280: the steps of a chained calculation (208 + 55 = 263, then + 10 = 273, ...)
+    val stepList = remember(e.steps, e.expression, e.result) { com.lantechbd.onemate.data.HistoryChain.steps(e) }
+    val chained = stepList.size > 1
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(if (marked) GColors.SurfaceHigh else GColors.Surface)
@@ -767,12 +784,23 @@ private fun HistoryRow(
                 }
             }
             // Details: labels the user gave to single numbers ("5 = banana price") and the full text of a long line, folded until tapped
-            if (noteLines.isNotEmpty() || longContent) {
+            if (noteLines.isNotEmpty() || longContent || chained) {
                 BasicText(
-                    (if (expanded) "\u25BE " else "\u25B8 ") + if (noteLines.isNotEmpty()) t("Details (${noteLines.size})", "বিস্তারিত (${noteLines.size})") else t("Details", "বিস্তারিত"),
+                    (if (expanded) "\u25BE " else "\u25B8 ") + if (chained) t("Steps (${stepList.size})", "ধাপ (${stepList.size})") else if (noteLines.isNotEmpty()) t("Details (${noteLines.size})", "বিস্তারিত (${noteLines.size})") else t("Details", "বিস্তারিত"),
                     modifier = Modifier.then(if (selectMode) Modifier else Modifier.clickable { expanded = !expanded }).padding(vertical = 4.dp),
                     style = label(13, GColors.Amber, FontWeight.SemiBold),
                 )
+                if (expanded && chained) stepList.forEachIndexed { i, st ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(st.text + "  =  " + st.result, modifier = Modifier.weight(1f), style = label(13, GColors.TabText))
+                        // A card can be cut after any step but the last; the rest becomes a card of its own
+                        if (!selectMode && i < stepList.size - 1) BasicText(
+                            t("\u2702 Split here", "\u2702 এখানে আলাদা"),
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSplit(i) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                            maxLines = 1, style = label(12, GColors.Amber, FontWeight.SemiBold),
+                        )
+                    }
+                }
                 if (expanded) noteLines.forEach { n ->
                     val token = n.substringBefore('\t')
                     BasicText(

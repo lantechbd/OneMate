@@ -116,6 +116,46 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         liveExpression = now.expression
     }
 
+    // v0.1.280: chained calculations. After "=" the result starts the next calculation; when the user continues it with an
+    // operator and presses "=" again, the history card of the first calculation grows by one step instead of a new card.
+    /** Calculator line id of the card that a continuation would extend. */
+    private var chainCandidate: Long? = null
+    /** The seed (the earlier result as the new expression starts with it) of the continuation. */
+    private var chainSeedRaw: String = ""
+    /** True while the user asked for a new card for the next "=". */
+    private var chainBlocked = false
+
+    private fun publishChain(s: CalcState) {
+        com.lantechbd.onemate.ui.HistoryChainUi.mode = when {
+            chainBlocked && s.expression.isNotEmpty() -> 2
+            chainCandidate != null && (s.seeded || s.expression.startsWith(chainSeedRaw)) && s.expression.isNotEmpty() -> 1
+            else -> 0
+        }
+    }
+
+    init {
+        com.lantechbd.onemate.ui.HistoryChainUi.toggle = {
+            if (chainCandidate != null) { chainBlocked = !chainBlocked; publishChain(_state.value) }
+        }
+    }
+
+    /**
+     * Tries to add the finished [line] as one more step of the history card [entryId]. Returns false when the continuation
+     * cannot be recognised (then the line gets a card of its own).
+     */
+    private fun extendCard(entryId: String, before: CalcState, line: HistoryLine, seedRaw: String): Boolean {
+        val prev = history.entries.value.firstOrNull { it.id == entryId && it.deletedAt == 0L } ?: return false
+        if (prev.locked) return false
+        if (seedRaw.isEmpty() || before.expression.length <= seedRaw.length || !before.expression.startsWith(seedRaw)) return false
+        val seedDisplay = CalcReducer.displayFormat(seedRaw)
+        if (!line.expression.startsWith(seedDisplay)) return false
+        val tail = line.expression.removePrefix(seedDisplay).trim()
+        if (tail.isEmpty()) return false
+        val steps = com.lantechbd.onemate.data.HistoryChain.steps(prev) + com.lantechbd.onemate.data.HistoryChain.Step(tail, line.result)
+        history.updateChain(entryId, com.lantechbd.onemate.data.HistoryChain.expression(steps), line.result, com.lantechbd.onemate.data.HistoryChain.encode(steps))
+        return true
+    }
+
     // The last live result that was kept, so pressing equals on it later does not make a second history line
     private var liveExpression: String? = null
     private var liveId: String? = null
@@ -138,6 +178,8 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         val staying = step.state.lines.map { it.id }.toSet()
         for (line in now.state.lines) if (line.id !in staying) historyIds[line.id]?.let { undoneLines[lineKey(line)] = it }
         _state.value = step.state
+        // After an undo or redo the chain is not followed any more
+        chainCandidate = null; chainBlocked = false; publishChain(step.state)
         prefs.edit().putString("lastExpr", step.state.expression).putInt("lastCursor", step.state.cursor).apply()
         _labels.value = step.labels
         _hint.value = null
@@ -188,8 +230,25 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         if (action == CalcAction.AllClear) _labels.value = emptyMap()
         // Every new history line is saved, whichever key made it (equals, a key sequence or a tool answer)
         val fresh = new.lines.filter { it.id !in historyIds }
+        // v0.1.280: the card that this "=" may extend (taken before the chain state moves on)
+        val extendLine = if (!chainBlocked) chainCandidate else null
+        val extendSeed = chainSeedRaw
         for (line in fresh) {
             val isCalculation = action == CalcAction.Equals && line.id == new.lines.lastOrNull()?.id
+            val extendId = if (isCalculation && extendLine != null) historyIds[extendLine] else null
+            if (extendId != null && extendCard(extendId, old, line, extendSeed)) {
+                historyIds[line.id] = extendId
+                val kept = _labels.value.filterKeys { it in numberSpans(line.expression).map { s -> s.key }.toSet() }
+                if (kept.isNotEmpty()) {
+                    val prevNotes = history.entries.value.firstOrNull { it.id == extendId }?.notes.orEmpty()
+                    val extra = kept.entries.joinToString("\n") { it.key + "\t" + it.value }
+                    history.setNotes(extendId, if (prevNotes.isEmpty()) extra else prevNotes + "\n" + extra)
+                    _lineLabels.value = _lineLabels.value + (line.id to kept)
+                }
+                _labels.value = emptyMap()
+                liveExpression = null; liveId = null
+                continue
+            }
             val numbers = if (isCalculation) numberSpans(line.expression).map { it.key }.toSet() else emptySet()
             val notes = if (isCalculation) _labels.value.filterKeys { it in numbers }.entries.joinToString("\n") { it.key + "\t" + it.value } else ""
             val reused = (if (liveExpression == line.expression) liveId else null) ?: undoneLines.remove(lineKey(line))
@@ -202,5 +261,15 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
                 _labels.value = emptyMap()
             }
         }
+        // v0.1.280: where the chain stands now
+        if (action == CalcAction.Equals && new.seeded && new.lines.isNotEmpty() && fresh.isNotEmpty()) {
+            chainCandidate = new.lines.last().id; chainSeedRaw = new.expression; chainBlocked = false
+        } else if (old.seeded && !new.seeded && !(new.expression.length > old.expression.length && new.expression.startsWith(old.expression))) {
+            // A new number or a clear started a fresh calculation
+            chainCandidate = null; chainBlocked = false
+        } else if (new.expression.isEmpty()) {
+            chainCandidate = null; chainBlocked = false
+        }
+        publishChain(new)
     }
 }

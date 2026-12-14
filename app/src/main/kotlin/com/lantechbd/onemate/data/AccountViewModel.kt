@@ -72,6 +72,29 @@ class AccountViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteEntry(id: String) = history.delete(id)
 
+    /** v0.1.280: splits a chained card after step [index]; the second part becomes a card of its own. Returns false when nothing was split. */
+    fun splitEntry(id: String, index: Int): Boolean {
+        val e = history.entries.value.firstOrNull { it.id == id } ?: return false
+        if (e.locked) return false
+        val (a, b) = HistoryChain.split(HistoryChain.steps(e), index) ?: return false
+        history.updateChain(id, HistoryChain.expression(a), a.last().result, if (a.size > 1) HistoryChain.encode(a) else "")
+        history.add(HistoryChain.expression(b), b.last().result, steps = if (b.size > 1) HistoryChain.encode(b) else "")
+        return true
+    }
+
+    /** v0.1.280: joins cards that continue each other (each starts with the result before it) into the oldest one. Returns false when they are not one chain. */
+    fun mergeEntries(ids: Collection<String>): Boolean {
+        val chosen = history.entries.value.filter { it.id in ids && it.deletedAt == 0L }.sortedBy { it.createdAt }
+        if (chosen.size < 2 || chosen.any { it.locked }) return false
+        val steps = HistoryChain.merge(chosen) ?: return false
+        val first = chosen.first()
+        history.updateChain(first.id, HistoryChain.expression(steps), steps.last().result, HistoryChain.encode(steps))
+        val notes = chosen.map { it.notes }.filter { it.isNotBlank() }.joinToString("\n")
+        if (notes != first.notes) history.setNotes(first.id, notes)
+        history.deleteMany(chosen.drop(1).map { it.id })
+        return true
+    }
+
     /** Moves the marked lines to the Recycle Bin (locked ones stay); returns how many moved. */
     fun deleteEntries(ids: Collection<String>): Int = history.deleteMany(ids)
 

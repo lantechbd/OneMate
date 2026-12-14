@@ -1,0 +1,9 @@
+# OneMate STATUS v0.1.280 (2026-12-15)
+History cards for chained calculations (his request: pressing "=" again after adding to the result must not make many cards).
+- Rule: after "=" the result seeds the next calculation. If the user continues it with an operator and presses "=", the history card of the first calculation grows by one step (expression becomes the whole chain, result the last one). A digit, C or AC starts a fresh calculation and a new card. Code: chain state in calc/CalcViewModel.kt (`chainCandidate`, `chainSeedRaw`, `chainBlocked`, `extendCard`).
+- "New card" chip (bottom left of the answer box, Basic and Scientific, ui/HistoryChainUi.kt): shown after "=" and while a continuation is typed. Tap = the next "=" makes a new card (chip turns amber with a tick); tap again = back to continuing the same card.
+- Steps are stored with the card: `HistoryEntry.steps` (new last field, local store key "s", cloud field "steps"; empty for single calculations). Helper: data/HistoryChain.kt (join with brackets when the order of work needs it, split, merge).
+- History page: a chained card shows "Steps (n)" under it; opened, every step is listed with "Split here" (after any step but the last): the first part keeps the card, the rest becomes a new card that starts from that step's result. Select mode has a "Merge" button: marked cards that continue each other (each starts with the result before it, none locked) join into the oldest card; the others go to the Recycle Bin. Cards that are not a chain are refused with a message.
+- Number labels: labels typed on the continuation are added to the card's notes.
+- Checked here: bracket balance, kotlinc syntax grep, and the join/split/merge logic run as a stand-alone test. Not compiled in the app, not tested on a phone. Risk points: the chip position on small screens, Firestore snapshot delay (a very fast second "=" before the card appears falls back to a new card).
+- Version 0.1.280 (versionCode 422).

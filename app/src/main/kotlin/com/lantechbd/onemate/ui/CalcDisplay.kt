@@ -261,6 +261,8 @@ internal fun DisplayArea(
             val repeating = state.recurring
             if (UiSettings.sci && repeating != null) RecurringLine(repeating.first, repeating.second)
         }
+        // v0.1.280: choose between continuing the same history card and a new one for the next "="
+        HistoryChainChip()
     }
 }
 

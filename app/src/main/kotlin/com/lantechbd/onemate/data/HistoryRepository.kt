@@ -89,7 +89,7 @@ class HistoryRepository(
     private fun DocumentSnapshot.toHistoryEntry(): HistoryEntry? {
         val e = getString("expression") ?: return null
         val r = getString("result") ?: return null
-        return HistoryEntry(id, e, r, getLong("createdAt") ?: 0L, getBoolean("locked") ?: false, getString("geo").orEmpty(), getString("name").orEmpty(), getString("notes").orEmpty(), getLong("deletedAt") ?: 0L)
+        return HistoryEntry(id, e, r, getLong("createdAt") ?: 0L, getBoolean("locked") ?: false, getString("geo").orEmpty(), getString("name").orEmpty(), getString("notes").orEmpty(), getLong("deletedAt") ?: 0L, steps = getString("steps").orEmpty())
     }
 
     /** Pull to refresh: reads the history from the server right now. Returns false when the server could not be reached. */
@@ -110,8 +110,8 @@ class HistoryRepository(
     }
 
     /** Adds a finished calculation and returns its id (so the calculator can name it later). */
-    fun add(expression: String, result: String, notes: String = "", name: String = ""): String {
-        val entry = HistoryEntry(UUID.randomUUID().toString(), expression, result, System.currentTimeMillis(), geo = Geo.stamp(), name = name.take(NAME_MAX), notes = notes.take(780))
+    fun add(expression: String, result: String, notes: String = "", name: String = "", steps: String = ""): String {
+        val entry = HistoryEntry(UUID.randomUUID().toString(), expression, result, System.currentTimeMillis(), geo = Geo.stamp(), name = name.take(NAME_MAX), notes = notes.take(780), steps = steps.take(6000))
         val uid = currentUid
         if (uid != null && auth.isConfigured) {
             collection(uid).document(entry.id).set(entry.toMap())
@@ -143,6 +143,19 @@ class HistoryRepository(
             collection(uid).document(id).update(mapOf("expression" to expression, "result" to result))
         } else {
             val updated = local.load().map { if (it.id == id) it.copy(expression = expression, result = result) else it }
+            local.save(updated)
+            _entries.value = updated
+        }
+    }
+
+    /** v0.1.280: replaces the calculation of a chained entry (a step was added, or the chain was split or joined); the time stays. */
+    fun updateChain(id: String, expression: String, result: String, steps: String) {
+        val clean = steps.take(6000)
+        val uid = currentUid
+        if (uid != null && auth.isConfigured) {
+            collection(uid).document(id).update(mapOf("expression" to expression, "result" to result, "steps" to clean))
+        } else {
+            val updated = local.load().map { if (it.id == id) it.copy(expression = expression, result = result, steps = clean) else it }
             local.save(updated)
             _entries.value = updated
         }
@@ -291,7 +304,7 @@ class HistoryRepository(
         "geo" to geo,
         "name" to name,
         "notes" to notes,
-    ).let { if (deletedAt > 0L) it + ("deletedAt" to deletedAt) else it }
+    ).let { if (deletedAt > 0L) it + ("deletedAt" to deletedAt) else it }.let { if (steps.isNotEmpty()) it + ("steps" to steps) else it }
 
     private companion object {
         const val LOCAL_LIMIT = 5000

@@ -14,7 +14,7 @@ class LocalHistoryStore(context: Context) {
             val arr = JSONArray(raw)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
-                HistoryEntry(o.getString("id"), o.getString("e"), o.getString("r"), o.getLong("t"), o.optBoolean("k", false), o.optString("g", ""), o.optString("n", ""), o.optString("o", ""), o.optLong("d", 0L), o.optBoolean("ac", false))
+                HistoryEntry(o.getString("id"), o.getString("e"), o.getString("r"), o.getLong("t"), o.optBoolean("k", false), o.optString("g", ""), o.optString("n", ""), o.optString("o", ""), o.optLong("d", 0L), o.optBoolean("ac", false), o.optString("s", ""))
             }
         } catch (ex: Exception) {
             emptyList()
@@ -24,7 +24,7 @@ class LocalHistoryStore(context: Context) {
     fun save(list: List<HistoryEntry>) {
         val arr = JSONArray()
         list.forEach {
-            arr.put(JSONObject().put("id", it.id).put("e", it.expression).put("r", it.result).put("t", it.createdAt).put("k", it.locked).put("g", it.geo).put("n", it.name).put("o", it.notes).put("d", it.deletedAt).put("ac", it.archived))
+            arr.put(JSONObject().put("id", it.id).put("e", it.expression).put("r", it.result).put("t", it.createdAt).put("k", it.locked).put("g", it.geo).put("n", it.name).put("o", it.notes).put("d", it.deletedAt).put("ac", it.archived).put("s", it.steps))
         }
         prefs.edit().putString(KEY, arr.toString()).apply()
     }

@@ -18,6 +18,8 @@ data class HistoryEntry(
     val deletedAt: Long = 0L,
     /** Only on this device: kept from a deleted account, never uploaded. */
     val archived: Boolean = false,
+    /** v0.1.280: the steps of a chained calculation ("tail<TAB>result" per line, see [HistoryChain]); empty for a single calculation. */
+    val steps: String = "",
 )
 
 /** Start of the expression of an entry that comes from a tool page (Equation, Matrix, Convert...) and not from the calculator keys. */
