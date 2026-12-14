@@ -94,17 +94,32 @@ internal object FlipUi {
     /** True for a turn that was started by a tap: it runs to the end by itself. */
     private var auto = false
 
+    /** v0.1.279.1: which change this turn makes: 0 Basic/Scientific/Convert<->Scientific, 1 Basic to Convert, 2 Convert to Basic. */
+    private var route = 0
+
     /** v0.1.230: turns the page to the other keypad without a finger, with the same animation as a swipe. */
-    fun turnNow(context: Context, scope: CoroutineScope) {
+    fun turnNow(context: Context, scope: CoroutineScope, route: Int = 0, forward: Boolean = true) {
         if (busy) return
         page?.let { fingerY = (it.top + it.bottom) / 2f }
         auto = true
-        begin(context, true, scope)
+        begin(context, forward, scope, route)
     }
 
-    private fun switchKeypad(context: Context) = UiSettings.setSci(context, !UiSettings.sci)
+    /** Puts the other keypad under the picture (or, with [undo], brings the old one back). Basic and Convert change at once. */
+    private fun switchKeypad(context: Context, undo: Boolean = false) {
+        when (route) {
+            1, 2 -> {
+                val toConvert = (route == 1) != undo
+                ConvUi.snap = true
+                ConvUi.active = toConvert
+                if (toConvert) ConvUi.convertAsks += 1 else ConvUi.basicAsks += 1
+            }
+            else -> UiSettings.setSci(context, !UiSettings.sci)
+        }
+    }
 
-    fun begin(context: Context, goForward: Boolean, scope: CoroutineScope) {
+    fun begin(context: Context, goForward: Boolean, scope: CoroutineScope, route: Int = 0) {
+        this.route = route
         busy = true
         turn += 1
         val mine = turn
@@ -205,7 +220,7 @@ internal object FlipUi {
                 recording = false
                 // The turn from Scientific did not finish: the wish for the Convert page goes with it
                 ConvUi.wantConvert = false
-                switchKeypad(context)
+                switchKeypad(context, undo = true)
                 withFrameMillis { }
                 withFrameMillis { }
             }
@@ -215,6 +230,7 @@ internal object FlipUi {
 
     fun clear() {
         turn += 1
+        ConvUi.snap = false
         shot = null
         newShot = null
         recording = false
@@ -294,17 +310,12 @@ internal fun Modifier.pageFlip(): Modifier = composed {
                         // left goes to the next page, a move to the right to the one before.
                         val left = dx < 0f
                         val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
-                        // Only Scientific <-> Basic and Convert <-> Scientific are page turns; Basic <-> Convert is the small pager
-                        val flip = when (here) { 0 -> left; 1 -> !left; else -> true }
+                        // v0.1.279.1: every change of page is a turning page now, Basic <-> Convert as well
+                        val route = when (here) { 0 -> if (left) 0 else 1; 1 -> if (left) 2 else 0; else -> 0 }
                         if (here == 2) ConvUi.wantConvert = left
-                        if (flip) {
-                            turning = true
-                            goForward = left
-                            FlipUi.begin(context, goForward, scope)
-                        } else {
-                            swallow = true
-                            if (here == 0) ConvUi.convertAsks += 1 else ConvUi.basicAsks += 1
-                        }
+                        turning = true
+                        goForward = left
+                        FlipUi.begin(context, goForward, scope, route)
                     }
                     if (swallow) event.changes.forEach { it.consume() }
                     if (c.pressed) {

@@ -114,6 +114,9 @@ internal object ConvUi {
     /** Counts the asks for the Convert page (the word "Convert", a move to the left over the Basic number keys). */
     var convertAsks by mutableStateOf(0)
 
+    /** v0.1.279.1: the next ask for Basic or Convert moves the small pager at once (a turning page covers the change). */
+    var snap = false
+
     /** Convert was asked for from Scientific: the Basic keypad opens on its Convert page. */
     var wantConvert = false
 
@@ -277,7 +280,7 @@ internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: (
             // "one page back": a second tap while the page was moving went one more page back, to Convert again
             val now = pager.currentPage
             val basic = now - now % n
-            pager.animateScrollToPage(basic)
+            if (ConvUi.snap) { ConvUi.snap = false; pager.scrollToPage(basic) } else pager.animateScrollToPage(basic)
             // If the move was cut short the page is put in its place, so no half page stays on the screen
             if (pager.currentPage != basic || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(basic)
         }
@@ -288,7 +291,7 @@ internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: (
             seenConvert[0] = ConvUi.convertAsks
             val now = pager.currentPage
             val convert = now - now % n + 1
-            pager.animateScrollToPage(convert)
+            if (ConvUi.snap) { ConvUi.snap = false; pager.scrollToPage(convert) } else pager.animateScrollToPage(convert)
             if (pager.currentPage != convert || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(convert)
         }
     }
@@ -662,6 +665,8 @@ internal fun ConvertDisplay(
 @Composable
 internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
     val view = LocalView.current
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Pages: 0 Basic, 1 Convert, 2 Scientific. v0.1.236: the words stand in the order Basic, Scientific, Convert
     val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
     val ids = listOf(0, 2, 1)
@@ -675,8 +680,8 @@ internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
                     if (id != here) {
                         keyTap(view)
                         when {
-                            here == 0 && id == 1 -> ConvUi.convertAsks += 1
-                            here == 1 && id == 0 -> ConvUi.basicAsks += 1
+                            here == 0 && id == 1 -> FlipUi.turnNow(context, scope, route = 1, forward = false)
+                            here == 1 && id == 0 -> FlipUi.turnNow(context, scope, route = 2, forward = true)
                             here == 2 && id == 1 -> { ConvUi.wantConvert = true; onTurn() }
                             else -> { ConvUi.wantConvert = false; onTurn() }
                         }

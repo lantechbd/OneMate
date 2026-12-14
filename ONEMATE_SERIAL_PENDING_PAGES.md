@@ -24,3 +24,5 @@ NO PAGE YET ("Soon", no calculator, not counted): EL49, EL54, EL60, EL61, EL64, 
 UPDATE 0.1.277: all 68 Electronics pages above now use the standard page (65 with answer chains; Watt and fuse, K-map, Seven segment, Thermistor/PT100, Battery types on the plain frame).
 
 UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineering pages (205 kinds) are on the standard page; only a few unit-based kinds and one multi-line kind left alone.
+
+- 2026-12-14 v0.1.279.1: page-turn animation also for Basic <-> Convert (swipe and word tap).
