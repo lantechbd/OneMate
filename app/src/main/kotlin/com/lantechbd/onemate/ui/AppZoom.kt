@@ -91,7 +91,7 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
                         val z = ev.calculateZoom()
                         val pan = ev.calculatePan()
                         val c = ev.calculateCentroid(useCurrent = false)
-                        val next = (scale * z).coerceIn(1f, 3f)
+                        val next = (scale * z).coerceIn(1f, 10f)
                         val f = next / scale
                         var nx = c.x - (c.x - offX) * f + pan.x
                         var ny = c.y - (c.y - offY) * f + pan.y

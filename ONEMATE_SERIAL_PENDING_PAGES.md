@@ -26,3 +26,4 @@ UPDATE 0.1.277: all 68 Electronics pages above now use the standard page (65 wit
 UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineering pages (205 kinds) are on the standard page; only a few unit-based kinds and one multi-line kind left alone.
 
 - 2026-12-14 v0.1.279.1: page-turn animation also for Basic <-> Convert (swipe and word tap).
+- 2026-12-14 v0.1.279.2: zoom limit 1000%.
