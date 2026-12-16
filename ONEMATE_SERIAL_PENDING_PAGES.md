@@ -36,3 +36,8 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - 2026-12-14 v0.1.279.8.1: fix, top row drawn above the zoomed tool page (zIndex on wrapper).
 - 2026-12-14 v0.1.279.9: zoom resets to 100 % when a page is opened (per-page zoom).
 - 2026-12-15 v0.1.280: history chains (operator after = extends the same card), New card chip, Steps with Split here, Merge in Select.
+
+
+## v0.1.281 (2026-12-16)
+- Done: Expand Scientific keyboard (77 two-function keys, SHIFT lock = INV), Menu close tab + tap outside.
+- Waiting for phone result: key height, colours, SHIFT behaviour.

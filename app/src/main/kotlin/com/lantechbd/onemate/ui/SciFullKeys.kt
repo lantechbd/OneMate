@@ -1,0 +1,349 @@
+package com.lantechbd.onemate.ui
+
+import android.view.HapticFeedbackConstants
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.calc.CalcAction
+import com.lantechbd.onemate.calc.CalcReducer
+import com.lantechbd.onemate.calc.CalcState
+import com.lantechbd.onemate.engine.Sci
+import com.lantechbd.onemate.engine.TextKeys
+
+/**
+ * Full-screen Scientific keyboard (Expand): one page, 77 keys of six columns, every key with two functions.
+ * The big label runs normally; the small amber label in the corner runs while SHIFT (or INV) is locked on.
+ * [group] picks the colour of the key.
+ */
+internal class FullKey(val main: SciKey, val alt: SciKey?, val group: Char)
+
+// ---- Key builders (every key is built from the keys of the classic pages, so the actions stay the same) ----
+
+/** A copy of [k] without its own second function (the second function is a key of its own here). */
+private fun fkPlain(k: SciKey) = SciKey(
+    k.label, k.action, info = k.info, isOn = k.isOn, tool = k.tool, icon = k.icon, span = k.span, dynLabel = k.dynLabel, stat = k.stat,
+)
+
+/** The built-in second function of [k] (for example sin and sin-1) as a key of its own; null when it has none. */
+private fun fkInnerAlt(k: SciKey): SciKey? {
+    val label = k.alt
+    val act = k.altAction
+    if (label == null || act == null) return null
+    val info = if (act is CalcAction.Const) Sci.constantInfo(act.name) else null
+    return SciKey(label, act, info = info)
+}
+
+/** A key whose second function is built into the key. */
+private fun fkDual(k: SciKey, g: Char) = FullKey(fkPlain(k), fkInnerAlt(k), g)
+
+/** Two separate keys of the classic pages shared on one key. */
+private fun fkPair(a: SciKey, b: SciKey, g: Char) = FullKey(fkPlain(a), fkPlain(b), g)
+
+/** A dead key keeps the keyboard alive if a label is ever missing (it does nothing). */
+private fun fkDead(label: String) = SciKey(label, CalcAction.Seq(emptyList()))
+
+private fun fkP(label: String): SciKey = keysByLabel[label] ?: fkDead(label)
+private fun fkConst(label: String): SciKey = constKeysByLabel[label] ?: fkDead(label)
+private fun fkSi(label: String): SciKey = siKeysByLabel[label] ?: fkDead(label)
+private fun fkStat(label: String): SciKey = statKey(label)
+
+/** The 13 rows of the keyboard. Colour letters: b trig, g hyperbolic, t powers, v logs, r counting, o constants and variables, m angles and complex, s statistics, c SI letters, p functions and solver. */
+private fun buildFullRows(): List<List<FullKey?>> = listOf(
+    listOf(fkDual(fkP("sin"), 'b'), fkDual(fkP("cos"), 'b'), fkDual(fkP("tan"), 'b'), fkDual(fkP("sec"), 'b'), fkDual(fkP("csc"), 'b'), fkDual(fkP("cot"), 'b')),
+    listOf(fkDual(fkP("sinh"), 'g'), fkDual(fkP("cosh"), 'g'), fkDual(fkP("tanh"), 'g'), fkPair(fkP("π"), fkP("e"), 'o'), fkPair(fkP("Ans"), fkP("PreAns"), 'o'), fkPair(fkP("°"), fkP("′"), 'm')),
+    listOf(fkPair(fkP("DMS"), fkP("″"), 'm'), fkDual(fkP("Pol r"), 'm'), fkDual(fkP("Rec x"), 'm'), fkDual(fkP("√"), 't'), fkPair(fkP("x²"), fkP("x³"), 't'), fkDual(fkP("xʸ"), 't')),
+    listOf(fkDual(fkP("ln"), 'v'), fkDual(fkP("log"), 'v'), fkPair(fkP("EXP"), fkP("2ˣ"), 'v'), fkPair(fkP("logb"), fkP("ENG"), 'p'), fkPair(fkP("n!"), fkP("1/x"), 'r'), fkPair(fkP("nPr"), fkP("nCr"), 'r')),
+    listOf(fkPair(fkP("mod"), fkP("|x|"), 'r'), fkPair(fkP("⌊x⌋"), fkP("⌈x⌉"), 'p'), fkPair(fkP("GCD"), fkP("LCM"), 'p'), fkPair(fkP("RanInt"), fkP("Rand"), 'p'), fkDual(fkP("a b/c"), 'p'), fkDual(fkP("Re"), 'm')),
+    listOf(fkPair(fkP("STO"), fkP("Clr"), 'o'), fkPair(fkP("A"), fkP("B"), 'o'), fkPair(fkP("D"), fkP("F"), 'o'), fkPair(fkP("X"), fkP("Y"), 'o'), fkPair(fkP("ƒ1"), fkP("ƒ2"), 'p'), fkPair(fkP("ƒ3"), fkP("ƒ4"), 'p')),
+    listOf(fkPair(fkP("ƒ5"), fkP("ƒ6"), 'p'), fkPair(fkP("ƒ7"), fkConst("Mu"), 'p'), fkPair(fkP("÷R"), fkP("="), 'p'), fkPair(fkP("CALC"), fkP("SOLVE"), 'p'), fkPair(fkP("i"), fkP("∠"), 'm'), fkPair(fkP("conj"), fkP("arg"), 'm')),
+    listOf(fkPair(fkP("Norm"), fkP("Fix"), 'p'), fkPair(fkP("Sci"), fkP("SI out"), 'p'), fkPair(fkStat("n"), fkStat("Σx"), 's'), fkPair(fkStat("Σx²"), fkStat("x̄"), 's'), fkPair(fkStat("σx"), fkStat("sx"), 's'), fkPair(fkStat("minX"), fkStat("maxX"), 's')),
+    listOf(fkPair(fkStat("Σy"), fkStat("Σy²"), 's'), fkPair(fkStat("Σxy"), fkStat("ȳ"), 's'), fkPair(fkSi("k"), fkSi("M"), 'c'), fkPair(fkSi("G"), fkSi("T"), 'c'), fkPair(fkSi("m"), fkSi("µ"), 'c'), fkPair(fkSi("n"), fkSi("p"), 'c')),
+    listOf(fkPair(fkSi("f"), fkP("Rec."), 'c'), fkDual(fkConst("g"), 's'), fkDual(fkConst("c"), 'b'), fkDual(fkConst("h"), 'v'), fkDual(fkConst("G"), 's'), fkDual(fkConst("q"), 'm')),
+    listOf(fkDual(fkConst("NA"), 't'), fkDual(fkConst("kB"), 'r'), fkDual(fkConst("R"), 'r'), fkDual(fkConst("ε₀"), 'b'), fkDual(fkConst("μ₀"), 'b'), fkDual(fkConst("me"), 'g')),
+    listOf(fkDual(fkConst("mp"), 'g'), fkDual(fkConst("σ"), 'v'), fkDual(fkConst("atm"), 't'), fkDual(fkConst("T₀"), 'r'), fkDual(fkConst("λc"), 'm'), fkDual(fkConst("λcn"), 'c')),
+    // The sixth cell of the last row is the backspace key
+    listOf(fkDual(fkConst("μp"), 'g'), fkDual(fkConst("μn"), 'p'), fkDual(fkConst("c₁"), 'b'), fkDual(fkConst("ke"), 'v'), fkDual(fkConst("Rk"), 'm'), null),
+)
+
+// ---- Look ----
+
+private val FULL_KEY_H: Dp = 32.5.dp
+private val FULL_GAP: Dp = 4.5.dp
+private val FULL_KEY_R: Dp = 7.dp
+
+/** Key colour and text colour of a colour group. */
+private fun groupColors(g: Char, dark: Boolean): Pair<Color, Color> = if (dark) when (g) {
+    'b' -> Color(0xFF1B2740) to Color(0xFF8FB4F0)
+    'g' -> Color(0xFF173326) to Color(0xFF5FD09A)
+    't' -> Color(0xFF17343A) to Color(0xFF4FD0C0)
+    'v' -> Color(0xFF2A1F45) to Color(0xFFB794F6)
+    'r' -> Color(0xFF3A201F) to Color(0xFFF08A80)
+    'o' -> Color(0xFF2C3318) to Color(0xFFB8E04A)
+    'm' -> Color(0xFF3A1F36) to Color(0xFFE48BE0)
+    's' -> Color(0xFF352F24) to Color(0xFFE8D5A8)
+    'c' -> Color(0xFF13343D) to Color(0xFF6FDCF0)
+    else -> Color(0xFF232B33) to Color(0xFFA9B8C6)
+} else when (g) {
+    'b' -> Color(0xFFDCE8FA) to Color(0xFF1F5FA8)
+    'g' -> Color(0xFFD9F0E3) to Color(0xFF186B3F)
+    't' -> Color(0xFFD6F1EE) to Color(0xFF0E6F68)
+    'v' -> Color(0xFFEBDFFA) to Color(0xFF6A3FB5)
+    'r' -> Color(0xFFFBE0DE) to Color(0xFFA3352C)
+    'o' -> Color(0xFFEAF3CF) to Color(0xFF4F6B0F)
+    'm' -> Color(0xFFF8DCF3) to Color(0xFF8E2C86)
+    's' -> Color(0xFFF1E9D2) to Color(0xFF6B5A25)
+    'c' -> Color(0xFFD4EEF6) to Color(0xFF0F6A84)
+    else -> Color(0xFFE3E8EE) to Color(0xFF3C4A5A)
+}
+
+/** Plain keys (AC, brackets, CE, digits): one dark tile on the panel, as in the sample. */
+private fun plainKeyColor(dark: Boolean): Color = if (dark) Color(0xFF1F1F1F) else Color(0xFFF8F9FB)
+private fun panelColor(dark: Boolean): Color = if (dark) Color(0xFF1B1B1B) else Color(0xFFE4E6EA)
+
+/** Line icons on a 24 x 24 grid. */
+private val ArrowRightIcon = listOf("M4 12h16", "M14 6l6 6-6 6")
+private val ArrowLeftIcon = listOf("M20 12H4", "M10 6l-6 6 6 6")
+
+/** What one press does: runs [key] (its main or its second function). A long press shows the note of the key. */
+private fun pressFull(context: android.content.Context, state: CalcState, key: SciKey, long: Boolean, onAction: (CalcAction) -> Unit, onTool: (String) -> Unit) {
+    pressSciKey(context, state, key, long, false, onAction, onTool) { }
+    if (!long && key.action == CalcAction.ToggleMixed) {
+        Toast.makeText(context, if (state.mixed) t("Fractions: d/c", "ভগ্নাংশ: d/c") else t("Fractions: a b/c", "ভগ্নাংশ: a b/c"), Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * The full-screen Scientific keyboard: 13 rows of function keys, then the editing keys and the number pad,
+ * all on one dark panel. SHIFT (locked on with one press, off with the next) and the INV word above share one state.
+ */
+@Composable
+internal fun SciFullKeypad(
+    state: CalcState, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, onTool: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { FunctionStore.load(context) }
+    val dark = UiSettings.shownDark
+    val shift = SciUi.inv
+    val rows = remember { buildFullRows() }
+    val onKey: (SciKey, Boolean) -> Unit = { key, long -> pressFull(context, state, key, long, onAction, onTool) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(panelColor(dark)).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(FULL_GAP),
+    ) {
+        rows.forEachIndexed { ri, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+                row.forEach { fk ->
+                    if (fk != null) FullKeyBox(fk, state, shift, dark, onKey)
+                    else if (ri == rows.lastIndex) FullBackspaceKey(shift, dark, onAction, onMemory)
+                    else Spacer(Modifier.weight(1f).height(FULL_KEY_H))
+                }
+            }
+        }
+        // Editing row: cursor arrows, brackets, CE and divide. SHIFT turns the arrows and brackets into More, +/-, undo, redo and the mouse.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+            FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
+                shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { tools.onMore() }, cornerFace = { cornerIcon(GridIcon) })
+            FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
+                shiftFace = { word("±", 20.sp, amber = true) }, shiftTap = { onAction(CalcAction.ToggleSign) }, cornerFace = { cornerWord("±") })
+            FullEditKey(shift, dark, { word("(", 22.sp) }, { onAction(CalcAction.OpenBracket) },
+                shiftFace = { icon(UndoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Undo) }, cornerFace = { cornerIcon(UndoIcon) })
+            FullEditKey(shift, dark, { word(")", 22.sp) }, { onAction(CalcAction.CloseBracket) },
+                shiftFace = { icon(RedoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Redo) }, cornerFace = { cornerIcon(RedoIcon) })
+            FullEditKey(shift, dark, { word("CE", 16.sp, bold = true) }, { onAction(CalcAction.ClearEntry) },
+                shiftFace = { MouseGlyph(18.dp, GColors.Amber, 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(10.dp, GColors.AmberText, 2.6f) })
+            FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
+        }
+        // Number pad, in the layout of the sample: AC / 6 7 8 9 / times, then % / 2 3 4 5 / minus, then SHIFT / 1 0 . / equals / plus
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+            FullEditKey(shift, dark, { word("AC", 16.sp, bold = true) }, { onAction(CalcAction.AllClear) })
+            "6789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+            FullOperatorKey(CalcReducer.TIMES) { onAction(CalcAction.Operator(CalcReducer.TIMES)) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+            FullEditKey(shift, dark, { word("%", 20.sp) }, { onAction(CalcAction.Percent) })
+            "2345".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+            FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+            FullShiftKey(shift)
+            FullDigitKey("1", dark) { onAction(CalcAction.Digit('1')) }
+            FullDigitKey("0", dark) { onAction(CalcAction.Digit('0')) }
+            FullDigitKey(".", dark) { onAction(CalcAction.Dot) }
+            FullOperatorKey('=') { onAction(CalcAction.Equals) }
+            FullOperatorKey(CalcReducer.PLUS) { onAction(CalcAction.Operator(CalcReducer.PLUS)) }
+        }
+    }
+}
+
+// ---- Keys ----
+
+private fun labelSize(label: String): TextUnit = if (label.length >= 5) 11.sp else if (label.length == 4) 12.sp else if (label.length == 3) 13.sp else 15.sp
+
+/** One function key: the main label big, the second function small and amber in the corner (big and amber while SHIFT is on). */
+@Composable
+private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, dark: Boolean, onKey: (SciKey, Boolean) -> Unit) {
+    val view = LocalView.current
+    val showAlt = shift && fk.alt != null
+    val active = if (showAlt && fk.alt != null) fk.alt else fk.main
+    val on = !showAlt && fk.main.isOn?.invoke(state) == true
+    val (fill, ink) = groupColors(fk.group, dark)
+    val mainLabel = fk.main.dynLabel?.invoke(state) ?: fk.main.label
+    val altLabel = fk.alt?.label?.removePrefix("⇄ ")
+    val shownLabel = if (showAlt && altLabel != null) altLabel else mainLabel
+    Box(
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
+            .background(if (on) GColors.Amber else fill)
+            .combinedClickable(
+                onClick = { keyTap(view); onKey(active, false) },
+                onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onKey(active, true) },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            shownLabel, maxLines = 1,
+            modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 6.dp else 0.dp),
+            style = TextStyle(
+                color = if (on) GColors.Ink else if (showAlt) GColors.AmberText else ink,
+                fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
+            ),
+        )
+        if (altLabel != null && !showAlt) {
+            BasicText(
+                altLabel, maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
+                style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+            )
+        }
+    }
+}
+
+/** Backspace: a coral key. SHIFT turns it into M (the memory sheet). */
+@Composable
+private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (CalcAction) -> Unit, onMemory: () -> Unit) {
+    val view = LocalView.current
+    Box(
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
+            .background(if (dark) Color(0xFF4A2423) else Color(0xFFF6D6D3))
+            .combinedClickable(onClick = { keyTap(view); if (shift) onMemory() else onAction(CalcAction.Backspace) }),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (shift) BasicText("M", style = TextStyle(color = GColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        else {
+            SvgIcon(Icons.Backspace, 20.dp, if (dark) Color.White else Color(0xFF7A1F18), 1.9f)
+            BasicText(
+                "M", maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
+                style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+            )
+        }
+    }
+}
+
+/**
+ * An editing key (AC, %, arrows, brackets, CE). With [shiftTap] it has a second function: the corner shows [cornerFace],
+ * and while SHIFT is on the key shows [shiftFace] and runs [shiftTap] instead.
+ */
+@Composable
+private fun RowScope.FullEditKey(
+    shift: Boolean, dark: Boolean, face: @Composable BoxScope2.() -> Unit, tap: () -> Unit,
+    shiftFace: (@Composable BoxScope2.() -> Unit)? = null, shiftTap: (() -> Unit)? = null, cornerFace: (@Composable BoxScope2.() -> Unit)? = null,
+) {
+    val view = LocalView.current
+    val second = shift && shiftTap != null
+    Box(
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(plainKeyColor(dark))
+            .combinedClickable(onClick = { keyTap(view); if (second && shiftTap != null) shiftTap() else tap() }),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (second && shiftFace != null) BoxScope2.shiftFace() else BoxScope2.face()
+        if (!second && cornerFace != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 4.dp)) { BoxScope2.cornerFace() }
+    }
+}
+
+/** Helper scope so a key face can be written as a short lambda. */
+private object BoxScope2 {
+    @Composable
+    fun icon(paths: List<String>, amber: Boolean = false) {
+        SvgIcon(paths, 20.dp, if (amber) GColors.Amber else GColors.TextPrimary, 2f)
+    }
+
+    @Composable
+    fun word(text: String, size: TextUnit, bold: Boolean = false, amber: Boolean = false) {
+        BasicText(
+            text, maxLines = 1,
+            style = TextStyle(color = if (amber) GColors.Amber else GColors.TextPrimary, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontFamily = InterFamily),
+        )
+    }
+
+    @Composable
+    fun cornerIcon(paths: List<String>) {
+        SvgIcon(paths, 10.dp, GColors.AmberText, 2.6f)
+    }
+
+    @Composable
+    fun cornerWord(text: String) {
+        BasicText(text, maxLines = 1, style = TextStyle(color = GColors.AmberText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+    }
+}
+
+@Composable
+private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> Unit) {
+    val view = LocalView.current
+    Box(
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(plainKeyColor(dark))
+            .combinedClickable(onClick = { keyTap(view); onClick() }),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(label, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Normal, fontFamily = InterFamily))
+    }
+}
+
+@Composable
+private fun RowScope.FullOperatorKey(symbol: Char, onClick: () -> Unit) {
+    val view = LocalView.current
+    Box(
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(GColors.Amber)
+            .combinedClickable(onClick = { keyTap(view); onClick() }),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(symbol.toString(), maxLines = 1, style = TextStyle(color = GColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+    }
+}
+
+/** SHIFT: one press locks it on (amber), the next press unlocks it. The INV word above the result is the same switch. */
+@Composable
+private fun RowScope.FullShiftKey(shift: Boolean) {
+    val view = LocalView.current
+    Box(
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp))
+            .background(if (shift) GColors.Amber else GColors.Amber.copy(alpha = 0.22f))
+            .combinedClickable(onClick = { keyTap(view); SciUi.inv = !SciUi.inv }),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (shift) GColors.Ink else GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+    }
+}

@@ -61,7 +61,7 @@ import com.lantechbd.onemate.engine.Sci
  * One key of the function panel. [alt] is the inverse shown in the corner; INV or a long press runs [altAction].
  * Constants show their value on a long press ([info]).
  */
-private class SciKey(
+internal class SciKey(
     val label: String,
     val action: CalcAction,
     val alt: String? = null,
@@ -315,10 +315,10 @@ private fun reflowKeys(keys: List<SciKey>, cols: Int, perPage: Int = COMPACT_ROW
 }
 
 /** Every key of the classic pages, found by its label (the five compact pages are built from these). */
-private val keysByLabel: Map<String, SciKey> =
+internal val keysByLabel: Map<String, SciKey> =
     (pageFunctions + pageMore + pageExtra + pageVariables + pageHelpers).flatten().filterNotNull().associateBy { it.label }
-private val constKeysByLabel: Map<String, SciKey> = (pageConstants + pageConstants2).flatten().filterNotNull().associateBy { it.label }
-private val siKeysByLabel: Map<String, SciKey> = pageSi.flatten().filterNotNull().associateBy { it.label }
+internal val constKeysByLabel: Map<String, SciKey> = (pageConstants + pageConstants2).flatten().filterNotNull().associateBy { it.label }
+internal val siKeysByLabel: Map<String, SciKey> = pageSi.flatten().filterNotNull().associateBy { it.label }
 
 private fun pickFrom(map: Map<String, SciKey>, labels: Array<out String>): List<SciKey?> = labels.map { l -> if (l == "ħ") hBar else map[l] ?: error("Missing key: $l") }
 private fun pick(vararg labels: String): List<SciKey?> = pickFrom(keysByLabel, labels)
@@ -326,7 +326,7 @@ private fun pickConst(vararg labels: String): List<SciKey?> = pickFrom(constKeys
 private fun pickSi(vararg labels: String): List<SciKey?> = pickFrom(siKeysByLabel, labels)
 
 /** Statistics keys: each types its value, worked out from the data of the Statistics tool. */
-private fun statKey(label: String) = SciKey(label, CalcAction.Seq(emptyList()), info = "$label: from the data in Statistics", stat = label)
+internal fun statKey(label: String) = SciKey(label, CalcAction.Seq(emptyList()), info = "$label: from the data in Statistics", stat = label)
 private fun statRow(vararg labels: String): List<SciKey?> = labels.map { statKey(it) }
 
 /** The five compact pages (six columns, four rows each), in the order the user laid them out. */
@@ -426,7 +426,7 @@ private fun tintOf(label: String): Pair<Color, Color>? {
 }
 
 /** What a press on a function key does (the same on the upright and the sideways keyboard). */
-private fun pressSciKey(
+internal fun pressSciKey(
     context: android.content.Context, state: CalcState, key: SciKey, long: Boolean, inv: Boolean,
     onAction: (CalcAction) -> Unit, onTool: (String) -> Unit, clearInv: () -> Unit,
 ) {
@@ -474,6 +474,18 @@ private val toolKeys: List<SciKey> = listOf(pageTools, pageTools2, pageTools3).f
  */
 @Composable
 internal fun SciKeypad(
+    state: CalcState, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, panelShown: Boolean,
+    onPanelBounds: (Rect) -> Unit, onTool: (String) -> Unit = {}, onMore: () -> Unit = {},
+    onPageState: (Int, Int) -> Unit = { _, _ -> },
+    onExpand: () -> Unit = {}, full: Boolean = false,
+) {
+    // v0.1.281: the full-screen (Expand) keyboard is the one-page keyboard with two functions on every key
+    if (full) SciFullKeypad(state, onAction, onMemory, tools, onTool)
+    else SciSmallKeypad(state, onAction, onMemory, tools, panelShown, onPanelBounds, onTool, onMore, onPageState, onExpand, full)
+}
+
+@Composable
+private fun SciSmallKeypad(
     state: CalcState, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, panelShown: Boolean,
     onPanelBounds: (Rect) -> Unit, onTool: (String) -> Unit = {}, onMore: () -> Unit = {},
     // Tells the screen which page is shown and how many there are, so it can draw the page marks beside the block

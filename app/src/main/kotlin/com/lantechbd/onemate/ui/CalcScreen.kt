@@ -503,7 +503,7 @@ fun CalcContent(
             }
             // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result
             if (UiSettings.sci && SciUi.full) Box(
-                Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = 4.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false },
+                Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = 4.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false; SciUi.inv = false },
                 contentAlignment = Alignment.CenterStart,
             ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
             // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
@@ -603,17 +603,31 @@ fun CalcContent(
             }
         }
 
-        // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on; a key press hides it
+        // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on. A key press, a tap outside the row
+        // or the small arrow tab under the row hides it again.
         if (UiSettings.sci && SciUi.full && SciUi.menu && !landscape) {
+            // Catches a tap anywhere outside the menu row
             Box(
-                Modifier.align(Alignment.TopStart).fillMaxWidth().zIndex(1f).padding(start = 16.dp, end = 16.dp, top = 6.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(GColors.Background),
+                Modifier.fillMaxSize().zIndex(0.5f)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { SciUi.menu = false },
+            )
+            Column(
+                Modifier.align(Alignment.TopStart).fillMaxWidth().zIndex(1f).padding(start = 16.dp, end = 16.dp, top = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TopRow(
-                    user = user, photo = photo, onModes = { SciUi.menu = false; nav.go(modes = true) }, onKhata = { SciUi.menu = false; onKhata() },
-                    onHistory = { SciUi.menu = false; onHistory() }, onAccount = { SciUi.menu = false; onAccount() },
-                    onScan = { SciUi.menu = false; nav.go(tool = "scan") }, onMeasure = { SciUi.menu = false; nav.go(tool = "measure") }, onHome = { SciUi.menu = false; goHome() },
-                )
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Background)) {
+                    TopRow(
+                        user = user, photo = photo, onModes = { SciUi.menu = false; nav.go(modes = true) }, onKhata = { SciUi.menu = false; onKhata() },
+                        onHistory = { SciUi.menu = false; onHistory() }, onAccount = { SciUi.menu = false; onAccount() },
+                        onScan = { SciUi.menu = false; nav.go(tool = "scan") }, onMeasure = { SciUi.menu = false; nav.go(tool = "measure") }, onHome = { SciUi.menu = false; goHome() },
+                    )
+                }
+                // The close tab: a small amber tab with an up arrow, hanging under the middle of the row
+                Box(
+                    Modifier.size(width = 64.dp, height = 22.dp).clip(RoundedCornerShape(bottomStart = 11.dp, bottomEnd = 11.dp))
+                        .background(GColors.Amber).clickable { SciUi.menu = false },
+                    contentAlignment = Alignment.Center,
+                ) { SvgIcon(listOf("M6 15l6-6 6 6"), 16.dp, GColors.Ink, 2.6f) }
             }
         }
 
