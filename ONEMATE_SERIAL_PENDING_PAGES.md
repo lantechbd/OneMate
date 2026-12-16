@@ -41,3 +41,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 ## v0.1.281 (2026-12-16)
 - Done: Expand Scientific keyboard (77 two-function keys, SHIFT lock = INV), Menu close tab + tap outside.
 - Waiting for phone result: key height, colours, SHIFT behaviour.
+
+## v0.1.282 (2026-12-16)
+- Done: Convert page 16 small keys in new colours (C2 + W2).

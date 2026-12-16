@@ -383,36 +383,58 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             // The menu key opens the same list of modes as the four squares in the top bar
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, fill, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
-            ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.from.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 1 }
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, fill, 15, SwapIcon, soft) { ConvUi.swap() }
-            ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.to.unit + " ▾", unitInk, fill, 16, null, soft) { ConvUi.pick = 2 }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, convTone('v').first, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
+            ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.from.unit + " ▾", convTone('b').second, convTone('b').first, 16, null, soft) { ConvUi.pick = 1 }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, convTone('c').first, 15, SwapIcon, soft) { ConvUi.swap() }
+            ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.to.unit + " ▾", convTone('g').second, convTone('g').first, 16, null, soft) { ConvUi.pick = 2 }
             // v0.1.243: the same four squares, over the "/" key; it floats the field tiles (only the fields) over the answer box
             val lit = ConvUi.fields
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (lit) GColors.Ink else GColors.Amber, if (lit) GColors.Amber else fill, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (lit) GColors.Ink else GColors.Amber, if (lit) GColors.Amber else convTone('b').first, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
             val small = if (rowH < 38.dp) 13 else 15
-            for (u in quickUnits(ConvUi.from, ConvUi.to)) {
-                ConvKey(u, height = rowH, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = small, shape = UnitKeyShape) { ConvUi.unit(u) }
+            val unitTones = "btgosm"
+            for ((ui, u) in quickUnits(ConvUi.from, ConvUi.to).withIndex()) {
+                val tone = convTone(unitTones[ui % unitTones.length])
+                ConvKey(u, height = rowH, ink = tone.second, fill = tone.first, size = small, shape = UnitKeyShape) { ConvUi.unit(u) }
             }
-            ConvKey("/", height = rowH, ink = GColors.TextSecondary, size = 18, shape = UnitKeyShape) { ConvUi.type("/") }
+            ConvKey("/", height = rowH, ink = convTone('p').second, fill = convTone('p').first, size = 18, shape = UnitKeyShape) { ConvUi.type("/") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!mirror) {
-                ConvKey("AC", height = rowH, ink = red, size = 16, shape = soft) { ConvUi.clearAll() }
-                ConvKey("abc", height = rowH, ink = GColors.TextSecondary, size = 15, shape = soft) { ConvUi.letters = true }
-                ConvKey("CE", height = rowH, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 16, shape = soft) { ConvUi.clearEntry() }
-                ConvKey("", height = rowH, ink = GColors.TextSecondary, icon = BackIcon, shape = soft) { ConvUi.back() }
+                ConvKey("AC", height = rowH, ink = Color.White, fill = ConvAcFill, size = 16, shape = soft) { ConvUi.clearAll() }
+                ConvKey("abc", height = rowH, ink = convTone('v').second, fill = convTone('v').first, size = 15, shape = soft) { ConvUi.letters = true }
+                ConvKey("CE", height = rowH, ink = convTone('c').second, fill = convTone('c').first, size = 16, shape = soft) { ConvUi.clearEntry() }
+                ConvKey("", height = rowH, ink = Color.White, fill = ConvBackFill, icon = BackIcon, shape = soft) { ConvUi.back() }
             } else {
-                ConvKey("", height = rowH, ink = GColors.TextSecondary, icon = BackIcon, shape = soft) { ConvUi.back() }
-                ConvKey("CE", height = rowH, ink = GColors.TextPrimary.copy(alpha = 0.85f), size = 16, shape = soft) { ConvUi.clearEntry() }
-                ConvKey("abc", height = rowH, ink = GColors.TextSecondary, size = 15, shape = soft) { ConvUi.letters = true }
-                ConvKey("AC", height = rowH, ink = red, size = 16, shape = soft) { ConvUi.clearAll() }
+                ConvKey("", height = rowH, ink = Color.White, fill = ConvBackFill, icon = BackIcon, shape = soft) { ConvUi.back() }
+                ConvKey("CE", height = rowH, ink = convTone('c').second, fill = convTone('c').first, size = 16, shape = soft) { ConvUi.clearEntry() }
+                ConvKey("abc", height = rowH, ink = convTone('v').second, fill = convTone('v').first, size = 15, shape = soft) { ConvUi.letters = true }
+                ConvKey("AC", height = rowH, ink = Color.White, fill = ConvAcFill, size = 16, shape = soft) { ConvUi.clearAll() }
             }
         }
     }
 }
+
+/** v0.1.282: colour of one Convert key group (fill, ink), dark and light. Groups: b blue, g green, t teal, v violet, o lime, m magenta, s sand, c cyan, p slate. */
+private fun convTone(g: Char): Pair<Color, Color> {
+    val d = UiSettings.shownDark
+    return when (g) {
+        'b' -> if (d) Color(0xFF1B2740) to Color(0xFF8FB4F0) else Color(0xFFDCE8FA) to Color(0xFF1F5FA8)
+        'g' -> if (d) Color(0xFF173326) to Color(0xFF5FD09A) else Color(0xFFD9F0E3) to Color(0xFF186B3F)
+        't' -> if (d) Color(0xFF17343A) to Color(0xFF4FD0C0) else Color(0xFFD6F1EE) to Color(0xFF0E6F68)
+        'v' -> if (d) Color(0xFF2A1F45) to Color(0xFFB794F6) else Color(0xFFEBDFFA) to Color(0xFF6A3FB5)
+        'o' -> if (d) Color(0xFF2C3318) to Color(0xFFB8E04A) else Color(0xFFEAF3CF) to Color(0xFF4F6B0F)
+        'm' -> if (d) Color(0xFF3A1F36) to Color(0xFFE48BE0) else Color(0xFFF8DCF3) to Color(0xFF8E2C86)
+        's' -> if (d) Color(0xFF352F24) to Color(0xFFE8D5A8) else Color(0xFFF1E9D2) to Color(0xFF6B5A25)
+        'c' -> if (d) Color(0xFF13343D) to Color(0xFF6FDCF0) else Color(0xFFD4EEF6) to Color(0xFF0F6A84)
+        else -> if (d) Color(0xFF232B33) to Color(0xFFA9B8C6) else Color(0xFFE3E8EE) to Color(0xFF3C4A5A)
+    }
+}
+
+/** v0.1.282: the solid keys of the bottom row: AC (red) and backspace (violet), white ink. */
+private val ConvAcFill = Color(0xFFD93F3F)
+private val ConvBackFill = Color(0xFF7C5CE0)
 
 private val MenuIcon = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
 
