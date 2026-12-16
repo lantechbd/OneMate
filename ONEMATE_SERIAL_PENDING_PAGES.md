@@ -44,3 +44,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.282 (2026-12-16)
 - Done: Convert page 16 small keys in new colours (C2 + W2).
+
+## v0.1.282.1 (2026-12-16)
+- Fixed: Norm/Fix corner label invisible on the amber Norm key (Expand keyboard).

@@ -210,10 +210,12 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     val view = LocalView.current
     val showAlt = shift && fk.alt != null
     val active = if (showAlt && fk.alt != null) fk.alt else fk.main
-    val on = !showAlt && fk.main.isOn?.invoke(state) == true
+    val on = active.isOn?.invoke(state) == true
     val (fill, ink) = groupColors(fk.group, dark)
     val mainLabel = fk.main.dynLabel?.invoke(state) ?: fk.main.label
-    val altLabel = fk.alt?.label?.removePrefix("⇄ ")
+    // The corner label must stay readable when the key itself is amber (for example Norm while Norm is the mode)
+    val cornerInk = if (fk.main.isOn?.invoke(state) == true && !showAlt) GColors.Ink else GColors.AmberText
+    val altLabel = (fk.alt?.dynLabel?.invoke(state) ?: fk.alt?.label)?.removePrefix("⇄ ")
     val shownLabel = if (showAlt && altLabel != null) altLabel else mainLabel
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
@@ -236,7 +238,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             BasicText(
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
-                style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = cornerInk, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
