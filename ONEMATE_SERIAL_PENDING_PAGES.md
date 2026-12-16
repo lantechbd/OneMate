@@ -47,3 +47,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.282.1 (2026-12-16)
 - Fixed: Norm/Fix corner label invisible on the amber Norm key (Expand keyboard).
+
+## v0.1.283 (2026-12-16)
+- Done: switched-on keys in the Expand keyboard are violet (E2), corner label amber.

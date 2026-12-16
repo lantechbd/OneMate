@@ -96,6 +96,9 @@ private val FULL_KEY_H: Dp = 32.5.dp
 private val FULL_GAP: Dp = 4.5.dp
 private val FULL_KEY_R: Dp = 7.dp
 
+/** v0.1.283: fill of a key whose function is switched on (Norm, Fix, ENG, STO): violet, not amber, because amber is for the operators. */
+private val FULL_ON_FILL = Color(0xFF6D45D1)
+
 /** Key colour and text colour of a colour group. */
 private fun groupColors(g: Char, dark: Boolean): Pair<Color, Color> = if (dark) when (g) {
     'b' -> Color(0xFF1B2740) to Color(0xFF8FB4F0)
@@ -213,13 +216,13 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     val on = active.isOn?.invoke(state) == true
     val (fill, ink) = groupColors(fk.group, dark)
     val mainLabel = fk.main.dynLabel?.invoke(state) ?: fk.main.label
-    // The corner label must stay readable when the key itself is amber (for example Norm while Norm is the mode)
-    val cornerInk = if (fk.main.isOn?.invoke(state) == true && !showAlt) GColors.Ink else GColors.AmberText
+    // The corner label stays amber on every key, also on a key that is switched on (violet)
+    val cornerInk = GColors.Amber
     val altLabel = (fk.alt?.dynLabel?.invoke(state) ?: fk.alt?.label)?.removePrefix("⇄ ")
     val shownLabel = if (showAlt && altLabel != null) altLabel else mainLabel
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
-            .background(if (on) GColors.Amber else fill)
+            .background(if (on) FULL_ON_FILL else fill)
             .combinedClickable(
                 onClick = { keyTap(view); onKey(active, false) },
                 onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onKey(active, true) },
@@ -230,7 +233,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             shownLabel, maxLines = 1,
             modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 6.dp else 0.dp),
             style = TextStyle(
-                color = if (on) GColors.Ink else if (showAlt) GColors.AmberText else ink,
+                color = if (on) Color.White else if (showAlt) GColors.AmberText else ink,
                 fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
             ),
         )
