@@ -1564,7 +1564,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             ) { Box(Modifier.width(44.dp).height(3.5.dp).clip(RoundedCornerShape(2.dp)).background(if (boardH != null) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.6f))) }
 
             // The picked part, or what to do next
-            if (!fullBoard) Column(Modifier.fillMaxWidth().height(168.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // v0.1.316.1: no fixed height and no inner scroll; the whole page scrolls, to the very end
+            if (!fullBoard) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (scopeOn) {
                     val peak = max(1f, max(probeTrace.maxOrNull() ?: 0f, state.logicVolts.toFloat()))
                     BoardScope(partList.firstOrNull { it.kind == BoardKind.CONTROLLER }?.program, programMs, probeTrace.toList(), peak, probe != null)
@@ -1683,6 +1684,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     }
                 }
             }
+            // Room under the last line, so the end of the page can be pulled fully into view
+            if (!fullBoard) Spacer(Modifier.height(96.dp))
             }
         }
 

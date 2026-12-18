@@ -130,3 +130,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Not compiled, not tested on a phone. Version 0.1.315 (versionCode 467).
 - CNC page (`ui/CncHome.kt`): the live cut has On, Off and Reset chips (Reset puts the picture back at the start); Router/Laser, the animation switch, the open laser row and the four typed laser values of every row are kept after the app is closed (prefs `onemate_cnc`); a "Reset the four values of this row" button puts the row's own values back.
 - Not compiled, not tested on a phone. Version 0.1.316 (versionCode 468).
+- `ui/ElectronicsBoard.kt`: the info panel under the board (picked part, tips, Examples/Clear/Truth table/PCB/Tools buttons, examples list, truth table) had a fixed 168 dp height with its own inner scroll, which took the drag and stopped the page. The fixed height and inner scroll are gone; the whole page scrolls, and 96 dp of room is left under the last line.
+- Not compiled, not tested on a phone. Version 0.1.316.1 (versionCode 469).
