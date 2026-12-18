@@ -21,6 +21,8 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
     POT("pot", 10000.0, 50.0),         // two-pin pot (rheostat): ohm in all, position in percent
     LDR("ldr", 100000.0, 50.0),        // light sensor: ohm in the dark, light in percent
     THERMISTOR("ntc", 10000.0, 25.0),  // NTC: ohm at 25 C, temperature in C (B = 3950)
+    // v0.1.314: a clock (the output of a 555 in astable mode): a square wave between pin A (out) and pin B (ground); frequency in Hz, high time in percent
+    CLOCK("clk", 2.0, 50.0),
     // v0.1.291: logic. [gate] is the number of inputs of a gate. They work from the first battery of the board, or,
     // without a battery, from the 5 V of the first controller board.
     NOT("not", 0.0, 0.0, 1),
@@ -29,6 +31,8 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
     NAND("nand", 0.0, 0.0, 2),
     NOR("nor", 0.0, 0.0, 2),
     XOR("xor", 0.0, 0.0, 2),
+    // v0.1.314: a D flip-flop with the pins D, CK, Q (the same block shape as a gate with two inputs); Q is kept by the caller (see [CircuitSolver.solve])
+    DFF("dff", 0.0, 0.0, 2),
     GROUND("gnd", 0.0, 0.0),       // v0.1.292: a ground mark with one pin; all ground marks of a board are one point
     NETTAG("tag", 1.0, 0.0),       // v0.1.307: a net tag with one pin; all tags with the same number ([first]) are one point, as if a wire joined them
     CONTROLLER("mcu", 0.0, 0.0);   // a small controller board with its own 5 V and four output pins
@@ -83,6 +87,8 @@ data class BoardState(
     val pinAmps: Map<Int, List<Double>> = emptyMap(), val unstable: Boolean = false, val logicVolts: Double = 0.0,
     /** v0.1.290: the voltage of every grid point that has a pin or a wire end, by the key y x 1000 + x, and the group it belongs to. Voltages can only be compared inside one group. */
     val nodeVolts: Map<Int, Double> = emptyMap(), val nodeGroup: Map<Int, Int> = emptyMap(),
+    /** v0.1.314: what the pins D and CK of every flip-flop read (true = 1), by part id. */
+    val ffInputs: Map<Int, Pair<Boolean, Boolean>> = emptyMap(),
 ) {
     /** The voltage of the point ([x], [y]) against the point ([refX], [refY]), or null when the two are not joined by anything. */
     fun voltsAt(x: Int, y: Int, refX: Int, refY: Int): Double? {
@@ -175,6 +181,8 @@ object CircuitSolver {
         val zero = BooleanArray(n) { find(it) == it }
 
         val on = BooleanArray(parts.size)   // LED conducts, or the output of a gate is high
+        // A flip-flop gives what it kept: [pinHigh] holds its Q as one value, by part id
+        parts.forEachIndexed { i, p -> if (p.kind == BoardKind.DFF) on[i] = pinHigh[p.id]?.getOrNull(0) == true }
         val start = IntArray(parts.size)    // the first branch of every part
         var volt = DoubleArray(n)
         var branches: List<Branch> = emptyList()
@@ -210,6 +218,8 @@ object CircuitSolver {
                     }
                     else -> list.add(when (p.kind) {
                         BoardKind.BATTERY -> { val g = 1.0 / p.second.coerceAtLeast(0.001); Branch(a, b, g, g * p.first) }
+                        // A clock gives the supply voltage of the board (5 V without a supply) through 50 ohm while it is high
+                        BoardKind.CLOCK -> { val g = 1.0 / GATE_OHM; val up = pinHigh[p.id]?.getOrNull(0) == true; Branch(a, b, g, if (up) g * (if (high > 0.0) high else CONTROLLER_VOLTS) else 0.0) }
                         BoardKind.SWITCH -> Branch(a, b, if (p.closed) 1.0 / WIRE_OHM else LEAK, 0.0)
                         BoardKind.CAPACITOR -> Branch(a, b, LEAK, 0.0)
                         BoardKind.INDUCTOR -> Branch(a, b, 1.0 / WIRE_OHM, 0.0)
@@ -233,7 +243,7 @@ object CircuitSolver {
                     val v = volt[pins[i][0]] - volt[pins[i][1]]
                     val next = v > ledKnee(p) + 1e-9
                     if (next != on[i]) { on[i] = next; changed = true }
-                } else if (p.kind.gate > 0 && ref >= 0) {
+                } else if (p.kind.gate > 0 && ref >= 0 && p.kind != BoardKind.DFF) {
                     val inA = volt[pins[i][0]] - volt[ref] > high / 2
                     val inB = if (p.kind.gate == 2) volt[pins[i][1]] - volt[ref] > high / 2 else false
                     val next = gateOut(p.kind, inA, inB)
@@ -257,6 +267,7 @@ object CircuitSolver {
                     pinAmps[p.id] = each
                     states[p.id] = PartState(v, (br.j - br.g * v) + each.sum(), true)
                 }
+                p.kind == BoardKind.CLOCK -> states[p.id] = PartState(v, br.g * v - br.j, pinHigh[p.id]?.getOrNull(0) == true)
                 else -> states[p.id] = PartState(v, br.g * v - br.j, on[i])
             }
         }
@@ -264,7 +275,11 @@ object CircuitSolver {
         val nodeVolts = HashMap<Int, Double>()
         val nodeGroup = HashMap<Int, Int>()
         for ((key, i) in index) { nodeVolts[key] = volt[i]; nodeGroup[key] = find(i) }
-        return BoardState(states, wireAmps, pinAmps, unstable, high, nodeVolts, nodeGroup)
+        val ffInputs = HashMap<Int, Pair<Boolean, Boolean>>()
+        if (ref >= 0) parts.forEachIndexed { i, p ->
+            if (p.kind == BoardKind.DFF) ffInputs[p.id] = (volt[pins[i][0]] - volt[ref] > high / 2) to (volt[pins[i][1]] - volt[ref] > high / 2)
+        }
+        return BoardState(states, wireAmps, pinAmps, unstable, high, nodeVolts, nodeGroup, ffInputs)
     }
 
     /** Node voltages: the sum of the currents that leave every node is zero. Solved by elimination with row exchange. */

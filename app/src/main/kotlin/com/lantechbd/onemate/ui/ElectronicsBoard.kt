@@ -146,6 +146,8 @@ private fun bdName(kind: BoardKind): String = when (kind) {
     BoardKind.LDR -> "LDR"
     BoardKind.THERMISTOR -> t("Thermistor", "থার্মিস্টর")
     BoardKind.CONTROLLER -> t("Controller", "কন্ট্রোলার")
+    BoardKind.CLOCK -> t("555 clock", "555 ক্লক")
+    BoardKind.DFF -> t("D flip-flop", "D ফ্লিপ-ফ্লপ")
     BoardKind.GROUND -> t("Ground", "গ্রাউন্ড")
     BoardKind.NETTAG -> t("Net tag", "নেট ট্যাগ")
     else -> kind.name
@@ -164,6 +166,7 @@ private fun bdFields(kind: BoardKind): Pair<String, String> = when (kind) {
     BoardKind.POT -> t("Total (Ω)", "মোট (Ω)") to ""
     BoardKind.LDR -> t("Dark (Ω)", "অন্ধকারে (Ω)") to ""
     BoardKind.THERMISTOR -> t("At 25 °C (Ω)", "25 °C-এ (Ω)") to ""
+    BoardKind.CLOCK -> t("Hz (0.1 to 30)", "Hz (০.১ থেকে ৩০)") to t("High time (%)", "হাই সময় (%)")
     else -> "" to ""
 }
 
@@ -203,6 +206,7 @@ private fun bdLabel(p: BoardPart): String = when (p.kind) {
     BoardKind.RESISTOR -> bdOhm(p.first)
     BoardKind.POT, BoardKind.LDR, BoardKind.THERMISTOR -> bdOhm(CircuitSolver.loadOhm(p))
     BoardKind.CAPACITOR -> bdFmt(p.first) + " µF"
+    BoardKind.CLOCK -> bdFmt(p.first) + " Hz"
     BoardKind.INDUCTOR -> bdFmt(p.first) + " mH"
     BoardKind.SWITCH -> ""
     else -> if (p.kind.gate == 1) "NOT" else ""
@@ -275,6 +279,40 @@ private object BoardStore {
                 BoardPart(5, BoardKind.RESISTOR, 10, 2, 1), BoardPart(6, BoardKind.LED, 10, 4, 1),
             ),
             listOf(BoardWire(2, 2, 4, 2), BoardWire(6, 2, 8, 2), BoardWire(6, 4, 2, 4), BoardWire(10, 6, 2, 6), BoardWire(2, 6, 2, 4)),
+        ),
+        Triple(
+            t("Blinking LED (555 clock)", "জ্বলনিভন LED (555 ক্লক)"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 2, 3, 1), BoardPart(2, BoardKind.CLOCK, 4, 3, 1, 2.0, 50.0),
+                BoardPart(3, BoardKind.RESISTOR, 6, 3, 0), BoardPart(4, BoardKind.LED, 8, 3, 1),
+            ),
+            listOf(BoardWire(4, 3, 6, 3), BoardWire(8, 5, 4, 5), BoardWire(4, 5, 2, 5)),
+        ),
+        Triple(
+            t("Divide by 2 (flip-flop)", "২ দিয়ে ভাগ (ফ্লিপ-ফ্লপ)"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 1, 2, 1), BoardPart(2, BoardKind.CLOCK, 4, 7, 2, 1.0, 50.0),
+                BoardPart(3, BoardKind.DFF, 6, 3, 0), BoardPart(4, BoardKind.NOT, 9, 2, 2),
+                BoardPart(5, BoardKind.RESISTOR, 9, 4, 0), BoardPart(6, BoardKind.LED, 11, 4, 1),
+            ),
+            listOf(
+                BoardWire(4, 7, 6, 5), BoardWire(2, 7, 1, 4), BoardWire(9, 4, 9, 2), BoardWire(7, 2, 6, 3), BoardWire(11, 6, 1, 4),
+            ),
+        ),
+        Triple(
+            t("Counter (two flip-flops)", "কাউন্টার (দুটি ফ্লিপ-ফ্লপ)"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 10, 1, 1), BoardPart(2, BoardKind.CLOCK, 1, 4, 1, 1.0, 50.0),
+                BoardPart(3, BoardKind.DFF, 4, 2, 0), BoardPart(4, BoardKind.NOT, 7, 1, 2),
+                BoardPart(5, BoardKind.DFF, 4, 7, 0), BoardPart(6, BoardKind.NOT, 7, 6, 2),
+                BoardPart(7, BoardKind.RESISTOR, 7, 3, 0), BoardPart(8, BoardKind.LED, 9, 3, 1),
+                BoardPart(9, BoardKind.RESISTOR, 7, 8, 0), BoardPart(10, BoardKind.LED, 9, 8, 1),
+                BoardPart(11, BoardKind.NETTAG, 7, 3, 0, 1.0), BoardPart(12, BoardKind.NETTAG, 4, 9, 0, 1.0),
+            ),
+            listOf(
+                BoardWire(1, 4, 4, 4), BoardWire(7, 3, 7, 1), BoardWire(5, 1, 4, 2), BoardWire(7, 8, 7, 6), BoardWire(5, 6, 4, 7),
+                BoardWire(1, 6, 1, 11), BoardWire(1, 11, 10, 11), BoardWire(10, 11, 10, 3), BoardWire(9, 5, 10, 5), BoardWire(9, 10, 9, 11),
+            ),
         ),
         Triple(
             t("Running light (controller board)", "চলন্ত আলো (কন্ট্রোলার বোর্ড)"),
@@ -389,7 +427,7 @@ private fun lookOf(p: BoardPart, s: PartState?, clock: Float): PartLook {
         BoardKind.RESISTOR -> PartLook(spin = clock, bad = s.watts > p.second)
         BoardKind.BATTERY -> PartLook(bad = abs(s.amps) > 1.0 && abs(s.volts) < p.first * 0.5)
         BoardKind.SWITCH -> PartLook(closed = p.closed)
-        BoardKind.NOT -> PartLook(closed = s.lit)
+        BoardKind.NOT, BoardKind.CLOCK -> PartLook(closed = s.lit)
         else -> PartLook()
     }
 }
@@ -528,6 +566,18 @@ private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: 
             drawLine(line, Offset(len * 0.27f, -len * 0.1f), Offset(len * 0.27f, len * 0.1f), thin * 1.2f, StrokeCap.Round)
             drawLine(line, Offset(len * 0.34f, -len * 0.04f), Offset(len * 0.34f, len * 0.04f), thin * 1.2f, StrokeCap.Round)
         }
+        BoardKind.CLOCK -> {
+            // v0.1.314: a circle with a square wave; the wave turns green while the output is high
+            lead(0f, len * 0.24f); lead(len * 0.76f, len)
+            drawCircle(BdBlue.copy(alpha = 0.16f), len * 0.26f, Offset(mid, 0f))
+            drawCircle(line, len * 0.26f, Offset(mid, 0f), style = Stroke(thin))
+            val w = len * 0.26f
+            val wave = Path().apply {
+                moveTo(mid - w * 0.7f, w * 0.35f); lineTo(mid - w * 0.7f, -w * 0.35f); lineTo(mid, -w * 0.35f)
+                lineTo(mid, w * 0.35f); lineTo(mid + w * 0.7f, w * 0.35f); lineTo(mid + w * 0.7f, -w * 0.35f)
+            }
+            drawPath(wave, if (look.closed) BdGreen else line, style = Stroke(thin, cap = StrokeCap.Round))
+        }
         BoardKind.NOT -> {
             // Input at pin A, output at pin B; green when the output is high
             val tone = if (look.closed) BdGreen else line
@@ -567,13 +617,13 @@ private fun DrawScope.drawBlock(p: BoardPart, g: BoardGeo, ink: Color, picked: B
         val tone = if (up) BdGreen else ink
         drawLine(tone, at, Offset(if (onLeft) left else right, at.y), thin, StrokeCap.Round)
         drawCircle(tone, 2.4.dp.toPx(), at)
-        if (board) {
-            val laid = measurer.measure(if (k == 0) "5V" else if (k == 1) "GND" else "D" + (k - 1), style)
+        if (board || p.kind == BoardKind.DFF) {
+            val laid = measurer.measure(if (!board) listOf("D", "CK", "Q")[k] else if (k == 0) "5V" else if (k == 1) "GND" else "D" + (k - 1), style)
             drawText(laid, topLeft = Offset(if (onLeft) left + c * 0.12f else right - c * 0.12f - laid.size.width, at.y - laid.size.height / 2f))
         }
     }
     if (!board) {
-        val laid = measurer.measure(p.kind.name, style)
+        val laid = measurer.measure(if (p.kind == BoardKind.DFF) "FF" else p.kind.name, style)
         drawText(laid, topLeft = Offset((left + right) / 2f - laid.size.width / 2f, (top + bottom) / 2f - laid.size.height / 2f))
     }
 }
@@ -854,6 +904,14 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
             t("The output is " + (if (s.lit) "1" else "0") + " ($v). A gate reads an input as 1 when it stands above half of the supply. The supply is the first battery of the board, or the 5 V of the controller board.", "আউটপুট " + (if (s.lit) "1" else "0") + " ($v)। ইনপুট সাপ্লাইয়ের অর্ধেকের উপরে থাকলে গেট তাকে 1 ধরে। সাপ্লাই হলো বোর্ডের প্রথম ব্যাটারি, অথবা কন্ট্রোলার বোর্ডের 5 V।"),
             t("An input that is joined to nothing is read as 0.", "যে ইনপুট কিছুর সাথে জোড়া নেই তাকে 0 ধরা হয়।"),
         )
+        BoardKind.CLOCK -> listOf(
+            t("A square wave: ${bdFmt(p.first)} Hz, high for ${bdFmt(p.second, 0)} % of each period (the period is ${bdFmt(1000.0 / p.first.coerceIn(0.1, 30.0), 0)} ms). Its high level is the supply of the board, through 50 Ω. Pin A is the output, pin B the ground.", "বর্গতরঙ্গ: ${bdFmt(p.first)} Hz, প্রতি পর্যায়ের ${bdFmt(p.second, 0)} % সময় হাই (পর্যায়কাল ${bdFmt(1000.0 / p.first.coerceIn(0.1, 30.0), 0)} ms)। হাই লেভেল বোর্ডের সাপ্লাই, ৫০ Ω-এর মধ্য দিয়ে। পিন A আউটপুট, পিন B গ্রাউন্ড।"),
+            t("A real 555 chip in astable mode makes this wave: f = 1.44 ÷ ((R1 + 2 × R2) × C). The 555 tool of the app finds R and C for a frequency.", "আসল 555 চিপ অ্যাস্টেবল মোডে এই তরঙ্গ বানায়: f = 1.44 ÷ ((R1 + 2 × R2) × C)। অ্যাপের 555 টুল কোনো ফ্রিকোয়েন্সির R ও C বের করে দেয়।"),
+        )
+        BoardKind.DFF -> listOf(
+            t("A D flip-flop remembers one bit. When its clock input (CK) goes from 0 to 1, it copies D to Q and keeps it until the next such rising edge. Q is " + (if (s.lit) "1" else "0") + " now.", "D ফ্লিপ-ফ্লপ একটা বিট মনে রাখে। ক্লক ইনপুট (CK) 0 থেকে 1 হলে সে D-কে Q-তে কপি করে আর পরের এমন ধাপ পর্যন্ত ধরে রাখে। এখন Q হল " + (if (s.lit) "1" else "0") + "।"),
+            t("Join a NOT gate from Q back to D and Q flips at every clock edge: the clock is divided by 2. Take the next flip-flop's CK from Q and the two count.", "Q থেকে একটা NOT গেট দিয়ে D-তে ফিরিয়ে দিন, তাহলে প্রতি ক্লকে Q উল্টে যায়: ক্লক ২ ভাগ হয়। পরের ফ্লিপ-ফ্লপের CK Q থেকে নিলে দুটো মিলে গোনে।"),
+        )
         BoardKind.INDUCTOR -> listOf(
             t("In steady DC an inductor is like a wire: $i runs through, almost no voltage over it.", "স্থির DC-তে ইন্ডাক্টর তারের মতো: $i যায়, এর উপর প্রায় কোনো ভোল্টেজ থাকে না।"),
             t("Stored energy E = ½ L I² = ${bdFmt(0.5 * p.first * s.amps * s.amps, 4)} mJ.", "জমা শক্তি E = ½ L I² = ${bdFmt(0.5 * p.first * s.amps * s.amps, 4)} mJ।"),
@@ -1025,7 +1083,12 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     val pieces = remember(partList, wireList) { splitWires(partList, wireList) }
     // v0.1.291: the output pins of the controller boards at this moment, as text ("id=1000|id=0100"); it changes only
     // when a step of a program changes, so the board is solved again only then
-    var pinKey by remember { mutableStateOf("") }
+    // v0.1.314: the same text also carries the clocks (one value) and what every flip-flop kept (Q, one value)
+    var timedKey by remember { mutableStateOf("") }
+    val ffQ = remember { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
+    val ffPrev = remember { HashMap<Int, Boolean>() }
+    val pinKey = listOf(timedKey, partList.filter { it.kind == BoardKind.DFF }.joinToString("|") { it.id.toString() + "=" + (if (ffQ[it.id] == true) "1" else "0") })
+        .filter { it.isNotEmpty() }.joinToString("|")
     val pinHigh = remember(pinKey) {
         val map = HashMap<Int, BooleanArray>()
         for (entry in pinKey.split('|')) {
@@ -1046,17 +1109,24 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     }
 
     LaunchedEffect(running, partList) {
-        val boards = partList.filter { it.kind == BoardKind.CONTROLLER }
-        if (boards.isEmpty()) { pinKey = ""; return@LaunchedEffect }
+        val timed = partList.filter { it.kind == BoardKind.CONTROLLER || it.kind == BoardKind.CLOCK }
+        if (timed.isEmpty()) { timedKey = ""; return@LaunchedEffect }
         if (!running) return@LaunchedEffect
-        val programs = boards.map { it.id to BoardProgram.parse(it.program) }
+        val programs = timed.filter { it.kind == BoardKind.CONTROLLER }.associate { it.id to BoardProgram.parse(it.program) }
         val begin = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
             val ms = (now - begin) / 1_000_000
             programMs = ms
-            val key = programs.joinToString("|") { (id, steps) -> id.toString() + "=" + BoardProgram.at(steps, ms).joinToString("") { up -> if (up) "1" else "0" } }
-            if (key != pinKey) pinKey = key
+            val key = timed.joinToString("|") { p ->
+                if (p.kind == BoardKind.CLOCK) {
+                    // High for the first part of every period
+                    val period = 1000.0 / p.first.coerceIn(0.1, 30.0)
+                    val up = (ms.toDouble() % period) < period * p.second.coerceIn(5.0, 95.0) / 100.0
+                    p.id.toString() + "=" + (if (up) "1" else "0")
+                } else p.id.toString() + "=" + BoardProgram.at(programs[p.id] ?: emptyList(), ms).joinToString("") { up -> if (up) "1" else "0" }
+            }
+            if (key != timedKey) timedKey = key
         }
     }
     var logicPage by remember { mutableStateOf(false) }
@@ -1075,6 +1145,20 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             if (volts != null) { probeTrace.add(volts.toFloat()); if (probeTrace.size > 60) probeTrace.removeAt(0) } else probeTrace.clear()
             kotlinx.coroutines.delay(100)
         }
+    }
+
+    // v0.1.314: a flip-flop takes D into Q at a rising edge of CK; what it kept is in ffQ, the last CK it saw in ffPrev
+    LaunchedEffect(state) {
+        val flips = liveParts.value.filter { it.kind == BoardKind.DFF }
+        if (flips.isEmpty()) { if (ffQ.isNotEmpty()) ffQ.clear(); ffPrev.clear(); return@LaunchedEffect }
+        val changes = HashMap<Int, Boolean>()
+        for (p in flips) {
+            val read = state.ffInputs[p.id] ?: continue
+            val before = ffPrev[p.id]
+            if (before != null && read.second && !before) changes[p.id] = read.first
+            ffPrev[p.id] = read.second
+        }
+        for ((id, q) in changes) if ((ffQ[id] == true) != q) ffQ[id] = q
     }
 
     // The running time that moves the dots and turns the fan
@@ -1566,6 +1650,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     BdSmallButton(t("Truth table", "ট্রুথ টেবিল"), lit = truthOpen) { truthOpen = !truthOpen }
                     BdSmallButton("PCB") { pcbOpen = true }
                     BdSmallButton(t("Tools", "টুল"), lit = true) { toolsOpen = true }
+                }
+                if (partList.any { it.kind == BoardKind.DFF }) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BdSmallButton(t("Reset flip-flops (Q = 0)", "ফ্লিপ-ফ্লপ রিসেট (Q = 0)")) { ffQ.clear(); ffPrev.clear() }
                 }
                 if (truthOpen) {
                     val rowsNow = 1 shl truthN
