@@ -59,3 +59,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.287 (2026-12-19)
 - Done: K-4 Electrical page (live circuit, house load, needs, tiles), opened by the page word "Electrical".
+
+## v0.1.288 (2026-12-19)
+- Done: K-5 first step, the Electronics board (parts, drag and drop, wires, cut, values, live picture), opened by the page word "Electronics".

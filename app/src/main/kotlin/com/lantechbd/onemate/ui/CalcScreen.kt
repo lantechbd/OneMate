@@ -498,8 +498,8 @@ fun CalcContent(
             if (!(UiSettings.sci && SciUi.full)) {
                 ModeWords(
                     Modifier.align(Alignment.TopStart).padding(start = 1.dp),
-                    // v0.1.287: Electrical has a page of its own; Electronics still opens its list of calculators
-                    onMode = { key -> onLeaveMode(); if (key == "elec") nav.go(tool = "elechome") else { CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) } },
+                    // v0.1.287 / v0.1.288: Electrical and Electronics have pages of their own
+                    onMode = { key -> onLeaveMode(); nav.go(tool = if (key == "elec") "elechome" else "elcnboard") },
                 ) { FlipUi.turnNow(context, convScope) }
             }
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
@@ -895,6 +895,10 @@ fun CalcContent(
                     },
                     onAll = { CatalogMemory.fresh("elec"); nav.go(tool = CATALOG_TOOL + "elec") },
                 )
+            }
+            if (toolOpen == "elcnboard") {
+                // v0.1.288: the Electronics board (parts, wires, live state)
+                ElectronicsBoardScreen(onBack = { nav.back() }, onAll = { CatalogMemory.fresh("elcn"); nav.go(tool = CATALOG_TOOL + "elcn") })
             }
             if (toolOpen == "netlab") {
                 NetLabScreen(onBack = { nav.back() }, help = toolHelp("netlab"))

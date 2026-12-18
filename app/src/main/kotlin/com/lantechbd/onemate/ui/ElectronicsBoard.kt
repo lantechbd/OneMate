@@ -1,0 +1,788 @@
+package com.lantechbd.onemate.ui
+
+import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.BoardKind
+import com.lantechbd.onemate.engine.BoardPart
+import com.lantechbd.onemate.engine.BoardState
+import com.lantechbd.onemate.engine.BoardWire
+import com.lantechbd.onemate.engine.CircuitSolver
+import com.lantechbd.onemate.engine.PartState
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+// v0.1.288: the Electronics page, first step (K-5). A board where parts are dragged in, joined with wires and given
+// values; the picture (glow, spin, moving dots) is drawn from the solved state of the board at every frame.
+
+private const val BD_COLS = 12
+private const val BD_ROWS = 11
+private val BdCopper = Color(0xFF3FB58A)
+private val BdRed = Color(0xFFF0553F)
+private val BdGreen = Color(0xFF2FBF71)
+private val BdBlue = Color(0xFF8FB4F0)
+
+/** The grid of the board inside a box of [w] x [h] pixels: grid point (gx, gy) stands at ([px], [py]). */
+private class BoardGeo(w: Float, h: Float) {
+    val cell: Float = max(1f, min(w / BD_COLS, h / BD_ROWS))
+    val ox: Float = (w - cell * BD_COLS) / 2f
+    val oy: Float = (h - cell * BD_ROWS) / 2f
+    fun px(gx: Int): Float = ox + gx * cell
+    fun py(gy: Int): Float = oy + gy * cell
+    fun gx(x: Float): Int = ((x - ox) / cell).roundToInt().coerceIn(1, BD_COLS - 1)
+    fun gy(y: Float): Int = ((y - oy) / cell).roundToInt().coerceIn(1, BD_ROWS - 1)
+}
+
+/** How a part looks at this moment, from the solved state. */
+private class PartLook(val glow: Float = 0f, val spin: Float = 0f, val closed: Boolean = false, val bad: Boolean = false, val sound: Boolean = false)
+
+private fun bdName(kind: BoardKind): String = when (kind) {
+    BoardKind.BATTERY -> t("Battery", "ব্যাটারি")
+    BoardKind.RESISTOR -> t("Resistor", "রেজিস্টর")
+    BoardKind.LED -> "LED"
+    BoardKind.LAMP -> t("Lamp", "বাতি")
+    BoardKind.SWITCH -> t("Switch", "সুইচ")
+    BoardKind.CAPACITOR -> t("Capacitor", "ক্যাপাসিটর")
+    BoardKind.INDUCTOR -> t("Inductor", "ইন্ডাক্টর")
+    BoardKind.MOTOR -> t("Fan motor", "ফ্যান মোটর")
+    BoardKind.BUZZER -> t("Buzzer", "বাজার")
+}
+
+/** The names of the one or two values of a part that can be typed ("" = this kind has no such value). */
+private fun bdFields(kind: BoardKind): Pair<String, String> = when (kind) {
+    BoardKind.BATTERY -> t("Volts (V)", "ভোল্ট (V)") to ""
+    BoardKind.RESISTOR -> t("Ohm (Ω)", "ওহম (Ω)") to t("Rating (W)", "রেটিং (W)")
+    BoardKind.LED -> t("Forward V", "ফরওয়ার্ড V") to t("Rated mA", "রেটেড mA")
+    BoardKind.LAMP -> t("Rated V", "রেটেড V") to t("Rated W", "রেটেড W")
+    BoardKind.SWITCH -> "" to ""
+    BoardKind.CAPACITOR -> "µF" to ""
+    BoardKind.INDUCTOR -> "mH" to ""
+    BoardKind.MOTOR, BoardKind.BUZZER -> t("Rated V", "রেটেড V") to t("Rated mA", "রেটেড mA")
+}
+
+private fun bdFmt(d: Double, digits: Int = 2): String {
+    val s = String.format(Locale.US, "%." + digits + "f", d)
+    return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
+}
+
+private fun bdAmp(i: Double): String {
+    val a = abs(i)
+    return when {
+        a < 1e-6 -> "0 A"
+        a < 1e-3 -> bdFmt(a * 1e6, 0) + " µA"
+        a < 1.0 -> bdFmt(a * 1e3, 2) + " mA"
+        else -> bdFmt(a, 2) + " A"
+    }
+}
+
+private fun bdWatt(p: Double): String {
+    val a = abs(p)
+    return when {
+        a < 1e-6 -> "0 W"
+        a < 1.0 -> bdFmt(a * 1e3, 1) + " mW"
+        else -> bdFmt(a, 2) + " W"
+    }
+}
+
+private fun bdOhm(r: Double): String = when {
+    r >= 1e6 -> bdFmt(r / 1e6) + " MΩ"
+    r >= 1e3 -> bdFmt(r / 1e3) + " kΩ"
+    else -> bdFmt(r) + " Ω"
+}
+
+/** The short text drawn beside a part on the board. */
+private fun bdLabel(p: BoardPart): String = when (p.kind) {
+    BoardKind.BATTERY, BoardKind.LED, BoardKind.LAMP, BoardKind.MOTOR, BoardKind.BUZZER -> bdFmt(p.first) + " V"
+    BoardKind.RESISTOR -> bdOhm(p.first)
+    BoardKind.CAPACITOR -> bdFmt(p.first) + " µF"
+    BoardKind.INDUCTOR -> bdFmt(p.first) + " mH"
+    BoardKind.SWITCH -> ""
+}
+
+/** A typed number (Bangla digits and a comma are accepted), or null when it is not a number above zero. */
+private fun bdNum(text: String): Double? {
+    val ascii = StringBuilder()
+    for (c in text.trim()) {
+        when {
+            c in '\u09E6'..'\u09EF' -> ascii.append('0' + (c - '\u09E6'))
+            c == ',' -> ascii.append('.')
+            else -> ascii.append(c)
+        }
+    }
+    val d = ascii.toString().toDoubleOrNull() ?: return null
+    return if (d.isNaN() || d.isInfinite() || d <= 0.0) null else d
+}
+
+/** The board is kept on the phone between visits. */
+private object BoardStore {
+    private const val PREFS = "elcn_board"
+    private const val KEY = "board"
+
+    /** A first circuit: battery, switch, resistor and LED in one loop. */
+    fun sample(): Pair<List<BoardPart>, List<BoardWire>> = listOf(
+        BoardPart(1, BoardKind.BATTERY, 2, 3, 1),
+        BoardPart(2, BoardKind.SWITCH, 2, 3, 0),
+        BoardPart(3, BoardKind.RESISTOR, 5, 3, 0),
+        BoardPart(4, BoardKind.LED, 9, 3, 1),
+    ) to listOf(BoardWire(4, 3, 5, 3), BoardWire(7, 3, 9, 3), BoardWire(9, 5, 2, 5))
+
+    fun load(context: Context): Pair<List<BoardPart>, List<BoardWire>> {
+        val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return sample()
+        val parts = ArrayList<BoardPart>()
+        val wires = ArrayList<BoardWire>()
+        for (line in text.split('\n')) {
+            val f = line.split('\t')
+            try {
+                if (f[0] == "P" && f.size == 8) {
+                    val kind = BoardKind.of(f[1]) ?: continue
+                    parts.add(BoardPart(parts.size + 1, kind, f[2].toInt(), f[3].toInt(), f[4].toInt().coerceIn(0, 3), f[5].toDouble(), f[6].toDouble(), f[7] == "1"))
+                } else if (f[0] == "W" && f.size == 5) {
+                    wires.add(BoardWire(f[1].toInt(), f[2].toInt(), f[3].toInt(), f[4].toInt()))
+                }
+            } catch (e: NumberFormatException) {
+                // A damaged line is left out
+            }
+        }
+        return parts to wires
+    }
+
+    fun save(context: Context, parts: List<BoardPart>, wires: List<BoardWire>) {
+        val lines = parts.map { p -> listOf("P", p.kind.code, p.x, p.y, p.rot, p.first, p.second, if (p.closed) "1" else "0").joinToString("\t") } +
+            wires.map { w -> listOf("W", w.ax, w.ay, w.bx, w.by).joinToString("\t") }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, lines.joinToString("\n")).apply()
+    }
+}
+
+/** How far along the wire (first sideways, then up or down) the grid point lies, or -1 when it is not on the wire. */
+private fun wireReach(w: BoardWire, x: Int, y: Int): Int = when {
+    y == w.ay && x in min(w.ax, w.bx)..max(w.ax, w.bx) -> abs(x - w.ax)
+    x == w.bx && y in min(w.ay, w.by)..max(w.ay, w.by) -> abs(w.bx - w.ax) + abs(y - w.ay)
+    else -> -1
+}
+
+/**
+ * The wires cut at every pin and wire end that lies on them, so a wire that ends on another wire, or runs over a pin,
+ * is joined there. Two wires that only cross stay apart.
+ */
+private fun splitWires(parts: List<BoardPart>, wires: List<BoardWire>): List<BoardWire> {
+    val points = HashSet<Pair<Int, Int>>()
+    for (p in parts) { points.add(p.x to p.y); points.add(p.bx to p.by) }
+    for (w in wires) { points.add(w.ax to w.ay); points.add(w.bx to w.by) }
+    val out = ArrayList<BoardWire>()
+    for (w in wires) {
+        val stops = points.mapNotNull { pt -> val d = wireReach(w, pt.first, pt.second); if (d >= 0) d to pt else null }.sortedBy { it.first }
+        for (i in 0 until stops.size - 1) {
+            val a = stops[i].second
+            val b = stops[i + 1].second
+            if (a != b) out.add(BoardWire(a.first, a.second, b.first, b.second))
+        }
+    }
+    return out
+}
+
+private fun segDistance(p: Offset, a: Offset, b: Offset): Float {
+    val dx = b.x - a.x
+    val dy = b.y - a.y
+    val len = dx * dx + dy * dy
+    val f = if (len <= 0f) 0f else (((p.x - a.x) * dx + (p.y - a.y) * dy) / len).coerceIn(0f, 1f)
+    val qx = a.x + f * dx - p.x
+    val qy = a.y + f * dy - p.y
+    return sqrt(qx * qx + qy * qy)
+}
+
+private fun partAt(parts: List<BoardPart>, g: BoardGeo, at: Offset): BoardPart? = parts.lastOrNull { p ->
+    segDistance(at, Offset(g.px(p.x), g.py(p.y)), Offset(g.px(p.bx), g.py(p.by))) < g.cell * 0.6f
+}
+
+private fun wireAt(wires: List<BoardWire>, g: BoardGeo, at: Offset): Int = wires.indexOfLast { w ->
+    val a = Offset(g.px(w.ax), g.py(w.ay))
+    val c = Offset(g.px(w.bx), g.py(w.ay))
+    val b = Offset(g.px(w.bx), g.py(w.by))
+    min(segDistance(at, a, c), segDistance(at, c, b)) < g.cell * 0.45f
+}
+
+/** The look of a part from its solved state; [clock] is the running time in seconds. */
+private fun lookOf(p: BoardPart, s: PartState?, clock: Float): PartLook {
+    if (s == null) return PartLook(closed = p.closed)
+    return when (p.kind) {
+        BoardKind.LED -> {
+            val rated = p.second / 1000.0
+            PartLook(glow = if (s.amps > 1e-4) (s.amps / rated).coerceIn(0.15, 1.0).toFloat() else 0f, bad = s.amps > rated * 1.5)
+        }
+        BoardKind.LAMP -> PartLook(glow = if (s.watts > p.second * 0.02) (s.watts / p.second).coerceIn(0.0, 1.0).toFloat() else 0f, bad = abs(s.volts) > p.first * 1.25)
+        BoardKind.MOTOR -> {
+            val ratio = (s.volts / p.first).coerceIn(-2.0, 2.0)
+            PartLook(spin = if (abs(ratio) > 0.15) (clock * 540f * ratio.toFloat()) % 360f else 0f, bad = abs(s.volts) > p.first * 1.25)
+        }
+        BoardKind.BUZZER -> PartLook(sound = abs(s.volts) >= p.first * 0.6, bad = abs(s.volts) > p.first * 1.25)
+        BoardKind.RESISTOR -> PartLook(bad = s.watts > p.second)
+        BoardKind.BATTERY -> PartLook(bad = abs(s.amps) > 1.0 && abs(s.volts) < p.first * 0.5)
+        BoardKind.SWITCH -> PartLook(closed = p.closed)
+        else -> PartLook()
+    }
+}
+
+/** The symbol of a part, drawn from pin A at (0, 0) to pin B at ([len], 0). */
+private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: PartLook, thin: Float) {
+    val line = if (look.bad) BdRed else ink
+    val mid = len / 2f
+    fun lead(from: Float, to: Float) = drawLine(line, Offset(from, 0f), Offset(to, 0f), thin, StrokeCap.Round)
+    when (kind) {
+        BoardKind.RESISTOR -> {
+            lead(0f, len * 0.26f); lead(len * 0.74f, len)
+            drawRoundRect(Color(0xFFB78A1E).copy(alpha = 0.35f), Offset(len * 0.26f, -len * 0.1f), Size(len * 0.48f, len * 0.2f), CornerRadius(thin))
+            drawRoundRect(line, Offset(len * 0.26f, -len * 0.1f), Size(len * 0.48f, len * 0.2f), CornerRadius(thin), style = Stroke(thin))
+        }
+        BoardKind.BATTERY -> {
+            lead(0f, len * 0.44f); lead(len * 0.56f, len)
+            drawLine(line, Offset(len * 0.44f, -len * 0.2f), Offset(len * 0.44f, len * 0.2f), thin, StrokeCap.Round)
+            drawLine(line, Offset(len * 0.56f, -len * 0.1f), Offset(len * 0.56f, len * 0.1f), thin * 2.2f, StrokeCap.Round)
+            // The plus mark beside pin A
+            drawLine(BdRed, Offset(len * 0.2f, -len * 0.16f), Offset(len * 0.32f, -len * 0.16f), thin, StrokeCap.Round)
+            drawLine(BdRed, Offset(len * 0.26f, -len * 0.22f), Offset(len * 0.26f, -len * 0.1f), thin, StrokeCap.Round)
+        }
+        BoardKind.LED -> {
+            if (look.glow > 0f) {
+                drawCircle(BdRed.copy(alpha = 0.10f + 0.18f * look.glow), len * (0.26f + 0.2f * look.glow), Offset(mid, 0f))
+                drawCircle(BdRed.copy(alpha = 0.18f + 0.30f * look.glow), len * (0.18f + 0.08f * look.glow), Offset(mid, 0f))
+            }
+            lead(0f, len * 0.37f); lead(len * 0.63f, len)
+            val tri = Path().apply {
+                moveTo(len * 0.37f, -len * 0.13f); lineTo(len * 0.37f, len * 0.13f); lineTo(len * 0.63f, 0f); close()
+            }
+            drawPath(tri, if (look.glow > 0f) BdRed.copy(alpha = 0.45f + 0.55f * look.glow) else ink.copy(alpha = 0.12f))
+            drawPath(tri, line, style = Stroke(thin))
+            drawLine(line, Offset(len * 0.63f, -len * 0.13f), Offset(len * 0.63f, len * 0.13f), thin, StrokeCap.Round)
+            if (look.bad) {
+                drawLine(BdRed, Offset(len * 0.36f, -len * 0.2f), Offset(len * 0.64f, len * 0.2f), thin * 1.3f, StrokeCap.Round)
+                drawLine(BdRed, Offset(len * 0.36f, len * 0.2f), Offset(len * 0.64f, -len * 0.2f), thin * 1.3f, StrokeCap.Round)
+            }
+        }
+        BoardKind.LAMP -> {
+            val r = len * 0.17f
+            if (look.glow > 0f) {
+                drawCircle(Color(0xFFFFC94A).copy(alpha = 0.10f + 0.20f * look.glow), r * (1.5f + 1.2f * look.glow), Offset(mid, 0f))
+                drawCircle(Color(0xFFFFC94A).copy(alpha = 0.25f + 0.60f * look.glow), r, Offset(mid, 0f))
+            }
+            lead(0f, mid - r); lead(mid + r, len)
+            drawCircle(line, r, Offset(mid, 0f), style = Stroke(thin))
+            val k = r * 0.7f
+            drawLine(line, Offset(mid - k, -k), Offset(mid + k, k), thin, StrokeCap.Round)
+            drawLine(line, Offset(mid - k, k), Offset(mid + k, -k), thin, StrokeCap.Round)
+        }
+        BoardKind.SWITCH -> {
+            lead(0f, len * 0.3f); lead(len * 0.7f, len)
+            val tone = if (look.closed) BdGreen else line
+            drawLine(tone, Offset(len * 0.3f, 0f), if (look.closed) Offset(len * 0.7f, 0f) else Offset(len * 0.66f, -len * 0.2f), thin * 1.3f, StrokeCap.Round)
+            drawCircle(tone, thin * 1.6f, Offset(len * 0.3f, 0f))
+            drawCircle(tone, thin * 1.6f, Offset(len * 0.7f, 0f))
+        }
+        BoardKind.CAPACITOR -> {
+            lead(0f, len * 0.45f); lead(len * 0.55f, len)
+            drawLine(line, Offset(len * 0.45f, -len * 0.18f), Offset(len * 0.45f, len * 0.18f), thin * 1.4f, StrokeCap.Round)
+            drawLine(line, Offset(len * 0.55f, -len * 0.18f), Offset(len * 0.55f, len * 0.18f), thin * 1.4f, StrokeCap.Round)
+        }
+        BoardKind.INDUCTOR -> {
+            lead(0f, len * 0.26f); lead(len * 0.74f, len)
+            for (i in 0 until 3) {
+                drawArc(line, 180f, 180f, false, Offset(len * (0.26f + 0.16f * i), -len * 0.08f), Size(len * 0.16f, len * 0.16f), style = Stroke(thin, cap = StrokeCap.Round))
+            }
+        }
+        BoardKind.MOTOR -> {
+            val r = len * 0.2f
+            lead(0f, mid - r); lead(mid + r, len)
+            drawCircle(BdBlue.copy(alpha = 0.18f), r, Offset(mid, 0f))
+            drawCircle(line, r, Offset(mid, 0f), style = Stroke(thin))
+            for (i in 0 until 3) {
+                val a = Math.toRadians((look.spin + i * 120f).toDouble())
+                drawLine(BdBlue, Offset(mid, 0f), Offset(mid + (cos(a) * r * 0.8).toFloat(), (sin(a) * r * 0.8).toFloat()), thin * 2f, StrokeCap.Round)
+            }
+            drawCircle(line, thin * 1.2f, Offset(mid, 0f))
+        }
+        BoardKind.BUZZER -> {
+            val r = len * 0.16f
+            lead(0f, mid - r); lead(mid + r, len)
+            drawCircle(ink.copy(alpha = 0.25f), r, Offset(mid, 0f))
+            drawCircle(line, r, Offset(mid, 0f), style = Stroke(thin))
+            drawCircle(line, thin * 1.4f, Offset(mid, 0f))
+            if (look.sound) for (i in 0 until 2) {
+                val rr = r * (1.5f + 0.5f * i)
+                drawArc(Color(0xFFFFC94A), -125f, 70f, false, Offset(mid - rr, -rr), Size(rr * 2, rr * 2), style = Stroke(thin, cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+/** One part of the row of parts: a tap puts it on the board, a drag carries it to a place on the board. */
+@Composable
+private fun RowScope.PaletteChip(kind: BoardKind, onTap: () -> Unit, onCarry: (Offset?) -> Unit, onDrop: (Offset) -> Unit) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val carry = rememberUpdatedState(onCarry)
+    val drop = rememberUpdatedState(onDrop)
+    val ink = GColors.TextPrimary
+    Column(
+        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(GColors.Surface)
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .clickable(onClick = onTap)
+            .pointerInput(kind) {
+                var at = Offset.Zero
+                detectDragGestures(
+                    onDragStart = { start -> at = origin + start; carry.value(at) },
+                    onDragEnd = { drop.value(at) },
+                    onDragCancel = { carry.value(null) },
+                    onDrag = { change, amount -> change.consume(); at += amount; carry.value(at) },
+                )
+            }
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+            val pad = 5.dp.toPx()
+            withTransform({ translate(pad, size.height / 2f) }) { drawSymbol(kind, size.width - 2 * pad, ink, PartLook(), 1.5.dp.toPx()) }
+        }
+        BasicText(bdName(kind), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.SemiBold))
+    }
+}
+
+@Composable
+private fun BdField(caption: String, value: String, onChange: (String) -> Unit, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    BasicText(caption, maxLines = 1, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+    BasicTextField(
+        value = value, onValueChange = onChange, singleLine = true,
+        textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontFamily = InterFamily),
+        cursorBrush = SolidColor(GColors.Amber),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 8.dp),
+        decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
+    )
+}
+
+@Composable
+private fun BdSmallButton(text: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) = Box(
+    modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
+) { BasicText(text, maxLines = 1, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+
+/** What the board has to say about itself: faults first, then notes. The Boolean marks a fault. */
+private fun boardTips(parts: List<BoardPart>, state: BoardState): List<Pair<String, Boolean>> {
+    val out = ArrayList<Pair<String, Boolean>>()
+    if (parts.isEmpty()) return listOf(t("The board is empty: tap or drag a part from the row above.", "বোর্ড খালি: উপরের সারি থেকে পার্ট ট্যাপ বা ড্র্যাগ করুন।") to false)
+    val batteries = parts.filter { it.kind == BoardKind.BATTERY }
+    if (batteries.isEmpty()) out.add(t("No battery on the board: nothing can flow.", "বোর্ডে ব্যাটারি নেই: কিছুই প্রবাহিত হবে না।") to false)
+    for (p in parts) {
+        val s = state.parts[p.id] ?: continue
+        when (p.kind) {
+            BoardKind.BATTERY -> if (abs(s.amps) > 1.0 && abs(s.volts) < p.first * 0.5) {
+                out.add(t("Short circuit: the battery is joined plus to minus with nothing in between.", "শর্ট সার্কিট: ব্যাটারির প্লাস ও মাইনাস মাঝে কিছু ছাড়াই জোড়া লেগেছে।") to true)
+            }
+            BoardKind.LED -> {
+                val rated = p.second / 1000.0
+                if (s.amps > rated * 1.5) {
+                    out.add(t("LED: ${bdAmp(s.amps)}, above its ${bdFmt(p.second)} mA. It would burn; use a larger resistor.", "LED: ${bdAmp(s.amps)}, এর সীমা ${bdFmt(p.second)} mA-এর বেশি। পুড়ে যাবে; বড় রেজিস্টর দিন।") to true)
+                } else if (s.volts < -0.5 && s.amps < 1e-6) {
+                    out.add(t("LED is the wrong way round: turn it (the arrow must point from plus to minus).", "LED উল্টো বসেছে: ঘুরিয়ে দিন (তীর প্লাস থেকে মাইনাসের দিকে থাকবে)।") to true)
+                }
+            }
+            BoardKind.RESISTOR -> if (s.watts > p.second) {
+                out.add(t("Resistor ${bdOhm(p.first)}: ${bdWatt(s.watts)}, above its ${bdFmt(p.second)} W rating. It runs hot.", "রেজিস্টর ${bdOhm(p.first)}: ${bdWatt(s.watts)}, রেটিং ${bdFmt(p.second)} W-এর বেশি। গরম হবে।") to true)
+            }
+            BoardKind.LAMP, BoardKind.MOTOR, BoardKind.BUZZER -> if (abs(s.volts) > p.first * 1.25) {
+                out.add(t("${bdName(p.kind)}: ${bdFmt(abs(s.volts))} V, above its rated ${bdFmt(p.first)} V.", "${bdName(p.kind)}: ${bdFmt(abs(s.volts))} V, রেটেড ${bdFmt(p.first)} V-এর বেশি।") to true)
+            }
+            else -> Unit
+        }
+    }
+    if (batteries.isNotEmpty() && batteries.all { abs(state.parts[it.id]?.amps ?: 0.0) < 1e-6 }) {
+        out.add(t("No current flows: check that the loop is closed (wires, switch, LED direction).", "কারেন্ট বইছে না: লুপ বন্ধ আছে কি না দেখুন (ওয়্যার, সুইচ, LED-এর দিক)।") to false)
+    }
+    if (parts.any { it.kind == BoardKind.CAPACITOR || it.kind == BoardKind.INDUCTOR }) {
+        out.add(t("Steady DC is shown: a capacitor passes no current once charged, an inductor acts as a wire.", "স্থির DC দেখানো হচ্ছে: চার্জ হওয়ার পর ক্যাপাসিটর কারেন্ট দেয় না, ইন্ডাক্টর তারের মতো কাজ করে।") to false)
+    }
+    return out
+}
+
+/**
+ * The Electronics page: a board to build circuits on. [onAll] opens the list of the electronics calculators.
+ */
+@Composable
+internal fun ElectronicsBoardScreen(onBack: () -> Unit, onAll: () -> Unit) {
+    // This page has no result picture; an older one from another tool is cleared
+    ReportResult(null)
+    val context = LocalContext.current
+    val parts = remember { mutableStateListOf<BoardPart>() }
+    val wires = remember { mutableStateListOf<BoardWire>() }
+    LaunchedEffect(Unit) {
+        if (parts.isEmpty() && wires.isEmpty()) {
+            val saved = BoardStore.load(context)
+            parts.addAll(saved.first); wires.addAll(saved.second)
+        }
+    }
+    fun save() = BoardStore.save(context, parts.toList(), wires.toList())
+
+    var tool by remember { mutableStateOf(0) } // 0 move, 1 wire, 2 cut
+    var selected by remember { mutableStateOf<Int?>(null) }
+    var preview by remember { mutableStateOf<BoardWire?>(null) }
+    var carryKind by remember { mutableStateOf<BoardKind?>(null) }
+    var carryAt by remember { mutableStateOf(Offset.Zero) }
+    var pageOrigin by remember { mutableStateOf(Offset.Zero) }
+    var boardOrigin by remember { mutableStateOf(Offset.Zero) }
+    var boardSize by remember { mutableStateOf(IntSize.Zero) }
+
+    // The board is solved again whenever a part or a wire changes
+    val partList = parts.toList()
+    val wireList = wires.toList()
+    val pieces = remember(partList, wireList) { splitWires(partList, wireList) }
+    val state = remember(partList, pieces) { CircuitSolver.solve(partList, pieces) }
+    val tips = remember(partList, state) { boardTips(partList, state) }
+
+    // The running time that moves the dots and turns the fan
+    var clock by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            clock = (clock + ((now - last) / 1_000_000_000.0).toFloat().coerceIn(0f, 0.1f)) % 3600f
+            last = now
+        }
+    }
+
+    fun nextId(): Int = (parts.maxOfOrNull { it.id } ?: 0) + 1
+    fun addPart(kind: BoardKind, x: Int, y: Int) {
+        val part = BoardPart(nextId(), kind, x.coerceIn(1, BD_COLS - 3), y.coerceIn(1, BD_ROWS - 1))
+        parts.add(part); selected = part.id; tool = 0; save()
+    }
+    /** The first place of the board where a new part touches nothing. */
+    fun addAtFreePlace(kind: BoardKind) {
+        val taken = HashSet<Pair<Int, Int>>()
+        for (p in parts) { taken.add(p.x to p.y); taken.add(p.bx to p.by); taken.add((p.x + p.bx) / 2 to (p.y + p.by) / 2) }
+        for (w in wires) { taken.add(w.ax to w.ay); taken.add(w.bx to w.by) }
+        for (y in 1 until BD_ROWS) for (x in 1..BD_COLS - 3) {
+            if ((x to y) !in taken && (x + 1 to y) !in taken && (x + 2 to y) !in taken) { addPart(kind, x, y); return }
+        }
+        addPart(kind, 1, 1)
+    }
+    fun change(id: Int, edit: (BoardPart) -> BoardPart) {
+        val i = parts.indexOfFirst { it.id == id }
+        if (i >= 0) { parts[i] = edit(parts[i]); save() }
+    }
+
+    val help = t(
+        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
+        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
+    )
+    val ink = GColors.TextPrimary
+    val dim = GColors.TextSecondary
+    val amber = GColors.Amber
+    val boardFill = GColors.Surface
+    val measurer = rememberTextMeasurer()
+    val tagStyle = TextStyle(color = dim, fontSize = 9.sp, fontFamily = InterFamily, fontWeight = FontWeight.SemiBold)
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(GColors.Background)
+                .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
+                .imePadding()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help)
+
+            // The parts, in two rows
+            BoardKind.entries.chunked(5).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    line.forEach { kind ->
+                        PaletteChip(
+                            kind,
+                            onTap = { addAtFreePlace(kind) },
+                            onCarry = { at -> if (at == null) carryKind = null else { carryKind = kind; carryAt = at } },
+                            onDrop = { at ->
+                                carryKind = null
+                                val local = at - boardOrigin
+                                if (boardSize.width > 0 && local.x >= 0f && local.y >= 0f && local.x <= boardSize.width && local.y <= boardSize.height) {
+                                    val g = BoardGeo(boardSize.width.toFloat(), boardSize.height.toFloat())
+                                    addPart(kind, g.gx(local.x) - 1, g.gy(local.y))
+                                }
+                            },
+                        )
+                    }
+                    repeat(5 - line.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                BdSmallButton(t("Move", "সরান"), lit = tool == 0) { tool = 0 }
+                BdSmallButton(t("Wire", "ওয়্যার"), lit = tool == 1) { tool = 1; selected = null }
+                BdSmallButton(t("Cut", "কাটুন"), lit = tool == 2) { tool = 2; selected = null }
+                Spacer(Modifier.weight(1f))
+                BdSmallButton(t("Sample", "নমুনা")) {
+                    val sample = BoardStore.sample()
+                    parts.clear(); wires.clear(); parts.addAll(sample.first); wires.addAll(sample.second); selected = null; save()
+                }
+                BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
+            }
+
+            // The board
+            Canvas(
+                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(boardFill)
+                    .onGloballyPositioned { boardOrigin = it.positionInRoot(); boardSize = it.size }
+                    .pointerInput(tool) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            val g = BoardGeo(size.width.toFloat(), size.height.toFloat())
+                            val slop = viewConfiguration.touchSlop
+                            var moved = false
+                            val hit = if (tool == 1) null else partAt(parts, g, down.position)
+                            // The wire ends that stand on a pin of the part go along with that pin: (wire, end A?, pin A?)
+                            val tied = ArrayList<Triple<Int, Boolean, Boolean>>()
+                            if (tool == 0 && hit != null) wires.forEachIndexed { i, w ->
+                                if (w.ax == hit.x && w.ay == hit.y) tied.add(Triple(i, true, true))
+                                if (w.ax == hit.bx && w.ay == hit.by) tied.add(Triple(i, true, false))
+                                if (w.bx == hit.x && w.by == hit.y) tied.add(Triple(i, false, true))
+                                if (w.bx == hit.bx && w.by == hit.by) tied.add(Triple(i, false, false))
+                            }
+                            val fromX = g.gx(down.position.x)
+                            val fromY = g.gy(down.position.y)
+                            var last = down.position
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed) break
+                                last = c.position
+                                val dx = last.x - down.position.x
+                                val dy = last.y - down.position.y
+                                if (!moved && sqrt(dx * dx + dy * dy) > slop) moved = true
+                                if (moved && tool == 0 && hit != null) {
+                                    val stepX = (dx / g.cell).roundToInt().coerceIn(1 - min(hit.x, hit.bx), BD_COLS - 1 - max(hit.x, hit.bx))
+                                    val stepY = (dy / g.cell).roundToInt().coerceIn(1 - min(hit.y, hit.by), BD_ROWS - 1 - max(hit.y, hit.by))
+                                    val i = parts.indexOfFirst { it.id == hit.id }
+                                    if (i >= 0 && (parts[i].x != hit.x + stepX || parts[i].y != hit.y + stepY)) {
+                                        val now = hit.copy(x = hit.x + stepX, y = hit.y + stepY, closed = parts[i].closed)
+                                        parts[i] = now
+                                        for ((wi, endA, pinA) in tied) if (wi < wires.size) {
+                                            val px = if (pinA) now.x else now.bx
+                                            val py = if (pinA) now.y else now.by
+                                            wires[wi] = if (endA) wires[wi].copy(ax = px, ay = py) else wires[wi].copy(bx = px, by = py)
+                                        }
+                                    }
+                                }
+                                if (moved && tool == 1) preview = BoardWire(fromX, fromY, g.gx(last.x), g.gy(last.y))
+                                c.consume()
+                            }
+                            when (tool) {
+                                0 -> if (!moved) {
+                                    selected = hit?.id
+                                    if (hit != null && hit.kind == BoardKind.SWITCH) change(hit.id) { it.copy(closed = !it.closed) }
+                                } else if (hit != null) {
+                                    selected = hit.id
+                                    // A wire pulled down to nothing is taken away
+                                    for (i in wires.indices.reversed()) if (wires[i].ax == wires[i].bx && wires[i].ay == wires[i].by) wires.removeAt(i)
+                                    save()
+                                }
+                                1 -> {
+                                    val made = preview
+                                    preview = null
+                                    if (moved && made != null && (made.ax != made.bx || made.ay != made.by) && made !in wires) { wires.add(made); save() }
+                                }
+                                else -> if (!moved) {
+                                    val wi = wireAt(wires, g, down.position)
+                                    if (wi >= 0) { wires.removeAt(wi); save() } else if (hit != null) {
+                                        parts.removeAll { it.id == hit.id }
+                                        if (selected == hit.id) selected = null
+                                        save()
+                                    }
+                                }
+                            }
+                        }
+                    },
+            ) {
+                val g = BoardGeo(size.width, size.height)
+                val thin = 1.6.dp.toPx()
+                val time = clock
+                for (gy in 1 until BD_ROWS) for (gx in 1 until BD_COLS) drawCircle(dim.copy(alpha = 0.28f), 1.dp.toPx(), Offset(g.px(gx), g.py(gy)))
+
+                fun wireLine(w: BoardWire, color: Color, width: Float) {
+                    val a = Offset(g.px(w.ax), g.py(w.ay))
+                    val c = Offset(g.px(w.bx), g.py(w.ay))
+                    val b = Offset(g.px(w.bx), g.py(w.by))
+                    drawLine(color, a, c, width, StrokeCap.Round)
+                    drawLine(color, c, b, width, StrokeCap.Round)
+                }
+                for (w in wireList) {
+                    wireLine(w, BdCopper, 2.6.dp.toPx())
+                    drawCircle(BdCopper, 3.dp.toPx(), Offset(g.px(w.ax), g.py(w.ay)))
+                    drawCircle(BdCopper, 3.dp.toPx(), Offset(g.px(w.bx), g.py(w.by)))
+                }
+                // The dots that run along every piece of wire with its current
+                pieces.forEachIndexed { i, w ->
+                    val amps = state.wireAmps.getOrElse(i) { 0.0 }
+                    if (abs(amps) > 1e-6) {
+                        val first = abs(w.bx - w.ax) * g.cell
+                        val whole = first + abs(w.by - w.ay) * g.cell
+                        val gap = g.cell * 0.8f
+                        val speed = g.cell * sqrt(abs(amps) / 0.02).coerceIn(0.2, 3.0).toFloat()
+                        var s = (time * speed) % gap
+                        while (s < whole) {
+                            val d = if (amps > 0) s else whole - s
+                            val at = if (d <= first) {
+                                Offset(g.px(w.ax) + (if (w.bx >= w.ax) d else -d), g.py(w.ay))
+                            } else {
+                                Offset(g.px(w.bx), g.py(w.ay) + (if (w.by >= w.ay) d - first else -(d - first)))
+                            }
+                            drawCircle(Color(0xFFFFE08A), 2.2.dp.toPx(), at)
+                            s += gap
+                        }
+                    }
+                }
+                preview?.let { wireLine(it, amber, 2.6.dp.toPx()) }
+
+                for (p in partList) {
+                    val a = Offset(g.px(p.x), g.py(p.y))
+                    val b = Offset(g.px(p.bx), g.py(p.by))
+                    if (p.id == selected) drawLine(amber.copy(alpha = 0.28f), a, b, g.cell * 0.9f, StrokeCap.Round)
+                    withTransform({ translate(a.x, a.y); rotate(p.rot * 90f, Offset.Zero) }) {
+                        drawSymbol(p.kind, g.cell * 2f, ink, lookOf(p, state.parts[p.id], time), thin)
+                    }
+                    drawCircle(ink, 2.4.dp.toPx(), a)
+                    drawCircle(ink, 2.4.dp.toPx(), b)
+                    val text = bdLabel(p)
+                    if (text.isNotEmpty()) {
+                        val laid = measurer.measure(text, tagStyle)
+                        val cx = (a.x + b.x) / 2f
+                        val cy = (a.y + b.y) / 2f
+                        val at = if (p.rot % 2 == 0) Offset(cx - laid.size.width / 2f, cy + g.cell * 0.45f) else Offset(cx + g.cell * 0.5f, cy - laid.size.height / 2f)
+                        drawText(laid, topLeft = at)
+                    }
+                }
+            }
+
+            // The picked part, or what to do next
+            Column(Modifier.fillMaxWidth().height(168.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val part = partList.firstOrNull { it.id == selected }
+                if (part != null) {
+                    val s = state.parts[part.id]
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(bdName(part.kind), modifier = Modifier.weight(1f), maxLines = 1, style = label(14, GColors.TextPrimary, FontWeight.Bold))
+                        if (part.kind == BoardKind.SWITCH) BdSmallButton(if (part.closed) t("Open it", "খুলুন") else t("Close it", "বন্ধ করুন")) { change(part.id) { it.copy(closed = !it.closed) } }
+                        BdSmallButton(t("Turn", "ঘোরান")) {
+                            // Turned about pin A; a turn that would leave the board is skipped
+                            change(part.id) { old ->
+                                var next = old
+                                for (k in 1..3) {
+                                    val tryIt = old.copy(rot = (old.rot + k) % 4)
+                                    if (tryIt.bx in 1 until BD_COLS && tryIt.by in 1 until BD_ROWS) { next = tryIt; break }
+                                }
+                                next
+                            }
+                        }
+                        BdSmallButton(t("Remove", "সরান")) { parts.removeAll { it.id == part.id }; selected = null; save() }
+                    }
+                    val names = bdFields(part.kind)
+                    if (names.first.isNotEmpty()) {
+                        var firstText by remember(part.id) { mutableStateOf(bdFmt(part.first, 4)) }
+                        var secondText by remember(part.id) { mutableStateOf(bdFmt(part.second, 4)) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BdField(names.first, firstText, { typed ->
+                                firstText = typed.take(9)
+                                bdNum(firstText)?.let { v -> change(part.id) { it.copy(first = v) } }
+                            }, Modifier.weight(1f))
+                            if (names.second.isNotEmpty()) BdField(names.second, secondText, { typed ->
+                                secondText = typed.take(9)
+                                bdNum(secondText)?.let { v -> change(part.id) { it.copy(second = v) } }
+                            }, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    if (s != null) BasicText(
+                        t("Across it", "এর দুই প্রান্তে") + ": " + bdFmt(abs(s.volts)) + " V   ·   " + t("Through it", "এর ভেতর দিয়ে") + ": " + bdAmp(s.amps) + "   ·   " + bdWatt(s.watts),
+                        style = label(12, GColors.AmberText, FontWeight.SemiBold),
+                    )
+                } else {
+                    BasicText(
+                        when (tool) {
+                            1 -> t("Wire: drag from one point to another.", "ওয়্যার: এক বিন্দু থেকে আরেক বিন্দুতে টানুন।")
+                            2 -> t("Cut: tap a wire or a part to take it away.", "কাটুন: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যাবে।")
+                            else -> t("Tap a part to pick it and type its values; drag it to move it.", "পার্টে ট্যাপ করে বাছুন ও মান লিখুন; টেনে সরান।")
+                        },
+                        style = label(12, GColors.TextSecondary),
+                    )
+                }
+                tips.take(4).forEach { tip -> BasicText(tip.first, style = label(11, if (tip.second) BdRed else GColors.TextSecondary, if (tip.second) FontWeight.SemiBold else FontWeight.Normal)) }
+                BdSmallButton(t("Electronics calculators", "ইলেকট্রনিক্স ক্যালকুলেটর"), onClick = onAll)
+            }
+        }
+
+        // The part that is being carried from the row to the board
+        carryKind?.let { kind ->
+            Canvas(
+                Modifier.offset { IntOffset((carryAt.x - pageOrigin.x - 30.dp.toPx()).roundToInt(), (carryAt.y - pageOrigin.y - 38.dp.toPx()).roundToInt()) }.size(60.dp, 28.dp),
+            ) {
+                withTransform({ translate(0f, size.height / 2f) }) { drawSymbol(kind, size.width, amber, PartLook(), 1.8.dp.toPx()) }
+            }
+        }
+    }
+}
