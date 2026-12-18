@@ -44,7 +44,20 @@ data class PartState(val volts: Double, val amps: Double, val lit: Boolean = fal
 }
 
 /** The state of the whole board. [wireAmps] runs from end A to end B of each wire, in the order of the wires. */
-data class BoardState(val parts: Map<Int, PartState>, val wireAmps: List<Double>)
+data class BoardState(
+    val parts: Map<Int, PartState>, val wireAmps: List<Double>,
+    /** v0.1.290: the voltage of every grid point that has a pin or a wire end, by the key y x 1000 + x, and the group it belongs to. Voltages can only be compared inside one group. */
+    val nodeVolts: Map<Int, Double> = emptyMap(), val nodeGroup: Map<Int, Int> = emptyMap(),
+) {
+    /** The voltage of the point ([x], [y]) against the point ([refX], [refY]), or null when the two are not joined by anything. */
+    fun voltsAt(x: Int, y: Int, refX: Int, refY: Int): Double? {
+        val a = y * 1000 + x
+        val b = refY * 1000 + refX
+        val va = nodeVolts[a] ?: return null
+        val vb = nodeVolts[b] ?: return null
+        return if (nodeGroup[a] == nodeGroup[b]) va - vb else null
+    }
+}
 
 object CircuitSolver {
     /** A wire, a closed switch and an inductor (steady DC) are taken as this small resistance. */
@@ -125,7 +138,10 @@ object CircuitSolver {
             states[p.id] = PartState(v, br.g * v - br.j, on[i])
         }
         val wireAmps = wires.indices.map { i -> val br = branches[parts.size + i]; br.g * (volt[br.a] - volt[br.b]) }
-        return BoardState(states, wireAmps)
+        val nodeVolts = HashMap<Int, Double>()
+        val nodeGroup = HashMap<Int, Int>()
+        for ((key, i) in index) { nodeVolts[key] = volt[i]; nodeGroup[key] = find(i) }
+        return BoardState(states, wireAmps, nodeVolts, nodeGroup)
     }
 
     /** Node voltages: the sum of the currents that leave every node is zero. Solved by elimination with row exchange. */

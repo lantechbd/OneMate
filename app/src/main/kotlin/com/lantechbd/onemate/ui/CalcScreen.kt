@@ -900,7 +900,15 @@ fun CalcContent(
             }
             if (toolOpen == "elcnboard") {
                 // v0.1.288: the Electronics board (parts, wires, live state)
-                ElectronicsBoardScreen(onBack = { nav.back() }, onAll = { CatalogMemory.fresh("elcn"); nav.go(tool = CATALOG_TOOL + "elcn") })
+                ElectronicsBoardScreen(
+                    onBack = { nav.back() },
+                    onTool = { target ->
+                        ModeUse.note(context, "t:" + UsageRank.toolKey(target))
+                        ToolPick.arg = if ('@' in target) target.substringAfter('@') else null
+                        nav.go(tool = target.substringBefore('@'))
+                    },
+                    onAll = { CatalogMemory.fresh("elcn"); nav.go(tool = CATALOG_TOOL + "elcn") },
+                )
             }
             if (toolOpen == "netlab") {
                 NetLabScreen(onBack = { nav.back() }, help = toolHelp("netlab"))

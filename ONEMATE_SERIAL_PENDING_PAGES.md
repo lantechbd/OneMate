@@ -65,3 +65,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.289 (2026-12-19)
 - Done: K-5.1 Undo, zoom and pan, wires follow a turn (Electronics board). v0.1.288.2: Menu word removed from the Expand keyboard.
+
+## v0.1.290 (2026-12-19)
+- Done: K-7 tools panel; parts of K-8 (why) and K-9 (probe, flip, pause).
