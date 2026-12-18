@@ -50,6 +50,9 @@ import com.lantechbd.onemate.engine.PcbNets
 import com.lantechbd.onemate.engine.PcbPlace
 import com.lantechbd.onemate.engine.PcbRoute
 import com.lantechbd.onemate.engine.PcbConn
+import com.lantechbd.onemate.engine.PcbIssue
+import com.lantechbd.onemate.engine.PcbRules
+import com.lantechbd.onemate.engine.PcbSvg
 import com.lantechbd.onemate.engine.PcbSeg
 import com.lantechbd.onemate.engine.PcbVia
 import com.lantechbd.onemate.engine.PcbText
@@ -91,6 +94,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
     var draft by remember { mutableStateOf<List<Pair<Int, Int>>>(emptyList()) }
     var draftNet by remember { mutableStateOf(-1) }
     var message by remember { mutableStateOf<String?>(null) }
+    var issues by remember { mutableStateOf<List<PcbIssue>?>(null) }   // null = the check has not run since the last change
     var view by remember { mutableStateOf(2) }   // 0 top, 1 bottom, 2 both
     var canvasSize by remember { mutableStateOf(Size(1f, 1f)) }
 
@@ -106,6 +110,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (saved != null && saved.signature != PcbConn.signature(width, height, pads)) { segs = emptyList(); vias = emptyList() }
     }
+    androidx.compose.runtime.LaunchedEffect(segs, vias, places, width, height, layers) { issues = null }
     val openNets = remember(pads, segs, vias, planes) { PcbConn.unjoined(pads, segs, vias, planes) }
     // v0.1.311: the ratsnest lines of nets that the router has joined completely are not shown any more
     val rats = remember(pads, openNets, planes) { Pcb.ratsnest(pads).filter { it.first.net in openNets } }
@@ -248,6 +253,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                     val a = draft[k - 1]; val b = draft[k]
                     drawLine(Color(0xFFFFE08A), px(a.first * Pcb.GRID, a.second * Pcb.GRID), px(b.first * Pcb.GRID, b.second * Pcb.GRID), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 }
+                issues?.forEach { drawCircle(PcbRed, 1.6f * s.toFloat(), px(it.x, it.y), style = Stroke(2.5f)) }
                 // Pads
                 for (pad in pads) {
                     val c = px(pad.x, pad.y)
@@ -280,6 +286,13 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             style = label(11, if (openNets.isEmpty()) GColors.TextSecondary else PcbRed),
         )
         message?.let { BasicText(it, style = label(11, PcbRed)) }
+        issues?.let { list ->
+            if (list.isEmpty()) BasicText(t("Rule check: no problem found (gap 0.15 mm, edge 0.5 mm).", "নিয়ম চেক: কোনো সমস্যা নেই (ফাঁক ০.১৫ মিমি, কিনারা ০.৫ মিমি)।"), style = label(11, GColors.TextSecondary))
+            else {
+                list.take(4).forEach { BasicText("• " + t(it.en, it.bn), style = label(11, PcbRed)) }
+                if (list.size > 4) BasicText(t("... and ${list.size - 4} more", "... আরও ${list.size - 4}টি"), style = label(11, PcbRed))
+            }
+        }
         BasicText(
             t(
                 "Board ${width.roundToInt()} x ${height.roundToInt()} mm, $layers layer(s), ${names.size} footprints, $netCount nets" +
@@ -312,6 +325,15 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                 segs = r.segs; vias = r.vias; message = null; save()
             }
             PcbButton(t("Clear traces", "ট্রেস মুছুন")) { segs = emptyList(); vias = emptyList(); save() }
+            PcbButton(t("Check", "নিয়ম চেক"), lit = issues != null) {
+                issues = PcbRules.check(width, height, layers, pads, segs, vias, planes, openNets)
+            }
+            PcbButton(t("Save SVG", "SVG সেভ")) {
+                val text = PcbSvg.build(PcbLayout(width, height, layers, places.values.toList(), segs, vias), pads, names, nets)
+                val found = PcbRules.check(width, height, layers, pads, segs, vias, planes, openNets)
+                pcbSaveSvg(context, text)
+                message = if (found.isEmpty()) null else t("Saved. The rule check found ${found.size} problem(s) - press Check.", "সেভ হয়েছে। নিয়ম চেকে ${found.size}টি সমস্যা পাওয়া গেছে - নিয়ম চেক চাপুন।")
+            }
             PcbButton(t("Fit outline", "আউটলাইন মাপমতো")) {
                 val (w, h) = Pcb.fitOutline(pads); width = w; height = h; segs = emptyList(); vias = emptyList(); save()
             }
@@ -337,3 +359,38 @@ private fun PcbButton(text: String, lit: Boolean = false, onClick: () -> Unit) =
         .clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
 ) { BasicText(text, maxLines = 1, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+
+/** Saves the SVG in Downloads/OneMate, or opens the share sheet on an old phone or when the save fails. */
+@android.annotation.SuppressLint("NewApi")
+private fun pcbSaveSvg(context: Context, text: String) {
+    val name = "OneMate_PCB_" + (System.currentTimeMillis() / 1000) + ".svg"
+    val data = text.toByteArray(Charsets.UTF_8)
+    val ok = if (android.os.Build.VERSION.SDK_INT >= 29) {
+        try {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/svg+xml")
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/OneMate")
+            }
+            val uri = context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            if (uri == null) false else { context.contentResolver.openOutputStream(uri)?.use { it.write(data) }; true }
+        } catch (ex: Exception) { false }
+    } else false
+    if (ok) {
+        android.widget.Toast.makeText(context, t("Saved in Downloads/OneMate", "Downloads/OneMate-এ রাখা হয়েছে"), android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
+    try {
+        val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+        val file = java.io.File(dir, name).apply { writeBytes(data) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "image/svg+xml"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(android.content.Intent.createChooser(send, null))
+    } catch (ex: Exception) {
+        android.widget.Toast.makeText(context, t("Could not save the SVG.", "SVG রাখা যায়নি।"), android.widget.Toast.LENGTH_SHORT).show()
+    }
+}

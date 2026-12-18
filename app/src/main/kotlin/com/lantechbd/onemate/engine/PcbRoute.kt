@@ -61,6 +61,10 @@ object PcbRoute {
             val c = cell(p.x, p.y)
             for (l in 0 until lc) occ[l][c] = if (p.net < 0 || p.net in skip) -2 else p.net
         }
+        // Which pad net stands on a cell (a via next to a pad of another net would break the copper gap)
+        val padNet = IntArray(size) { -1 }
+        for (p in pads) padNet[cell(p.x, p.y)] = p.net
+        val edge = PcbRules.MIN_EDGE + TRACE_WIDTH / 2
         val segs = ArrayList<PcbSeg>()
         val vias = ArrayList<PcbVia>()
         val failed = HashSet<Int>()
@@ -94,6 +98,8 @@ object PcbRoute {
                         val c2 = yy * nx + xx
                         val o = occ[l][c2]
                         if (o != -1 && o != net) continue
+                        // Keep traces away from the board edge (own pads are always reachable)
+                        if (o != net && (xx * STEP < edge || xx * STEP > width - edge || yy * STEP < edge || yy * STEP > height - edge)) continue
                         val horizontal = k < 2
                         val wrong = lc == 2 && ((l == 0) == horizontal)    // top prefers up and down, bottom sideways
                         val nd = d + 1f + (if (wrong) WRONG_WAY else 0f)
@@ -104,7 +110,9 @@ object PcbRoute {
                         val l2 = 1 - l
                         val o0 = occ[0][c]
                         val o1 = occ[1][c]
-                        if ((o0 == -1 || o0 == net) && (o1 == -1 || o1 == net)) {
+                        val crowded = (x > 0 && padNet[c - 1] != -1 && padNet[c - 1] != net) || (x < nx - 1 && padNet[c + 1] != -1 && padNet[c + 1] != net) ||
+                            (y > 0 && padNet[c - nx] != -1 && padNet[c - nx] != net) || (y < ny - 1 && padNet[c + nx] != -1 && padNet[c + nx] != net)
+                        if (!crowded && (o0 == -1 || o0 == net) && (o1 == -1 || o1 == net)) {
                             val s2 = l2 * size + c
                             val nd = d + VIA_COST
                             if (nd < dist[s2]) { dist[s2] = nd; prev[s2] = s; queue.add(nd to s2) }
