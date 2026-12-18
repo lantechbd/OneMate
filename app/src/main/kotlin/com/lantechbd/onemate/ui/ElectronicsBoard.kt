@@ -102,7 +102,7 @@ private const val BD_COLS = 60
 private const val BD_ROWS = 55
 // v0.1.308: the zoom of the board; 0.2 shows the whole board (60 by 55 points) in a window of 12 by 11
 private const val BD_ZOOM_MIN = 0.2f
-private const val BD_ZOOM_MAX = 4f
+private const val BD_ZOOM_MAX = 10f
 private const val BD_VIEW_COLS = 12
 private const val BD_VIEW_ROWS = 11
 private const val BD_OX = 24
@@ -1253,7 +1253,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                         val prev = twoSpread
                                         if (prev != null && prev > 1f && spread > 1f) {
                                             val before = zoom
-                                            // v0.1.308: from 0.2x (the whole board in the window) to 4x
+                                            // v0.1.308: from 0.2x (the whole board in the window) to 10x
                                             val g1 = BoardGeo(size.width.toFloat(), size.height.toFloat(), before, Offset(nx, ny))
                                             val boardX = (centre.x - g1.ox) / g1.cell
                                             val boardY = (centre.y - g1.oy) / g1.cell

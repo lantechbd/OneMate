@@ -110,3 +110,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: board pinch zoom and pan kept away from the page zoom.
 ## v0.1.308 (2026-12-19)
 - Done: board zoom-out/in 0.2x to 4x, line thickness follows zoom.
+## v0.1.308.1 (2026-12-19)
+- Done: board zoom limit 4x to 10x.
