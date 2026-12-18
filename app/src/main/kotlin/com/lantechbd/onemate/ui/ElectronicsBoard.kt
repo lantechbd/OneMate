@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -133,6 +135,9 @@ private fun bdName(kind: BoardKind): String = when (kind) {
     BoardKind.INDUCTOR -> t("Inductor", "ইন্ডাক্টর")
     BoardKind.MOTOR -> t("Fan motor", "ফ্যান মোটর")
     BoardKind.BUZZER -> t("Buzzer", "বাজার")
+    BoardKind.POT -> t("Pot", "পট")
+    BoardKind.LDR -> "LDR"
+    BoardKind.THERMISTOR -> t("Thermistor", "থার্মিস্টর")
     BoardKind.CONTROLLER -> t("Controller", "কন্ট্রোলার")
     BoardKind.GROUND -> t("Ground", "গ্রাউন্ড")
     else -> kind.name
@@ -148,6 +153,9 @@ private fun bdFields(kind: BoardKind): Pair<String, String> = when (kind) {
     BoardKind.CAPACITOR -> "µF" to ""
     BoardKind.INDUCTOR -> "mH" to ""
     BoardKind.MOTOR, BoardKind.BUZZER -> t("Rated V", "রেটেড V") to t("Rated mA", "রেটেড mA")
+    BoardKind.POT -> t("Total (Ω)", "মোট (Ω)") to ""
+    BoardKind.LDR -> t("Dark (Ω)", "অন্ধকারে (Ω)") to ""
+    BoardKind.THERMISTOR -> t("At 25 °C (Ω)", "25 °C-এ (Ω)") to ""
     else -> "" to ""
 }
 
@@ -185,6 +193,7 @@ private fun bdOhm(r: Double): String = when {
 private fun bdLabel(p: BoardPart): String = when (p.kind) {
     BoardKind.BATTERY, BoardKind.LED, BoardKind.LAMP, BoardKind.MOTOR, BoardKind.BUZZER -> bdFmt(p.first) + " V"
     BoardKind.RESISTOR -> bdOhm(p.first)
+    BoardKind.POT, BoardKind.LDR, BoardKind.THERMISTOR -> bdOhm(CircuitSolver.loadOhm(p))
     BoardKind.CAPACITOR -> bdFmt(p.first) + " µF"
     BoardKind.INDUCTOR -> bdFmt(p.first) + " mH"
     BoardKind.SWITCH -> ""
@@ -241,6 +250,23 @@ private object BoardStore {
                 BoardPart(4, BoardKind.AND, 6, 3, 0), BoardPart(5, BoardKind.RESISTOR, 9, 4, 0), BoardPart(6, BoardKind.LED, 11, 4, 1),
             ),
             listOf(BoardWire(1, 2, 3, 3), BoardWire(3, 3, 3, 5), BoardWire(5, 3, 6, 3), BoardWire(5, 5, 6, 5), BoardWire(11, 6, 1, 4)),
+        ),
+        Triple(
+            t("LED that follows the light (LDR)", "আলো অনুযায়ী LED (LDR)"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 2, 3, 1), BoardPart(2, BoardKind.LDR, 4, 3, 0, 100000.0, 80.0),
+                BoardPart(3, BoardKind.RESISTOR, 6, 3, 0), BoardPart(4, BoardKind.LED, 8, 3, 1),
+            ),
+            listOf(BoardWire(2, 3, 4, 3), BoardWire(8, 5, 2, 5)),
+        ),
+        Triple(
+            t("Heat alarm (thermistor and NOT gate)", "তাপের অ্যালার্ম (থার্মিস্টর ও NOT গেট)"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 2, 2, 1), BoardPart(2, BoardKind.RESISTOR, 4, 2, 0, 10000.0),
+                BoardPart(3, BoardKind.THERMISTOR, 6, 2, 1, 10000.0, 20.0), BoardPart(4, BoardKind.NOT, 8, 2, 0),
+                BoardPart(5, BoardKind.RESISTOR, 10, 2, 1), BoardPart(6, BoardKind.LED, 10, 4, 1),
+            ),
+            listOf(BoardWire(2, 2, 4, 2), BoardWire(6, 2, 8, 2), BoardWire(6, 4, 2, 4), BoardWire(10, 6, 2, 6), BoardWire(2, 6, 2, 4)),
         ),
         Triple(
             t("Running light (controller board)", "চলন্ত আলো (কন্ট্রোলার বোর্ড)"),
@@ -455,6 +481,32 @@ private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: 
                 drawArc(Color(0xFFFFC94A), -125f, 70f, false, Offset(mid - rr, -rr), Size(rr * 2, rr * 2), style = Stroke(thin, cap = StrokeCap.Round))
             }
         }
+        BoardKind.POT, BoardKind.LDR, BoardKind.THERMISTOR -> {
+            // A resistor body with a mark of what it feels: an arrow across (pot), two arrows in (light), a bent line (heat)
+            lead(0f, len * 0.26f); lead(len * 0.74f, len)
+            val top = Offset(len * 0.26f, -len * 0.1f)
+            val box = Size(len * 0.48f, len * 0.2f)
+            drawRoundRect(Color(0xFFB78A1E).copy(alpha = 0.35f), top, box, CornerRadius(thin))
+            drawRoundRect(line, top, box, CornerRadius(thin), style = Stroke(thin))
+            val mark = if (kind == BoardKind.THERMISTOR) BdBlue else Color(0xFFF5A623)
+            when (kind) {
+                BoardKind.POT -> {
+                    drawLine(mark, Offset(len * 0.34f, len * 0.26f), Offset(len * 0.66f, -len * 0.26f), thin * 1.2f, StrokeCap.Round)
+                    drawLine(mark, Offset(len * 0.66f, -len * 0.26f), Offset(len * 0.58f, -len * 0.2f), thin * 1.2f, StrokeCap.Round)
+                    drawLine(mark, Offset(len * 0.66f, -len * 0.26f), Offset(len * 0.69f, -len * 0.14f), thin * 1.2f, StrokeCap.Round)
+                }
+                BoardKind.LDR -> for (k in 0 until 2) {
+                    val dx = k * len * 0.12f
+                    drawLine(mark, Offset(len * 0.2f + dx, -len * 0.42f), Offset(len * 0.34f + dx, -len * 0.18f), thin * 1.1f, StrokeCap.Round)
+                    drawLine(mark, Offset(len * 0.34f + dx, -len * 0.18f), Offset(len * 0.27f + dx, -len * 0.2f), thin * 1.1f, StrokeCap.Round)
+                    drawLine(mark, Offset(len * 0.34f + dx, -len * 0.18f), Offset(len * 0.33f + dx, -len * 0.26f), thin * 1.1f, StrokeCap.Round)
+                }
+                else -> {
+                    drawLine(mark, Offset(len * 0.2f, len * 0.24f), Offset(len * 0.32f, len * 0.24f), thin * 1.2f, StrokeCap.Round)
+                    drawLine(mark, Offset(len * 0.32f, len * 0.24f), Offset(len * 0.68f, -len * 0.24f), thin * 1.2f, StrokeCap.Round)
+                }
+            }
+        }
         BoardKind.GROUND -> {
             // One pin at (0, 0); the three bars stand a little away from it
             lead(0f, len * 0.2f)
@@ -594,6 +646,108 @@ private fun BdField(caption: String, value: String, onChange: (String) -> Unit, 
     )
 }
 
+/** v0.1.306: a slider for what a sensor feels; a tap or a drag sets the value, rounded to a whole number. */
+@Composable
+private fun BdSlider(caption: String, shown: String, value: Double, min: Double, max: Double, onChange: (Double) -> Unit) {
+    var width by remember { mutableStateOf(1f) }
+    val update = rememberUpdatedState(onChange)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            BasicText(caption, modifier = Modifier.weight(1f), maxLines = 1, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText(shown, maxLines = 1, style = label(11, GColors.Amber, FontWeight.Bold))
+        }
+        val frac = ((value - min) / (max - min)).coerceIn(0.0, 1.0).toFloat()
+        Canvas(
+            Modifier.fillMaxWidth().height(30.dp).onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+                .pointerInput(min, max) {
+                    detectTapGestures { at -> update.value(Math.round(min + (max - min) * (at.x / width).coerceIn(0f, 1f)).toDouble()) }
+                }
+                .pointerInput(min, max) {
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        update.value(Math.round(min + (max - min) * (change.position.x / width).coerceIn(0f, 1f)).toDouble())
+                    }
+                },
+        ) {
+            val pad = 12.dp.toPx()
+            val y = size.height / 2f
+            val x = pad + (size.width - 2 * pad) * frac
+            drawLine(Color(0xFF34343A), Offset(pad, y), Offset(size.width - pad, y), 4.dp.toPx(), StrokeCap.Round)
+            drawLine(Color(0xFFF5A623), Offset(pad, y), Offset(x, y), 4.dp.toPx(), StrokeCap.Round)
+            drawCircle(Color(0xFFF5A623), 10.dp.toPx(), Offset(x, y))
+        }
+    }
+}
+
+/**
+ * v0.1.306: the scope. The four pins D1 to D4 of the first controller board are drawn over one round of its program, with
+ * a marker at the step that runs now; under them the voltage of the probe point over the last seconds. Steady DC: the
+ * probe line is flat unless a step of the program changes the circuit.
+ */
+@Composable
+private fun BoardScope(program: String?, programMs: Long, trace: List<Float>, peak: Float, probeOn: Boolean) {
+    val steps = if (program == null) emptyList() else BoardProgram.parse(program)
+    val whole = steps.sumOf { it.ms.toLong() }
+    val colours = listOf(Color(0xFFF5A623), BdGreen, BdBlue, BdRed)
+    val measurer = rememberTextMeasurer()
+    val tag = TextStyle(color = GColors.TextSecondary, fontSize = 9.sp, fontFamily = InterFamily, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0B1511)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BasicText(t("Scope", "স্কোপ"), style = label(11, GColors.Amber, FontWeight.Bold))
+        if (steps.isEmpty() || whole <= 0L) {
+            BasicText(t("Put a controller board on the board: its pins D1 to D4 are drawn here, step by step.", "বোর্ডে একটা কন্ট্রোলার বসান: তার D1 থেকে D4 পিন এখানে ধাপে ধাপে আঁকা হবে।"), style = label(11, GColors.TextSecondary))
+        } else {
+            Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+                val left = 24.dp.toPx()
+                val right = size.width - 4.dp.toPx()
+                val lane = size.height / 4f
+                // The steps: a faint line between them
+                var at = 0L
+                for (step in steps) {
+                    val x = left + (right - left) * at / whole
+                    drawLine(Color(0xFF1E3A2D), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                    at += step.ms
+                }
+                for (k in 0 until 4) {
+                    val base = lane * (k + 1) - 6.dp.toPx()
+                    val rise = lane - 14.dp.toPx()
+                    val path = Path()
+                    var t0 = 0L
+                    steps.forEachIndexed { i, step ->
+                        val y = base - if (step.high[k]) rise else 0f
+                        val x0 = left + (right - left) * t0 / whole
+                        val x1 = left + (right - left) * (t0 + step.ms) / whole
+                        if (i == 0) path.moveTo(x0, y) else path.lineTo(x0, y)
+                        path.lineTo(x1, y)
+                        t0 += step.ms
+                    }
+                    drawPath(path, colours[k], style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                    val laid = measurer.measure("D" + (k + 1), tag)
+                    drawText(laid, topLeft = Offset(2.dp.toPx(), base - laid.size.height / 2f - 4.dp.toPx()))
+                }
+                val mx = left + (right - left) * (programMs % whole) / whole
+                drawLine(Color.White, Offset(mx, 0f), Offset(mx, size.height), 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+            }
+            BasicText(t("One round = ${whole} ms, ${steps.size} steps", "এক চক্র = ${whole} ms, ${steps.size} ধাপ"), style = label(10, GColors.TextSecondary))
+        }
+        if (probeOn) {
+            BasicText(t("PROBE · last seconds", "প্রোব · শেষ কয়েক সেকেন্ড"), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+                if (trace.size >= 2 && peak > 0f) {
+                    val path = Path()
+                    trace.forEachIndexed { i, v ->
+                        val x = size.width * i / (trace.size - 1)
+                        val y = size.height - 4.dp.toPx() - (size.height - 8.dp.toPx()) * (v / peak).coerceIn(0f, 1f)
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    drawPath(path, Color(0xFFF5A623), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                }
+            }
+        } else {
+            BasicText(t("Choose Probe and tap a point to draw its voltage here too.", "প্রোব বেছে কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজও এখানে আঁকা হবে।"), style = label(10, GColors.TextSecondary))
+        }
+    }
+}
+
 @Composable
 private fun BdSmallButton(text: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) = Box(
     modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
@@ -620,6 +774,18 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
                 t("I = V ÷ R = $v ÷ $ohm = $i; P = V × I = ${bdWatt(s.watts)}.", "I = V ÷ R = $v ÷ $ohm = $i; P = V × I = ${bdWatt(s.watts)}।"),
             )
         }
+        BoardKind.POT -> listOf(
+            t("A pot with two pins is a variable resistor: R = total × position = ${bdOhm(p.first)} × ${bdFmt(p.second, 0)} % = ${bdOhm(CircuitSolver.loadOhm(p))}.", "দুই পিনের পট হলো পরিবর্তনশীল রেজিস্টর: R = মোট × অবস্থান = ${bdOhm(p.first)} × ${bdFmt(p.second, 0)} % = ${bdOhm(CircuitSolver.loadOhm(p))}।"),
+            t("I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i; P = ${bdWatt(s.watts)}.", "I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i; P = ${bdWatt(s.watts)}।"),
+        )
+        BoardKind.LDR -> listOf(
+            t("A light sensor: more light, less resistance. In this model R = dark × 10^(−3 × light) = ${bdOhm(p.first)} × 10^(−3 × ${bdFmt(p.second / 100.0, 2)}) = ${bdOhm(CircuitSolver.loadOhm(p))}. A real LDR differs: check its data sheet.", "আলোর সেন্সর: আলো বাড়লে রেজিস্ট্যান্স কমে। এই মডেলে R = অন্ধকারের মান × 10^(−3 × আলো) = ${bdOhm(p.first)} × 10^(−3 × ${bdFmt(p.second / 100.0, 2)}) = ${bdOhm(CircuitSolver.loadOhm(p))}। আসল LDR আলাদা: ডেটাশিট দেখুন।"),
+            t("I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i.", "I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i।"),
+        )
+        BoardKind.THERMISTOR -> listOf(
+            t("An NTC thermistor: hotter, less resistance. R = R25 × e^(B × (1/T − 1/298.15)) with B = 3950 and T in kelvin: at ${bdFmt(p.second, 0)} °C it is ${bdOhm(CircuitSolver.loadOhm(p))} (${bdOhm(p.first)} at 25 °C).", "NTC থার্মিস্টর: গরম হলে রেজিস্ট্যান্স কমে। R = R25 × e^(B × (1/T − 1/298.15)), B = 3950, T কেলভিনে: ${bdFmt(p.second, 0)} °C-এ ${bdOhm(CircuitSolver.loadOhm(p))} (25 °C-এ ${bdOhm(p.first)})।"),
+            t("I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i.", "I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i।"),
+        )
         BoardKind.BATTERY -> listOf(
             t("It gives $i. Its ${bdFmt(p.second)} Ω inside takes ${bdFmt(abs(s.amps) * p.second, 3)} V, so $v is left at its pins.", "এটা দিচ্ছে $i। ভেতরের ${bdFmt(p.second)} Ω নেয় ${bdFmt(abs(s.amps) * p.second, 3)} V, তাই পিনে থাকে $v।"),
         )
@@ -775,6 +941,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var why by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(false) }
     var examplesOpen by remember { mutableStateOf(false) }
+    // v0.1.306: the scope, the running time of the program in ms, and the last voltages of the probe point
+    var scopeOn by remember { mutableStateOf(false) }
+    var programMs by remember { mutableStateOf(0L) }
+    val probeTrace = remember { mutableStateListOf<Float>() }
     var zoom by remember { mutableStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var panReady by remember { mutableStateOf(false) }
@@ -821,11 +991,28 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         while (true) {
             val now = withFrameNanos { it }
             val ms = (now - begin) / 1_000_000
+            programMs = ms
             val key = programs.joinToString("|") { (id, steps) -> id.toString() + "=" + BoardProgram.at(steps, ms).joinToString("") { up -> if (up) "1" else "0" } }
             if (key != pinKey) pinKey = key
         }
     }
     var logicPage by remember { mutableStateOf(false) }
+    // v0.1.306: while the scope is open, the voltage of the probe point is noted ten times a second (the last 60 notes)
+    val liveState = rememberUpdatedState(state)
+    val liveProbe = rememberUpdatedState(probe)
+    val liveParts = rememberUpdatedState(partList)
+    LaunchedEffect(scopeOn, running) {
+        probeTrace.clear()
+        if (!scopeOn || !running) return@LaunchedEffect
+        while (true) {
+            val point = liveProbe.value
+            val list = liveParts.value
+            val zeroPin = list.firstOrNull { it.kind == BoardKind.GROUND }?.pins?.get(0) ?: list.firstOrNull { it.kind == BoardKind.BATTERY }?.pins?.get(1) ?: list.firstOrNull { it.kind == BoardKind.CONTROLLER }?.pins?.get(1)
+            val volts = if (point == null || zeroPin == null) null else liveState.value.voltsAt(point.first, point.second, zeroPin.first, zeroPin.second)
+            if (volts != null) { probeTrace.add(volts.toFloat()); if (probeTrace.size > 60) probeTrace.removeAt(0) } else probeTrace.clear()
+            kotlinx.coroutines.delay(100)
+        }
+    }
 
     // The running time that moves the dots and turns the fan
     var clock by remember { mutableStateOf(0f) }
@@ -869,10 +1056,19 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         val i = parts.indexOfFirst { it.id == id }
         if (i >= 0) { parts[i] = edit(parts[i]); save() }
     }
+    /** v0.1.306: a slider of a sensor moves the value without a step of Undo for every tick. */
+    fun tweak(id: Int, edit: (BoardPart) -> BoardPart) {
+        val i = parts.indexOfFirst { it.id == id }
+        if (i >= 0) {
+            parts[i] = edit(parts[i])
+            kept = parts.toList() to wires.toList()
+            BoardStore.save(context, parts.toList(), wires.toList())
+        }
+    }
 
     val help = t(
-        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change. The board is much larger than the window: move it with two fingers (or the Pan tool) to the right, to the left, up or down for more room; the × button enlarges it (1.5×, 2×). The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
-        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"উদাহরণ\" তৈরি বোর্ড বসিয়ে দেয়। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; বোর্ড জানালার চেয়ে অনেক বড়: দুই আঙুলে (বা \"বোর্ড সরান\" টুলে) ডানে, বামে, উপরে বা নিচে সরালে নতুন জায়গা পাওয়া যায়; × বাটন বোর্ড বড় করে দেখায় (1.5×, 2×)। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
+        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change. The board is much larger than the window: move it with two fingers (or the Pan tool) to the right, to the left, up or down for more room; the × button enlarges it (1.5×, 2×). The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts. Pot, LDR and thermistor are resistors that follow a slider (position, light, temperature): the whole circuit follows at once. Scope shows the pins D1 to D4 of a controller board over one round of its program, and the voltage of the probe point.",
+        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"উদাহরণ\" তৈরি বোর্ড বসিয়ে দেয়। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; বোর্ড জানালার চেয়ে অনেক বড়: দুই আঙুলে (বা \"বোর্ড সরান\" টুলে) ডানে, বামে, উপরে বা নিচে সরালে নতুন জায়গা পাওয়া যায়; × বাটন বোর্ড বড় করে দেখায় (1.5×, 2×)। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক। পট, LDR ও থার্মিস্টর স্লাইডার (অবস্থান, আলো, তাপমাত্রা) অনুযায়ী বদলানো রেজিস্টর: পুরো সার্কিট সাথে সাথে বদলায়। স্কোপ কন্ট্রোলার বোর্ডের D1 থেকে D4 পিন প্রোগ্রামের এক চক্র ধরে এবং প্রোব বিন্দুর ভোল্টেজ আঁকে।",
     )
     val ink = GColors.TextPrimary
     val dim = GColors.TextSecondary
@@ -935,6 +1131,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 BdSmallButton(t("Cut", "কাটুন"), lit = tool == 2) { tool = 2; selected = null }
                 BdSmallButton(t("Probe", "প্রোব"), lit = tool == 4) { tool = 4; selected = null }
                 BdSmallButton(t("Pan", "বোর্ড সরান"), lit = tool == 3) { tool = 3; selected = null }
+                BdSmallButton(t("Scope", "স্কোপ"), lit = scopeOn) { scopeOn = !scopeOn }
                 Spacer(Modifier.width(4.dp))
                 BdSmallButton(if (running) t("Pause", "থামান") else t("Play", "চালান"), lit = !running) { running = !running }
                 BdSmallButton(t("Undo", "আগের ধাপ") + if (undoCount > 0) " $undoCount" else "") {
@@ -1153,6 +1350,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
 
             // The picked part, or what to do next
             Column(Modifier.fillMaxWidth().height(168.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (scopeOn) {
+                    val peak = max(1f, max(probeTrace.maxOrNull() ?: 0f, state.logicVolts.toFloat()))
+                    BoardScope(partList.firstOrNull { it.kind == BoardKind.CONTROLLER }?.program, programMs, probeTrace.toList(), peak, probe != null)
+                }
                 val part = partList.firstOrNull { it.id == selected }
                 if (part != null) {
                     val s = state.parts[part.id]
@@ -1200,6 +1401,14 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 bdNum(secondText)?.let { v -> change(part.id) { it.copy(second = v) } }
                             }, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
                         }
+                    }
+                    // v0.1.306: what a sensor feels is set with a slider; the resistance and the whole circuit follow at once
+                    if (part.kind == BoardKind.POT || part.kind == BoardKind.LDR || part.kind == BoardKind.THERMISTOR) {
+                        val caption = when (part.kind) { BoardKind.POT -> t("POSITION", "অবস্থান"); BoardKind.LDR -> t("LIGHT", "আলো"); else -> t("TEMPERATURE", "তাপমাত্রা") }
+                        val unit = if (part.kind == BoardKind.THERMISTOR) " °C" else " %"
+                        val low = if (part.kind == BoardKind.THERMISTOR) -20.0 else 0.0
+                        val high = if (part.kind == BoardKind.THERMISTOR) 120.0 else 100.0
+                        BdSlider(caption, bdFmt(part.second, 0) + unit + "  ·  " + bdOhm(CircuitSolver.loadOhm(part)), part.second, low, high) { v -> tweak(part.id) { it.copy(second = v) } }
                     }
                     if (s != null) BasicText(
                         modifier = Modifier.clickable { why = !why },

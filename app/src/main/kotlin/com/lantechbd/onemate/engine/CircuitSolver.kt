@@ -17,6 +17,10 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
     INDUCTOR("ind", 10.0, 0.0),    // millihenry
     MOTOR("mot", 9.0, 100.0),      // rated volts, rated current in mA
     BUZZER("buz", 5.0, 25.0),      // rated volts, rated current in mA
+    // v0.1.306: sensors; each is a resistance that follows what it feels (steady DC models, not data sheets)
+    POT("pot", 10000.0, 50.0),         // two-pin pot (rheostat): ohm in all, position in percent
+    LDR("ldr", 100000.0, 50.0),        // light sensor: ohm in the dark, light in percent
+    THERMISTOR("ntc", 10000.0, 25.0),  // NTC: ohm at 25 C, temperature in C (B = 3950)
     // v0.1.291: logic. [gate] is the number of inputs of a gate. They work from the first battery of the board, or,
     // without a battery, from the 5 V of the first controller board.
     NOT("not", 0.0, 0.0, 1),
@@ -97,8 +101,15 @@ object CircuitSolver {
     /** The slope of a conducting LED in ohm; its knee is set so that it drops exactly its forward voltage at its rated current. */
     private const val LED_OHM = 8.0
 
-    /** The resistance a lamp, a motor or a buzzer is taken as, from its rated values. */
+    /** The B value of the NTC thermistor model. */
+    private const val NTC_B = 3950.0
+
+    /** The resistance a lamp, a motor, a buzzer or a sensor is taken as, from its rated values or from what it feels. */
     fun loadOhm(part: BoardPart): Double = when (part.kind) {
+        BoardKind.POT -> part.first * part.second.coerceIn(0.0, 100.0) / 100.0
+        // Full light takes the resistance down to a thousandth of the dark value, on a log scale
+        BoardKind.LDR -> part.first * Math.pow(10.0, -3.0 * part.second.coerceIn(0.0, 100.0) / 100.0)
+        BoardKind.THERMISTOR -> { val kelvin = part.second + 273.15; if (kelvin <= 1.0) 1e9 else part.first * Math.exp(NTC_B * (1.0 / kelvin - 1.0 / 298.15)) }
         BoardKind.LAMP -> if (part.second > 0.0) part.first * part.first / part.second else 1e9
         BoardKind.MOTOR, BoardKind.BUZZER -> if (part.second > 0.0) part.first / (part.second / 1000.0) else 1e9
         else -> part.first

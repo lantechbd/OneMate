@@ -1,0 +1,8 @@
+# OneMate STATUS v0.1.306 (2026-12-19)
+On top of v0.1.305: K-8 rest, sensors and the scope on the Electronics board (from the round-1 picture).
+
+- Sensors (`engine/CircuitSolver.kt`, `ui/ElectronicsBoard.kt`): new parts Pot (two-pin rheostat, ohm in all, position %), LDR (ohm in the dark, light %, R = dark x 10^(-3 x light)), Thermistor (NTC, ohm at 25 C, temperature -20 to 120 C, B = 3950). They are plain resistances in `CircuitSolver.loadOhm`; the solver is unchanged. A slider under the part sets position, light or temperature; the resistance and the circuit follow at once; a slider tick makes no Undo step. Symbols, names, "why" text and the label (the present resistance) are added. The row of parts gets a third line (12 parts, then the Logic box).
+- Two examples: "LED that follows the light (LDR)" and "Heat alarm (thermistor and NOT gate)" (LED on above about 25 C; the board starts at 20 C). Checked by hand: divider 5.0 V at 20 C (reads 1, LED off), 3.1 V at 40 C (reads 0, NOT gives 1, LED on).
+- Scope: a "Scope" button in the tool row opens a panel in the lower part. It draws D1 to D4 of the first controller board over one round of its program, with a dashed marker at the running time (`programMs`, from the same loop that drives the pins), and the probe point voltage over the last 6 s (a note every 100 ms). Steady DC: the probe line is flat unless a step changes the circuit. No controller board: a hint instead of the traces.
+- Not done: three-pin pot with a wiper, capacitor and inductor time curves (the board is steady DC). Not compiled, not tested on a phone. Sensor models are not data sheets.
+- Version 0.1.306 (versionCode 455). Two zips (Full and Lite), different only in `gradle.properties`.

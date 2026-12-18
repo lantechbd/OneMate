@@ -101,3 +101,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.305 (2026-12-19)
 - Done: K-29 download icon on the Convert page box, through the real page export.
+
+## v0.1.306 (2026-12-19)
+- Done: K-8 rest: sensors (Pot, LDR, Thermistor) with sliders, two examples, scope panel.
