@@ -991,6 +991,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var scopeOn by remember { mutableStateOf(false) }
     // v0.1.307: the truth table panel (2 or 3 inputs; the output of every row is tapped on or off)
     var truthOpen by remember { mutableStateOf(false) }
+    var pcbOpen by remember { mutableStateOf(false) }
     // v0.1.309: the board can be pulled down by the thin handle under it (boardH = its height in px, null = as before) and
     // shown in full screen (only the board and the tool row; the OneMate row is hidden too)
     var boardH by remember { mutableStateOf<Float?>(null) }
@@ -1559,6 +1560,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     BdSmallButton(t("Examples", "উদাহরণ"), lit = examplesOpen) { examplesOpen = !examplesOpen }
                     BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
                     BdSmallButton(t("Truth table", "ট্রুথ টেবিল"), lit = truthOpen) { truthOpen = !truthOpen }
+                    BdSmallButton("PCB") { pcbOpen = true }
                     BdSmallButton(t("Tools", "টুল"), lit = true) { toolsOpen = true }
                 }
                 if (truthOpen) {
@@ -1592,6 +1594,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
         }
 
+        if (pcbOpen) PcbPanel(parts = partList, pieces = pieces, onClose = { pcbOpen = false })
         if (toolsOpen) BoardToolsPanel(onClose = { toolsOpen = false }, onTool = onTool, onAll = onAll)
 
         // The part that is being carried from the row to the board
