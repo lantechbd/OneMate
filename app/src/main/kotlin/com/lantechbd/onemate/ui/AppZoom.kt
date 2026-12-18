@@ -109,6 +109,19 @@ internal fun Modifier.fixedInZoom(): Modifier = composed {
         }
 }
 
+/**
+ * v0.1.325.1: keeps one part (the Electronics board) at its own size while the page is zoomed: it is shrunk back by the page zoom
+ * around its own middle, so it stays as big as at 100 % and sits in the middle of its (larger) place on the zoomed page.
+ */
+internal fun Modifier.unzoomedInZoom(): Modifier = graphicsLayer {
+    val s = AppZoom.scale
+    if (s > 1.01f) {
+        transformOrigin = TransformOrigin.Center
+        scaleX = 1f / s
+        scaleY = 1f / s
+    }
+}
+
 /** Marks the part of the screen that has its own pinch gesture so the app-wide zoom does not take it. */
 internal fun Modifier.ownsPinch(always: Boolean = false): Modifier = composed {
     val key = remember { Any() }

@@ -156,3 +156,5 @@ On top of v0.1.320: item 25 decided by the owner: the download icon of the Conve
 - Not compiled, not tested on a phone. versionCode 480. Mouse (item 40) still not in.
 - Electronics: the Examples tile sits in the parts grid just left of Logic (ui/ElectronicsBoard.kt, examplesFitInGrid); the bottom-row Examples button is shown only when the grid has no room or the board is full-screen.
 - Not compiled, not tested on a phone. versionCode 481. Mouse (item 40) still not in.
+- The board box now has `unzoomedInZoom()` (ui/AppZoom.kt, used in ui/ElectronicsBoard.kt): while the page is zoomed it is shrunk back by the same factor around its middle, so it keeps its 100 % size and the board uses only its own zoom. The rest of the page still takes the full-page zoom. Touches inside the board keep working (the layer transform is part of hit testing).
+- Not compiled, not tested on a phone. versionCode 482. Mouse (item 40) still not in.

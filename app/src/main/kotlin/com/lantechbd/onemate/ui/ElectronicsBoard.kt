@@ -1318,7 +1318,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
 
             // The board
             val boardBoxMod = if (!fullBoard) Modifier.fillMaxWidth().height(with(density) { (boardH ?: (screenPx * 0.34f)).toDp() }) else Modifier.weight(1f).fillMaxWidth()
-            Box(boardBoxMod) {
+            Box(boardBoxMod.unzoomedInZoom()) {
             Canvas(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(boardFill)
                     // v0.1.307.1: two fingers on the board belong to the board, not to the app-wide page zoom
