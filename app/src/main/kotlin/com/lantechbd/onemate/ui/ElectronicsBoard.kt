@@ -85,6 +85,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // v0.1.288: the Electronics page, first step (K-5). v0.1.289: Undo, zoom and pan, wires follow a turn.
+// v0.1.299: a board five times as wide and as high, moved with two fingers; Share and Download.
 // v0.1.294: page words and the sideways move to the next page (K-12).
 // v0.1.293: ready examples, smoke over a burning LED and a glowing hot resistor (part of K-8).
 // v0.1.292: ground marks and junction dots (rest of K-9).
@@ -92,8 +93,14 @@ import kotlin.math.sqrt
 // v0.1.290: tools panel (K-7), "Why?" for the picked part (K-8), Flip, Pause and a voltage probe (K-9). A board where parts are dragged in, joined with wires and given
 // values; the picture (glow, spin, moving dots) is drawn from the solved state of the board at every frame.
 
-private const val BD_COLS = 12
-private const val BD_ROWS = 11
+// v0.1.299: the board has room in every direction. The window shows 12 x 11 steps of it at 1x; the first circuit
+// stands in the middle (BD_OX, BD_OY), so there is room to the left and above as well as to the right and below.
+private const val BD_COLS = 60
+private const val BD_ROWS = 55
+private const val BD_VIEW_COLS = 12
+private const val BD_VIEW_ROWS = 11
+private const val BD_OX = 24
+private const val BD_OY = 22
 private val BdCopper = Color(0xFF3FB58A)
 private val BdRed = Color(0xFFF0553F)
 private val BdGreen = Color(0xFF2FBF71)
@@ -101,7 +108,7 @@ private val BdBlue = Color(0xFF8FB4F0)
 
 /** The grid of the board inside a box of [w] x [h] pixels: grid point (gx, gy) stands at ([px], [py]). v0.1.289: [zoom] enlarges it, [pan] moves it. */
 private class BoardGeo(w: Float, h: Float, zoom: Float = 1f, pan: Offset = Offset.Zero) {
-    val cell: Float = max(1f, min(w / BD_COLS, h / BD_ROWS)) * zoom
+    val cell: Float = max(1f, min(w / BD_VIEW_COLS, h / BD_VIEW_ROWS)) * zoom
     /** How far the enlarged board can be moved under the window (0 when it fits). */
     val roomX: Float = max(0f, cell * BD_COLS - w)
     val roomY: Float = max(0f, cell * BD_ROWS - h)
@@ -244,13 +251,20 @@ private object BoardStore {
         ),
     )
 
+    /** v0.1.299: a board drawn for the first window (points 1 to 11), set into the middle of the large board. */
+    fun shifted(board: Pair<List<BoardPart>, List<BoardWire>>): Pair<List<BoardPart>, List<BoardWire>> =
+        board.first.map { it.copy(x = it.x + BD_OX, y = it.y + BD_OY) } to board.second.map { BoardWire(it.ax + BD_OX, it.ay + BD_OY, it.bx + BD_OX, it.by + BD_OY) }
+
     fun load(context: Context): Pair<List<BoardPart>, List<BoardWire>> {
-        val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return sample()
+        val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return shifted(sample())
+        // Boards kept before v0.1.299 have no "V" line and stand in the first window
+        var old = true
         val parts = ArrayList<BoardPart>()
         val wires = ArrayList<BoardWire>()
         for (line in text.split('\n')) {
             val f = line.split('\t')
             try {
+                if (f[0] == "V") old = false
                 if (f[0] == "P" && (f.size == 8 || f.size == 9)) {
                     val kind = BoardKind.of(f[1]) ?: continue
                     parts.add(BoardPart(parts.size + 1, kind, f[2].toInt(), f[3].toInt(), f[4].toInt().coerceIn(0, 3), f[5].toDouble(), f[6].toDouble(), f[7] == "1", if (f.size == 9) f[8] else ""))
@@ -261,11 +275,11 @@ private object BoardStore {
                 // A damaged line is left out
             }
         }
-        return parts to wires
+        return if (old) shifted(parts to wires) else parts to wires
     }
 
     fun save(context: Context, parts: List<BoardPart>, wires: List<BoardWire>) {
-        val lines = parts.map { p -> listOf("P", p.kind.code, p.x, p.y, p.rot, p.first, p.second, if (p.closed) "1" else "0", p.program.replace('\t', ' ').replace('\n', ' ')).joinToString("\t") } +
+        val lines = listOf("V\t2") + parts.map { p -> listOf("P", p.kind.code, p.x, p.y, p.rot, p.first, p.second, if (p.closed) "1" else "0", p.program.replace('\t', ' ').replace('\n', ' ')).joinToString("\t") } +
             wires.map { w -> listOf("W", w.ax, w.ay, w.bx, w.by).joinToString("\t") }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, lines.joinToString("\n")).apply()
     }
@@ -763,6 +777,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var examplesOpen by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
+    var panReady by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var preview by remember { mutableStateOf<BoardWire?>(null) }
     var carryKind by remember { mutableStateOf<BoardKind?>(null) }
@@ -839,12 +854,16 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             for (ix in pins.minOf { it.first }..pins.maxOf { it.first }) for (iy in pins.minOf { it.second }..pins.maxOf { it.second }) taken.add(ix to iy)
         }
         for (w in wires) { taken.add(w.ax to w.ay); taken.add(w.bx to w.by) }
-        for (y in 1..BD_ROWS - 1 - kind.spanY) for (x in 1..BD_COLS - 1 - kind.spanX) {
+        // v0.1.299: the first free place inside the window that is shown now
+        val view = BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, pan)
+        val x0 = (((0f - view.ox) / view.cell).toInt() + 1).coerceIn(1, BD_COLS - 1 - kind.spanX)
+        val y0 = (((0f - view.oy) / view.cell).toInt() + 1).coerceIn(1, BD_ROWS - 1 - kind.spanY)
+        for (y in y0..BD_ROWS - 1 - kind.spanY) for (x in x0..minOf(x0 + BD_VIEW_COLS - 2, BD_COLS - 1 - kind.spanX)) {
             var free = true
             for (ix in x..x + kind.spanX) for (iy in y..y + kind.spanY) if ((ix to iy) in taken) free = false
             if (free) { addPart(kind, x, y); return }
         }
-        addPart(kind, 1, 1)
+        addPart(kind, x0, y0)
     }
     fun change(id: Int, edit: (BoardPart) -> BoardPart) {
         val i = parts.indexOfFirst { it.id == id }
@@ -852,8 +871,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     }
 
     val help = t(
-        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change; the × button enlarges the board (1.5×, 2×) and Pan then moves it. The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
-        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"উদাহরণ\" তৈরি বোর্ড বসিয়ে দেয়। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; × বাটন বোর্ড বড় করে (1.5×, 2×), তখন \"বোর্ড সরান\" দিয়ে সেটা সরানো যায়। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
+        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change. The board is much larger than the window: move it with two fingers (or the Pan tool) to the right, to the left, up or down for more room; the × button enlarges it (1.5×, 2×). The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
+        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"উদাহরণ\" তৈরি বোর্ড বসিয়ে দেয়। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; বোর্ড জানালার চেয়ে অনেক বড়: দুই আঙুলে (বা \"বোর্ড সরান\" টুলে) ডানে, বামে, উপরে বা নিচে সরালে নতুন জায়গা পাওয়া যায়; × বাটন বোর্ড বড় করে দেখায় (1.5×, 2×)। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
     )
     val ink = GColors.TextPrimary
     val dim = GColors.TextSecondary
@@ -913,7 +932,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 BdSmallButton(t("Wire", "ওয়্যার"), lit = tool == 1) { tool = 1; selected = null }
                 BdSmallButton(t("Cut", "কাটুন"), lit = tool == 2) { tool = 2; selected = null }
                 BdSmallButton(t("Probe", "প্রোব"), lit = tool == 4) { tool = 4; selected = null }
-                if (zoom > 1f) BdSmallButton(t("Pan", "বোর্ড সরান"), lit = tool == 3) { tool = 3; selected = null }
+                BdSmallButton(t("Pan", "বোর্ড সরান"), lit = tool == 3) { tool = 3; selected = null }
                 Spacer(Modifier.width(4.dp))
                 BdSmallButton(if (running) t("Pause", "থামান") else t("Play", "চালান"), lit = !running) { running = !running }
                 BdSmallButton(t("Undo", "আগের ধাপ") + if (undoCount > 0) " $undoCount" else "") {
@@ -927,15 +946,25 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
                 BdSmallButton(bdFmt(zoom.toDouble(), 1) + "×") {
                     // 1x, 1.5x, 2x in turn; back at 1x the board stands in the middle again
+                    val before = zoom
                     zoom = if (zoom < 1.25f) 1.5f else if (zoom < 1.75f) 2f else 1f
-                    if (zoom <= 1f) { pan = Offset.Zero; if (tool == 3) tool = 0 }
+                    // v0.1.299: the same place of the board stays at the top left
+                    pan = Offset(pan.x * zoom / before, pan.y * zoom / before)
                 }
             }
 
             // The board
             Canvas(
                 Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(boardFill)
-                    .onGloballyPositioned { boardOrigin = it.positionInRoot(); boardSize = it.size }
+                    .onGloballyPositioned {
+                        boardOrigin = it.positionInRoot(); boardSize = it.size
+                        // The window starts over the middle of the board, where the first circuit stands
+                        if (!panReady && it.size.width > 0) {
+                            val first = BoardGeo(it.size.width.toFloat(), it.size.height.toFloat(), zoom, Offset.Zero)
+                            pan = Offset(first.cell * BD_OX, first.cell * BD_OY)
+                            panReady = true
+                        }
+                    }
                     .pointerInput(tool, zoom) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -957,8 +986,23 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             val fromX = g.gx(down.position.x)
                             val fromY = g.gy(down.position.y)
                             var last = down.position
+                            // v0.1.299: two fingers move the board under the window, whatever tool is chosen
+                            var two = false
+                            var twoAt: Offset? = null
                             while (true) {
                                 val event = awaitPointerEvent()
+                                val fingers = event.changes.filter { it.pressed }
+                                if (fingers.size >= 2) {
+                                    val centre = Offset(fingers.map { it.position.x }.average().toFloat(), fingers.map { it.position.y }.average().toFloat())
+                                    val was = twoAt
+                                    if (was != null) pan = Offset((pan.x.coerceIn(0f, g.roomX) - (centre.x - was.x)).coerceIn(0f, g.roomX), (pan.y.coerceIn(0f, g.roomY) - (centre.y - was.y)).coerceIn(0f, g.roomY))
+                                    twoAt = centre
+                                    two = true
+                                    preview = null
+                                    event.changes.forEach { it.consume() }
+                                    continue
+                                }
+                                if (two) break
                                 val c = event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (!c.pressed) break
                                 last = c.position
@@ -983,6 +1027,12 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 if (moved && tool == 3) pan = Offset((startPan.x.coerceIn(0f, g.roomX) - dx).coerceIn(0f, g.roomX), (startPan.y.coerceIn(0f, g.roomY) - dy).coerceIn(0f, g.roomY))
                                 if (moved && tool == 1) preview = BoardWire(fromX, fromY, g.gx(last.x), g.gy(last.y))
                                 c.consume()
+                            }
+                            if (two) {
+                                // The move was for the board: nothing is picked, drawn or cut
+                                preview = null
+                                if (moved && hit != null) save()
+                                return@awaitEachGesture
                             }
                             when (tool) {
                                 0 -> if (!moved) {
@@ -1019,7 +1069,12 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 val g = BoardGeo(size.width, size.height, zoom, pan)
                 val thin = 1.6.dp.toPx()
                 val time = clock
-                for (gy in 1 until BD_ROWS) for (gx in 1 until BD_COLS) drawCircle(dim.copy(alpha = 0.28f), 1.dp.toPx(), Offset(g.px(gx), g.py(gy)))
+                // Only the points inside the window are drawn
+                val gx0 = ((0f - g.ox) / g.cell).toInt().coerceIn(1, BD_COLS - 1)
+                val gx1 = ((size.width - g.ox) / g.cell).toInt().coerceIn(1, BD_COLS - 1)
+                val gy0 = ((0f - g.oy) / g.cell).toInt().coerceIn(1, BD_ROWS - 1)
+                val gy1 = ((size.height - g.oy) / g.cell).toInt().coerceIn(1, BD_ROWS - 1)
+                for (gy in gy0..gy1) for (gx in gx0..gx1) drawCircle(dim.copy(alpha = 0.28f), 1.dp.toPx(), Offset(g.px(gx), g.py(gy)))
 
                 fun wireLine(w: BoardWire, color: Color, width: Float) {
                     val a = Offset(g.px(w.ax), g.py(w.ay))
@@ -1168,10 +1223,21 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
                     BdSmallButton(t("Tools", "টুল"), lit = true) { toolsOpen = true }
                 }
+                // v0.1.299: the parts of the board with their values and readings as text, to share or to keep
+                PageShareRow(
+                    "OneMate Electronics",
+                    "OneMate · " + t("Electronics board", "ইলেকট্রনিক্স বোর্ড") + "\n" + partList.joinToString("\n") { p ->
+                        val s = state.parts[p.id]
+                        bdName(p.kind) + " " + bdLabel(p) + if (s == null) "" else ": " + bdFmt(abs(s.volts)) + " V, " + bdAmp(s.amps) + ", " + bdWatt(s.watts)
+                    } + "\n" + t("Wires", "ওয়্যার") + ": " + wireList.size,
+                )
                 // v0.1.293: a tap on an example puts it on the board (Undo brings the old board back)
                 if (examplesOpen) BoardStore.examples().forEach { example ->
                     BdSmallButton(example.first) {
-                        parts.clear(); wires.clear(); parts.addAll(example.second); wires.addAll(example.third)
+                        val board = BoardStore.shifted(example.second to example.third)
+                        parts.clear(); wires.clear(); parts.addAll(board.first); wires.addAll(board.second)
+                        // Back to the middle of the board, where the example stands
+                        pan = Offset(BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, Offset.Zero).cell * BD_OX, BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, Offset.Zero).cell * BD_OY)
                         selected = null; probe = null; examplesOpen = false; save()
                     }
                 }

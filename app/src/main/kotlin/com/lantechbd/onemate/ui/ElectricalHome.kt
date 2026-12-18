@@ -425,6 +425,14 @@ private fun HouseLoadCards() {
             ),
             style = label(11, GColors.TextSecondary),
         )
+        // v0.1.299: the list and its results as text, to share or to keep
+        PageShareRow(
+            "OneMate Electrical",
+            "OneMate · " + t("House load", "বাসার লোড") + "\n" +
+                rows.joinToString("\n") { r -> r.name + ": " + r.count + " × " + r.watts + " W, " + r.hours + " h" } + "\n\n" +
+                t("Connected", "সংযুক্ত") + ": " + elecFmt(connected, 0) + " W\n" + t("Max demand", "সর্বোচ্চ চাহিদা") + ": " + elecFmt(used / 1000.0) + " kW\n" +
+                t("Main current", "মেইন কারেন্ট") + ": " + elecFmt(amp, 1) + " A\n" + t("Units a month", "মাসে ইউনিট") + ": " + elecFmt(units, 0) + " kWh",
+        )
     }
 }
 
@@ -476,26 +484,18 @@ internal fun PageWords(active: String, onPick: (String) -> Unit) {
 }
 
 /**
- * v0.1.298: the CNC page. Its content is not made yet: the page only holds its place in the row of pages, so the word
- * "CNC" has somewhere to lead. It is not part of the ring of the sideways move.
+ * v0.1.299: Share and Download for a full page, as on the tool pages: the text of the page with the note
+ * "Reference only" under it. Download puts a text file in the Downloads folder.
  */
 @Composable
-internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
-    ReportResult(null)
-    Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
-            .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ToolHeader("CNC", onBack)
-        PageWords("cnc", onPage)
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BasicText("CNC", style = label(28, GColors.Amber, FontWeight.Bold))
-                BasicText(t("This page is being prepared.", "এই পেজ তৈরি হচ্ছে।"), style = label(14, GColors.TextSecondary))
-            }
-        }
+internal fun PageShareRow(title: String, text: String) {
+    val context = LocalContext.current
+    val whole = text + "\n\n" + t("Reference only", "শুধু রেফারেন্সের জন্য") + ": " + t(referenceEn(), referenceBn())
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RefButton(t("Share", "শেয়ার"), { shareText(context, whole) }, Modifier.weight(1f))
+        RefButton(t("Download", "ডাউনলোড"), {
+            if (ExportKit.saveToDownloads(context, title, ExportFormat.TXT, whole.toByteArray())) ExportKit.saidCopied(context, t("Saved to Downloads", "Downloads-এ রাখা হয়েছে"))
+        }, Modifier.weight(1f), filled = false)
     }
 }
 

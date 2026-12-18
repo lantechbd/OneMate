@@ -92,3 +92,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.298 (2026-12-19)
 - Done: K-23 page word CNC with a place-holder page.
+
+## v0.1.299 (2026-12-19)
+- Done: K-24 CNC page first version (demo values); K-26 Share and Download on the full pages; K-27 large Electronics board moved with two fingers.
