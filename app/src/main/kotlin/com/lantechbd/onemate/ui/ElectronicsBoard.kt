@@ -1150,8 +1150,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 .pageSwipe(onLeft = { onPage("cnc") }, onRight = { onPage("elec") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
-                .then(if (boardH != null && !fullBoard) Modifier.verticalScroll(pageScroll) else Modifier),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
@@ -1160,6 +1159,11 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false)
             }
 
+            // v0.1.310.1: the page words and the title stay in place; everything below them (parts, board, readings) scrolls up
+            Column(
+                Modifier.weight(1f).fillMaxWidth().then(if (!fullBoard) Modifier.verticalScroll(pageScroll) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
             // The parts, in two rows; the last box turns the row to the logic parts and back
             val shown = BoardKind.entries.filter { it != BoardKind.NETTAG && (it.gate > 0 || it == BoardKind.CONTROLLER || it == BoardKind.GROUND) == logicPage }
             val lines = shown.chunked(5)
@@ -1220,7 +1224,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
 
             // The board
-            val boardBoxMod = if (boardH != null && !fullBoard) Modifier.fillMaxWidth().height(with(density) { boardH!!.toDp() }) else Modifier.weight(1f).fillMaxWidth()
+            val boardBoxMod = if (!fullBoard) Modifier.fillMaxWidth().height(with(density) { (boardH ?: (screenPx * 0.34f)).toDp() }) else Modifier.weight(1f).fillMaxWidth()
             Box(boardBoxMod) {
             Canvas(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(boardFill)
@@ -1457,7 +1461,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         down.consume()
-                        if (boardH == null) boardBase = boardSize.height.toFloat()
+                        if (boardH == null) boardBase = screenPx * 0.34f
                         var lastY = handleTop + down.position.y
                         while (true) {
                             val event = awaitPointerEvent()
@@ -1591,6 +1595,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         selected = null; probe = null; examplesOpen = false; save()
                     }
                 }
+            }
             }
         }
 

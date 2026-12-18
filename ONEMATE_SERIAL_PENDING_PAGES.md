@@ -116,3 +116,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: page words under the OneMate row, no arrow on three pages, board handle, board full screen.
 ## v0.1.310 (2026-12-19)
 - Done: PCB step 1.
+## v0.1.310.1 (2026-12-19)
+- Done: headers fixed, content scrolls.
