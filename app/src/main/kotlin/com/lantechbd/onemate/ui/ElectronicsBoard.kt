@@ -1558,7 +1558,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
             // v0.1.309: the thin handle under the board; pulling it down makes the board longer (the page then scrolls),
             // pulling it down to the end opens the full screen, pulling it up gives the old size back
-            if (!fullBoard) Box(
+            if (!fullBoard && BOARD_PULL_HANDLE) Box(
                 Modifier.fillMaxWidth().height(16.dp).onGloballyPositioned { handleTop = it.positionInRoot().y }.pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -1748,3 +1748,6 @@ private fun examplesFitInGrid(logicPage: Boolean): Boolean {
     val last = shown.chunked(5).lastOrNull()?.size ?: 0
     return last in 1..3
 }
+
+/** v0.1.326: the thin handle under the board that makes the board longer is switched off (the owner does not need it now); set to true to bring it back. */
+private const val BOARD_PULL_HANDLE = false

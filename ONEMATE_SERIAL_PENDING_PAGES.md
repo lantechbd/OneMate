@@ -158,3 +158,5 @@ On top of v0.1.320: item 25 decided by the owner: the download icon of the Conve
 - Not compiled, not tested on a phone. versionCode 481. Mouse (item 40) still not in.
 - The board box now has `unzoomedInZoom()` (ui/AppZoom.kt, used in ui/ElectronicsBoard.kt): while the page is zoomed it is shrunk back by the same factor around its middle, so it keeps its 100 % size and the board uses only its own zoom. The rest of the page still takes the full-page zoom. Touches inside the board keep working (the layer transform is part of hit testing).
 - Not compiled, not tested on a phone. versionCode 482. Mouse (item 40) still not in.
+On top of v0.1.325.1. The owner does not need the thin handle under the Electronics board (it makes the board longer), so it is switched off: `BOARD_PULL_HANDLE = false` in ui/ElectronicsBoard.kt. Set it to true to bring it back; nothing else was removed (the full-screen arrow at the board corner stays).
+- Not compiled, not tested on a phone. versionCode 483. New parts (item 45) and mouse (item 40) not in.
