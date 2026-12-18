@@ -1,0 +1,2 @@
+# OneMate STATUS v0.1.319.1 (2026-12-19)
+Error fix on v0.1.319: the column of page dots at the right of the key block showed in the expanded (full-screen) Scientific keyboard, which is one page. `ui/CalcScreen.kt`: the dots need `!SciUi.full`. The "Menu" word beside S-D stays off (taken away in 0.1.288.2 because it covered the save mark of the answer box). Not compiled, not tested on a phone. versionCode 474.

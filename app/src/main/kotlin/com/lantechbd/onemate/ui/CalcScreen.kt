@@ -752,7 +752,8 @@ fun CalcContent(
         }
 
         // Page marks of the compact Scientific keypad: a column of dots in the free room right of the block, level with the key rows
-        if (UiSettings.sci && keypadShown && sciPanelShown && panelBounds != null && !landscape && UiSettings.keypadStyle == 0 && sciPageCount > 1) {
+        // v0.1.319.1: the expanded keyboard is one page, so it shows no page marks (the count of the small keypad stayed behind)
+        if (UiSettings.sci && !SciUi.full && keypadShown && sciPanelShown && panelBounds != null && !landscape && UiSettings.keypadStyle == 0 && sciPageCount > 1) {
             val marksDensity = LocalDensity.current
             val marksX = (panelBounds.right - rootOrigin.x).roundToInt() + with(marksDensity) { 5.dp.roundToPx() }
             val keysMid = with(marksDensity) { (44.5.dp.toPx() + (panelBounds.height - 8.dp.toPx())) / 2f }
