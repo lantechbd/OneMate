@@ -48,6 +48,8 @@ import com.lantechbd.onemate.engine.Pcb
 import com.lantechbd.onemate.engine.PcbLayout
 import com.lantechbd.onemate.engine.PcbNets
 import com.lantechbd.onemate.engine.PcbPlace
+import com.lantechbd.onemate.engine.PcbRoute
+import com.lantechbd.onemate.engine.PcbRouted
 import com.lantechbd.onemate.engine.PcbText
 import kotlin.math.hypot
 import kotlin.math.min
@@ -80,6 +82,8 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
         mutableStateOf(Pcb.autoPlace(parts, saved?.places?.associateBy { it.partId } ?: emptyMap(), saved?.width ?: 50.0, false))
     }
     var selected by remember { mutableStateOf<Int?>(null) }
+    var routed by remember { mutableStateOf<PcbRouted?>(null) }
+    var view by remember { mutableStateOf(2) }   // 0 top, 1 bottom, 2 both
     var canvasSize by remember { mutableStateOf(Size(1f, 1f)) }
 
     fun save() = pcbSave(context, PcbLayout(width, height, layers, places.values.toList()))
@@ -88,7 +92,11 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
     val nets = remember(parts, pieces) { PcbNets.compute(parts, pieces) }
     val names = remember(parts) { Pcb.designators(parts) }
     val pads = remember(parts, places, nets) { Pcb.pads(parts, places, nets) }
-    val rats = remember(pads) { Pcb.ratsnest(pads) }
+    // v0.1.311: the ratsnest lines of nets that the router has joined completely are not shown any more
+    val rats = remember(pads, routed) {
+        val done = routed?.let { r -> pads.map { it.net }.distinct().filter { it >= 0 && it !in r.failedNets } .toSet() } ?: emptySet()
+        Pcb.ratsnest(pads).filter { it.first.net !in done }
+    }
     val clashes = remember(pads) { Pcb.padClash(pads) }
 
     // Pixels per mm so that the whole board fits with a small frame
@@ -138,6 +146,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                                 val old = places[id] ?: return@detectDragGestures
                                 val moved = old.copy(x = old.x + sx * Pcb.GRID, y = old.y + sy * Pcb.GRID)
                                 places = places + (id to moved)
+                                routed = null
                                 carry -= Offset(sx * step.toFloat(), sy * step.toFloat())
                             }
                         }
@@ -158,6 +167,16 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                 }
                 // Ratsnest: thin lines between pads of one net
                 for ((a, b) in rats) drawLine(Color(0xAAFFFFFF), px(a.x, a.y), px(b.x, b.y), 1.2f)
+                // Traces: top layer red, bottom layer blue; the layer that is not on top is drawn first
+                routed?.let { r ->
+                    for (layer in listOf(1, 0)) {
+                        if (view != 2 && view != layer) continue
+                        for (sg in r.segs) if (sg.layer == layer) {
+                            drawLine(if (layer == 0) Color(0xFFE0584B) else Color(0xFF4B8FE0), px(sg.x1, sg.y1), px(sg.x2, sg.y2), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                    }
+                    for (v in r.vias) drawCircle(PcbCopper, (0.5 * s).toFloat(), px(v.x, v.y))
+                }
                 // Pads
                 for (pad in pads) {
                     val c = px(pad.x, pad.y)
@@ -182,6 +201,15 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             }
         }
         val netCount = nets.count
+        routed?.let { r ->
+            BasicText(
+                t(
+                    "Routed ${r.routedNets} of ${r.netCount} nets, ${r.vias.size} vias, ${r.length.roundToInt()} mm of trace" + if (r.failedNets.isNotEmpty()) " - ${r.failedNets.size} could not be joined (white lines stay)" else "",
+                    "${r.netCount}টির মধ্যে ${r.routedNets}টি নেট জোড়া, ${r.vias.size}টি ভায়া, ${r.length.roundToInt()} মিমি ট্রেস" + if (r.failedNets.isNotEmpty()) " - ${r.failedNets.size}টি জোড়া যায়নি (সাদা রেখা থাকল)" else "",
+                ),
+                style = label(11, if (r.failedNets.isEmpty()) GColors.TextSecondary else PcbRed),
+            )
+        }
         BasicText(
             t(
                 "Board ${width.roundToInt()} x ${height.roundToInt()} mm, $layers layer(s), ${names.size} footprints, $netCount nets" +
@@ -199,18 +227,26 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             PcbButton(t("Rotate", "ঘুরান")) {
                 selected?.let { id -> places[id]?.let { places = places + (id to it.copy(rot = (it.rot + 1) % 4)); save() } }
             }
-            PcbButton(t("Auto place", "অটো বসান")) { places = Pcb.autoPlace(parts, places, width, true); save() }
-            PcbButton(t("Fit outline", "আউটলাইন মাপমতো")) {
-                val (w, h) = Pcb.fitOutline(pads); width = w; height = h; save()
+            PcbButton(t("Auto place", "অটো বসান")) { places = Pcb.autoPlace(parts, places, width, true); routed = null; save() }
+            PcbButton(t("Auto route", "অটো রুট"), lit = routed != null) {
+                routed = PcbRoute.route(width, height, layers, pads, PcbRoute.planeNets(layers, nets.names))
             }
-            PcbButton("W +5") { width += 5.0; save() }
-            PcbButton("W -5") { if (width > 20.0) { width -= 5.0; save() } }
-            PcbButton("H +5") { height += 5.0; save() }
-            PcbButton("H -5") { if (height > 20.0) { height -= 5.0; save() } }
+            PcbButton(t("Clear traces", "ট্রেস মুছুন")) { routed = null }
+            PcbButton(t("Fit outline", "আউটলাইন মাপমতো")) {
+                val (w, h) = Pcb.fitOutline(pads); width = w; height = h; routed = null; save()
+            }
+            PcbButton("W +5") { width += 5.0; routed = null; save() }
+            PcbButton("W -5") { if (width > 20.0) { width -= 5.0; routed = null; save() } }
+            PcbButton("H +5") { height += 5.0; routed = null; save() }
+            PcbButton("H -5") { if (height > 20.0) { height -= 5.0; routed = null; save() } }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Layers", "লেয়ার"), style = label(12, GColors.TextSecondary))
-            for (n in listOf(1, 2, 4)) PcbButton("$n", lit = layers == n) { layers = n; save() }
+            for (n in listOf(1, 2, 4)) PcbButton("$n", lit = layers == n) { layers = n; routed = null; save() }
+            BasicText(t("View", "দেখা"), style = label(12, GColors.TextSecondary))
+            PcbButton(t("Top", "উপর"), lit = view == 0) { view = 0 }
+            PcbButton(t("Bottom", "নিচ"), lit = view == 1) { view = 1 }
+            PcbButton(t("Both", "দুটোই"), lit = view == 2) { view = 2 }
         }
     }
 }
