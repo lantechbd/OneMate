@@ -62,3 +62,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.288 (2026-12-19)
 - Done: K-5 first step, the Electronics board (parts, drag and drop, wires, cut, values, live picture), opened by the page word "Electronics".
+
+## v0.1.289 (2026-12-19)
+- Done: K-5.1 Undo, zoom and pan, wires follow a turn (Electronics board). v0.1.288.2: Menu word removed from the Expand keyboard.
