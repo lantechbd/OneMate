@@ -660,7 +660,7 @@ fun CalcContent(
         }
 
         // v0.1.297: the chooser of pages (four squares on a keyboard) lies over everything of the calculator
-        if (PageChooser.open) PageChooserSheet(goPage)
+        if (PageChooser.open) PageChooserSheet(goPage, when (nav.tool) { "elechome" -> "elec"; "elcnboard" -> "elcn"; "cnchome" -> "cnc"; else -> null })
 
         // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on. A key press, a tap outside the row
         // or the small arrow tab under the row hides it again.

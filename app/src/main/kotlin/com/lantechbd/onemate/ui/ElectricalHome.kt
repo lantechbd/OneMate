@@ -488,10 +488,11 @@ internal object PageChooser {
  * the list closes it.
  */
 @Composable
-internal fun PageChooserSheet(onPick: (String) -> Unit) {
+internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null) {
     // v0.1.300: the system Back key closes the list before anything else
     androidx.activity.compose.BackHandler { PageChooser.open = false }
-    val here = if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic"
+    // v0.1.317: [current] is the full page that is open (Electrical, Electronics, CNC); the list then hangs under the icon at the top right
+    val here = current ?: if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic"
     val words = listOf(
         "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
         "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC",
@@ -499,10 +500,10 @@ internal fun PageChooserSheet(onPick: (String) -> Unit) {
     Box(
         Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = 0.55f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { PageChooser.open = false },
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (current != null) Alignment.TopEnd else Alignment.Center,
     ) {
         Column(
-            Modifier.width(260.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
+            (if (current != null) Modifier.padding(top = 150.dp, end = 16.dp) else Modifier).width(260.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                 .padding(vertical = 10.dp),
         ) {
@@ -568,9 +569,8 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
-        PageWords("elec", onPage)
-        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false)
+        // v0.1.317: no row of page words; the four squares right of the download icon open the list of pages
+        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() })
         Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             LiveCircuitCard()
             HouseLoadCards()

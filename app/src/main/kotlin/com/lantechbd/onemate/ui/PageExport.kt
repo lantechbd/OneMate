@@ -428,6 +428,17 @@ internal fun ExportButton(onClick: () -> Unit) {
     }
 }
 
+/** v0.1.317: the four-square icon that opens the list of pages; same box as [ExportButton]. */
+@Composable
+internal fun PagesButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, GColors.Amber, 2f)
+    }
+}
+
 /** The bottom sheet with the four export choices; [onGo] gets the choice, the "open folded cards" and "4K" ticks, and Share or Save. */
 @Composable
 internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: SectionSink? = null, onGo: (PageKind, Boolean, Boolean, Boolean) -> Unit) {

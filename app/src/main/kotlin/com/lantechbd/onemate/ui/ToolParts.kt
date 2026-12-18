@@ -82,7 +82,7 @@ internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: B
  * With [onSearch] a small box with only a search icon sits before the capture/help/language box, on the title line.
  */
 @Composable
-internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null) {
+internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null) {
     val ambText = GColors.AmberText
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     var open by remember { mutableStateOf(false) }
@@ -109,6 +109,8 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             // v0.1.252: pages with the Ohm / More row carry the warning icon there; all others carry it here
             if (refIcon) RefNoteIcon(boxed = onExport != null)
             if (onExport != null) ExportButton(onExport)
+            // v0.1.317: the four squares right of the download icon open the list of pages (the pages without the row of page words)
+            if (onPages != null) PagesButton(onPages)
             // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
             // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
             val boxShape = RoundedCornerShape(14.dp)

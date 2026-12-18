@@ -132,3 +132,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Not compiled, not tested on a phone. Version 0.1.316 (versionCode 468).
 - `ui/ElectronicsBoard.kt`: the info panel under the board (picked part, tips, Examples/Clear/Truth table/PCB/Tools buttons, examples list, truth table) had a fixed 168 dp height with its own inner scroll, which took the drag and stopped the page. The fixed height and inner scroll are gone; the whole page scrolls, and 96 dp of room is left under the last line.
 - Not compiled, not tested on a phone. Version 0.1.316.1 (versionCode 469).
+- `ToolHeader` has `onPages`; `PagesButton` (`ui/PageExport.kt`) stands right of the download icon. A tap opens `PageChooserSheet`, which now takes `current` (the open full page, amber) and hangs under the icon at the top right; Back or a tap outside closes it. `CalcScreen` passes `current` from `nav.tool`.
+- Not compiled, not tested on a phone. Version 0.1.317 (versionCode 470).

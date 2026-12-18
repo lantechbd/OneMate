@@ -1239,8 +1239,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         ) {
             // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
             if (!fullBoard) {
-                PageWords("elcn", onPage)
-                ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false)
+                ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() })
             }
 
             // v0.1.310.1: the page words and the title stay in place; everything below them (parts, board, readings) scrolls up
