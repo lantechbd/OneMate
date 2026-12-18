@@ -25,12 +25,13 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
     NAND("nand", 0.0, 0.0, 2),
     NOR("nor", 0.0, 0.0, 2),
     XOR("xor", 0.0, 0.0, 2),
+    GROUND("gnd", 0.0, 0.0),       // v0.1.292: a ground mark with one pin; all ground marks of a board are one point
     CONTROLLER("mcu", 0.0, 0.0);   // a small controller board with its own 5 V and four output pins
 
     /** A part drawn as a block with more than two pins. */
     val block: Boolean get() = gate == 2 || this == CONTROLLER
     /** How many grid steps the pins of the part reach to the right and down from its first pin (rot 0). */
-    val spanX: Int get() = if (this == CONTROLLER) 4 else if (gate == 2) 3 else 2
+    val spanX: Int get() = if (this == CONTROLLER) 4 else if (gate == 2) 3 else if (this == GROUND) 0 else 2
     val spanY: Int get() = if (this == CONTROLLER) 3 else if (gate == 2) 2 else 0
 
     companion object {
@@ -50,11 +51,12 @@ data class BoardPart(
 ) {
     /**
      * All pins of the part. Two-pin parts: A, B (a NOT gate: input, output). Two-input gates: input A, input B, output.
-     * Controller board: 5 V, ground, D1, D2, D3, D4. Blocks are not turned.
+     * Controller board: 5 V, ground, D1, D2, D3, D4. Blocks are not turned. A ground mark has one pin.
      */
     val pins: List<Pair<Int, Int>> get() = when {
         kind == BoardKind.CONTROLLER -> listOf(x to y, x to y + 3, x + 4 to y, x + 4 to y + 1, x + 4 to y + 2, x + 4 to y + 3)
         kind.gate == 2 -> listOf(x to y, x to y + 2, x + 3 to y + 1)
+        kind == BoardKind.GROUND -> listOf(x to y)
         else -> listOf(x to y, bx to by)
     }
     val bx: Int get() = x + when (rot) { 0 -> 2; 2 -> -2; else -> 0 }
@@ -139,7 +141,9 @@ object CircuitSolver {
         // What the gates work from: the first battery (its minus is their zero), else the first controller board
         val battery = parts.indexOfFirst { it.kind == BoardKind.BATTERY }
         val board = parts.indexOfFirst { it.kind == BoardKind.CONTROLLER }
-        val ref = if (battery >= 0) pins[battery][1] else if (board >= 0) pins[board][1] else -1
+        // v0.1.292: with a ground mark on the board, that point is their zero
+        val ground = parts.indexOfFirst { it.kind == BoardKind.GROUND }
+        val ref = if (ground >= 0) pins[ground][0] else if (battery >= 0) pins[battery][1] else if (board >= 0) pins[board][1] else -1
         val high = if (battery >= 0) parts[battery].first else if (board >= 0) CONTROLLER_VOLTS else 0.0
 
         // Nodes joined by anything form a group; one node of each group is the zero of that group
@@ -149,6 +153,8 @@ object CircuitSolver {
             for (k in 1 until pins[i].size) parent[find(pins[i][k])] = find(pins[i][0])
             if (p.kind.gate > 0 && ref >= 0) parent[find(pins[i][0])] = find(ref)
         }
+        val grounds = parts.indices.filter { parts[it].kind == BoardKind.GROUND }
+        for (k in 1 until grounds.size) parent[find(pins[grounds[k]][0])] = find(pins[grounds[0]][0])
         for (i in wires.indices) parent[find(wireA[i])] = find(wireB[i])
         val zero = BooleanArray(n) { find(it) == it }
 
@@ -162,9 +168,11 @@ object CircuitSolver {
             val list = ArrayList<Branch>(parts.size + wires.size)
             parts.forEachIndexed { i, p ->
                 val a = pins[i][0]
-                val b = pins[i][1]
+                val b = if (pins[i].size > 1) pins[i][1] else a
                 start[i] = list.size
                 when {
+                    // A ground mark has no branch of its own; this empty one keeps the count
+                    p.kind == BoardKind.GROUND -> list.add(Branch(a, a, 0.0, 0.0))
                     p.kind == BoardKind.CONTROLLER -> {
                         // Its own 5 V, then the four output pins, all against its ground pin
                         list.add(Branch(a, b, 1.0 / 0.2, CONTROLLER_VOLTS / 0.2))
@@ -194,6 +202,8 @@ object CircuitSolver {
                     })
                 }
             }
+            // All ground marks are one point
+            for (k in 1 until grounds.size) list.add(Branch(pins[grounds[k - 1]][0], pins[grounds[k]][0], 1.0 / WIRE_OHM, 0.0))
             wireStart = list.size
             wires.forEachIndexed { i, _ -> list.add(Branch(wireA[i], wireB[i], 1.0 / WIRE_OHM, 0.0)) }
             branches = list
