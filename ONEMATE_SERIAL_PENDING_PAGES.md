@@ -154,3 +154,5 @@ On top of v0.1.320: item 25 decided by the owner: the download icon of the Conve
 - Not compiled, not tested on a phone. versionCode 479.
 - Advanced parts 29 chip thinning and removal rate, 30 thread milling, 31 holding tabs, 32 spoilboard surfacing.
 - Not compiled, not tested on a phone. versionCode 480. Mouse (item 40) still not in.
+- Electronics: the Examples tile sits in the parts grid just left of Logic (ui/ElectronicsBoard.kt, examplesFitInGrid); the bottom-row Examples button is shown only when the grid has no room or the board is full-screen.
+- Not compiled, not tested on a phone. versionCode 481. Mouse (item 40) still not in.

@@ -1267,11 +1267,22 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         )
                     }
                     if (lineIndex == lines.size - 1 && line.size < 5) {
+                        // v0.1.325: Examples sits just left of Logic when there is room for both
+                        if (examplesFitInGrid(logicPage)) {
+                            repeat(5 - line.size - 2) { Spacer(Modifier.weight(1f)) }
+                            Column(
+                                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (examplesOpen) GColors.Amber.copy(alpha = 0.22f) else GColors.SurfaceHigh).clickable { examplesOpen = !examplesOpen },
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                SvgIcon(listOf("M5 8h14", "M5 12h14", "M5 16h14"), 14.dp, GColors.Amber, 2.4f)
+                                BasicText(t("Examples", "উদাহরণ"), maxLines = 1, style = label(9, GColors.Amber, FontWeight.Bold))
+                            }
+                        }
                         Box(
                             Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(GColors.Amber).clickable { logicPage = !logicPage },
                             contentAlignment = Alignment.Center,
                         ) { BasicText(if (logicPage) t("Parts", "পার্টস") else t("Logic", "লজিক"), maxLines = 1, style = label(11, GColors.Ink, FontWeight.Bold)) }
-                        repeat(5 - line.size - 1) { Spacer(Modifier.weight(1f)) }
+                        if (!examplesFitInGrid(logicPage)) repeat(5 - line.size - 1) { Spacer(Modifier.weight(1f)) }
                     } else {
                         repeat(5 - line.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -1653,7 +1664,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
                 tips.take(4).forEach { tip -> BasicText(tip.first, style = label(11, if (tip.second) BdRed else GColors.TextSecondary, if (tip.second) FontWeight.SemiBold else FontWeight.Normal)) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BdSmallButton(t("Examples", "উদাহরণ"), lit = examplesOpen) { examplesOpen = !examplesOpen }
+                    if (fullBoard || !examplesFitInGrid(logicPage)) BdSmallButton(t("Examples", "উদাহরণ"), lit = examplesOpen) { examplesOpen = !examplesOpen }
                     BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
                     BdSmallButton(t("Truth table", "ট্রুথ টেবিল"), lit = truthOpen) { truthOpen = !truthOpen }
                     BdSmallButton("PCB") { pcbOpen = true }
@@ -1729,4 +1740,11 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
         }
     }
+}
+
+/** v0.1.325: true when the last line of the parts grid has room for the Examples tile and the Logic tile together. */
+private fun examplesFitInGrid(logicPage: Boolean): Boolean {
+    val shown = BoardKind.entries.filter { it != BoardKind.NETTAG && (it.gate > 0 || it == BoardKind.CONTROLLER || it == BoardKind.GROUND) == logicPage }
+    val last = shown.chunked(5).lastOrNull()?.size ?: 0
+    return last in 1..3
 }

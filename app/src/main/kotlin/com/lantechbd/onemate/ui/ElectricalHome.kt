@@ -587,7 +587,7 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // v0.1.317: no row of page words; the four squares right of the download icon open the list of pages
-        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() })
+        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
         Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             LiveCircuitCard()
             HouseLoadCards()

@@ -123,21 +123,21 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 Modifier.height(36.dp).clip(boxShape).background(GColors.Surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // v0.1.323: [oneBox] puts the warning (amber only when [warnLit]), the download and the pages icons into this box, all white
+                // v0.1.323: [oneBox] puts the warning, the download and the pages icons (all amber since v0.1.325) into this box with the ? and the globe
                 if (oneBox) {
                     if (refIcon) {
-                        RefNoteIcon(tint = if (warnLit) GColors.Amber else iconInk, cell = true)
+                        RefNoteIcon(tint = GColors.Amber, cell = true)
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                     if (onExport != null) {
                         Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onExport), contentAlignment = Alignment.Center) {
-                            SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, iconInk, 2f)
+                            SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, GColors.Amber, 2f)
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                     if (onPages != null) {
                         Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onPages), contentAlignment = Alignment.Center) {
-                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, iconInk, 2f)
+                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, GColors.Amber, 2f)
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }

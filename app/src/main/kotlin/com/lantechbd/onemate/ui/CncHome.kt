@@ -661,7 +661,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // v0.1.317: no row of page words; the four squares open the list of pages
-            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() })
+            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // v0.1.320: the machine type is a dropdown (Router, Laser, then the owner's own types)
                 val typeNames = listOf(t("Router", "রাউটার"), t("Laser", "লেজার")) + ownTypes
