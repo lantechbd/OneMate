@@ -1,0 +1,9 @@
+ONEMATE-CNC-LISTS-1
+M|Router 2030|24000|12000
+M|Desktop 6040|12000|3000
+T|Teak|0.07|0.12|0.7
+T|Bamboo ply|0.08|0.13|0.8
+T|HDPE|0.1|0.18|0.8
+B|4 mm · 2 flute|4|2
+B|10 mm · 2 flute|10|2
+B|1/8 in · 1 flute|3.175|1

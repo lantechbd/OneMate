@@ -256,8 +256,12 @@ private object CncStore {
                 val fresh = found[kind]!!
                 if (fresh.isEmpty()) continue
                 val old = (prefs(c).getString(key, "") ?: "").trimEnd('\n')
-                edit.putString(key, (if (old.isEmpty()) "" else old + "\n") + fresh.joinToString("\n"))
-                count += fresh.size
+                // v0.1.324: a row that is already there is skipped, so the same list can be read again
+                val have = old.split('\n').toSet()
+                val add = fresh.filter { it !in have }.distinct()
+                if (add.isEmpty()) continue
+                edit.putString(key, (if (old.isEmpty()) "" else old + "\n") + add.joinToString("\n"))
+                count += add.size
             }
             edit.apply()
         } catch (e: Exception) { /* nothing is added when the phone refuses the save */ }
@@ -948,7 +952,8 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             CncKeep.removeOwn(context, own)
                             ownTypes.removeAt(typeAt - 2); CncKeep.putTypes(context, ownTypes); typeAt = 0
                         }
-                        BasicText(t("The page keeps these boxes for you; calculations for this type come later.", "পেজ এই ঘরগুলো আপনার জন্য রাখে; এই ধরনের হিসাব পরে আসবে।"), style = label(10, GColors.TextSecondary))
+                        BasicText(t("The page keeps these boxes for you. Pick a kind of work below to get calculations for it.", "পেজ এই ঘরগুলো আপনার জন্য রাখে। হিসাব পেতে নিচে কাজের ধরন বাছুন।"), style = label(11, GColors.TextSecondary))
+                        CncKindSection(own)
                     }
                 }
                 // v0.1.320: "Everything CNC": small tools in tiles in a folded row; a tap opens one under the tiles

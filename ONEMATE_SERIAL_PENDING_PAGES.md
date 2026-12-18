@@ -152,3 +152,5 @@ On top of v0.1.320: item 25 decided by the owner: the download icon of the Conve
 - Not compiled, not tested on a phone. versionCode 478.
 - NOT in this build: the mouse everywhere (item 40), waiting for the owner's choice of one or two steps.
 - Not compiled, not tested on a phone. versionCode 479.
+- Advanced parts 29 chip thinning and removal rate, 30 thread milling, 31 holding tabs, 32 spoilboard surfacing.
+- Not compiled, not tested on a phone. versionCode 480. Mouse (item 40) still not in.

@@ -94,25 +94,8 @@ internal val CNC_MORE: List<MoreTool> = listOf(
             }
         }),
     // 2 More than one cut in a job
-    MoreTool("2", "More than one cut in a job", "এক কাজে একাধিক কাট", "time and bit changes of three cuts", "তিন কাটের সময় ও বিট বদল",
-        inputs = listOf(inp("CUT 1 min", "কাট ১ মিনিট", "3.2"), inp("BIT 1 mm", "বিট ১ mm", "6"), inp("CUT 2 min", "কাট ২ মিনিট", "0.7"), inp("BIT 2 mm", "বিট ২ mm", "5"),
-            inp("CUT 3 min", "কাট ৩ মিনিট", "5.7"), inp("BIT 3 mm", "বিট ৩ mm", "6"), inp("CHANGE min", "বিট বদল মিনিট", "1")),
-        calc = { v ->
-            if (!v.has(7)) emptyList()
-            else {
-                val bits = listOf(v[1]!!, v[3]!!, v[5]!!)
-                val total = v[0]!! + v[2]!! + v[4]!!
-                var changes = 0
-                for (i in 1 until bits.size) if (bits[i] != bits[i - 1]) changes++
-                val grouped = bits.toSet().size - 1
-                val change = v[6]!!
-                listOf(
-                    mo("TOTAL min", "মোট মিনিট", total + changes * change, 1), mo("CHANGES", "বিট বদল", changes.toDouble(), 0), mo("IF GROUPED", "একই বিট একসাথে", grouped.toDouble(), 0),
-                    mo("SAVED min", "বাঁচে মিনিট", (changes - grouped) * change, 1),
-                    note("Put the cuts that use the same bit one after the other to save changes. (No drag to reorder in this build.)", "একই বিটের কাট পর পর রাখলে বিট বদল কমে। (এই বিল্ডে টেনে সাজানো নেই।)"),
-                )
-            }
-        }),
+    MoreTool("2", "More than one cut in a job", "এক কাজে একাধিক কাট", "drag the cuts into order; time and bit changes", "কাট টেনে সাজান; সময় ও বিট বদল",
+        custom = { MoreCutOrder() }),
     // 3 Sheet use (nesting)
     MoreTool("3", "Sheet use (nesting)", "শিটের ব্যবহার", "sheets for a number of equal parts", "সমান পার্টের জন্য কয় শিট",
         inputs = listOf(inp("SHEET W mm", "শিট প্রস্থ mm", "2440"), inp("SHEET H mm", "শিট উচ্চতা mm", "1220"), inp("GAP mm", "ফাঁক mm", "10"),
@@ -395,7 +378,7 @@ internal val CNC_MORE: List<MoreTool> = listOf(
                     note("Equal pieces only, in straight rows (guillotine cuts). Mixed sizes need a cutting program.", "শুধু সমান টুকরো, সোজা সারিতে। মিশ্র মাপে কাটিং প্রোগ্রাম লাগে।"))
             }
         }),
-)
+) + CNC_MORE_ADVANCED
 
 /** The row of the CNC page that holds all further parts: a dropdown to choose one, then its card. */
 @Composable
@@ -405,43 +388,50 @@ internal fun CncMoreSection(env: MoreEnv) {
     val tool = CNC_MORE[at.coerceIn(0, CNC_MORE.size - 1)]
     val ink = GColors.TextPrimary
     val amber = GColors.Amber
-    var vals by remember(at) { mutableStateOf(tool.inputs.map { it.third }) }
-    var choice by remember(at) { mutableStateOf(0) }
     CncDrop(t("Part", "অংশ"), tool.no + " · " + t(tool.en, tool.bn), dropOpen, { dropOpen = it }, modifier = Modifier.fillMaxWidth(), menuWidth = 300) {
         CncMenuList(CNC_MORE.map { it.no + " · " + t(it.en, it.bn) }, at) { at = it; dropOpen = false }
     }
     BasicText(t(tool.hintEn, tool.hintBn) + " · " + t("demo rules", "ডেমো নিয়ম"), style = label(11, GColors.TextSecondary))
     CncCard {
         val custom = tool.custom
-        if (custom != null) custom(env)
-        else {
-            if (tool.choices.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tool.choices.forEachIndexed { i, c -> CncPill(t(c.first, c.second), Modifier.weight(1f), lit = choice == i) { choice = i } }
-            }
-            tool.inputs.indices.chunked(3).forEach { line ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    line.forEach { k ->
-                        CncValue(t(tool.inputs[k].first, tool.inputs[k].second), vals.getOrNull(k) ?: "", ink) { text ->
-                            vals = vals.mapIndexed { j, old -> if (j == k) text else old }
-                        }
+        if (custom != null) custom(env) else MoreToolBody(tool)
+    }
+}
+
+/** The inputs, the choice pills and the answer boxes of one ready tool (also used for the kinds of an own machine type). */
+@Composable
+internal fun MoreToolBody(tool: MoreTool) {
+    val ink = GColors.TextPrimary
+    val amber = GColors.Amber
+    var vals by remember(tool.no) { mutableStateOf(tool.inputs.map { it.third }) }
+    var choice by remember(tool.no) { mutableStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (tool.choices.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            tool.choices.forEachIndexed { i, c -> CncPill(t(c.first, c.second), Modifier.weight(1f), lit = choice == i) { choice = i } }
+        }
+        tool.inputs.indices.chunked(3).forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                line.forEach { k ->
+                    CncValue(t(tool.inputs[k].first, tool.inputs[k].second), vals.getOrNull(k) ?: "", ink) { text ->
+                        vals = vals.mapIndexed { j, old -> if (j == k) text else old }
                     }
+                }
+                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        val numbers: List<Double?> = tool.inputs.indices.map { k -> cncAny(vals.getOrNull(k) ?: "") } + (if (tool.choices.isEmpty()) emptyList<Double?>() else listOf<Double?>(choice.toDouble()))
+        val results = tool.calc(numbers)
+        if (results.isEmpty()) BasicText(t("Type the numbers to see the answer.", "উত্তর দেখতে সংখ্যা লিখুন।"), style = label(11, GColors.TextSecondary))
+        else {
+            val notes = results.filter { it.first.startsWith("~") }
+            val boxes = results.filter { !it.first.startsWith("~") }
+            boxes.chunked(3).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    line.forEach { r -> CncShown(t(r.first, r.second), r.third, amber) }
                     repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            val numbers: List<Double?> = tool.inputs.indices.map { k -> cncAny(vals.getOrNull(k) ?: "") } + (if (tool.choices.isEmpty()) emptyList<Double?>() else listOf<Double?>(choice.toDouble()))
-            val results = tool.calc(numbers)
-            if (results.isEmpty()) BasicText(t("Type the numbers to see the answer.", "উত্তর দেখতে সংখ্যা লিখুন।"), style = label(11, GColors.TextSecondary))
-            else {
-                val notes = results.filter { it.first.startsWith("~") }
-                val boxes = results.filter { !it.first.startsWith("~") }
-                boxes.chunked(3).forEach { line ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        line.forEach { r -> CncShown(t(r.first, r.second), r.third, amber) }
-                        repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-                notes.forEach { n -> BasicText(t(n.first.drop(1), n.second), style = label(11, GColors.TextSecondary)) }
-            }
+            notes.forEach { n -> BasicText(t(n.first.drop(1), n.second), style = label(11, GColors.TextSecondary)) }
         }
     }
 }
@@ -674,7 +664,8 @@ private fun MoreSetupSheet(env: MoreEnv) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(env.jobText, style = label(12, GColors.TextPrimary, FontWeight.Medium))
         CncPill(t("Share this sheet", "এই শিট শেয়ার করুন"), Modifier.fillMaxWidth(), lit = true) { shareText(context, env.jobText) }
-        BasicText(t("Shared as text (not a PDF). It follows the machine, material, bit and values set on the page.", "লেখা আকারে শেয়ার হয় (PDF নয়)। পেজে বাছা মেশিন, মেটেরিয়াল, বিট ও মান অনুযায়ী বদলায়।"), style = label(10, GColors.TextSecondary))
+        CncPill(t("Save as PDF and share", "PDF করে শেয়ার করুন"), Modifier.fillMaxWidth()) { cncShareSheetPdf(context, t("CNC setup sheet", "CNC সেটআপ শিট"), env.jobText) }
+        BasicText(t("Shared as text or as a PDF. It follows the machine, material, bit and values set on the page.", "লেখা বা PDF আকারে শেয়ার হয়। পেজে বাছা মেশিন, মেটেরিয়াল, বিট ও মান অনুযায়ী হয়।"), style = label(10, GColors.TextSecondary))
     }
 }
 
@@ -831,6 +822,7 @@ private fun MoreSendReceive(env: MoreEnv) {
         MoreTextBox(paste, t("Paste a list you received here.", "পাওয়া তালিকা এখানে পেস্ট করুন।"), 110) { paste = it; done = -1 }
         CncPill(t("Add the pasted list", "পেস্ট করা তালিকা যোগ করুন"), Modifier.fillMaxWidth()) { done = env.importLists(paste); if (done > 0) paste = "" }
         if (done >= 0) BasicText(if (done > 0) done.toString() + t(" rows added to your lists.", " সারি আপনার তালিকায় যোগ হয়েছে।") else t("No valid row found in the text.", "লেখায় কোনো সঠিক সারি পাওয়া যায়নি।"), style = label(11, if (done > 0) MoreGreen else MoreRed, FontWeight.SemiBold))
-        BasicText(t("Only your own entries are sent, as plain text; the ready-made demo lists stay out. Receiving adds to your lists and does not remove anything. Updates of maker data by the internet are not in this build.", "শুধু আপনার নিজের যোগ করা সারি সাধারণ লেখায় যায়; তৈরি ডেমো তালিকা যায় না। নিলে আপনার তালিকায় যোগ হয়, কিছু মোছে না। ইন্টারনেটে কোম্পানির ডাটা আপডেট এই বিল্ডে নেই।"), style = label(10, GColors.TextSecondary))
+        BasicText(t("Only your own entries are sent, as plain text; the ready-made demo lists stay out. Receiving adds to your lists and does not remove anything.", "শুধু আপনার নিজের এন্ট্রি লেখা আকারে যায়; তৈরি ডেমো তালিকা যায় না। নেওয়া মানে যোগ করা, কিছু মোছে না।"), style = label(10, GColors.TextSecondary))
+        CncOnlineUpdate(env.importLists)
     }
 }
