@@ -563,7 +563,6 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
     val exportPage = rememberChromePage()
     Column(
         modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
-            .pageSwipe(onLeft = { onPage("elcn") }, onRight = { onPage("conv") })
             .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),

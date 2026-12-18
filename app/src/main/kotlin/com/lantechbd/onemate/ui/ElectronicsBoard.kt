@@ -1230,8 +1230,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
-                // The board, the row of parts and the tool row use their own moves; a sideways move anywhere else turns the page
-                .pageSwipe(onLeft = { onPage("cnc") }, onRight = { onPage("elec") })
+                // v0.1.317.1: no sideways page turn on this page the page
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),

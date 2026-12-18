@@ -134,3 +134,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Not compiled, not tested on a phone. Version 0.1.316.1 (versionCode 469).
 - `ToolHeader` has `onPages`; `PagesButton` (`ui/PageExport.kt`) stands right of the download icon. A tap opens `PageChooserSheet`, which now takes `current` (the open full page, amber) and hangs under the icon at the top right; Back or a tap outside closes it. `CalcScreen` passes `current` from `nav.tool`.
 - Not compiled, not tested on a phone. Version 0.1.317 (versionCode 470).
+- `pageSwipe` is removed from the Electrical, Electronics and CNC pages: a drag there no longer changes the page. These pages open from the four-square menu or the Back path only.
+- Not compiled, not tested on a phone. Version 0.1.317.1 (versionCode 471).

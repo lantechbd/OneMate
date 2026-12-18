@@ -501,7 +501,6 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
-                .pageSwipe(onLeft = { onPage("basic") }, onRight = { onPage("elcn") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),

@@ -331,7 +331,8 @@ internal fun Modifier.pageFlip(): Modifier = composed {
                         // v0.1.294: the ring is Basic - Scientific - Convert - Electrical - Electronics - Basic. The last
                         // two are full pages: from Convert the next one is Electrical, from Basic the one before is
                         // Electronics. They open without the turning picture.
-                        val jump = if (here == 1 && left) "elechome" else if (here == 0 && !left) "cnchome" else null
+                        // v0.1.317.1: Electrical, Electronics and CNC are out of the ring (a drag there changed the page by mistake); only the menu opens them
+                        val jump: String? = null
                         val open = FlipUi.openPage
                         if (jump != null && open != null) {
                             swallow = true
