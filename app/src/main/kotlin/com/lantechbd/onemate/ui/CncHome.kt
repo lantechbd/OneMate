@@ -90,6 +90,93 @@ private val CNC_LASER = listOf(
     CncLaser("Card 300 g", "কার্ড 300 g", 15, 60, 1, 0.1), CncLaser("Engrave wood", "কাঠে খোদাই", 20, 300, 1, 0.0),
 )
 
+/**
+ * v0.1.304: a small tool of the "Everything CNC" tiles. [inputs] are (English, Bengali, start value); [calc] gets the typed
+ * numbers (null where the text is not a number) and returns (English, Bengali, shown value) lines, or an empty list.
+ */
+private class CncTool(val en: String, val bn: String, val hintEn: String, val hintBn: String, val inputs: List<Triple<String, String, String>>, val calc: (List<Double?>) -> List<Triple<String, String, String>>)
+
+private fun cncOut(en: String, bn: String, v: Double, digits: Int = 2) = Triple(en, bn, cncFmt(v, digits))
+
+private val CNC_TOOLS = listOf(
+    CncTool("Feed and speed", "ফিড ও স্পিড", "feed = rpm x flutes x chip load", "ফিড = rpm x ফ্লুট x চিপ লোড",
+        listOf(Triple("RPM", "rpm", "18000"), Triple("FLUTES", "ফ্লুট", "2"), Triple("CHIP LOAD mm", "চিপ লোড mm", "0.1")),
+    ) { v ->
+        val r = v[0]; val f = v[1]; val c = v[2]
+        if (r == null || f == null || c == null) emptyList()
+        else listOf(cncOut("FEED mm/min", "ফিড mm/min", r * f * c, 0), cncOut("FEED in/min", "ফিড in/min", r * f * c / 25.4, 1))
+    },
+    CncTool("Sheet use", "শিটের ব্যবহার", "parts on a sheet, in rows", "শিটে কয়টা পার্ট বসে",
+        listOf(Triple("SHEET W mm", "শিট প্রস্থ mm", "2440"), Triple("SHEET H mm", "শিট উচ্চতা mm", "1220"), Triple("GAP mm", "ফাঁক mm", "10"),
+            Triple("PART W mm", "পার্ট প্রস্থ mm", "400"), Triple("PART H mm", "পার্ট উচ্চতা mm", "300")),
+    ) { v ->
+        val sw = v[0]; val sh = v[1]; val g = v[2] ?: 0.0; val pw = v[3]; val ph = v[4]
+        if (sw == null || sh == null || pw == null || ph == null) emptyList()
+        else {
+            fun fit(w: Double, h: Double): Int = (Math.floor((sw + g) / (w + g)) * Math.floor((sh + g) / (h + g))).toInt()
+            val a = fit(pw, ph); val b = fit(ph, pw)
+            val n = maxOf(a, b)
+            listOf(cncOut("PARTS", "পার্ট", n.toDouble(), 0), cncOut("USE %", "ব্যবহার %", n * pw * ph / (sw * sh) * 100.0, 1), Triple("TURNED", "ঘোরানো", if (b > a) "yes" else "no"))
+        }
+    },
+    CncTool("Cut time", "কাটের সময়", "length x passes ÷ feed", "দৈর্ঘ্য x পাস ÷ ফিড",
+        listOf(Triple("LENGTH m", "দৈর্ঘ্য m", "7.32"), Triple("PASSES", "পাস", "2"), Triple("FEED mm/min", "ফিড mm/min", "2000")),
+    ) { v ->
+        val l = v[0]; val p = v[1]; val f = v[2]
+        if (l == null || p == null || f == null) emptyList()
+        else listOf(cncOut("MINUTES", "মিনিট", l * 1000.0 * p / f, 1), cncOut("HOURS", "ঘণ্টা", l * 1000.0 * p / f / 60.0, 2))
+    },
+    CncTool("Bit cost", "বিটের খরচ", "price per metre of cut", "প্রতি মিটার কাটের খরচ",
+        listOf(Triple("BIT PRICE", "বিটের দাম", "1500"), Triple("LIFE m", "আয়ু m", "300"), Triple("JOB LENGTH m", "কাজের দৈর্ঘ্য m", "7.32")),
+    ) { v ->
+        val p = v[0]; val life = v[1]; val j = v[2]
+        if (p == null || life == null || j == null) emptyList()
+        else listOf(cncOut("PER METRE", "প্রতি মিটার", p / life, 2), cncOut("THIS JOB", "এই কাজে", p / life * j, 2))
+    },
+    CncTool("Unit convert", "ইউনিট বদল", "mm, inch and speed", "মিমি, ইঞ্চি ও গতি",
+        listOf(Triple("MM", "mm", "25.4"), Triple("MM/MIN", "mm/min", "2000"), Triple("INCH", "ইঞ্চি", "1")),
+    ) { v ->
+        val mm = v[0]; val f = v[1]; val inch = v[2]
+        if (mm == null || f == null || inch == null) emptyList()
+        else listOf(cncOut("INCH", "ইঞ্চি", mm / 25.4, 4), cncOut("IN/MIN", "in/min", f / 25.4, 2), cncOut("MM", "mm", inch * 25.4, 3))
+    },
+    CncTool("Taper and angle", "ঢাল ও কোণ", "V-bit: width at the top from depth", "V-বিট: গভীরতা থেকে উপরের প্রস্থ",
+        listOf(Triple("V ANGLE °", "V কোণ °", "90"), Triple("DEPTH mm", "গভীরতা mm", "2"), Triple("WIDTH mm", "প্রস্থ mm", "3")),
+    ) { v ->
+        val a = v[0]; val d = v[1]; val w = v[2]
+        if (a == null || a <= 0.0 || a >= 180.0) emptyList()
+        else {
+            val k = Math.tan(Math.toRadians(a / 2.0))
+            val out = ArrayList<Triple<String, String, String>>()
+            if (d != null) out.add(cncOut("TOP WIDTH mm", "উপরের প্রস্থ mm", 2.0 * d * k, 3))
+            if (w != null) out.add(cncOut("DEPTH mm", "গভীরতা mm", w / (2.0 * k), 3))
+            out
+        }
+    },
+    CncTool("Hole pitch", "গর্তের দূরত্ব", "holes on a circle", "বৃত্তে সমান দূরত্বে গর্ত",
+        listOf(Triple("CIRCLE DIA mm", "বৃত্তের ব্যাস mm", "100"), Triple("HOLES", "গর্ত", "6")),
+    ) { v ->
+        val d = v[0]; val n = v[1]
+        if (d == null || n == null || n < 2.0) emptyList()
+        else listOf(cncOut("STEP °", "ধাপ °", 360.0 / n, 2), cncOut("CHORD mm", "জ্যা mm", d * Math.sin(Math.PI / n), 3), cncOut("ARC mm", "চাপ mm", Math.PI * d / n, 3))
+    },
+    CncTool("Arc and radius", "চাপ ও ব্যাসার্ধ", "radius of a circle through three points", "তিন বিন্দুর মধ্য দিয়ে বৃত্তের ব্যাসার্ধ",
+        listOf(Triple("X1", "X1", "0"), Triple("Y1", "Y1", "0"), Triple("X2", "X2", "50"), Triple("Y2", "Y2", "20"), Triple("X3", "X3", "100"), Triple("Y3", "Y3", "0")),
+    ) { v ->
+        if (v.any { it == null }) emptyList()
+        else {
+            val x1 = v[0]!!; val y1 = v[1]!!; val x2 = v[2]!!; val y2 = v[3]!!; val x3 = v[4]!!; val y3 = v[5]!!
+            val d = 2.0 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+            if (Math.abs(d) < 1e-9) listOf(Triple("RADIUS", "ব্যাসার্ধ", "straight line"))
+            else {
+                val ux = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / d
+                val uy = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / d
+                listOf(cncOut("RADIUS mm", "ব্যাসার্ধ mm", Math.hypot(x1 - ux, y1 - uy), 3), cncOut("CENTRE X", "কেন্দ্র X", ux, 3), cncOut("CENTRE Y", "কেন্দ্র Y", uy, 3))
+            }
+        }
+    },
+)
+
 /** v0.1.302.1: the owner's own machines, materials and bits, kept on the phone (the ready-made ones are not stored). */
 private object CncStore {
     private fun prefs(c: Context) = c.getSharedPreferences("onemate_cnc", Context.MODE_PRIVATE)
@@ -131,6 +218,12 @@ private fun cncFmt(d: Double, digits: Int = 2): String {
 private fun cncNum(text: String): Double? {
     val d = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
     return if (d.isNaN() || d.isInfinite() || d <= 0.0) null else d
+}
+
+/** A number typed in a small tool: any finite number, zero included. */
+private fun cncAny(text: String): Double? {
+    val d = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
+    return if (d.isNaN() || d.isInfinite()) null else d
 }
 
 /** The five cutting values of a job. */
@@ -245,6 +338,18 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var plungeText by remember { mutableStateOf("") }
     var depthText by remember { mutableStateOf("") }
     var stepText by remember { mutableStateOf("") }
+    // v0.1.304: the kind of cut (0 profile, 1 pocket, 2 drill) and the numbers that belong to it
+    var cutKind by remember { mutableStateOf(0) }
+    var side by remember { mutableStateOf(0) } // 0 outside, 1 inside, 2 on the line
+    var tabsText by remember { mutableStateOf("4") }
+    var finish by remember { mutableStateOf(false) }
+    var pocketW by remember { mutableStateOf("200") }
+    var pocketL by remember { mutableStateOf("300") }
+    var holesText by remember { mutableStateOf("12") }
+    var holeDepthText by remember { mutableStateOf("18") }
+    // v0.1.304: the small tools of the "Everything CNC" tiles
+    var toolAt by remember { mutableStateOf(-1) }
+    var toolVals by remember { mutableStateOf(listOf<String>()) }
 
     // v0.1.301.1: the lists can be added to and edited; the ready-made entries stay first, the owner's own entries follow
     val context = LocalContext.current
@@ -276,13 +381,24 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     }
 
     val thick = cncNum(thickText) ?: 0.0
-    val length = cncNum(lengthText) ?: 0.0
+    val typedLength = cncNum(lengthText) ?: 0.0
     val chip = now.feed / (now.rpm * bit.flutes)
     val low = material.chipLow * bit.dia / 6.0
     val high = material.chipHigh * bit.dia / 6.0
     val mid = (low + high) / 2.0
-    val passes = if (now.depth > 0.0 && thick > 0.0) ceil(thick / now.depth - 1e-9).toInt().coerceAtLeast(1) else 0
-    val minutes = if (now.feed > 0.0) length * 1000.0 * passes / now.feed else 0.0
+    // v0.1.304: what the kind of cut changes. Profile: the typed length (a finish pass adds one trip). Pocket: the path is
+    // rows of the pocket length, one row each step-over. Drill: pecks of the depth per pass down each hole at the plunge speed.
+    val stepMm = bit.dia * now.step / 100.0
+    val pocketRows = if (stepMm > 0.0) ceil((cncNum(pocketW) ?: 0.0) / stepMm - 1e-9).toInt().coerceAtLeast(1) else 1
+    val pocketPath = pocketRows * (cncNum(pocketL) ?: 0.0) / 1000.0
+    val holes = cncNum(holesText)?.toInt() ?: 0
+    val holeDepth = cncNum(holeDepthText) ?: 0.0
+    val length = if (cutKind == 1) pocketPath else typedLength
+    val total = if (cutKind == 2) holeDepth else thick
+    val passes = (if (now.depth > 0.0 && total > 0.0) ceil(total / now.depth - 1e-9).toInt().coerceAtLeast(1) else 0) +
+        (if (cutKind == 0 && finish && thick > 0.0) 1 else 0)
+    val minutes = if (cutKind == 2) { if (now.plunge > 0.0) holes * holeDepth / now.plunge else 0.0 }
+        else if (now.feed > 0.0) length * 1000.0 * passes / now.feed else 0.0
 
     // What does not fit, each with ways out: (text, list of (name of the way, the values it sets))
     val faults = ArrayList<Pair<String, List<Pair<String, CncValues>>>>()
@@ -314,6 +430,14 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
         if (now.depth > bit.dia * material.depth * 1.5) faults.add(
             t("Depth per pass ${cncFmt(now.depth)} mm is deep for a ${cncFmt(bit.dia, 3)} mm bit in ${material.en}.", "${material.bn}-এ ${cncFmt(bit.dia, 3)} mm বিটের জন্য প্রতি পাসে ${cncFmt(now.depth)} mm বেশি গভীর।") to
                 listOf(t("Depth", "গভীরতা") + " " + cncFmt(bit.dia * material.depth) + " mm" to CncValues(now.rpm, now.feed, now.plunge, bit.dia * material.depth, now.step)),
+        )
+        if (cutKind == 1 && now.step > 70.0) faults.add(
+            t("Step-over ${cncFmt(now.step, 0)} % is wide for a pocket: the bit is buried and the floor gets ridges.", "পকেটের জন্য স্টেপ-ওভার ${cncFmt(now.step, 0)} % বেশি: বিটের চাপ বাড়ে, তলায় দাগ থাকে।") to
+                listOf(t("Step-over", "স্টেপ-ওভার") + " 40 %" to CncValues(now.rpm, now.feed, now.plunge, now.depth, 40.0)),
+        )
+        if (cutKind == 2 && holeDepth > 0.0 && now.depth > bit.dia * 1.5) faults.add(
+            t("Peck ${cncFmt(now.depth)} mm is deep for a ${cncFmt(bit.dia, 3)} mm bit: the chips cannot leave the hole.", "${cncFmt(bit.dia, 3)} mm বিটের জন্য পেক ${cncFmt(now.depth)} mm বেশি: কুচি বের হতে পারে না।") to
+                listOf(t("Peck", "পেক") + " " + cncFmt(bit.dia) + " mm" to CncValues(now.rpm, now.feed, now.plunge, bit.dia, now.step)),
         )
         if (now.plunge > now.feed) faults.add(
             t("Plunge is faster than feed.", "প্লাঞ্জ ফিডের চেয়ে দ্রুত।") to listOf(t("Plunge", "প্লাঞ্জ") + " " + cncFmt(now.feed / 3.0, 0) to CncValues(now.rpm, now.feed, now.feed / 3.0, now.depth, now.step)),
@@ -349,8 +473,8 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var lKerf by remember(laserAt) { mutableStateOf(cncFmt(laserRow.kerf)) }
 
     val help = t(
-        "Shelf: tap a machine, a material or a bit, or drag it onto the job cards. Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
-        "শেলফ: মেশিন, ম্যাটেরিয়াল বা বিটে ট্যাপ করুন, অথবা টেনে জবের কার্ডের উপর ছাড়ুন। অটো rpm, ফিড, প্লাঞ্জ, প্রতি পাসের গভীরতা ও স্টেপ-ওভার বসায়; কোনো ঘরে লিখলে অটো বন্ধ হয়। মান না মিললে লাল কার্ড কারণ বলে; তার বাটনে ট্যাপ করলে ঠিক হয়। তালিকার সংখ্যাগুলো ডেমো মান (সাধারণ নিয়ম): কাটার আগে আপনার বিটের কোম্পানির চার্ট মিলিয়ে নিন।",
+        "Shelf: tap a machine, a material or a bit, or drag it onto the job cards. Cut: choose Profile, Pocket or Drill; each has its own boxes. The tiles at the bottom are small tools (feed, sheet use, time, bit cost, units, V-bit, hole circle, arc). A sideways move over the page turns to Basic (to the left) or back to Electronics (to the right). Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
+        "শেলফ: মেশিন, ম্যাটেরিয়াল বা বিটে ট্যাপ করুন, অথবা টেনে জবের কার্ডের উপর ছাড়ুন। কাট: প্রোফাইল, পকেট বা ড্রিল বেছে নিন; প্রতিটার নিজের ঘর আছে। নিচের টাইলগুলো ছোট টুল (ফিড, শিটের ব্যবহার, সময়, বিটের খরচ, ইউনিট, V-বিট, গর্তের বৃত্ত, চাপ)। পেজের উপর আঙুল পাশে টানলে Basic (বাঁয়ে) বা Electronics (ডানে) আসে। অটো rpm, ফিড, প্লাঞ্জ, প্রতি পাসের গভীরতা ও স্টেপ-ওভার বসায়; কোনো ঘরে লিখলে অটো বন্ধ হয়। মান না মিললে লাল কার্ড কারণ বলে; তার বাটনে ট্যাপ করলে ঠিক হয়। তালিকার সংখ্যাগুলো ডেমো মান (সাধারণ নিয়ম): কাটার আগে আপনার বিটের কোম্পানির চার্ট মিলিয়ে নিন।",
     )
     val amber = GColors.Amber
     val ink = GColors.TextPrimary
@@ -359,6 +483,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
+                .pageSwipe(onLeft = { onPage("basic") }, onRight = { onPage("elcn") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
@@ -481,6 +606,43 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         BasicText(t("Own entries are kept on this phone.", "নিজের যোগ করা এন্ট্রি এই ফোনে সেভ থাকে।"), style = label(10, GColors.TextSecondary))
                     }
 
+                    // v0.1.304: the kind of cut, and the numbers that belong to it
+                    CncCard {
+                        BasicText(t("CUT · tap to choose the kind", "কাট · ধরন বেছে নিন"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(t("Profile", "প্রোফাইল"), t("Pocket", "পকেট"), t("Drill", "ড্রিল")).forEachIndexed { i, name ->
+                                CncPill(name, Modifier.weight(1f), lit = cutKind == i) { cutKind = i }
+                            }
+                        }
+                        if (cutKind == 0) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(t("Outside", "বাইরে"), t("Inside", "ভিতরে"), t("On line", "লাইনে")).forEachIndexed { i, name ->
+                                    CncPill(name, Modifier.weight(1f), lit = side == i, tone = CncBlue) { side = i }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CncValue(t("TABS", "ট্যাব"), tabsText, ink) { tabsText = it }
+                                CncShown(t("PATH OFFSET mm", "পাথ অফসেট mm"), (if (side == 0) "+" else if (side == 1) "-" else "") + (if (side == 2) "0" else cncFmt(bit.dia / 2.0, 3)), CncBlue)
+                                CncPill(if (finish) t("Finish pass: on", "ফিনিশ পাস: চালু") else t("Finish pass: off", "ফিনিশ পাস: বন্ধ"), Modifier.weight(1f).padding(top = 8.dp), lit = finish) { finish = !finish }
+                            }
+                            BasicText(t("Outside: the centre of the bit runs half a bit away from the line, outside it, so the part keeps its size. Inside is for a hole. Tabs hold the part in the sheet; cut them off after. A finish pass adds one more trip.", "বাইরে: বিটের কেন্দ্র লাইন থেকে বিটের অর্ধেক বাইরে চলে, তাই পার্টের মাপ ঠিক থাকে। ভিতরে মানে গর্ত। ট্যাব পার্টকে শিটের সাথে ধরে রাখে, পরে কেটে ফেলুন। ফিনিশ পাসে আরেকবার ঘোরে।"), style = label(10, GColors.TextSecondary))
+                        } else if (cutKind == 1) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CncValue(t("WIDTH mm", "প্রস্থ mm"), pocketW, ink) { pocketW = it }
+                                CncValue(t("LENGTH mm", "দৈর্ঘ্য mm"), pocketL, ink) { pocketL = it }
+                                CncShown(t("ROWS", "সারি"), pocketRows.toString(), ink)
+                            }
+                            BasicText(t("The pocket is cleared in rows, one row for each step-over of the bit; the depth is the thickness box below. Path ${cncFmt(pocketPath, 2)} m.", "পকেট সারি ধরে কাটা হয়, বিটের প্রতি স্টেপ-ওভারে এক সারি; গভীরতা নিচের পুরুত্বের ঘর। পাথ ${cncFmt(pocketPath, 2)} m।"), style = label(10, GColors.TextSecondary))
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CncValue(t("HOLES", "গর্ত"), holesText, ink) { holesText = it }
+                                CncValue(t("HOLE DEPTH mm", "গর্তের গভীরতা mm"), holeDepthText, ink) { holeDepthText = it }
+                                CncShown(t("PECKS / HOLE", "পেক / গর্ত"), passes.toString(), ink)
+                            }
+                            BasicText(t("The bit goes down one peck (the depth per pass) at a time and comes up to clear the chips. The time counts the plunge moves only, not the fast moves between holes.", "বিট একবারে একটা পেক (প্রতি পাসের গভীরতা) নামে, কুচি বের করতে উঠে আসে। সময় শুধু নামার গতি ধরে, গর্ত থেকে গর্তে দ্রুত চলা ধরে না।"), style = label(10, GColors.TextSecondary))
+                        }
+                    }
+
                     // The live picture: the bit turns with the rpm, moves with the feed and goes down pass by pass
                     CncCard {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -525,7 +687,11 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                                 drawCircle(Color(0xFFC8A26A).copy(alpha = 1f - f), 2.2.dp.toPx(), Offset(x - width - f * 26.dp.toPx() - k * 3.dp.toPx(), top - f * (10 + k * 5).dp.toPx()))
                             }
                         }
-                        BasicText(t("$passes passes of ${cncFmt(now.depth)} mm in ${cncFmt(thick)} mm", "${cncFmt(thick)} mm-এ ${cncFmt(now.depth)} mm করে $passes পাস"), style = label(11, GColors.TextSecondary))
+                        BasicText(
+                            if (cutKind == 2) t("$passes pecks of ${cncFmt(now.depth)} mm in ${cncFmt(holeDepth)} mm", "${cncFmt(holeDepth)} mm-এ ${cncFmt(now.depth)} mm করে $passes পেক")
+                            else t("$passes passes of ${cncFmt(now.depth)} mm in ${cncFmt(thick)} mm", "${cncFmt(thick)} mm-এ ${cncFmt(now.depth)} mm করে $passes পাস"),
+                            style = label(11, GColors.TextSecondary),
+                        )
                     }
 
                     CncCard {
@@ -545,8 +711,9 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CncValue(t("THICKNESS mm", "পুরুত্ব mm"), thickText, ink) { v -> thickText = v }
-                            CncValue(t("CUT LENGTH m", "কাটের দৈর্ঘ্য m"), lengthText, ink) { v -> lengthText = v }
-                            CncShown(t("PASSES", "পাস"), passes.toString(), ink)
+                            if (cutKind == 0) CncValue(t("CUT LENGTH m", "কাটের দৈর্ঘ্য m"), lengthText, ink) { v -> lengthText = v }
+                            else CncShown(t("PATH LENGTH m", "পাথের দৈর্ঘ্য m"), if (cutKind == 1) cncFmt(pocketPath, 2) else "-", ink)
+                            CncShown(if (cutKind == 2) t("PECKS", "পেক") else t("PASSES", "পাস"), passes.toString(), ink)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CncShown(t("CHIP LOAD mm", "চিপ লোড mm"), cncFmt(chip, 3), if (chip > high * 1.02 || chip < low * 0.98) CncRed else amber)
@@ -587,6 +754,50 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             CncValue(t("KERF mm", "কার্ফ mm"), lKerf, ink) { lKerf = it }
                         }
                         BasicText(t("Start from these and run a small test cut: lasers of the same power differ.", "এখান থেকে শুরু করে ছোট একটা টেস্ট কাট দিন: একই পাওয়ারের লেজারও আলাদা আচরণ করে।"), style = label(11, GColors.TextSecondary))
+                    }
+                }
+                // v0.1.304: "Everything CNC": small tools in tiles; a tap opens one under the tiles
+                BasicText(t("EVERYTHING CNC · tap a tile", "সব CNC · টাইলে ট্যাপ করুন"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+                CNC_TOOLS.indices.chunked(2).forEach { line ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        line.forEach { i ->
+                            val tool = CNC_TOOLS[i]
+                            Column(
+                                Modifier.weight(1f).height(66.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface)
+                                    .border(1.5.dp, if (toolAt == i) amber else Color.Transparent, RoundedCornerShape(14.dp))
+                                    .clickable { if (toolAt == i) toolAt = -1 else { toolAt = i; toolVals = tool.inputs.map { it.third } } }.padding(10.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                BasicText(t(tool.en, tool.bn), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, ink, FontWeight.Bold))
+                                BasicText(t(tool.hintEn, tool.hintBn), maxLines = 2, overflow = TextOverflow.Ellipsis, style = label(10, GColors.TextSecondary))
+                            }
+                        }
+                        repeat(2 - line.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                if (toolAt in CNC_TOOLS.indices) {
+                    val tool = CNC_TOOLS[toolAt]
+                    val numbers = tool.inputs.indices.map { k -> cncAny(toolVals.getOrNull(k) ?: "") }
+                    val results = tool.calc(numbers)
+                    CncCard {
+                        BasicText(t(tool.en, tool.bn), style = label(14, ink, FontWeight.Bold))
+                        tool.inputs.indices.chunked(3).forEach { line ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                line.forEach { k ->
+                                    CncValue(t(tool.inputs[k].first, tool.inputs[k].second), toolVals.getOrNull(k) ?: "", ink) { text ->
+                                        toolVals = toolVals.mapIndexed { j, old -> if (j == k) text else old }
+                                    }
+                                }
+                                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                        if (results.isEmpty()) BasicText(t("Type the numbers to see the answer.", "উত্তর দেখতে সংখ্যা লিখুন।"), style = label(11, GColors.TextSecondary))
+                        else results.chunked(3).forEach { line ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                line.forEach { r -> CncShown(t(r.first, r.second), r.third, amber) }
+                                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
                     }
                 }
                 BasicText(

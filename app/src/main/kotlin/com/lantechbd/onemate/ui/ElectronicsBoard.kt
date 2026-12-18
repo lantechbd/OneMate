@@ -888,7 +888,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
                 // The board, the row of parts and the tool row use their own moves; a sideways move anywhere else turns the page
-                .pageSwipe(onLeft = { onPage("basic") }, onRight = { onPage("elec") })
+                .pageSwipe(onLeft = { onPage("cnc") }, onRight = { onPage("elec") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),

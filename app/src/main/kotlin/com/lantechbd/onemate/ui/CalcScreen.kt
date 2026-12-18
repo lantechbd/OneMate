@@ -357,7 +357,7 @@ fun CalcContent(
         when (page) {
             "elec", "elechome" -> { onLeaveMode(); nav.go(tool = "elechome") }
             "elcn", "elcnboard" -> { onLeaveMode(); nav.go(tool = "elcnboard") }
-            "cnc" -> { onLeaveMode(); nav.go(tool = "cnchome") }
+            "cnc", "cnchome" -> { onLeaveMode(); nav.go(tool = "cnchome") }
             else -> {
                 val wantSci = page == "sci"
                 if (UiSettings.sci != wantSci) UiSettings.setSci(context, wantSci)

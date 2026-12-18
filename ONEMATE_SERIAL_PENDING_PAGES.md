@@ -95,3 +95,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.299 (2026-12-19)
 - Done: K-24 CNC page first version (demo values); K-26 Share and Download on the full pages; K-27 large Electronics board moved with two fingers.
+
+## v0.1.304 (2026-12-19)
+- Done: K-24.1 CNC cut kinds, eight tiles, CNC in the swipe ring.
