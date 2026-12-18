@@ -89,3 +89,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.297 (2026-12-19)
 - Done: K-20 Basic small key corners 6.5 dp; K-21 four squares open the chooser of pages (left) and the home menu (right, Convert).
+
+## v0.1.298 (2026-12-19)
+- Done: K-23 page word CNC with a place-holder page.

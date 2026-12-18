@@ -704,7 +704,8 @@ internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn
     val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
     val ids = listOf(0, 2, 1)
     val names = listOf(t("Basic", "বেসিক"), t("Convert", "কনভার্ট"), t("Scientific", "সায়েন্টিফিক"))
-    val modes = listOf("elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"))
+    // v0.1.298: CNC stands to the right of Electronics
+    val modes = listOf("elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC")
     // Five words can be wider than a narrow screen (Bangla names are longer), so the row may be moved sideways
     Row(modifier.height(30.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         ids.forEach { id ->

@@ -357,6 +357,7 @@ fun CalcContent(
         when (page) {
             "elec", "elechome" -> { onLeaveMode(); nav.go(tool = "elechome") }
             "elcn", "elcnboard" -> { onLeaveMode(); nav.go(tool = "elcnboard") }
+            "cnc" -> { onLeaveMode(); nav.go(tool = "cnchome") }
             else -> {
                 val wantSci = page == "sci"
                 if (UiSettings.sci != wantSci) UiSettings.setSci(context, wantSci)
@@ -520,7 +521,7 @@ fun CalcContent(
                 ModeWords(
                     Modifier.align(Alignment.TopStart).padding(start = 1.dp),
                     // v0.1.287 / v0.1.288: Electrical and Electronics have pages of their own
-                    onMode = { key -> onLeaveMode(); nav.go(tool = if (key == "elec") "elechome" else "elcnboard") },
+                    onMode = { key -> goPage(key) },
                 ) { FlipUi.turnNow(context, convScope) }
             }
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
@@ -907,6 +908,10 @@ fun CalcContent(
             }
             if (toolOpen == "algoanim") {
                 AlgoScreen(onBack = { nav.back() }, help = toolHelp("algoanim"))
+            }
+            if (toolOpen == "cnchome") {
+                // v0.1.298: the CNC page (a place holder until its content is made)
+                CncHomeScreen(onBack = { nav.back() }, onPage = goPage)
             }
             if (toolOpen == "elechome") {
                 // v0.1.287: the Electrical page (live circuit, house load); its tiles open calculators by their catalog link

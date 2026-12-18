@@ -457,18 +457,42 @@ private fun ElecToolTiles(onTool: (String) -> Unit, onAll: () -> Unit) {
 /**
  * v0.1.294: the row of page words on the two full pages of the ring: Basic, Scientific, Convert, Electrical, Electronics.
  * The word of the open page ([active]: "elec" or "elcn") is amber; a tap on another calls [onPick] with "basic", "sci",
- * "conv", "elec" or "elcn".
+ * "conv", "elec", "elcn" or "cnc".
  */
 @Composable
 internal fun PageWords(active: String, onPick: (String) -> Unit) {
     val words = listOf(
         "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
-        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"),
+        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC",
     )
     Row(Modifier.fillMaxWidth().height(30.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         words.forEach { word ->
             Box(Modifier.height(30.dp).clickable { if (word.first != active) onPick(word.first) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                 BasicText(word.second, maxLines = 1, style = label(11, if (word.first == active) GColors.Amber else GColors.TextSecondary, if (word.first == active) FontWeight.Bold else FontWeight.Normal))
+            }
+        }
+    }
+}
+
+/**
+ * v0.1.298: the CNC page. Its content is not made yet: the page only holds its place in the row of pages, so the word
+ * "CNC" has somewhere to lead. It is not part of the ring of the sideways move.
+ */
+@Composable
+internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
+    ReportResult(null)
+    Column(
+        modifier = Modifier.fillMaxSize().background(GColors.Background)
+            .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ToolHeader("CNC", onBack)
+        PageWords("cnc", onPage)
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText("CNC", style = label(28, GColors.Amber, FontWeight.Bold))
+                BasicText(t("This page is being prepared.", "এই পেজ তৈরি হচ্ছে।"), style = label(14, GColors.TextSecondary))
             }
         }
     }
@@ -490,7 +514,7 @@ internal fun PageChooserSheet(onPick: (String) -> Unit) {
     val here = if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic"
     val words = listOf(
         "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
-        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"),
+        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC",
     )
     Box(
         Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = 0.55f))
