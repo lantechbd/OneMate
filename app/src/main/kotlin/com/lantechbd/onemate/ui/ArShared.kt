@@ -12,6 +12,11 @@ import androidx.compose.ui.platform.LocalContext
 // because the other measure tabs and the calibration use them.
 
 /** True while the camera is in full screen: the page above it (OneMate bar, header, tabs) and the phone's bars step aside. */
+/** v0.1.309: the Electronics board in full screen hides the OneMate row on top. */
+internal object BoardFull {
+    var on by mutableStateOf(false)
+}
+
 internal object ArFull {
     var on by mutableStateOf(false)
     /** Set by the camera screen: handles a Back press itself (menu, result, review, full screen) and says whether it did. */

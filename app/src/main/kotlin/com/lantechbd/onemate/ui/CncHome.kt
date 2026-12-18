@@ -489,8 +489,9 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true })
+            // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
             PageWords("cnc", onPage)
+            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false)
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CncPill(t("Router", "রাউটার"), Modifier.weight(1f), lit = !laser) { laser = false }

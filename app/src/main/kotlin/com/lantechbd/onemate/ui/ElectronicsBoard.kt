@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.onSizeChanged
@@ -56,7 +57,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -988,6 +991,18 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var scopeOn by remember { mutableStateOf(false) }
     // v0.1.307: the truth table panel (2 or 3 inputs; the output of every row is tapped on or off)
     var truthOpen by remember { mutableStateOf(false) }
+    // v0.1.309: the board can be pulled down by the thin handle under it (boardH = its height in px, null = as before) and
+    // shown in full screen (only the board and the tool row; the OneMate row is hidden too)
+    var boardH by remember { mutableStateOf<Float?>(null) }
+    var boardBase by remember { mutableStateOf(0f) }
+    var handleTop by remember { mutableStateOf(0f) }
+    var fullBoard by remember { mutableStateOf(false) }
+    val pageScroll = rememberScrollState()
+    val density = LocalDensity.current
+    val screenPx = LocalConfiguration.current.screenHeightDp * density.density
+    androidx.compose.runtime.LaunchedEffect(fullBoard) { BoardFull.on = fullBoard }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { BoardFull.on = false } }
+    BackHandler(enabled = fullBoard) { fullBoard = false }
     var truthN by remember { mutableStateOf(2) }
     val truthOut = remember { mutableStateListOf(false, false, false, true, false, false, false, true) }
     var programMs by remember { mutableStateOf(0L) }
@@ -1134,16 +1149,20 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 .pageSwipe(onLeft = { onPage("cnc") }, onRight = { onPage("elec") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+                .then(if (boardH != null && !fullBoard) Modifier.verticalScroll(pageScroll) else Modifier),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true })
-            PageWords("elcn", onPage)
+            // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
+            if (!fullBoard) {
+                PageWords("elcn", onPage)
+                ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false)
+            }
 
             // The parts, in two rows; the last box turns the row to the logic parts and back
             val shown = BoardKind.entries.filter { it != BoardKind.NETTAG && (it.gate > 0 || it == BoardKind.CONTROLLER || it == BoardKind.GROUND) == logicPage }
             val lines = shown.chunked(5)
-            lines.forEachIndexed { lineIndex, line ->
+            if (!fullBoard) lines.forEachIndexed { lineIndex, line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     line.forEach { kind ->
                         PaletteChip(
@@ -1200,8 +1219,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
 
             // The board
+            val boardBoxMod = if (boardH != null && !fullBoard) Modifier.fillMaxWidth().height(with(density) { boardH!!.toDp() }) else Modifier.weight(1f).fillMaxWidth()
+            Box(boardBoxMod) {
             Canvas(
-                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(boardFill)
+                Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(boardFill)
                     // v0.1.307.1: two fingers on the board belong to the board, not to the app-wide page zoom
                     .ownsPinch()
                     .onGloballyPositioned {
@@ -1420,8 +1441,41 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
             }
 
+            // v0.1.309: the full screen icon at the top right of the board (the cross while the board is in full screen)
+            Box(Modifier.align(Alignment.TopEnd).size(40.dp).clickable { fullBoard = !fullBoard; if (fullBoard) boardH = null }, contentAlignment = Alignment.Center) {
+                SvgIcon(
+                    if (fullBoard) listOf("M6 6l12 12", "M18 6L6 18") else listOf("M15 4h5v5", "M20 4l-6 6", "M9 20H4v-5", "M4 20l6-6"),
+                    20.dp, amber, 2.2f,
+                )
+            }
+            }
+            // v0.1.309: the thin handle under the board; pulling it down makes the board longer (the page then scrolls),
+            // pulling it down to the end opens the full screen, pulling it up gives the old size back
+            if (!fullBoard) Box(
+                Modifier.fillMaxWidth().height(16.dp).onGloballyPositioned { handleTop = it.positionInRoot().y }.pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
+                        if (boardH == null) boardBase = boardSize.height.toFloat()
+                        var lastY = handleTop + down.position.y
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) break
+                            val y = handleTop + c.position.y
+                            val next = (boardH ?: boardBase) + (y - lastY)
+                            lastY = y
+                            boardH = if (next <= boardBase) null else next.coerceAtMost(screenPx * 1.6f)
+                            c.consume()
+                        }
+                        if ((boardH ?: 0f) > screenPx * 0.8f) { fullBoard = true; boardH = null }
+                    }
+                },
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.width(44.dp).height(3.5.dp).clip(RoundedCornerShape(2.dp)).background(if (boardH != null) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.6f))) }
+
             // The picked part, or what to do next
-            Column(Modifier.fillMaxWidth().height(168.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!fullBoard) Column(Modifier.fillMaxWidth().height(168.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (scopeOn) {
                     val peak = max(1f, max(probeTrace.maxOrNull() ?: 0f, state.logicVolts.toFloat()))
                     BoardScope(partList.firstOrNull { it.kind == BoardKind.CONTROLLER }?.program, programMs, probeTrace.toList(), peak, probe != null)

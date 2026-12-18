@@ -747,7 +747,7 @@ fun CalcContent(
         Column(Modifier.fillMaxSize()) {
             // The camera in full screen hides this row (the way back is on the camera itself)
             // v0.1.279.8.1: zIndex keeps the row above the zoomed page that is drawn after it
-            if (!(toolOpen == "measure" && ArFull.on)) Box(Modifier.zIndex(1f).padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
+            if (!(toolOpen == "measure" && ArFull.on) && !BoardFull.on) Box(Modifier.zIndex(1f).padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
                 TopRow(user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() }, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome)
             }
             PictureHost(Modifier.weight(1f).fillMaxWidth(), toolOpen) {

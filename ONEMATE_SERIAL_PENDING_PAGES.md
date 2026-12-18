@@ -112,3 +112,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: board zoom-out/in 0.2x to 4x, line thickness follows zoom.
 ## v0.1.308.1 (2026-12-19)
 - Done: board zoom limit 4x to 10x.
+## v0.1.309 (2026-12-19)
+- Done: page words under the OneMate row, no arrow on three pages, board handle, board full screen.
