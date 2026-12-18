@@ -1,0 +1,480 @@
+package com.lantechbd.onemate.ui
+
+import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.Electrical
+import java.util.Locale
+
+// v0.1.287: the Electrical page for a house. A live circuit (Ohm's law) that moves with the numbers, the load of the
+// house row by row, what follows from it, and tiles that open the electrical calculators the app already has.
+
+private val ElecGreen = Color(0xFF2FBF71)
+private val ElecRed = Color(0xFFF0553F)
+private val ElecBlue = Color(0xFF2F6FE0)
+private val ElecBlueSoft = Color(0xFF8FB4F0)
+
+/** One appliance of the house: what the person typed, kept as text so a half-typed number is not lost. */
+private data class LoadItem(val name: String, val count: String, val watts: String, val hours: String)
+
+/** The rows of the house load, kept on the phone between visits. */
+private object ElecHomeStore {
+    private const val PREFS = "elec_home"
+    private const val KEY = "rows"
+
+    fun defaults(): List<LoadItem> = listOf(
+        LoadItem(t("Lights (LED)", "লাইট (LED)"), "8", "12", "6"),
+        LoadItem(t("Ceiling fans", "সিলিং ফ্যান"), "4", "75", "10"),
+        LoadItem(t("Fridge", "ফ্রিজ"), "1", "150", "10"),
+        LoadItem(t("TV", "টিভি"), "1", "100", "5"),
+        LoadItem(t("Air conditioner", "এসি"), "1", "1500", "6"),
+        LoadItem(t("Iron", "আয়রন"), "1", "1000", "0.5"),
+        LoadItem(t("Water pump", "পানির পাম্প"), "1", "750", "1"),
+        LoadItem(t("Sockets, other", "সকেট, অন্যান্য"), "1", "400", "3"),
+    )
+
+    fun load(context: Context): List<LoadItem> {
+        val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return defaults()
+        val rows = text.split('\n').mapNotNull { line ->
+            val f = line.split('\t')
+            if (f.size == 4) LoadItem(f[0], f[1], f[2], f[3]) else null
+        }
+        return if (rows.isEmpty()) defaults() else rows
+    }
+
+    fun save(context: Context, rows: List<LoadItem>) {
+        val text = rows.joinToString("\n") { r ->
+            listOf(r.name, r.count, r.watts, r.hours).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text).apply()
+    }
+}
+
+/** A typed number (Bangla digits and a comma are accepted); anything else, and a number below zero, counts as 0. */
+private fun elecNum(text: String): Double {
+    val ascii = StringBuilder()
+    for (c in text.trim()) {
+        when {
+            c in '\u09E6'..'\u09EF' -> ascii.append('0' + (c - '\u09E6'))
+            c == ',' -> ascii.append('.')
+            else -> ascii.append(c)
+        }
+    }
+    val d = ascii.toString().toDoubleOrNull() ?: return 0.0
+    return if (d.isNaN() || d.isInfinite() || d < 0.0) 0.0 else d
+}
+
+/** A number with at most [digits] decimals and no trailing zeros. */
+private fun elecFmt(d: Double, digits: Int = 2): String {
+    val s = String.format(Locale.US, "%." + digits + "f", d)
+    return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
+}
+
+@Composable
+private fun ElecCard(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(14.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
+)
+
+@Composable
+private fun ElecCardTitle(title: String, note: String) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    BasicText(title, modifier = Modifier.weight(1f), maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
+    BasicText(note, maxLines = 1, style = label(11, GColors.TextSecondary))
+}
+
+/** A small box with a word over a number. */
+@Composable
+private fun RowScope.ElecStat(name: String, value: String, color: Color) = Column(
+    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(3.dp),
+) {
+    BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+    BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(17, color, FontWeight.Bold))
+}
+
+/** A small box to type in; [number] opens the number keyboard. */
+@Composable
+private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modifier, number: Boolean = true, hint: String = "") {
+    BasicTextField(
+        value = value, onValueChange = onChange, singleLine = true,
+        textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontFamily = InterFamily),
+        cursorBrush = SolidColor(GColors.Amber),
+        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
+        modifier = modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 7.dp),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) BasicText(hint, maxLines = 1, style = label(12, GColors.TextSecondary))
+                inner()
+            }
+        },
+    )
+}
+
+/** A bar to drag: the value follows the finger between [min] and [max]. */
+@Composable
+private fun ElecSlider(value: Float, min: Float, max: Float, color: Color, onChange: (Float) -> Unit) {
+    val latest = rememberUpdatedState(onChange)
+    Canvas(
+        Modifier.fillMaxWidth().height(30.dp).pointerInput(min, max) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val pad = 10.dp.toPx()
+                val width = (size.width - 2 * pad).coerceAtLeast(1f)
+                latest.value(min + (max - min) * ((down.position.x - pad) / width).coerceIn(0f, 1f))
+                down.consume()
+                do {
+                    val event = awaitPointerEvent()
+                    val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                    latest.value(min + (max - min) * ((c.position.x - pad) / width).coerceIn(0f, 1f))
+                    c.consume()
+                } while (c.pressed)
+            }
+        },
+    ) {
+        val pad = 10.dp.toPx()
+        val y = size.height / 2f
+        val f = ((value - min) / (max - min)).coerceIn(0f, 1f)
+        val x = pad + (size.width - 2 * pad) * f
+        drawLine(GColors.SurfaceHigh, Offset(pad, y), Offset(size.width - pad, y), 6.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(pad, y), Offset(x, y), 6.dp.toPx(), StrokeCap.Round)
+        drawCircle(Color(0xFFF2F2EE), 9.dp.toPx(), Offset(x, y))
+        drawCircle(color, 4.dp.toPx(), Offset(x, y))
+    }
+}
+
+/**
+ * The live circuit: a source, a load and the wire between them. The dots on the wire run faster with more current and
+ * the lamp glows with the power, so a change of the voltage or of the resistance is seen at once (I = V / R).
+ */
+@Composable
+private fun LiveCircuitCard() {
+    var volt by remember { mutableStateOf(220f) }
+    var ohmText by remember { mutableStateOf("40") }
+    var breaker by remember { mutableStateOf(0) }
+    val breakers = listOf(6.0, 10.0, 16.0, 20.0, 32.0)
+    val ohm = elecNum(ohmText)
+    val ready = ohm > 0.0
+    val cur = if (ready) volt / ohm else 0.0
+    val power = volt * cur
+    val limit = breakers[breaker]
+    val over = cur > limit
+    val near = !over && cur > limit * 0.8
+    val tone = if (over) ElecRed else if (near) GColors.Amber else ElecGreen
+
+    // The place of the dots on the wire; it moves on with every frame, faster with more current
+    val speed = rememberUpdatedState(cur)
+    var phase by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = ((now - last) / 1_000_000_000.0).toFloat().coerceIn(0f, 0.1f)
+            last = now
+            phase = (phase + dt * (speed.value.coerceIn(0.0, 40.0).toFloat() * 9f)) % 100_000f
+        }
+    }
+
+    ElecCard {
+        ElecCardTitle(t("Live circuit", "লাইভ সার্কিট"), "I = V ÷ R")
+        Canvas(Modifier.fillMaxWidth().height(104.dp)) {
+            val x1 = 34.dp.toPx()
+            val x2 = size.width - 34.dp.toPx()
+            val ya = 14.dp.toPx()
+            val yb = size.height - 14.dp.toPx()
+            val ym = (ya + yb) / 2f
+            drawRoundRect(GColors.SurfaceHigh, Offset(x1, ya), Size(x2 - x1, yb - ya), CornerRadius(12.dp.toPx()), style = Stroke(4.dp.toPx()))
+            if (ready && cur > 0.0) {
+                val wide = x2 - x1
+                val high = yb - ya
+                val around = 2 * wide + 2 * high
+                val count = 16
+                for (k in 0 until count) {
+                    val d = (phase * 1.dp.toPx() + k * around / count) % around
+                    val at = when {
+                        d < wide -> Offset(x1 + d, ya)
+                        d < wide + high -> Offset(x2, ya + (d - wide))
+                        d < 2 * wide + high -> Offset(x2 - (d - wide - high), yb)
+                        else -> Offset(x1, yb - (d - 2 * wide - high))
+                    }
+                    drawCircle(tone, 3.dp.toPx(), at)
+                }
+            }
+            // The source, with the sign of alternating voltage
+            drawCircle(GColors.Surface, 20.dp.toPx(), Offset(x1, ym))
+            drawCircle(ElecBlue, 20.dp.toPx(), Offset(x1, ym), style = Stroke(2.5.dp.toPx()))
+            val wave = Path().apply {
+                moveTo(x1 - 9.dp.toPx(), ym)
+                quadraticTo(x1 - 4.5.dp.toPx(), ym - 9.dp.toPx(), x1, ym)
+                quadraticTo(x1 + 4.5.dp.toPx(), ym + 9.dp.toPx(), x1 + 9.dp.toPx(), ym)
+            }
+            drawPath(wave, ElecBlueSoft, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+            // The load: a lamp whose glow follows the power (full at 2 kW)
+            val glow = (power / 2000.0).coerceIn(0.0, 1.0).toFloat()
+            drawCircle(GColors.Amber.copy(alpha = 0.08f + 0.20f * glow), (22f + 20f * glow).dp.toPx(), Offset(x2, ym))
+            drawCircle(GColors.Amber.copy(alpha = 0.16f + 0.30f * glow), (19f + 9f * glow).dp.toPx(), Offset(x2, ym))
+            drawCircle(GColors.Surface, 18.dp.toPx(), Offset(x2, ym))
+            drawCircle(GColors.Amber, 18.dp.toPx(), Offset(x2, ym), style = Stroke(2.5.dp.toPx()))
+            drawCircle(GColors.Amber.copy(alpha = 0.25f + 0.75f * glow), 7.dp.toPx(), Offset(x2, ym))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ElecStat(t("VOLTAGE", "ভোল্টেজ"), elecFmt(volt.toDouble(), 0) + " V", ElecBlueSoft)
+            ElecStat(t("CURRENT", "কারেন্ট"), if (ready) elecFmt(cur) + " A" else "–", tone)
+            ElecStat(t("POWER", "পাওয়ার"), if (ready) elecFmt(power, 0) + " W" else "–", GColors.AmberText)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Drag the voltage", "ভোল্টেজ টানুন"), modifier = Modifier.weight(1f), style = label(11, GColors.TextSecondary))
+            BasicText("100 V – 280 V", style = label(11, GColors.TextSecondary))
+        }
+        ElecSlider(volt, 100f, 280f, ElecBlue) { volt = Math.round(it).toFloat() }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(t("Load resistance (Ω)", "লোডের রেজিস্ট্যান্স (Ω)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
+            ElecField(ohmText, { ohmText = it.take(8) }, Modifier.width(84.dp), hint = "Ω")
+        }
+        BasicText(t("Breaker (MCB)", "ব্রেকার (MCB)"), style = label(11, GColors.TextSecondary))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            breakers.forEachIndexed { i, a ->
+                val chosen = i == breaker
+                Box(
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable { breaker = i },
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(elecFmt(a, 0) + " A", maxLines = 1, style = label(12, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+            }
+        }
+        // The current against the chosen breaker; the white mark is the rating
+        Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+            val y = size.height / 2f
+            val full = (limit * 1.5).toFloat()
+            val f = (cur.toFloat() / full).coerceIn(0f, 1f)
+            drawLine(GColors.SurfaceHigh, Offset(4.dp.toPx(), y), Offset(size.width - 4.dp.toPx(), y), 8.dp.toPx(), StrokeCap.Round)
+            if (f > 0f) drawLine(tone, Offset(4.dp.toPx(), y), Offset(4.dp.toPx() + (size.width - 8.dp.toPx()) * f, y), 8.dp.toPx(), StrokeCap.Round)
+            val mark = 4.dp.toPx() + (size.width - 8.dp.toPx()) * (limit.toFloat() / full)
+            drawLine(GColors.TextPrimary, Offset(mark, 0f), Offset(mark, size.height), 2.dp.toPx())
+        }
+        BasicText(
+            when {
+                !ready -> t("Type a resistance above zero", "শূন্যের বেশি রেজিস্ট্যান্স লিখুন")
+                over -> t("Above the rating: this breaker opens", "রেটিংয়ের বেশি: এই ব্রেকার ট্রিপ করবে")
+                near -> t("Close to the rating of this breaker", "এই ব্রেকারের রেটিংয়ের কাছাকাছি")
+                else -> t("Below the rating of this breaker", "এই ব্রেকারের রেটিংয়ের নিচে")
+            },
+            style = label(12, if (ready) tone else GColors.TextSecondary, FontWeight.SemiBold),
+        )
+    }
+}
+
+/** The load of the house, row by row, and what follows from it. The breaker follows the same rule as the House load calculator (E7). */
+@Composable
+private fun HouseLoadCards() {
+    val context = LocalContext.current
+    val rows = remember { mutableStateListOf<LoadItem>().apply { addAll(ElecHomeStore.load(context)) } }
+    var voltText by remember { mutableStateOf("220") }
+    var demandText by remember { mutableStateOf("60") }
+    var priceText by remember { mutableStateOf("") }
+    fun change(i: Int, item: LoadItem) {
+        rows[i] = item
+        ElecHomeStore.save(context, rows.toList())
+    }
+
+    val watts = rows.map { elecNum(it.count) * elecNum(it.watts) }
+    val connected = watts.sum()
+    val biggest = (watts.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
+    val volt = elecNum(voltText)
+    val demand = elecNum(demandText).coerceIn(0.0, 100.0) / 100.0
+    val used = connected * demand
+    val amp = if (volt > 0.0) used / volt else 0.0
+    val units = rows.sumOf { elecNum(it.count) * elecNum(it.watts) * elecNum(it.hours).coerceAtMost(24.0) } * 30.0 / 1000.0
+    val price = elecNum(priceText)
+    val bars = listOf(Color(0xFF2F6FE0), Color(0xFF0E9E94), Color(0xFF1E9E58), Color(0xFF6E9A12), Color(0xFFB78A1E), Color(0xFFC03FB6), Color(0xFFE8641B), Color(0xFF6D45D1))
+
+    ElecCard {
+        ElecCardTitle(t("House load", "বাসার লোড"), t("type in any box", "যেকোনো ঘরে লিখুন"))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Appliance", "যন্ত্র"), modifier = Modifier.weight(1f), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText(t("No.", "সংখ্যা"), modifier = Modifier.width(38.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText("W", modifier = Modifier.width(52.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText(t("h/day", "ঘ/দিন"), modifier = Modifier.width(40.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            Spacer(Modifier.width(26.dp))
+        }
+        rows.forEachIndexed { i, item ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ElecField(item.name, { change(i, item.copy(name = it.take(40))) }, Modifier.weight(1f), number = false, hint = t("name", "নাম"))
+                    ElecField(item.count, { change(i, item.copy(count = it.take(4))) }, Modifier.width(38.dp))
+                    ElecField(item.watts, { change(i, item.copy(watts = it.take(6))) }, Modifier.width(52.dp))
+                    ElecField(item.hours, { change(i, item.copy(hours = it.take(4))) }, Modifier.width(40.dp))
+                    Box(
+                        Modifier.size(width = 26.dp, height = 32.dp).clip(RoundedCornerShape(8.dp)).clickable {
+                            rows.removeAt(i)
+                            ElecHomeStore.save(context, rows.toList())
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, GColors.TextSecondary, 2.2f) }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Canvas(Modifier.weight(1f).height(5.dp)) {
+                        val y = size.height / 2f
+                        val f = (watts[i] / biggest).toFloat().coerceIn(0f, 1f)
+                        drawLine(GColors.SurfaceHigh, Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+                        if (f > 0f) drawLine(bars[i % bars.size], Offset(0f, y), Offset(size.width * f, y), size.height, StrokeCap.Round)
+                    }
+                    BasicText(elecFmt(watts[i], 0) + " W", maxLines = 1, style = label(11, GColors.TextPrimary, FontWeight.SemiBold))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RefButton(t("+ Add a row", "+ সারি যোগ"), {
+                rows.add(LoadItem("", "1", "", "1"))
+                ElecHomeStore.save(context, rows.toList())
+            }, Modifier.weight(1f), filled = false)
+            RefButton(t("Sample list", "নমুনা তালিকা"), {
+                rows.clear()
+                rows.addAll(ElecHomeStore.defaults())
+                ElecHomeStore.save(context, rows.toList())
+            }, Modifier.weight(1f), filled = false)
+        }
+    }
+
+    ElecCard {
+        ElecCardTitle(t("What this house needs", "এই বাসার যা লাগবে"), t("first estimate", "প্রাথমিক হিসাব"))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Supply (V)", "সাপ্লাই (V)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
+            ElecField(voltText, { voltText = it.take(5) }, Modifier.width(64.dp))
+            BasicText(t("Demand %", "চাহিদা %"), style = label(12, GColors.TextPrimary))
+            ElecField(demandText, { demandText = it.take(4) }, Modifier.width(52.dp))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ElecStat(t("CONNECTED", "সংযুক্ত"), elecFmt(connected, 0) + " W", GColors.TextPrimary)
+            ElecStat(t("MAX DEMAND", "সর্বোচ্চ চাহিদা"), elecFmt(used / 1000.0) + " kW", GColors.AmberText)
+            ElecStat(t("MAIN CURRENT", "মেইন কারেন্ট"), if (volt > 0.0) elecFmt(amp, 1) + " A" else "–", ElecGreen)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The same rule as the House load calculator: the first standard size at or above 125 % of the current
+            val size = if (volt > 0.0 && amp > 0.0) Electrical.nextSize(Electrical.BREAKER_SIZES, amp * 1.25) else null
+            ElecStat(t("MAIN BREAKER", "মেইন ব্রেকার"), when {
+                volt <= 0.0 || amp <= 0.0 -> "–"
+                size == null -> "> " + elecFmt(Electrical.BREAKER_SIZES.last(), 0) + " A"
+                else -> elecFmt(size, 0) + " A"
+            }, ElecBlueSoft)
+            ElecStat(t("UNITS / MONTH", "ইউনিট / মাস"), elecFmt(units, 0) + " kWh", GColors.TextPrimary)
+            ElecStat(t("BILL / MONTH", "বিল / মাস"), if (price > 0.0) elecFmt(units * price, 0) else "–", GColors.AmberText)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Price of one unit (kWh)", "এক ইউনিটের (kWh) দাম"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
+            ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = t("optional", "ঐচ্ছিক"))
+        }
+        BasicText(
+            t(
+                "Max demand = connected × demand %. Main current = max demand ÷ supply. Main breaker = first standard size at or above 125 % of that current. Units = watts × hours a day × 30 ÷ 1000. For the cable use the Cable size calculator below.",
+                "সর্বোচ্চ চাহিদা = সংযুক্ত লোড × চাহিদা %। মেইন কারেন্ট = সর্বোচ্চ চাহিদা ÷ সাপ্লাই। মেইন ব্রেকার = ওই কারেন্টের ১২৫ %-এর সমান বা বড় প্রথম প্রচলিত মাপ। ইউনিট = ওয়াট × দিনে ঘণ্টা × ৩০ ÷ ১০০০। কেবলের জন্য নিচের কেবল সাইজ ক্যালকুলেটর ব্যবহার করুন।",
+            ),
+            style = label(11, GColors.TextSecondary),
+        )
+    }
+}
+
+/** Tiles that open the electrical calculators of the app; names, icons and links come from the catalog. */
+@Composable
+private fun ElecToolTiles(onTool: (String) -> Unit, onAll: () -> Unit) {
+    val context = LocalContext.current
+    val items = remember {
+        val catalog = CatalogStore.get(context)
+        listOf("E1", "E4", "E5", "E6", "E8", "E9", "E10", "E31", "E41").mapNotNull { catalog.items[it] }.filter { it.target.isNotEmpty() }
+    }
+    BasicText(t("EVERYTHING ELECTRICAL", "ইলেকট্রিক্যালের সব কিছু"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+    items.chunked(3).forEach { line ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.forEach { item ->
+                Column(
+                    Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { onTool(item.target) }.padding(10.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    SvgIcon(CatalogIcons.of(item.icon), 20.dp, GColors.Amber, 1.8f)
+                    BasicText(t(item.en, item.bn), maxLines = 2, overflow = TextOverflow.Ellipsis, style = label(11, GColors.TextPrimary, FontWeight.SemiBold))
+                }
+            }
+            repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    RefButton(t("All electrical calculators", "সব ইলেকট্রিক্যাল ক্যালকুলেটর"), onAll, filled = false)
+}
+
+/**
+ * The Electrical page. [onTool] opens a calculator by its catalog link ("eng@23"), [onAll] the list of all electrical
+ * calculators.
+ */
+@Composable
+internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, onAll: () -> Unit) {
+    // This page has no result picture; an older one from another tool is cleared
+    ReportResult(null)
+    val help = t(
+        "Live circuit: drag the voltage or type the resistance of the load; the dots on the wire run with the current and the lamp glows with the power. House load: type the number, the watts and the hours a day of each appliance; the totals, the main current, a first size for the main breaker and the units of a month follow at once. The tiles open the electrical calculators.",
+        "লাইভ সার্কিট: ভোল্টেজ টানুন বা লোডের রেজিস্ট্যান্স লিখুন; তারের বিন্দুগুলো কারেন্ট অনুযায়ী চলে আর বাতি পাওয়ার অনুযায়ী জ্বলে। বাসার লোড: প্রতিটি যন্ত্রের সংখ্যা, ওয়াট ও দিনে কত ঘণ্টা চলে লিখুন; মোট লোড, মেইন কারেন্ট, মেইন ব্রেকারের প্রাথমিক মাপ ও মাসের ইউনিট সাথে সাথে আসে। টাইলগুলো ইলেকট্রিক্যাল ক্যালকুলেটর খোলে।",
+    )
+    Column(
+        modifier = Modifier.fillMaxSize().background(GColors.Background)
+            .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
+            .imePadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LiveCircuitCard()
+            HouseLoadCards()
+            ElecToolTiles(onTool, onAll)
+            ReferenceNoteCard()
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}

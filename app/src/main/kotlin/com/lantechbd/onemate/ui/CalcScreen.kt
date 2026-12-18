@@ -498,7 +498,8 @@ fun CalcContent(
             if (!(UiSettings.sci && SciUi.full)) {
                 ModeWords(
                     Modifier.align(Alignment.TopStart).padding(start = 1.dp),
-                    onMode = { key -> onLeaveMode(); CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) },
+                    // v0.1.287: Electrical has a page of its own; Electronics still opens its list of calculators
+                    onMode = { key -> onLeaveMode(); if (key == "elec") nav.go(tool = "elechome") else { CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) } },
                 ) { FlipUi.turnNow(context, convScope) }
             }
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
@@ -882,6 +883,18 @@ fun CalcContent(
             }
             if (toolOpen == "algoanim") {
                 AlgoScreen(onBack = { nav.back() }, help = toolHelp("algoanim"))
+            }
+            if (toolOpen == "elechome") {
+                // v0.1.287: the Electrical page (live circuit, house load); its tiles open calculators by their catalog link
+                ElectricalHomeScreen(
+                    onBack = { nav.back() },
+                    onTool = { target ->
+                        ModeUse.note(context, "t:" + UsageRank.toolKey(target))
+                        ToolPick.arg = if ('@' in target) target.substringAfter('@') else null
+                        nav.go(tool = target.substringBefore('@'))
+                    },
+                    onAll = { CatalogMemory.fresh("elec"); nav.go(tool = CATALOG_TOOL + "elec") },
+                )
             }
             if (toolOpen == "netlab") {
                 NetLabScreen(onBack = { nav.back() }, help = toolHelp("netlab"))

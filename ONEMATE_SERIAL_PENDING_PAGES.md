@@ -56,3 +56,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.286 (2026-12-19)
 - Done: Expand keyboard page-turn swipe; Convert small keys solid colours, orange "/", half corners; page words above the answer box with Electrical and Electronics.
+
+## v0.1.287 (2026-12-19)
+- Done: K-4 Electrical page (live circuit, house load, needs, tiles), opened by the page word "Electrical".
