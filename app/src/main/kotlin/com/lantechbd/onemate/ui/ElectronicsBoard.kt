@@ -76,6 +76,7 @@ import com.lantechbd.onemate.engine.BoardProgram
 import com.lantechbd.onemate.engine.BoardState
 import com.lantechbd.onemate.engine.BoardWire
 import com.lantechbd.onemate.engine.CircuitSolver
+import com.lantechbd.onemate.engine.TruthCircuit
 import com.lantechbd.onemate.engine.PartState
 import java.util.Locale
 import kotlin.math.abs
@@ -140,6 +141,7 @@ private fun bdName(kind: BoardKind): String = when (kind) {
     BoardKind.THERMISTOR -> t("Thermistor", "থার্মিস্টর")
     BoardKind.CONTROLLER -> t("Controller", "কন্ট্রোলার")
     BoardKind.GROUND -> t("Ground", "গ্রাউন্ড")
+    BoardKind.NETTAG -> t("Net tag", "নেট ট্যাগ")
     else -> kind.name
 }
 
@@ -352,7 +354,7 @@ private fun partAt(parts: List<BoardPart>, g: BoardGeo, at: Offset): BoardPart? 
     if (p.kind.block) {
         val m = g.cell * 0.3f
         at.x >= g.px(p.x) - m && at.x <= g.px(p.x + p.kind.spanX) + m && at.y >= g.py(p.y) - m && at.y <= g.py(p.y + p.kind.spanY) + m
-    } else if (p.kind == BoardKind.GROUND) {
+    } else if (p.kind == BoardKind.GROUND || p.kind == BoardKind.NETTAG) {
         segDistance(at, Offset(g.px(p.x), g.py(p.y)), Offset(g.px(p.x), g.py(p.y))) < g.cell * 0.7f
     } else segDistance(at, Offset(g.px(p.x), g.py(p.y)), Offset(g.px(p.bx), g.py(p.by))) < g.cell * 0.6f
 }
@@ -506,6 +508,12 @@ private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: 
                     drawLine(mark, Offset(len * 0.32f, len * 0.24f), Offset(len * 0.68f, -len * 0.24f), thin * 1.2f, StrokeCap.Round)
                 }
             }
+        }
+        BoardKind.NETTAG -> {
+            // v0.1.307: a small diamond on its one pin; tags with the same number are one point
+            val r = len * 0.14f
+            val d = Path().apply { moveTo(0f, -r); lineTo(r, 0f); lineTo(0f, r); lineTo(-r, 0f); close() }
+            drawPath(d, line, style = Stroke(thin * 1.1f))
         }
         BoardKind.GROUND -> {
             // One pin at (0, 0); the three bars stand a little away from it
@@ -749,6 +757,35 @@ private fun BoardScope(program: String?, programMs: Long, trace: List<Float>, pe
 }
 
 @Composable
+private fun TruthPanel(n: Int, outs: BooleanArray, expression: String, canMake: Boolean, gates: Int, onN: (Int) -> Unit, onToggle: (Int) -> Unit, onMake: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(t("Truth table to circuit", "ট্রুথ টেবিল থেকে সার্কিট"), style = label(13, GColors.Amber, FontWeight.Bold))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BdSmallButton(t("2 inputs", "২ ইনপুট"), lit = n == 2) { onN(2) }
+            BdSmallButton(t("3 inputs", "৩ ইনপুট"), lit = n == 3) { onN(3) }
+        }
+        val names = "ABC"
+        Row(Modifier.fillMaxWidth()) {
+            for (k in 0 until n) BasicText(names[k].toString(), Modifier.width(34.dp), style = label(12, GColors.TextSecondary, FontWeight.Bold))
+            BasicText(t("Output F (tap)", "আউটপুট F (ট্যাপ)"), style = label(12, GColors.TextSecondary, FontWeight.Bold))
+        }
+        for (row in outs.indices) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                for (k in 0 until n) BasicText(if ((row shr (n - 1 - k)) and 1 == 1) "1" else "0", Modifier.width(34.dp), style = label(13, GColors.TextPrimary))
+                BdSmallButton(if (outs[row]) "1" else "0", lit = outs[row]) { onToggle(row) }
+            }
+        }
+        BasicText(expression, style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
+        if (canMake) {
+            BasicText(t("$gates gates. The board is replaced (Undo brings it back).", "$gates টি গেট। বোর্ড বদলে যাবে (আগের ধাপ দিয়ে ফেরানো যায়)।"), style = label(11, GColors.TextSecondary))
+            BdSmallButton(t("Make circuit", "সার্কিট বানান"), lit = true) { onMake() }
+        } else {
+            BasicText(t("The output is always the same, so there is nothing to build: tap some rows to 1 and some to 0.", "আউটপুট সবসময় একই, তাই বানানোর কিছু নেই: কিছু সারি ১ ও কিছু ০ করুন।"), style = label(11, GColors.TextSecondary))
+        }
+    }
+}
+
+@Composable
 private fun BdSmallButton(text: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) = Box(
     modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
@@ -796,6 +833,9 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
         BoardKind.CAPACITOR -> listOf(
             t("In steady DC a capacitor is charged to $v and passes no current.", "স্থির DC-তে ক্যাপাসিটর $v পর্যন্ত চার্জ হয়ে থাকে, কারেন্ট দেয় না।"),
             t("Charge Q = C × V = ${bdFmt(p.first * abs(s.volts))} µC; energy E = ½ C V² = ${bdFmt(0.5 * p.first * s.volts * s.volts / 1000.0, 3)} mJ.", "চার্জ Q = C × V = ${bdFmt(p.first * abs(s.volts))} µC; শক্তি E = ½ C V² = ${bdFmt(0.5 * p.first * s.volts * s.volts / 1000.0, 3)} mJ।"),
+        )
+        BoardKind.NETTAG -> listOf(
+            t("Net tag number ${bdFmt(p.first, 0)}: every tag with this number is one point, as if a wire joined them. The truth table circuit uses tags instead of long wires.", "নেট ট্যাগ নম্বর ${bdFmt(p.first, 0)}: এই নম্বরের সব ট্যাগ একটাই বিন্দু, যেন তার দিয়ে জোড়া। ট্রুথ টেবিলের সার্কিটে লম্বা তারের বদলে ট্যাগ ব্যবহার হয়েছে।"),
         )
         BoardKind.GROUND -> listOf(
             t("All ground marks of the board are one point, as if a wire joined them. The gates and the probe take that point as their zero.", "বোর্ডের সব গ্রাউন্ড চিহ্ন একই বিন্দু, যেন একটা তার দিয়ে জোড়া। গেট ও প্রোব ওই বিন্দুকে শূন্য ধরে।"),
@@ -943,6 +983,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var examplesOpen by remember { mutableStateOf(false) }
     // v0.1.306: the scope, the running time of the program in ms, and the last voltages of the probe point
     var scopeOn by remember { mutableStateOf(false) }
+    // v0.1.307: the truth table panel (2 or 3 inputs; the output of every row is tapped on or off)
+    var truthOpen by remember { mutableStateOf(false) }
+    var truthN by remember { mutableStateOf(2) }
+    val truthOut = remember { mutableStateListOf(false, false, false, true, false, false, false, true) }
     var programMs by remember { mutableStateOf(0L) }
     val probeTrace = remember { mutableStateListOf<Float>() }
     var zoom by remember { mutableStateOf(1f) }
@@ -1067,7 +1111,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     }
 
     val help = t(
-        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change. The board is much larger than the window: move it with two fingers (or the Pan tool) to the right, to the left, up or down for more room; the × button enlarges it (1.5×, 2×). The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts. Pot, LDR and thermistor are resistors that follow a slider (position, light, temperature): the whole circuit follows at once. Scope shows the pins D1 to D4 of a controller board over one round of its program, and the voltage of the probe point.",
+        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change. The board is much larger than the window: move it with two fingers (or the Pan tool) to the right, to the left, up or down for more room; the × button enlarges it (1.5×, 2×). The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts. Pot, LDR and thermistor are resistors that follow a slider (position, light, temperature): the whole circuit follows at once. Scope shows the pins D1 to D4 of a controller board over one round of its program, and the voltage of the probe point. Truth table: pick 2 or 3 inputs, tap the output of each row to 1 or 0, and Make circuit builds the smallest AND/OR/NOT circuit for it, with a switch for every input and an LED for the output (it replaces the board; Undo brings it back). Parts of that circuit are joined by net tags: tags with the same number are one point.",
         "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"উদাহরণ\" তৈরি বোর্ড বসিয়ে দেয়। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; বোর্ড জানালার চেয়ে অনেক বড়: দুই আঙুলে (বা \"বোর্ড সরান\" টুলে) ডানে, বামে, উপরে বা নিচে সরালে নতুন জায়গা পাওয়া যায়; × বাটন বোর্ড বড় করে দেখায় (1.5×, 2×)। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক। পট, LDR ও থার্মিস্টর স্লাইডার (অবস্থান, আলো, তাপমাত্রা) অনুযায়ী বদলানো রেজিস্টর: পুরো সার্কিট সাথে সাথে বদলায়। স্কোপ কন্ট্রোলার বোর্ডের D1 থেকে D4 পিন প্রোগ্রামের এক চক্র ধরে এবং প্রোব বিন্দুর ভোল্টেজ আঁকে।",
     )
     val ink = GColors.TextPrimary
@@ -1094,7 +1138,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             PageWords("elcn", onPage)
 
             // The parts, in two rows; the last box turns the row to the logic parts and back
-            val shown = BoardKind.entries.filter { (it.gate > 0 || it == BoardKind.CONTROLLER || it == BoardKind.GROUND) == logicPage }
+            val shown = BoardKind.entries.filter { it != BoardKind.NETTAG && (it.gate > 0 || it == BoardKind.CONTROLLER || it == BoardKind.GROUND) == logicPage }
             val lines = shown.chunked(5)
             lines.forEachIndexed { lineIndex, line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1318,7 +1362,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     }
                     val a = Offset(g.px(p.x), g.py(p.y))
                     // A ground mark has one pin only
-                    val b = if (p.kind == BoardKind.GROUND) a else Offset(g.px(p.bx), g.py(p.by))
+                    val b = if (p.kind == BoardKind.GROUND || p.kind == BoardKind.NETTAG) a else Offset(g.px(p.bx), g.py(p.by))
                     if (p.id == selected) drawLine(amber.copy(alpha = 0.28f), a, b, g.cell * 0.9f, StrokeCap.Round)
                     withTransform({ translate(a.x, a.y); rotate(p.rot * 90f, Offset.Zero) }) {
                         drawSymbol(p.kind, g.cell * 2f, ink, lookOf(p, state.parts[p.id], time), thin)
@@ -1369,7 +1413,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             }
                             if (next != part) {
                                 // v0.1.289: the wire ends on pin B go along to its new place (a ground mark has no pin B)
-                                if (part.kind != BoardKind.GROUND) for (i in wires.indices) {
+                                if (part.kind != BoardKind.GROUND && part.kind != BoardKind.NETTAG) for (i in wires.indices) {
                                     val w = wires[i]
                                     val ax = if (w.ax == part.bx && w.ay == part.by) next.bx else w.ax
                                     val ay = if (w.ax == part.bx && w.ay == part.by) next.by else w.ay
@@ -1383,7 +1427,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             }
                         }
                         // Flip: the two pins change places (the way to turn an LED or a battery round)
-                        if (part.kind != BoardKind.SWITCH && part.kind != BoardKind.GROUND && !part.kind.block) BdSmallButton(t("Flip", "উল্টান")) { change(part.id) { it.copy(x = it.bx, y = it.by, rot = (it.rot + 2) % 4) } }
+                        if (part.kind != BoardKind.SWITCH && part.kind != BoardKind.GROUND && part.kind != BoardKind.NETTAG && !part.kind.block) BdSmallButton(t("Flip", "উল্টান")) { change(part.id) { it.copy(x = it.bx, y = it.by, rot = (it.rot + 2) % 4) } }
                         BdSmallButton(t("Remove", "বাদ দিন")) { parts.removeAll { it.id == part.id }; selected = null; save() }
                     }
                     if (part.kind == BoardKind.CONTROLLER) McuEditor(part.program) { text -> change(part.id) { it.copy(program = text) } }
@@ -1432,7 +1476,26 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     BdSmallButton(t("Examples", "উদাহরণ"), lit = examplesOpen) { examplesOpen = !examplesOpen }
                     BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
+                    BdSmallButton(t("Truth table", "ট্রুথ টেবিল"), lit = truthOpen) { truthOpen = !truthOpen }
                     BdSmallButton(t("Tools", "টুল"), lit = true) { toolsOpen = true }
+                }
+                if (truthOpen) {
+                    val rowsNow = 1 shl truthN
+                    val outs = BooleanArray(rowsNow) { truthOut[it] }
+                    val made = TruthCircuit.build(truthN, outs, BD_OX, BD_OY)
+                    TruthPanel(
+                        n = truthN, outs = outs, expression = TruthCircuit.expression(truthN, outs), canMake = made != null,
+                        gates = made?.gates ?: 0,
+                        onN = { truthN = it },
+                        onToggle = { row -> truthOut[row] = !truthOut[row] },
+                        onMake = {
+                            made?.let { m ->
+                                parts.clear(); wires.clear(); parts.addAll(m.parts)
+                                pan = Offset(BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, Offset.Zero).cell * BD_OX, BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, Offset.Zero).cell * BD_OY)
+                                selected = null; probe = null; truthOpen = false; save()
+                            }
+                        },
+                    )
                 }
                 // v0.1.293: a tap on an example puts it on the board (Undo brings the old board back)
                 if (examplesOpen) BoardStore.examples().forEach { example ->

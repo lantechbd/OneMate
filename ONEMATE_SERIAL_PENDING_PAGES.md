@@ -104,3 +104,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.306 (2026-12-19)
 - Done: K-8 rest: sensors (Pot, LDR, Thermistor) with sliders, two examples, scope panel.
+## v0.1.307 (2026-12-19)
+- Done: K-6.1 part 1: truth table to circuit (2 and 3 inputs), net tags.
