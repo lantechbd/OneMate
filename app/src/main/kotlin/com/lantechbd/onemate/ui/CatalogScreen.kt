@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lantechbd.onemate.engine.Catalog
+import com.lantechbd.onemate.engine.CatalogDept
+import com.lantechbd.onemate.engine.CatalogDivision
 import com.lantechbd.onemate.engine.CatalogItem
 import com.lantechbd.onemate.engine.CatalogSection
 
@@ -160,11 +162,11 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
     val modeSections = remember(path) { catalog.sectionsOf(modeKey) }
     // Everything the search of this page looks through
     val pool = remember(path) {
-        when {
+        Catalog.shown(when {
             section != null -> catalog.allOf(listOf(section))
             division != null -> catalog.allOf(catalog.deptsOf(division.id).mapNotNull { catalog.section("eng", it.page) })
             else -> catalog.allOf(modeSections)
-        }
+        })
     }
     var tab by remember { mutableStateOf(CatalogMemory.tab[path] ?: 0) }
     var together by remember { mutableStateOf(CatalogMemory.together[path] ?: false) }
@@ -196,13 +198,16 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
     }
     // Tabs: on a mode page, and on a department that has more than its basic list
     val basicList: List<CatalogItem>? = when {
-        dept != null && section != null && section.more.isNotEmpty() -> catalog.basicOf(listOf(section))
-        sub == null && !engineering -> catalog.basicOf(modeSections)
+        dept != null && section != null && section.more.isNotEmpty() -> Catalog.shown(catalog.basicOf(listOf(section)))
+        sub == null && !engineering -> Catalog.shown(catalog.basicOf(modeSections))
         else -> null
     }
-    val help = t(
+    val help = if (Catalog.SHOW_UNBUILT) t(
         "A calculator marked Soon is not built yet; it is listed so you can see what is coming. Open means it works now, Partial means a tool already covers part of it. Basic holds the most used ones, Advanced holds everything. The small letters on a tile are its list number.",
         "যে ক্যালকুলেটরে \"শীঘ্রই\" লেখা, সেটা এখনো তৈরি হয়নি; কী আসছে তা দেখানোর জন্য নাম রাখা হয়েছে। \"চালু\" মানে এখনই কাজ করে, \"আংশিক\" মানে একটা টুল তার কিছু অংশ করে। বেসিকে বেশি ব্যবহৃতগুলো, অ্যাডভান্সে সবগুলো। টাইলের ছোট অক্ষর-নম্বরটা তালিকার নম্বর।",
+    ) else t(
+        "Every calculator listed here works. Partial means a tool covers part of the topic. Basic holds the most used ones, Advanced holds everything. The small letters on a tile are its list number.",
+        "এখানে থাকা সব ক্যালকুলেটর কাজ করে। \"আংশিক\" মানে একটা টুল বিষয়টির কিছু অংশ করে। বেসিকে বেশি ব্যবহৃতগুলো, অ্যাডভান্সে সবগুলো। টাইলের ছোট অক্ষর-নম্বরটা তালিকার নম্বর।",
     )
     val open: (CatalogItem) -> Unit = { item -> if (item.target.isEmpty()) onSoon() else onTool(item.target) }
 
@@ -250,15 +255,16 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
                 val tools = engineeringKinds().mapIndexed { i, k -> i to k.title }
                 item(key = "toolsHead") { CatalogHeading(t("Calculators that work now", "এখনই চালু ক্যালকুলেটর"), tools.size) }
                 engineeringTools(tools, cols, onTool)
-                item(key = "divHead") { CatalogHeading(t("Divisions", "বিভাগ"), catalog.divisions.size) }
-                groups("v", catalog.divisions, cols) { v, m ->
-                    val under = catalog.deptsOf(v.id)
-                    val all = catalog.allOf(under.mapNotNull { catalog.section("eng", it.page) })
+                val divisions = liveDivisions(catalog)
+                item(key = "divHead") { CatalogHeading(t("Divisions", "বিভাগ"), divisions.size) }
+                groups("v", divisions, cols) { v, m ->
+                    val under = liveDepts(catalog, v.id)
+                    val all = Catalog.shown(catalog.allOf(under.mapNotNull { catalog.section("eng", it.page) }))
                     GroupTile(v.icon, t(v.en, v.bn), under.size.toString() + t(" departments", " ডিপার্টমেন্ট"), all.count { it.target.isNotEmpty() }, m) { onPage("eng/" + v.id) }
                 }
             } else if (division != null) {
-                groups("d", catalog.deptsOf(division.id), cols) { d, m ->
-                    val all = catalog.section("eng", d.page)?.let { catalog.allOf(listOf(it)) } ?: emptyList()
+                groups("d", liveDepts(catalog, division.id), cols) { d, m ->
+                    val all = Catalog.shown(catalog.section("eng", d.page)?.let { catalog.allOf(listOf(it)) } ?: emptyList())
                     GroupTile(catalog.section("eng", d.page)?.icon ?: division.icon, t(d.en, d.bn), countText(all.size), all.count { it.target.isNotEmpty() }, m) { onPage("eng/" + d.id) }
                 }
             } else if (basicList != null && tab == 0) {
@@ -283,6 +289,16 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
         }
     }
 }
+
+/** The departments of a division that may be shown: all of them, or (v0.1.284) only those with a working calculator. */
+private fun liveDepts(catalog: Catalog, division: String): List<CatalogDept> =
+    catalog.deptsOf(division).filter { d ->
+        Catalog.SHOW_UNBUILT || Catalog.shown(catalog.section("eng", d.page)?.let { catalog.allOf(listOf(it)) } ?: emptyList()).isNotEmpty()
+    }
+
+/** The divisions that still have a department to show. */
+private fun liveDivisions(catalog: Catalog): List<CatalogDivision> =
+    catalog.divisions.filter { Catalog.SHOW_UNBUILT || liveDepts(catalog, it.id).isNotEmpty() }
 
 private fun countText(n: Int): String = n.toString() + t(" calculators", "টি ক্যালকুলেটর")
 
@@ -414,10 +430,7 @@ private fun CatalogNote() {
     ) {
         SvgIcon(CatalogIcons.of("warning"), 20.dp, CatGold, 1.7f)
         BasicText(
-            t(
-                "For reference only. This is not a medical device and does not replace a doctor. Ask a qualified health professional.",
-                "শুধু তথ্যের জন্য। এটি চিকিৎসা-যন্ত্র নয় এবং চিকিৎসকের বিকল্প নয়। যোগ্য স্বাস্থ্যকর্মীর পরামর্শ নিন।",
-            ),
+            t(medicalNoteEn(), medicalNoteBn()),
             style = catText(12, GColors.TextPrimary), modifier = Modifier.weight(1f),
         )
     }

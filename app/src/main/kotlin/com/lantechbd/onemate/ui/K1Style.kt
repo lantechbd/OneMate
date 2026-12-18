@@ -79,7 +79,7 @@ internal object K1 {
 
     val all: List<K1Design> = listOf(
     K1Design(
-        code = "R1", en = "Classic (Braun style)", bn = "ক্লাসিক (ব্রাউন-ধাঁচ)",
+        code = "R1", en = "Classic round", bn = "ক্লাসিক রাউন্ড",
         circle = true, keyR = 0, fnCircle = true, fnR = 0,
         bg1 = Color(0xFFF3F1EB), bg2 = Color(0xFFE3E0D6), brushed = false,
         lcd1 = Color(0xFFD6DCC9), lcd2 = Color(0xFFCAD1BB), lcdR = 14, rings = listOf(K1Ring(4f, Color(0xFFD2CFC5)), K1Ring(5f, Color(0xFFBDBAB0))), lcdHi = true, lcdInset = 0.2f,
@@ -91,7 +91,7 @@ internal object K1 {
         ac = K1Face(Color(0xFFF0705F), Color(0xFFC4372B), Color(0xFFFFFFFF), bar = Color(0xFF45474C), barDp = 4f, radial = 1, soft = true),
     ),
     K1Design(
-        code = "R2", en = "Solar (Casio style)", bn = "সোলার (ক্যাসিও-ধাঁচ)",
+        code = "R2", en = "Solar classic", bn = "সোলার ক্লাসিক",
         circle = false, keyR = 10, fnCircle = false, fnR = 8,
         bg1 = Color(0xFFF0F2F5), bg2 = Color(0xFFD8DCE3), brushed = false,
         lcd1 = Color(0xFFCAD2BC), lcd2 = Color(0xFFBFC8B0), lcdR = 6, rings = listOf(K1Ring(3f, Color(0xFF8E959E)), K1Ring(4f, Color(0xFF6F7782))), lcdHi = true, lcdInset = 0.25f,

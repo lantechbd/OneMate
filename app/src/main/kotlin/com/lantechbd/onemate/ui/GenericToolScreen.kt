@@ -188,7 +188,7 @@ internal fun sampleOf(k: ToolKind): List<String> {
  * Tapping a real answer sends it to the calculator through [onUse]; [onBack] closes the tool.
  */
 @Composable
-internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () -> Unit, onUse: (String) -> Unit, help: String? = null, initialKind: Int = 0) {
+internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () -> Unit, onUse: (String) -> Unit, help: String? = null, initialKind: Int = 0, medical: Boolean = false) {
     val ambText = GColors.AmberText
     var kind by remember { mutableStateOf(initialKind.coerceIn(0, (kinds.size - 1).coerceAtLeast(0))) }
     // The full list of options opens from the "More" key and from the search box in the header
@@ -401,6 +401,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }))
+        // v0.1.284: every medical calculator page carries the "not a medical device" note
+        if (medical) MedicalNoteLine()
 
         val inputBoxes: @Composable () -> Unit = {
         // Number boxes (v0.1.222): the name stands inside the box, above the typed number

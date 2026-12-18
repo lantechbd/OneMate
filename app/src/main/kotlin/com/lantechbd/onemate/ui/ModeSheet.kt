@@ -904,7 +904,7 @@ private fun ResultHeading(text: String) {
 @Composable
 private fun MoreResults(query: String, cols: Int, modifier: Modifier, onUnavailable: () -> Unit, onPick: (String) -> Unit) {
     val context = LocalContext.current
-    val calculators = remember { CatalogStore.get(context).items.values.toList() }
+    val calculators = remember { com.lantechbd.onemate.engine.Catalog.shown(CatalogStore.get(context).items.values.toList()) }
     val modes = remember(query) { MoreSearch.filter(query, modeItems.filter { it.available }, { listOf(it.name, it.bn) }) }
     val tools = remember(query) {
         // A tool is also found by the name of its group

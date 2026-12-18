@@ -77,7 +77,7 @@ private fun plain(v: Double): String =
 private fun typed(text: String): Double? = ScanClean.bengaliDigits(text).trim().replace(',', '.').toDoubleOrNull()
 
 /**
- * Measure: four ways. "Camera" pins points in the live camera view (like the iPhone Measure app); "Walk" adds up
+ * Measure: four ways. "Camera" pins points in the live camera view; "Walk" adds up
  * GPS steps for long distances; "Photo" measures a picture against an object of known size; "Tilt" uses the phone's
  * tilt to find a height or a distance. The answer can be sent to the calculator.
  */
@@ -204,6 +204,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
         val uri = captureUri
         if (ok && uri != null) load(uri)
     }
+    val openCamera = rememberCameraOpener(camera)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) load(uri) }
     val takePhoto = {
         try {
@@ -211,7 +212,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
             val file = java.io.File(dir, "measure.jpg")
             val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
             captureUri = uri
-            camera.launch(uri)
+            openCamera(uri)
         } catch (ex: Exception) {
             Toast.makeText(context, t("No camera app found.", "ক্যামেরা অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
         }

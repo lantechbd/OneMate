@@ -79,6 +79,12 @@ class Catalog(
     }
 
     companion object {
+        /** v0.1.284: false leaves every calculator that is not built yet ("Soon") out of all lists and searches; the names stay in catalog.tsv. */
+        const val SHOW_UNBUILT = false
+
+        /** The calculators a list may show: all of them, or only those that open a tool. */
+        fun shown(list: List<CatalogItem>): List<CatalogItem> = if (SHOW_UNBUILT) list else list.filter { it.target.isNotEmpty() }
+
         /** The letters of a code: "EL12" gives "EL". */
         fun familyOf(code: String): String = code.takeWhile { it.isLetter() }
 

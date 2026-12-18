@@ -621,7 +621,7 @@ private fun ArStatusChip(color: Color, text: String) {
 }
 
 /**
- * Measure in the camera view, in the way of the iPhone Measure app: aim the centre point at a surface, tap the round
+ * Measure in the camera view.
  * button to pin the start, move, and pin again. Each pin starts the next side. Length, area and height modes.
  * [onUse] sends the main answer to the calculator.
  */

@@ -77,3 +77,24 @@ internal fun ReferenceNoteCard() {
         BasicText(t(referenceEn(), referenceBn()), style = slabel(11, GColors.TextSecondary))
     }
 }
+
+/** v0.1.284: the wording Google Play asks of an app with medical calculators that is not a regulated medical device. */
+internal fun medicalNoteEn() =
+    "For reference and learning only. OneMate is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. " +
+        "Always consult a qualified healthcare professional for medical advice, diagnosis or treatment."
+
+internal fun medicalNoteBn() =
+    "শুধু তথ্য ও শেখার জন্য। OneMate কোনো চিকিৎসা-যন্ত্র নয় এবং কোনো রোগ নির্ণয়, চিকিৎসা, নিরাময় বা প্রতিরোধ করে না। " +
+        "চিকিৎসা-সংক্রান্ত পরামর্শ, রোগ নির্ণয় বা চিকিৎসার জন্য সবসময় যোগ্য স্বাস্থ্য-পেশাজীবীর পরামর্শ নিন।"
+
+/** The medical note as a small line under the header of every medical calculator page. */
+@Composable
+internal fun MedicalNoteLine() {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 16.dp, GColors.Amber, 2f)
+        BasicText(t(medicalNoteEn(), medicalNoteBn()), style = slabel(10, GColors.TextSecondary), modifier = Modifier.weight(1f))
+    }
+}

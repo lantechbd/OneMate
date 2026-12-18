@@ -57,6 +57,7 @@ fun PhotoActions(photo: String, onChange: (String) -> Unit) {
                 ?: Toast.makeText(context, t("Could not read the picture.", "ছবিটি পড়া যায়নি।"), Toast.LENGTH_SHORT).show()
         }
     }
+    val openCamera = rememberCameraOpener(camera)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             PhotoUtil.loadBitmap(context, uri)?.let { editing = it }
@@ -70,7 +71,7 @@ fun PhotoActions(photo: String, onChange: (String) -> Unit) {
                 val file = java.io.File(dir, "capture.jpg")
                 val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
                 captureUri = uri
-                camera.launch(uri)
+                openCamera(uri)
             } catch (ex: Exception) {
                 Toast.makeText(context, t("No camera app found.", "ক্যামেরা অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
             }

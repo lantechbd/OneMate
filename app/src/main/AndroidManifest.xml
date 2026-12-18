@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- v0.1.284: this file is used when onemate.measure=false (see app/build.gradle.kts). Keep it the same as src/measureOn/AndroidManifest.xml apart from the Measure lines. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Approximate location only (about 1 km), and only after the user switches on "Save place with records" in Account. Used for the place stamp on records. -->
+    <!-- Approximate location (about 1 km): only after the user switches on "Save place with records" in Account. Used for the place stamp on records. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <!-- The camera is used through the system camera app, so no camera permission is needed. -->
+    <!-- Photos are taken with the phone's own camera app, so this build asks for no camera permission. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
 
     <application
         android:name=".OneMateApp"
@@ -30,8 +28,6 @@
             </intent-filter>
         </activity>
         <!-- Ask Google Play services to fetch the text-recognition model when the app is installed -->
-        <!-- ARCore is optional: phones without it still run the app; Measure falls back to Photo -->
-        <meta-data android:name="com.google.ar.core" android:value="optional" />
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
         <provider
             android:name="com.lantechbd.onemate.data.OneMateFileProvider"

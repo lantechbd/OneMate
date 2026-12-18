@@ -733,7 +733,7 @@ fun CalcContent(
                     GenericToolScreen(
                         title = boxTitle(toolId), kinds = kinds,
                         initialKind = remember { if (toolId in BOX_PICK) ToolPick.take()?.toIntOrNull() ?: 0 else 0 },
-                        help = toolHelp(toolId), onBack = { nav.back() }, onUse = useAnswer,
+                        help = toolHelp(toolId), onBack = { nav.back() }, onUse = useAnswer, medical = toolId == "med",
                     )
                 }
             }

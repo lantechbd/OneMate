@@ -490,6 +490,7 @@ internal fun ReceiptField(receipt: String, onChange: (String) -> Unit) {
         if (b == null) Toast.makeText(context, t("Could not read the picture.", "ছবিটি পড়া যায়নি।"), Toast.LENGTH_SHORT).show() else onChange(PhotoUtil.finishFit(b))
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> val u = captureUri; if (ok && u != null) take(u) }
+    val openCamera = rememberCameraOpener(camera)
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) take(uri) }
     val bitmap = remember(receipt) { if (receipt.isEmpty()) null else PhotoUtil.decode(receipt) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -507,7 +508,7 @@ internal fun ReceiptField(receipt: String, onChange: (String) -> Unit) {
                         val dir = java.io.File(context.cacheDir, "photos").apply { mkdirs() }
                         val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", java.io.File(dir, "receipt.jpg"))
                         captureUri = uri
-                        camera.launch(uri)
+                        openCamera(uri)
                     } catch (ex: Exception) {
                         Toast.makeText(context, t("No camera app found.", "ক্যামেরা অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
                     }

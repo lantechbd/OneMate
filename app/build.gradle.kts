@@ -20,8 +20,8 @@ android {
         applicationId = "com.lantechbd.onemate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 426
-        versionName = "0.1.283"
+        versionCode = 427
+        versionName = "0.1.284"
         buildConfigField("boolean", "FEATURE_MEASURE", measureOn.toString())
         buildConfigField("boolean", "FEATURE_DRAW", drawOn.toString())
     }
@@ -73,6 +73,8 @@ android {
         buildConfig = true
     }
     sourceSets["main"].java.srcDir("src/main/kotlin")
+    // v0.1.284: the camera and precise-location permissions belong to Measure only, so a build without Measure does not list them
+    if (measureOn) sourceSets["main"].manifest.srcFile("src/measureOn/AndroidManifest.xml")
     sourceSets["main"].java.srcDir(if (measureOn) "src/measureOn/kotlin" else "src/measureOff/kotlin")
     sourceSets["main"].java.srcDir(if (drawOn) "src/drawOn/kotlin" else "src/drawOff/kotlin")
     sourceSets["main"].java.srcDir(if (fontsOn) "src/fontsOn/kotlin" else "src/fontsOff/kotlin")

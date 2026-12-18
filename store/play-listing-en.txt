@@ -1,0 +1,42 @@
+OneMate: Universal Calculator - Google Play texts (v0.1.284)
+
+APP NAME (30 max)
+OneMate: Universal Calculator
+
+SHORT DESCRIPTION (80 max)
+Basic, scientific and hundreds of work calculators, history and a shop ledger.
+
+FULL DESCRIPTION
+OneMate is one calculator for everyday sums and for work.
+
+- Basic and Scientific calculators with named, searchable history
+- Khata: a simple shop ledger for customers, dues and payments, with PDF statements
+- Calculators for electrical, electronics, mechanical, civil, agriculture, programming and finance work
+- Unit and currency converter, equations, matrices, statistics, graphs
+- English and Bangla
+- Works without an account. Sign in with Google only if you want your history on several phones
+- No ads
+
+Medical calculators: for reference and learning only. OneMate is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Always consult a qualified healthcare professional for medical advice, diagnosis or treatment.
+
+Results of engineering, electrical and financial calculators are estimates. Check important results yourself and follow local rules.
+
+PLAY CONSOLE > APP CONTENT (suggested answers; check each one yourself)
+Privacy policy: https://lantechbd.com/onemate/privacy-policy.html
+Account deletion URL: https://lantechbd.com/onemate/delete-account.html
+Ads: No
+App access: all functions work without login
+Target audience: 13 and over (not for children)
+Health apps: Yes > Medical > "Medical reference and education" and "Clinical decision support"; not a medical device
+Financial features: none (Khata is the user's own record book; no loans, no payments)
+Government app: No. News app: No.
+
+DATA SAFETY (only what leaves the phone when the user signs in)
+- Personal info: name, email address, user ID, phone number (optional) - app functionality, account management
+- Financial info: other financial info (Khata entries) - app functionality
+- Location: approximate location (optional, off by default) - app functionality
+- Photos: customer and receipt pictures the user adds - app functionality
+- Contacts: names and numbers of customers the user types or picks - app functionality
+- App activity: other user-generated content (calculations, notes) - app functionality
+- Shared with third parties: No. Encrypted in transit: Yes. Users can ask for deletion: Yes.
+- Precise location (Measure > Walk) stays on the phone, so it is not "collected".

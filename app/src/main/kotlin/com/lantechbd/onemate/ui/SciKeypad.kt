@@ -159,7 +159,7 @@ private val pageConstants = listOf(
     listOf(constantAlt("me", "mμ"), constantAlt("mp", "Vm"), constantAlt("σ", "Z₀"), constantAlt("atm", "Φ₀"), constantAlt("T₀", "G₀")),
 )
 
-/** Second page of constants: the remaining physical constants of the Casio list. */
+/** Second page of constants: the remaining physical constants of the list. */
 private val pageConstants2 = listOf(
     listOf(constantAlt("λc", "λcp"), constantAlt("λcn", "γp"), constantAlt("μp", "μe"), constantAlt("μn", "μμ"), constantAlt("c₁", "c₂")),
     listOf(constantAlt("ke", "bW"), constantAlt("Rk", "Kj"), SciKey("Mu", co("Mu"), info = Sci.constantInfo("Mu")), null, null),
