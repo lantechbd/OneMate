@@ -128,3 +128,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: item 8a, 555 clock and flip-flop / counter.
 - Not done: no thermal relief on planes, no silk text, no solder paste layer. Check the files in a Gerber viewer and with the board maker's own check before ordering.
 - Not compiled, not tested on a phone. Version 0.1.315 (versionCode 467).
+- CNC page (`ui/CncHome.kt`): the live cut has On, Off and Reset chips (Reset puts the picture back at the start); Router/Laser, the animation switch, the open laser row and the four typed laser values of every row are kept after the app is closed (prefs `onemate_cnc`); a "Reset the four values of this row" button puts the row's own values back.
+- Not compiled, not tested on a phone. Version 0.1.316 (versionCode 468).

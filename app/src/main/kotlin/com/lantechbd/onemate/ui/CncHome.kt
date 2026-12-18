@@ -177,6 +177,19 @@ private val CNC_TOOLS = listOf(
     },
 )
 
+/** v0.1.316: small settings kept on the phone: Router or Laser, the animation switch, the open laser row and the typed laser values of every row. */
+private object CncKeep {
+    private fun prefs(c: Context) = c.getSharedPreferences("onemate_cnc", Context.MODE_PRIVATE)
+    fun laser(c: Context) = try { prefs(c).getBoolean("laserOn", false) } catch (e: Exception) { false }
+    fun animate(c: Context) = try { prefs(c).getBoolean("anim", true) } catch (e: Exception) { true }
+    fun laserAt(c: Context) = try { prefs(c).getInt("laserAt", 0).coerceIn(0, CNC_LASER.size - 1) } catch (e: Exception) { 0 }
+    fun values(c: Context, row: Int): List<String>? = try { prefs(c).getString("lv$row", null)?.split('|')?.takeIf { it.size == 4 } } catch (e: Exception) { null }
+    fun putFlag(c: Context, key: String, v: Boolean) { try { prefs(c).edit().putBoolean(key, v).apply() } catch (e: Exception) { } }
+    fun putAt(c: Context, row: Int) { try { prefs(c).edit().putInt("laserAt", row).apply() } catch (e: Exception) { } }
+    fun putValues(c: Context, row: Int, v: List<String>) { try { prefs(c).edit().putString("lv$row", v.joinToString("|") { it.replace('|', ' ') }).apply() } catch (e: Exception) { } }
+    fun clearValues(c: Context, row: Int) { try { prefs(c).edit().remove("lv$row").apply() } catch (e: Exception) { } }
+}
+
 /** v0.1.302.1: the owner's own machines, materials and bits, kept on the phone (the ready-made ones are not stored). */
 private object CncStore {
     private fun prefs(c: Context) = c.getSharedPreferences("onemate_cnc", Context.MODE_PRIVATE)
@@ -323,11 +336,12 @@ private fun RowScope.CncShelfChip(text: String, chosen: Boolean, onPick: () -> U
 @Composable
 internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     ReportResult(null)
-    var laser by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var laser by remember { mutableStateOf(CncKeep.laser(context)) }
     var machineAt by remember { mutableStateOf(0) }
     var materialAt by remember { mutableStateOf(0) }
     var bitAt by remember { mutableStateOf(3) }
-    var laserAt by remember { mutableStateOf(0) }
+    var laserAt by remember { mutableStateOf(CncKeep.laserAt(context)) }
     var shelf by remember { mutableStateOf(1) } // 0 machines, 1 materials, 2 bits
     var auto by remember { mutableStateOf(true) }
     var thickText by remember { mutableStateOf("18") }
@@ -352,7 +366,6 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var toolVals by remember { mutableStateOf(listOf<String>()) }
 
     // v0.1.301.1: the lists can be added to and edited; the ready-made entries stay first, the owner's own entries follow
-    val context = LocalContext.current
     val machines = remember { mutableStateListOf<CncMachine>().apply { addAll(CNC_MACHINES); addAll(CncStore.machines(context)) } }
     val materials = remember { mutableStateListOf<CncMaterial>().apply { addAll(CNC_MATERIALS); addAll(CncStore.materials(context)) } }
     val bits = remember { mutableStateListOf<CncBit>().apply { addAll(CNC_BITS); addAll(CncStore.bits(context)) } }
@@ -447,7 +460,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     // The running time of the live picture
     var clock by remember { mutableStateOf(0f) }
     // v0.1.300.2: the switch of the live picture; off stops the frames and the picture stays where it is
-    var animate by remember { mutableStateOf(true) }
+    var animate by remember { mutableStateOf(CncKeep.animate(context)) }
     LaunchedEffect(animate) {
         if (!animate) return@LaunchedEffect
         var last = withFrameNanos { it }
@@ -467,10 +480,15 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
 
     val laserRow = CNC_LASER[laserAt]
     // v0.1.301.1: the laser values can be typed; choosing another row puts that row's values back
-    var lPower by remember(laserAt) { mutableStateOf(laserRow.power.toString()) }
-    var lSpeed by remember(laserAt) { mutableStateOf(laserRow.speed.toString()) }
-    var lPasses by remember(laserAt) { mutableStateOf(laserRow.passes.toString()) }
-    var lKerf by remember(laserAt) { mutableStateOf(cncFmt(laserRow.kerf)) }
+    // v0.1.316: typed values are kept for every row, also after the app is closed
+    var lPower by remember(laserAt) { mutableStateOf(CncKeep.values(context, laserAt)?.get(0) ?: laserRow.power.toString()) }
+    var lSpeed by remember(laserAt) { mutableStateOf(CncKeep.values(context, laserAt)?.get(1) ?: laserRow.speed.toString()) }
+    var lPasses by remember(laserAt) { mutableStateOf(CncKeep.values(context, laserAt)?.get(2) ?: laserRow.passes.toString()) }
+    var lKerf by remember(laserAt) { mutableStateOf(CncKeep.values(context, laserAt)?.get(3) ?: cncFmt(laserRow.kerf)) }
+    LaunchedEffect(laserAt, lPower, lSpeed, lPasses, lKerf) { CncKeep.putValues(context, laserAt, listOf(lPower, lSpeed, lPasses, lKerf)) }
+    LaunchedEffect(laserAt) { CncKeep.putAt(context, laserAt) }
+    LaunchedEffect(laser) { CncKeep.putFlag(context, "laserOn", laser) }
+    LaunchedEffect(animate) { CncKeep.putFlag(context, "anim", animate) }
 
     val help = t(
         "Shelf: tap a machine, a material or a bit, or drag it onto the job cards. Cut: choose Profile, Pocket or Drill; each has its own boxes. The tiles at the bottom are small tools (feed, sheet use, time, bit cost, units, V-bit, hole circle, arc). A sideways move over the page turns to Basic (to the left) or back to Electronics (to the right). Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
@@ -650,7 +668,12 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             BasicText(t("Live cut", "লাইভ কাট"), modifier = Modifier.weight(1f), style = label(15, ink, FontWeight.Bold))
                             BasicText(cncFmt(now.rpm, 0) + " rpm · " + cncFmt(now.feed, 0) + " mm/min", style = label(11, GColors.TextSecondary))
                         }
-                        RefChip(if (animate) t("Animation: on", "অ্যানিমেশন: চালু") else t("Animation: off", "অ্যানিমেশন: বন্ধ"), animate) { animate = !animate }
+                        // v0.1.316: On, Off and Reset (back to the start of the cut); the switch is kept after the app is closed
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RefChip(t("On", "চালু"), animate) { animate = true }
+                            RefChip(t("Off", "বন্ধ"), !animate) { animate = false }
+                            RefChip(t("Reset", "রিসেট"), false) { clock = 0f }
+                        }
                         val bad = faults.isNotEmpty()
                         Canvas(Modifier.fillMaxWidth().height(120.dp)) {
                             val left = 16.dp.toPx()
@@ -753,6 +776,10 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CncValue(t("PASSES", "পাস"), lPasses, ink) { lPasses = it }
                             CncValue(t("KERF mm", "কার্ফ mm"), lKerf, ink) { lKerf = it }
+                        }
+                        CncPill(t("Reset the four values of this row", "এই সারির চারটি মান আগের মতো"), Modifier.fillMaxWidth()) {
+                            CncKeep.clearValues(context, laserAt)
+                            lPower = laserRow.power.toString(); lSpeed = laserRow.speed.toString(); lPasses = laserRow.passes.toString(); lKerf = cncFmt(laserRow.kerf)
                         }
                         BasicText(t("Start from these and run a small test cut: lasers of the same power differ.", "এখান থেকে শুরু করে ছোট একটা টেস্ট কাট দিন: একই পাওয়ারের লেজারও আলাদা আচরণ করে।"), style = label(11, GColors.TextSecondary))
                     }

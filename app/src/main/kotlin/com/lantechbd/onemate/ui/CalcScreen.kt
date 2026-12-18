@@ -237,7 +237,7 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
 enum class Screen { Calc, History, Account, Khata }
 
 /** One place the user can be: a page, the More sheet over the calculator (with its open/closed state in [sheet]), or an open tool. */
-data class Spot(val screen: Screen, val modes: Boolean, val tool: String?, val sheet: String = "")
+data class Spot(val screen: Screen, val modes: Boolean, val tool: String?, val sheet: String = "", val keypad: String = "")
 
 /**
  * Where the user is now plus the exact path that led there. Every move forward remembers the place left and [back] returns to it,
@@ -260,8 +260,21 @@ class AppNav {
     /** Set by the screen: switches a Scientific keypad to the Basic one and tells whether it did. */
     var baseHook: () -> Boolean = { false }
 
-    private fun here() = Spot(screen, modes, tool, sheet)
-    private fun show(s: Spot) { screen = s.screen; modes = s.modes; tool = s.tool; sheet = s.sheet }
+    /** v0.1.316: the keypad page now ("basic", "sci", "conv") and a way to set it, so Back also returns to the keypad page the user came from. */
+    var keypadNow: () -> String = { "" }
+    var keypadSet: (String) -> Unit = {}
+
+    private fun here() = Spot(screen, modes, tool, sheet, keypadNow())
+    private fun show(s: Spot) {
+        screen = s.screen; modes = s.modes; tool = s.tool; sheet = s.sheet
+        if (s.keypad.isNotEmpty() && s.keypad != keypadNow()) keypadSet(s.keypad)
+    }
+
+    /** Remembers the place now as one step of the path (used before the keypad page changes on the home screen). */
+    fun remember() {
+        path.add(here())
+        if (path.size > MAX_STEPS) path.removeAt(0)
+    }
 
     /** True while there is a place to go back to. */
     val canBack: Boolean get() = path.isNotEmpty() || screen != Screen.Calc || modes || tool != null
@@ -293,7 +306,7 @@ class AppNav {
 
     companion object {
         /** Most places remembered; the oldest is dropped beyond this. */
-        const val MAX_STEPS = 30
+        const val MAX_STEPS = 300
     }
 }
 
@@ -360,6 +373,10 @@ fun CalcContent(
             "cnc", "cnchome" -> { onLeaveMode(); nav.go(tool = "cnchome") }
             else -> {
                 val wantSci = page == "sci"
+                val atHome = nav.screen == Screen.Calc && !nav.modes && nav.tool == null
+                val samePage = (if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic") == page
+                // v0.1.316: leaving a keypad page for another one is a step of the Back path too
+                if (atHome && !samePage) nav.remember()
                 if (UiSettings.sci != wantSci) UiSettings.setSci(context, wantSci)
                 if (!wantSci) {
                     ConvUi.snap = true
@@ -371,6 +388,18 @@ fun CalcContent(
         }
     }
     SideEffect { FlipUi.openPage = goPage }
+    SideEffect {
+        nav.keypadNow = { if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic" }
+        nav.keypadSet = { k ->
+            val wantSci = k == "sci"
+            if (UiSettings.sci != wantSci) UiSettings.setSci(context, wantSci)
+            if (!wantSci) {
+                ConvUi.snap = true
+                ConvUi.active = k == "conv"
+                if (k == "conv") ConvUi.convertAsks += 1 else ConvUi.basicAsks += 1
+            }
+        }
+    }
     // v0.1.288.2: the field tiles open the lists of the modes again (as the home menu does); only the two words over
     // the answer box open the new Electrical and Electronics pages
     SideEffect { ConvUi.openMode = { key -> CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) } }
