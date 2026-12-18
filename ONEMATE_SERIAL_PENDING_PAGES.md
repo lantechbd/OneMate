@@ -68,3 +68,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.290 (2026-12-19)
 - Done: K-7 tools panel; parts of K-8 (why) and K-9 (probe, flip, pause).
+
+## v0.1.291 (2026-12-19)
+- Done: K-6 logic gates and controller board with step program and code.

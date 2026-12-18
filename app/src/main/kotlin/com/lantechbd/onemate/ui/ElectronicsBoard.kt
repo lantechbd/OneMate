@@ -53,8 +53,12 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lantechbd.onemate.engine.BoardKind
 import com.lantechbd.onemate.engine.BoardPart
+import com.lantechbd.onemate.engine.BoardProgram
 import com.lantechbd.onemate.engine.BoardState
 import com.lantechbd.onemate.engine.BoardWire
 import com.lantechbd.onemate.engine.CircuitSolver
@@ -80,6 +85,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // v0.1.288: the Electronics page, first step (K-5). v0.1.289: Undo, zoom and pan, wires follow a turn.
+// v0.1.291: logic gates and a controller board with a step program (K-6).
 // v0.1.290: tools panel (K-7), "Why?" for the picked part (K-8), Flip, Pause and a voltage probe (K-9). A board where parts are dragged in, joined with wires and given
 // values; the picture (glow, spin, moving dots) is drawn from the solved state of the board at every frame.
 
@@ -117,6 +123,8 @@ private fun bdName(kind: BoardKind): String = when (kind) {
     BoardKind.INDUCTOR -> t("Inductor", "ইন্ডাক্টর")
     BoardKind.MOTOR -> t("Fan motor", "ফ্যান মোটর")
     BoardKind.BUZZER -> t("Buzzer", "বাজার")
+    BoardKind.CONTROLLER -> t("Controller", "কন্ট্রোলার")
+    else -> kind.name
 }
 
 /** The names of the one or two values of a part that can be typed ("" = this kind has no such value). */
@@ -129,6 +137,7 @@ private fun bdFields(kind: BoardKind): Pair<String, String> = when (kind) {
     BoardKind.CAPACITOR -> "µF" to ""
     BoardKind.INDUCTOR -> "mH" to ""
     BoardKind.MOTOR, BoardKind.BUZZER -> t("Rated V", "রেটেড V") to t("Rated mA", "রেটেড mA")
+    else -> "" to ""
 }
 
 private fun bdFmt(d: Double, digits: Int = 2): String {
@@ -168,6 +177,7 @@ private fun bdLabel(p: BoardPart): String = when (p.kind) {
     BoardKind.CAPACITOR -> bdFmt(p.first) + " µF"
     BoardKind.INDUCTOR -> bdFmt(p.first) + " mH"
     BoardKind.SWITCH -> ""
+    else -> if (p.kind.gate == 1) "NOT" else ""
 }
 
 /** A typed number (Bangla digits and a comma are accepted), or null when it is not a number above zero. */
@@ -204,9 +214,9 @@ private object BoardStore {
         for (line in text.split('\n')) {
             val f = line.split('\t')
             try {
-                if (f[0] == "P" && f.size == 8) {
+                if (f[0] == "P" && (f.size == 8 || f.size == 9)) {
                     val kind = BoardKind.of(f[1]) ?: continue
-                    parts.add(BoardPart(parts.size + 1, kind, f[2].toInt(), f[3].toInt(), f[4].toInt().coerceIn(0, 3), f[5].toDouble(), f[6].toDouble(), f[7] == "1"))
+                    parts.add(BoardPart(parts.size + 1, kind, f[2].toInt(), f[3].toInt(), f[4].toInt().coerceIn(0, 3), f[5].toDouble(), f[6].toDouble(), f[7] == "1", if (f.size == 9) f[8] else ""))
                 } else if (f[0] == "W" && f.size == 5) {
                     wires.add(BoardWire(f[1].toInt(), f[2].toInt(), f[3].toInt(), f[4].toInt()))
                 }
@@ -218,7 +228,7 @@ private object BoardStore {
     }
 
     fun save(context: Context, parts: List<BoardPart>, wires: List<BoardWire>) {
-        val lines = parts.map { p -> listOf("P", p.kind.code, p.x, p.y, p.rot, p.first, p.second, if (p.closed) "1" else "0").joinToString("\t") } +
+        val lines = parts.map { p -> listOf("P", p.kind.code, p.x, p.y, p.rot, p.first, p.second, if (p.closed) "1" else "0", p.program.replace('\t', ' ').replace('\n', ' ')).joinToString("\t") } +
             wires.map { w -> listOf("W", w.ax, w.ay, w.bx, w.by).joinToString("\t") }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, lines.joinToString("\n")).apply()
     }
@@ -237,7 +247,7 @@ private fun wireReach(w: BoardWire, x: Int, y: Int): Int = when {
  */
 private fun splitWires(parts: List<BoardPart>, wires: List<BoardWire>): List<BoardWire> {
     val points = HashSet<Pair<Int, Int>>()
-    for (p in parts) { points.add(p.x to p.y); points.add(p.bx to p.by) }
+    for (p in parts) points.addAll(p.pins)
     for (w in wires) { points.add(w.ax to w.ay); points.add(w.bx to w.by) }
     val out = ArrayList<BoardWire>()
     for (w in wires) {
@@ -262,7 +272,10 @@ private fun segDistance(p: Offset, a: Offset, b: Offset): Float {
 }
 
 private fun partAt(parts: List<BoardPart>, g: BoardGeo, at: Offset): BoardPart? = parts.lastOrNull { p ->
-    segDistance(at, Offset(g.px(p.x), g.py(p.y)), Offset(g.px(p.bx), g.py(p.by))) < g.cell * 0.6f
+    if (p.kind.block) {
+        val m = g.cell * 0.3f
+        at.x >= g.px(p.x) - m && at.x <= g.px(p.x + p.kind.spanX) + m && at.y >= g.py(p.y) - m && at.y <= g.py(p.y + p.kind.spanY) + m
+    } else segDistance(at, Offset(g.px(p.x), g.py(p.y)), Offset(g.px(p.bx), g.py(p.by))) < g.cell * 0.6f
 }
 
 private fun wireAt(wires: List<BoardWire>, g: BoardGeo, at: Offset): Int = wires.indexOfLast { w ->
@@ -289,6 +302,7 @@ private fun lookOf(p: BoardPart, s: PartState?, clock: Float): PartLook {
         BoardKind.RESISTOR -> PartLook(bad = s.watts > p.second)
         BoardKind.BATTERY -> PartLook(bad = abs(s.amps) > 1.0 && abs(s.volts) < p.first * 0.5)
         BoardKind.SWITCH -> PartLook(closed = p.closed)
+        BoardKind.NOT -> PartLook(closed = s.lit)
         else -> PartLook()
     }
 }
@@ -381,7 +395,92 @@ private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: 
                 drawArc(Color(0xFFFFC94A), -125f, 70f, false, Offset(mid - rr, -rr), Size(rr * 2, rr * 2), style = Stroke(thin, cap = StrokeCap.Round))
             }
         }
+        BoardKind.NOT -> {
+            // Input at pin A, output at pin B; green when the output is high
+            val tone = if (look.closed) BdGreen else line
+            lead(0f, len * 0.3f)
+            drawLine(tone, Offset(len * 0.72f, 0f), Offset(len, 0f), thin, StrokeCap.Round)
+            val tri = Path().apply { moveTo(len * 0.3f, -len * 0.16f); lineTo(len * 0.3f, len * 0.16f); lineTo(len * 0.62f, 0f); close() }
+            drawPath(tri, BdBlue.copy(alpha = 0.16f))
+            drawPath(tri, line, style = Stroke(thin))
+            drawCircle(tone, len * 0.05f, Offset(len * 0.67f, 0f), style = Stroke(thin))
+        }
+        else -> {
+            // Blocks (gates with two inputs, controller board): a small box for the row of parts; on the board they are drawn by drawBlock
+            lead(0f, len * 0.2f); lead(len * 0.8f, len)
+            drawRoundRect(BdBlue.copy(alpha = 0.16f), Offset(len * 0.2f, -len * 0.2f), Size(len * 0.6f, len * 0.4f), CornerRadius(thin))
+            drawRoundRect(line, Offset(len * 0.2f, -len * 0.2f), Size(len * 0.6f, len * 0.4f), CornerRadius(thin), style = Stroke(thin))
+        }
     }
+}
+
+/** A gate with two inputs or the controller board, drawn on the board with its pins; [high] are the output pins of a controller board. */
+private fun DrawScope.drawBlock(p: BoardPart, g: BoardGeo, ink: Color, picked: Boolean, state: BoardState, high: BooleanArray?, measurer: TextMeasurer, style: TextStyle, thin: Float) {
+    val c = g.cell
+    val left = g.px(p.x) + c * 0.55f
+    val right = g.px(p.x + p.kind.spanX) - c * 0.55f
+    val top = g.py(p.y) - c * 0.45f
+    val bottom = g.py(p.y + p.kind.spanY) + c * 0.45f
+    val board = p.kind == BoardKind.CONTROLLER
+    if (picked) drawRoundRect(Color(0xFFFFC94A).copy(alpha = 0.25f), Offset(left - c * 0.2f, top - c * 0.2f), Size(right - left + c * 0.4f, bottom - top + c * 0.4f), CornerRadius(c * 0.3f))
+    drawRoundRect(BdBlue.copy(alpha = 0.16f), Offset(left, top), Size(right - left, bottom - top), CornerRadius(c * 0.2f))
+    drawRoundRect(ink, Offset(left, top), Size(right - left, bottom - top), CornerRadius(c * 0.2f), style = Stroke(thin))
+    val lit = state.parts[p.id]?.lit == true
+    val pins = p.pins
+    pins.forEachIndexed { k, pin ->
+        val at = Offset(g.px(pin.first), g.py(pin.second))
+        val onLeft = pin.first == p.x
+        val up = if (board) k == 0 || (k >= 2 && high != null && k - 2 < high.size && high[k - 2]) else k == pins.size - 1 && lit
+        val tone = if (up) BdGreen else ink
+        drawLine(tone, at, Offset(if (onLeft) left else right, at.y), thin, StrokeCap.Round)
+        drawCircle(tone, 2.4.dp.toPx(), at)
+        if (board) {
+            val laid = measurer.measure(if (k == 0) "5V" else if (k == 1) "GND" else "D" + (k - 1), style)
+            drawText(laid, topLeft = Offset(if (onLeft) left + c * 0.12f else right - c * 0.12f - laid.size.width, at.y - laid.size.height / 2f))
+        }
+    }
+    if (!board) {
+        val laid = measurer.measure(p.kind.name, style)
+        drawText(laid, topLeft = Offset((left + right) / 2f - laid.size.width / 2f, (top + bottom) / 2f - laid.size.height / 2f))
+    }
+}
+
+/** The steps of a controller board: a row for every step with its four pins and its time, and the same program as code. */
+@Composable
+private fun McuEditor(program: String, onChange: (String) -> Unit) {
+    val steps = BoardProgram.parse(program)
+    var showCode by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    BasicText(t("Program: the steps follow each other and start again. Tap a box to set a pin high (1) or low (0).", "প্রোগ্রাম: ধাপগুলো পরপর চলে, শেষে আবার শুরু হয়। ঘরে ট্যাপ করে পিন হাই (1) বা লো (0) করুন।"), style = label(11, GColors.TextSecondary))
+    steps.forEachIndexed { i, step ->
+        androidx.compose.runtime.key(i, steps.size) {
+            var msText by remember { mutableStateOf(step.ms.toString()) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText((i + 1).toString(), modifier = Modifier.width(16.dp), style = label(11, GColors.TextSecondary, FontWeight.Bold))
+                for (k in 0 until 4) {
+                    Box(
+                        Modifier.size(width = 38.dp, height = 30.dp).clip(RoundedCornerShape(8.dp)).background(if (step.high[k]) BdGreen else GColors.SurfaceHigh).clickable {
+                            onChange(BoardProgram.text(steps.mapIndexed { j, old -> if (j == i) BoardProgram.Step(BooleanArray(4) { n -> if (n == k) !old.high[n] else old.high[n] }, old.ms) else old }))
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { BasicText("D" + (k + 1) + (if (step.high[k]) " 1" else " 0"), maxLines = 1, style = label(10, if (step.high[k]) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                }
+                BdField("ms", msText, { typed ->
+                    msText = typed.filter { it.isDigit() }.take(6)
+                    val ms = msText.toIntOrNull()
+                    if (ms != null && ms >= 10) onChange(BoardProgram.text(steps.mapIndexed { j, old -> if (j == i) BoardProgram.Step(old.high, ms) else old }))
+                }, Modifier.weight(1f))
+                if (steps.size > 1) BdSmallButton("×") { onChange(BoardProgram.text(steps.filterIndexed { j, _ -> j != i })) }
+            }
+        }
+    }
+    val code = BoardProgram.code(steps)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (steps.size < 16) BdSmallButton(t("+ Step", "+ ধাপ")) { onChange(BoardProgram.text(steps + BoardProgram.Step(BooleanArray(4), 300))) }
+        BdSmallButton(if (showCode) t("Hide code", "কোড লুকান") else t("Code", "কোড")) { showCode = !showCode }
+        if (showCode) BdSmallButton(t("Copy", "কপি")) { clipboard.setText(AnnotatedString(code)) }
+    }
+    if (showCode) BasicText(code, style = TextStyle(color = GColors.TextPrimary, fontSize = 11.sp, fontFamily = FontFamily.Monospace))
 }
 
 /** One part of the row of parts: a tap puts it on the board, a drag carries it to a place on the board. */
@@ -465,6 +564,14 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
             t("In steady DC a capacitor is charged to $v and passes no current.", "স্থির DC-তে ক্যাপাসিটর $v পর্যন্ত চার্জ হয়ে থাকে, কারেন্ট দেয় না।"),
             t("Charge Q = C × V = ${bdFmt(p.first * abs(s.volts))} µC; energy E = ½ C V² = ${bdFmt(0.5 * p.first * s.volts * s.volts / 1000.0, 3)} mJ.", "চার্জ Q = C × V = ${bdFmt(p.first * abs(s.volts))} µC; শক্তি E = ½ C V² = ${bdFmt(0.5 * p.first * s.volts * s.volts / 1000.0, 3)} mJ।"),
         )
+        BoardKind.CONTROLLER -> listOf(
+            t("The board has its own 5 V. Every D pin gives 5 V (high) or 0 V (low) through about 25 Ω. Keep a pin under 20 mA; 40 mA is the most it can give.", "বোর্ডের নিজের 5 V আছে। প্রতিটি D পিন প্রায় 25 Ω-এর ভেতর দিয়ে 5 V (হাই) বা 0 V (লো) দেয়। এক পিনে 20 mA-এর নিচে রাখুন; সর্বোচ্চ 40 mA দিতে পারে।"),
+            t("All pins together give $i now.", "সব পিন মিলে এখন দিচ্ছে $i।"),
+        )
+        BoardKind.NOT, BoardKind.AND, BoardKind.OR, BoardKind.NAND, BoardKind.NOR, BoardKind.XOR -> listOf(
+            t("The output is " + (if (s.lit) "1" else "0") + " ($v). A gate reads an input as 1 when it stands above half of the supply. The supply is the first battery of the board, or the 5 V of the controller board.", "আউটপুট " + (if (s.lit) "1" else "0") + " ($v)। ইনপুট সাপ্লাইয়ের অর্ধেকের উপরে থাকলে গেট তাকে 1 ধরে। সাপ্লাই হলো বোর্ডের প্রথম ব্যাটারি, অথবা কন্ট্রোলার বোর্ডের 5 V।"),
+            t("An input that is joined to nothing is read as 0.", "যে ইনপুট কিছুর সাথে জোড়া নেই তাকে 0 ধরা হয়।"),
+        )
         BoardKind.INDUCTOR -> listOf(
             t("In steady DC an inductor is like a wire: $i runs through, almost no voltage over it.", "স্থির DC-তে ইন্ডাক্টর তারের মতো: $i যায়, এর উপর প্রায় কোনো ভোল্টেজ থাকে না।"),
             t("Stored energy E = ½ L I² = ${bdFmt(0.5 * p.first * s.amps * s.amps, 4)} mJ.", "জমা শক্তি E = ½ L I² = ${bdFmt(0.5 * p.first * s.amps * s.amps, 4)} mJ।"),
@@ -517,7 +624,7 @@ private fun boardTips(parts: List<BoardPart>, state: BoardState): List<Pair<Stri
     val out = ArrayList<Pair<String, Boolean>>()
     if (parts.isEmpty()) return listOf(t("The board is empty: tap or drag a part from the row above.", "বোর্ড খালি: উপরের সারি থেকে পার্ট ট্যাপ বা ড্র্যাগ করুন।") to false)
     val batteries = parts.filter { it.kind == BoardKind.BATTERY }
-    if (batteries.isEmpty()) out.add(t("No battery on the board: nothing can flow.", "বোর্ডে ব্যাটারি নেই: কিছুই প্রবাহিত হবে না।") to false)
+    if (batteries.isEmpty() && parts.none { it.kind == BoardKind.CONTROLLER }) out.add(t("No battery on the board: nothing can flow.", "বোর্ডে ব্যাটারি নেই: কিছুই প্রবাহিত হবে না।") to false)
     for (p in parts) {
         val s = state.parts[p.id] ?: continue
         when (p.kind) {
@@ -538,12 +645,19 @@ private fun boardTips(parts: List<BoardPart>, state: BoardState): List<Pair<Stri
             BoardKind.LAMP, BoardKind.MOTOR, BoardKind.BUZZER -> if (abs(s.volts) > p.first * 1.25) {
                 out.add(t("${bdName(p.kind)}: ${bdFmt(abs(s.volts))} V, above its rated ${bdFmt(p.first)} V.", "${bdName(p.kind)}: ${bdFmt(abs(s.volts))} V, রেটেড ${bdFmt(p.first)} V-এর বেশি।") to true)
             }
+            BoardKind.CONTROLLER -> state.pinAmps[p.id]?.forEachIndexed { k, a ->
+                if (abs(a) > 0.04) out.add(t("Controller pin D${k + 1}: ${bdAmp(a)}, above the 40 mA a pin can give. Use a larger resistor.", "কন্ট্রোলারের পিন D${k + 1}: ${bdAmp(a)}, এক পিনের সীমা 40 mA-এর বেশি। বড় রেজিস্টর দিন।") to true)
+            }
             else -> Unit
         }
     }
     if (batteries.isNotEmpty() && batteries.all { abs(state.parts[it.id]?.amps ?: 0.0) < 1e-6 }) {
         out.add(t("No current flows: check that the loop is closed (wires, switch, LED direction).", "কারেন্ট বইছে না: লুপ বন্ধ আছে কি না দেখুন (ওয়্যার, সুইচ, LED-এর দিক)।") to false)
     }
+    if (parts.any { it.kind.gate > 0 } && batteries.isEmpty() && parts.none { it.kind == BoardKind.CONTROLLER }) {
+        out.add(t("The gates have no supply: put a battery or the controller board on the board.", "গেটের সাপ্লাই নেই: বোর্ডে ব্যাটারি বা কন্ট্রোলার বোর্ড বসান।") to true)
+    }
+    if (state.unstable) out.add(t("The gates do not come to rest (an output feeds its own input); the picture shows one moment of it.", "গেটগুলো স্থির হচ্ছে না (কোনো আউটপুট নিজের ইনপুটে ফিরে যাচ্ছে); ছবিতে তার এক মুহূর্ত দেখানো হচ্ছে।") to false)
     if (parts.any { it.kind == BoardKind.CAPACITOR || it.kind == BoardKind.INDUCTOR }) {
         out.add(t("Steady DC is shown: a capacitor passes no current once charged, an inductor acts as a wire.", "স্থির DC দেখানো হচ্ছে: চার্জ হওয়ার পর ক্যাপাসিটর কারেন্ট দেয় না, ইন্ডাক্টর তারের মতো কাজ করে।") to false)
     }
@@ -604,8 +718,35 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     val partList = parts.toList()
     val wireList = wires.toList()
     val pieces = remember(partList, wireList) { splitWires(partList, wireList) }
-    val state = remember(partList, pieces) { CircuitSolver.solve(partList, pieces) }
+    // v0.1.291: the output pins of the controller boards at this moment, as text ("id=1000|id=0100"); it changes only
+    // when a step of a program changes, so the board is solved again only then
+    var pinKey by remember { mutableStateOf("") }
+    val pinHigh = remember(pinKey) {
+        val map = HashMap<Int, BooleanArray>()
+        for (entry in pinKey.split('|')) {
+            val f = entry.split('=')
+            val id = f[0].toIntOrNull()
+            if (f.size == 2 && id != null) map[id] = BooleanArray(f[1].length) { f[1][it] == '1' }
+        }
+        map
+    }
+    val state = remember(partList, pieces, pinKey) { CircuitSolver.solve(partList, pieces, pinHigh) }
     val tips = remember(partList, state) { boardTips(partList, state) }
+
+    LaunchedEffect(running, partList) {
+        val boards = partList.filter { it.kind == BoardKind.CONTROLLER }
+        if (boards.isEmpty()) { pinKey = ""; return@LaunchedEffect }
+        if (!running) return@LaunchedEffect
+        val programs = boards.map { it.id to BoardProgram.parse(it.program) }
+        val begin = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val ms = (now - begin) / 1_000_000
+            val key = programs.joinToString("|") { (id, steps) -> id.toString() + "=" + BoardProgram.at(steps, ms).joinToString("") { up -> if (up) "1" else "0" } }
+            if (key != pinKey) pinKey = key
+        }
+    }
+    var logicPage by remember { mutableStateOf(false) }
 
     // The running time that moves the dots and turns the fan
     var clock by remember { mutableStateOf(0f) }
@@ -620,16 +761,24 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
 
     fun nextId(): Int = (parts.maxOfOrNull { it.id } ?: 0) + 1
     fun addPart(kind: BoardKind, x: Int, y: Int) {
-        val part = BoardPart(nextId(), kind, x.coerceIn(1, BD_COLS - 3), y.coerceIn(1, BD_ROWS - 1))
+        val part = BoardPart(
+            nextId(), kind, x.coerceIn(1, BD_COLS - 1 - kind.spanX), y.coerceIn(1, BD_ROWS - 1 - kind.spanY),
+            program = if (kind == BoardKind.CONTROLLER) BoardProgram.SAMPLE else "",
+        )
         parts.add(part); selected = part.id; tool = 0; save()
     }
     /** The first place of the board where a new part touches nothing. */
     fun addAtFreePlace(kind: BoardKind) {
         val taken = HashSet<Pair<Int, Int>>()
-        for (p in parts) { taken.add(p.x to p.y); taken.add(p.bx to p.by); taken.add((p.x + p.bx) / 2 to (p.y + p.by) / 2) }
+        for (p in parts) {
+            val pins = p.pins
+            for (ix in pins.minOf { it.first }..pins.maxOf { it.first }) for (iy in pins.minOf { it.second }..pins.maxOf { it.second }) taken.add(ix to iy)
+        }
         for (w in wires) { taken.add(w.ax to w.ay); taken.add(w.bx to w.by) }
-        for (y in 1 until BD_ROWS) for (x in 1..BD_COLS - 3) {
-            if ((x to y) !in taken && (x + 1 to y) !in taken && (x + 2 to y) !in taken) { addPart(kind, x, y); return }
+        for (y in 1..BD_ROWS - 1 - kind.spanY) for (x in 1..BD_COLS - 1 - kind.spanX) {
+            var free = true
+            for (ix in x..x + kind.spanX) for (iy in y..y + kind.spanY) if ((ix to iy) in taken) free = false
+            if (free) { addPart(kind, x, y); return }
         }
         addPart(kind, 1, 1)
     }
@@ -639,8 +788,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     }
 
     val help = t(
-        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Undo takes back the last change; the × button enlarges the board (1.5×, 2×) and Pan then moves it. The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
-        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; × বাটন বোর্ড বড় করে (1.5×, 2×), তখন \"বোর্ড সরান\" দিয়ে সেটা সরানো যায়। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
+        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Undo takes back the last change; the × button enlarges the board (1.5×, 2×) and Pan then moves it. The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
+        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; × বাটন বোর্ড বড় করে (1.5×, 2×), তখন \"বোর্ড সরান\" দিয়ে সেটা সরানো যায়। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
     )
     val ink = GColors.TextPrimary
     val dim = GColors.TextSecondary
@@ -660,8 +809,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         ) {
             ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help)
 
-            // The parts, in two rows
-            BoardKind.entries.chunked(5).forEach { line ->
+            // The parts, in two rows; the last box turns the row to the logic parts and back
+            val shown = BoardKind.entries.filter { (it.gate > 0 || it == BoardKind.CONTROLLER) == logicPage }
+            val lines = shown.chunked(5)
+            lines.forEachIndexed { lineIndex, line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     line.forEach { kind ->
                         PaletteChip(
@@ -678,7 +829,15 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             },
                         )
                     }
-                    repeat(5 - line.size) { Spacer(Modifier.weight(1f)) }
+                    if (lineIndex == lines.size - 1 && line.size < 5) {
+                        Box(
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(GColors.Amber).clickable { logicPage = !logicPage },
+                            contentAlignment = Alignment.Center,
+                        ) { BasicText(if (logicPage) t("Parts", "পার্টস") else t("Logic", "লজিক"), maxLines = 1, style = label(11, GColors.Ink, FontWeight.Bold)) }
+                        repeat(5 - line.size - 1) { Spacer(Modifier.weight(1f)) }
+                    } else {
+                        repeat(5 - line.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
 
@@ -719,13 +878,14 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             val slop = viewConfiguration.touchSlop
                             var moved = false
                             val hit = if (tool == 1 || tool == 3 || tool == 4) null else partAt(parts, g, down.position)
-                            // The wire ends that stand on a pin of the part go along with that pin: (wire, end A?, pin A?)
-                            val tied = ArrayList<Triple<Int, Boolean, Boolean>>()
+                            // The wire ends that stand on a pin of the part go along with that pin: (wire, end A?, number of the pin)
+                            val tied = ArrayList<Triple<Int, Boolean, Int>>()
+                            val hitPins = hit?.pins ?: emptyList()
                             if (tool == 0 && hit != null) wires.forEachIndexed { i, w ->
-                                if (w.ax == hit.x && w.ay == hit.y) tied.add(Triple(i, true, true))
-                                if (w.ax == hit.bx && w.ay == hit.by) tied.add(Triple(i, true, false))
-                                if (w.bx == hit.x && w.by == hit.y) tied.add(Triple(i, false, true))
-                                if (w.bx == hit.bx && w.by == hit.by) tied.add(Triple(i, false, false))
+                                hitPins.forEachIndexed { k, pin ->
+                                    if (w.ax == pin.first && w.ay == pin.second) tied.add(Triple(i, true, k))
+                                    if (w.bx == pin.first && w.by == pin.second) tied.add(Triple(i, false, k))
+                                }
                             }
                             val fromX = g.gx(down.position.x)
                             val fromY = g.gy(down.position.y)
@@ -739,15 +899,16 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 val dy = last.y - down.position.y
                                 if (!moved && sqrt(dx * dx + dy * dy) > slop) moved = true
                                 if (moved && tool == 0 && hit != null) {
-                                    val stepX = (dx / g.cell).roundToInt().coerceIn(1 - min(hit.x, hit.bx), BD_COLS - 1 - max(hit.x, hit.bx))
-                                    val stepY = (dy / g.cell).roundToInt().coerceIn(1 - min(hit.y, hit.by), BD_ROWS - 1 - max(hit.y, hit.by))
+                                    val stepX = (dx / g.cell).roundToInt().coerceIn(1 - hitPins.minOf { it.first }, BD_COLS - 1 - hitPins.maxOf { it.first })
+                                    val stepY = (dy / g.cell).roundToInt().coerceIn(1 - hitPins.minOf { it.second }, BD_ROWS - 1 - hitPins.maxOf { it.second })
                                     val i = parts.indexOfFirst { it.id == hit.id }
                                     if (i >= 0 && (parts[i].x != hit.x + stepX || parts[i].y != hit.y + stepY)) {
                                         val now = hit.copy(x = hit.x + stepX, y = hit.y + stepY, closed = parts[i].closed)
                                         parts[i] = now
-                                        for ((wi, endA, pinA) in tied) if (wi < wires.size) {
-                                            val px = if (pinA) now.x else now.bx
-                                            val py = if (pinA) now.y else now.by
+                                        val nowPins = now.pins
+                                        for ((wi, endA, k) in tied) if (wi < wires.size && k < nowPins.size) {
+                                            val px = nowPins[k].first
+                                            val py = nowPins[k].second
                                             wires[wi] = if (endA) wires[wi].copy(ax = px, ay = py) else wires[wi].copy(bx = px, by = py)
                                         }
                                     }
@@ -829,6 +990,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 preview?.let { wireLine(it, amber, 2.6.dp.toPx()) }
 
                 for (p in partList) {
+                    if (p.kind.block) {
+                        drawBlock(p, g, ink, p.id == selected, state, pinHigh[p.id], measurer, tagStyle, thin)
+                        continue
+                    }
                     val a = Offset(g.px(p.x), g.py(p.y))
                     val b = Offset(g.px(p.bx), g.py(p.by))
                     if (p.id == selected) drawLine(amber.copy(alpha = 0.28f), a, b, g.cell * 0.9f, StrokeCap.Round)
@@ -851,8 +1016,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     val at = Offset(g.px(point.first), g.py(point.second))
                     drawCircle(amber, 6.dp.toPx(), at, style = Stroke(2.dp.toPx()))
                     drawCircle(amber, 2.dp.toPx(), at)
-                    val battery = partList.firstOrNull { it.kind == BoardKind.BATTERY }
-                    val volts = if (battery == null) null else state.voltsAt(point.first, point.second, battery.bx, battery.by)
+                    // Against the minus of the first battery, or, without a battery, the ground pin of the controller board
+                    val zeroPin = partList.firstOrNull { it.kind == BoardKind.BATTERY }?.pins?.get(1) ?: partList.firstOrNull { it.kind == BoardKind.CONTROLLER }?.pins?.get(1)
+                    val volts = if (zeroPin == null) null else state.voltsAt(point.first, point.second, zeroPin.first, zeroPin.second)
                     val laid = measurer.measure(if (volts == null) "–" else bdFmt(volts) + " V", probeStyle)
                     drawRoundRect(boardFill, Offset(at.x + 8.dp.toPx(), at.y - laid.size.height - 6.dp.toPx()), Size(laid.size.width + 8.dp.toPx(), laid.size.height + 4.dp.toPx()), CornerRadius(4.dp.toPx()))
                     drawText(laid, topLeft = Offset(at.x + 12.dp.toPx(), at.y - laid.size.height - 4.dp.toPx()))
@@ -867,7 +1033,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         BasicText(bdName(part.kind), modifier = Modifier.weight(1f), maxLines = 1, style = label(14, GColors.TextPrimary, FontWeight.Bold))
                         if (part.kind == BoardKind.SWITCH) BdSmallButton(if (part.closed) t("Open it", "খুলুন") else t("Close it", "বন্ধ করুন")) { change(part.id) { it.copy(closed = !it.closed) } }
-                        BdSmallButton(t("Turn", "ঘোরান")) {
+                        if (!part.kind.block) BdSmallButton(t("Turn", "ঘোরান")) {
                             // Turned about pin A; a turn that would leave the board is skipped
                             var next = part
                             for (k in 1..3) {
@@ -890,9 +1056,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             }
                         }
                         // Flip: the two pins change places (the way to turn an LED or a battery round)
-                        if (part.kind != BoardKind.SWITCH) BdSmallButton(t("Flip", "উল্টান")) { change(part.id) { it.copy(x = it.bx, y = it.by, rot = (it.rot + 2) % 4) } }
+                        if (part.kind != BoardKind.SWITCH && !part.kind.block) BdSmallButton(t("Flip", "উল্টান")) { change(part.id) { it.copy(x = it.bx, y = it.by, rot = (it.rot + 2) % 4) } }
                         BdSmallButton(t("Remove", "বাদ দিন")) { parts.removeAll { it.id == part.id }; selected = null; save() }
                     }
+                    if (part.kind == BoardKind.CONTROLLER) McuEditor(part.program) { text -> change(part.id) { it.copy(program = text) } }
                     val names = bdFields(part.kind)
                     if (names.first.isNotEmpty()) {
                         var firstText by remember(part.id) { mutableStateOf(bdFmt(part.first, 4)) }
