@@ -77,3 +77,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.293 (2026-12-19)
 - Done: examples and damage pictures (part of K-8). K-12 waits for a decision.
+
+## v0.1.294 (2026-12-19)
+- Done: K-12 ring of five pages by swipe; open page word amber.

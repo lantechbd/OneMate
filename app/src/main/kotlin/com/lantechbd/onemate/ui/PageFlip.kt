@@ -59,6 +59,8 @@ import kotlin.math.hypot
  * new keypad, which is taken from the drawing of the calculator itself (see [flipRecorder]).
  */
 internal object FlipUi {
+    /** v0.1.294: opens one of the two full pages of the ring ("elechome", "elcnboard"); set by the calculator screen. */
+    var openPage: ((String) -> Unit)? = null
     /** The finger that went down on the number keys. */
     var zoneDown: PointerId? = null
     /** Where the keypad shown now is, in window pixels. */
@@ -326,10 +328,20 @@ internal fun Modifier.pageFlip(): Modifier = composed {
                         val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
                         // v0.1.279.1: every change of page is a turning page now, Basic <-> Convert as well
                         val route = when (here) { 0 -> if (left) 0 else 1; 1 -> if (left) 2 else 0; else -> 0 }
-                        if (here == 2) ConvUi.wantConvert = left
-                        turning = true
-                        goForward = left
-                        FlipUi.begin(context, goForward, scope, route)
+                        // v0.1.294: the ring is Basic - Scientific - Convert - Electrical - Electronics - Basic. The last
+                        // two are full pages: from Convert the next one is Electrical, from Basic the one before is
+                        // Electronics. They open without the turning picture.
+                        val jump = if (here == 1 && left) "elechome" else if (here == 0 && !left) "elcnboard" else null
+                        val open = FlipUi.openPage
+                        if (jump != null && open != null) {
+                            swallow = true
+                            open(jump)
+                        } else {
+                            if (here == 2) ConvUi.wantConvert = left
+                            turning = true
+                            goForward = left
+                            FlipUi.begin(context, goForward, scope, route)
+                        }
                     }
                     if (swallow) event.changes.forEach { it.consume() }
                     if (c.pressed) {

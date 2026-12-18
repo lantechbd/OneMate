@@ -720,7 +720,8 @@ internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn
                 }.padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(name, style = TextStyle(color = if (id == here) GColors.TextPrimary else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+                // v0.1.294: the word of the page that is open is amber (no background behind it)
+                BasicText(name, style = TextStyle(color = if (id == here) GColors.Amber else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
             }
         }
         modes.forEach { (key, name) ->

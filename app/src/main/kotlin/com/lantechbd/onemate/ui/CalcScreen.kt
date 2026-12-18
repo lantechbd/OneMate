@@ -351,6 +351,25 @@ fun CalcContent(
     }
     // The menu key of the Convert page opens the list of modes, like the four squares in the top bar
     SideEffect { ConvUi.openModes = { nav.go(modes = true) } }
+    // v0.1.294: the ring of pages is Basic - Scientific - Convert - Electrical - Electronics - Basic. This opens a page of
+    // the ring by its word: the two full pages as tools, the three keypads by going home with that keypad set.
+    val goPage: (String) -> Unit = { page ->
+        when (page) {
+            "elec", "elechome" -> { onLeaveMode(); nav.go(tool = "elechome") }
+            "elcn", "elcnboard" -> { onLeaveMode(); nav.go(tool = "elcnboard") }
+            else -> {
+                val wantSci = page == "sci"
+                if (UiSettings.sci != wantSci) UiSettings.setSci(context, wantSci)
+                if (!wantSci) {
+                    ConvUi.snap = true
+                    ConvUi.active = page == "conv"
+                    if (page == "conv") ConvUi.convertAsks += 1 else ConvUi.basicAsks += 1
+                }
+                nav.home()
+            }
+        }
+    }
+    SideEffect { FlipUi.openPage = goPage }
     // v0.1.288.2: the field tiles open the lists of the modes again (as the home menu does); only the two words over
     // the answer box open the new Electrical and Electronics pages
     SideEffect { ConvUi.openMode = { key -> CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) } }
@@ -896,6 +915,7 @@ fun CalcContent(
                         nav.go(tool = target.substringBefore('@'))
                     },
                     onAll = { CatalogMemory.fresh("elec"); nav.go(tool = CATALOG_TOOL + "elec") },
+                    onPage = goPage,
                 )
             }
             if (toolOpen == "elcnboard") {
@@ -908,6 +928,7 @@ fun CalcContent(
                         nav.go(tool = target.substringBefore('@'))
                     },
                     onAll = { CatalogMemory.fresh("elcn"); nav.go(tool = CATALOG_TOOL + "elcn") },
+                    onPage = goPage,
                 )
             }
             if (toolOpen == "netlab") {

@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.composed
+import kotlin.math.abs
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -450,25 +453,75 @@ private fun ElecToolTiles(onTool: (String) -> Unit, onAll: () -> Unit) {
 }
 
 /**
+ * v0.1.294: the row of page words on the two full pages of the ring: Basic, Scientific, Convert, Electrical, Electronics.
+ * The word of the open page ([active]: "elec" or "elcn") is amber; a tap on another calls [onPick] with "basic", "sci",
+ * "conv", "elec" or "elcn".
+ */
+@Composable
+internal fun PageWords(active: String, onPick: (String) -> Unit) {
+    val words = listOf(
+        "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
+        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"),
+    )
+    Row(Modifier.fillMaxWidth().height(30.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+        words.forEach { word ->
+            Box(Modifier.height(30.dp).clickable { if (word.first != active) onPick(word.first) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+                BasicText(word.second, maxLines = 1, style = label(11, if (word.first == active) GColors.Amber else GColors.TextSecondary, if (word.first == active) FontWeight.Bold else FontWeight.Normal))
+            }
+        }
+    }
+}
+
+/**
+ * v0.1.294: a sideways move of one finger over a full page turns to the next page ([onLeft]) or the one before
+ * ([onRight]). A move that something on the page has used (a bar, the board, a row that moves sideways) does not count.
+ */
+internal fun Modifier.pageSwipe(onLeft: () -> Unit, onRight: () -> Unit): Modifier = composed {
+    val left = rememberUpdatedState(onLeft)
+    val right = rememberUpdatedState(onRight)
+    pointerInput(Unit) {
+        val need = 64.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var used = down.isConsumed
+            var done = false
+            do {
+                val event = awaitPointerEvent()
+                val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (c.isConsumed) used = true
+                val dx = c.position.x - down.position.x
+                val dy = c.position.y - down.position.y
+                if (!done && !used && abs(dx) >= need && abs(dx) > abs(dy) * 2f) {
+                    done = true
+                    if (dx < 0f) left.value() else right.value()
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+}
+
+/**
  * The Electrical page. [onTool] opens a calculator by its catalog link ("eng@23"), [onAll] the list of all electrical
  * calculators.
  */
 @Composable
-internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, onAll: () -> Unit) {
+internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, onAll: () -> Unit, onPage: (String) -> Unit) {
     // This page has no result picture; an older one from another tool is cleared
     ReportResult(null)
     val help = t(
-        "Live circuit: drag the voltage or type the resistance of the load; the dots on the wire run with the current and the lamp glows with the power. House load: type the number, the watts and the hours a day of each appliance; the totals, the main current, a first size for the main breaker and the units of a month follow at once. The tiles open the electrical calculators.",
-        "লাইভ সার্কিট: ভোল্টেজ টানুন বা লোডের রেজিস্ট্যান্স লিখুন; তারের বিন্দুগুলো কারেন্ট অনুযায়ী চলে আর বাতি পাওয়ার অনুযায়ী জ্বলে। বাসার লোড: প্রতিটি যন্ত্রের সংখ্যা, ওয়াট ও দিনে কত ঘণ্টা চলে লিখুন; মোট লোড, মেইন কারেন্ট, মেইন ব্রেকারের প্রাথমিক মাপ ও মাসের ইউনিট সাথে সাথে আসে। টাইলগুলো ইলেকট্রিক্যাল ক্যালকুলেটর খোলে।",
+        "Live circuit: drag the voltage or type the resistance of the load; the dots on the wire run with the current and the lamp glows with the power. House load: type the number, the watts and the hours a day of each appliance; the totals, the main current, a first size for the main breaker and the units of a month follow at once. The tiles open the electrical calculators. A sideways move over the page turns to Electronics (to the left) or back to Convert (to the right).",
+        "লাইভ সার্কিট: ভোল্টেজ টানুন বা লোডের রেজিস্ট্যান্স লিখুন; তারের বিন্দুগুলো কারেন্ট অনুযায়ী চলে আর বাতি পাওয়ার অনুযায়ী জ্বলে। বাসার লোড: প্রতিটি যন্ত্রের সংখ্যা, ওয়াট ও দিনে কত ঘণ্টা চলে লিখুন; মোট লোড, মেইন কারেন্ট, মেইন ব্রেকারের প্রাথমিক মাপ ও মাসের ইউনিট সাথে সাথে আসে। টাইলগুলো ইলেকট্রিক্যাল ক্যালকুলেটর খোলে। পেজের উপর আঙুল পাশে টানলে Electronics (বাঁয়ে) বা Convert (ডানে) আসে।",
     )
     Column(
         modifier = Modifier.fillMaxSize().background(GColors.Background)
+            .pageSwipe(onLeft = { onPage("elcn") }, onRight = { onPage("conv") })
             .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help)
+        PageWords("elec", onPage)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             LiveCircuitCard()
             HouseLoadCards()

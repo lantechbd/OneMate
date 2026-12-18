@@ -85,6 +85,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // v0.1.288: the Electronics page, first step (K-5). v0.1.289: Undo, zoom and pan, wires follow a turn.
+// v0.1.294: page words and the sideways move to the next page (K-12).
 // v0.1.293: ready examples, smoke over a burning LED and a glowing hot resistor (part of K-8).
 // v0.1.292: ground marks and junction dots (rest of K-9).
 // v0.1.291: logic gates and a controller board with a step program (K-6).
@@ -724,7 +725,7 @@ private fun boardTips(parts: List<BoardPart>, state: BoardState): List<Pair<Stri
  * list of the electronics calculators.
  */
 @Composable
-internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit, onAll: () -> Unit) {
+internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit, onAll: () -> Unit, onPage: (String) -> Unit) {
     // This page has no result picture; an older one from another tool is cleared
     ReportResult(null)
     val context = LocalContext.current
@@ -865,12 +866,15 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background)
+                // The board, the row of parts and the tool row use their own moves; a sideways move anywhere else turns the page
+                .pageSwipe(onLeft = { onPage("basic") }, onRight = { onPage("elec") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help)
+            PageWords("elcn", onPage)
 
             // The parts, in two rows; the last box turns the row to the logic parts and back
             val shown = BoardKind.entries.filter { (it.gate > 0 || it == BoardKind.CONTROLLER || it == BoardKind.GROUND) == logicPage }
