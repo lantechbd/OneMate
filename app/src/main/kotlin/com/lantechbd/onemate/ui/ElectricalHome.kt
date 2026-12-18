@@ -425,14 +425,6 @@ private fun HouseLoadCards() {
             ),
             style = label(11, GColors.TextSecondary),
         )
-        // v0.1.299: the list and its results as text, to share or to keep
-        PageShareRow(
-            "OneMate Electrical",
-            "OneMate · " + t("House load", "বাসার লোড") + "\n" +
-                rows.joinToString("\n") { r -> r.name + ": " + r.count + " × " + r.watts + " W, " + r.hours + " h" } + "\n\n" +
-                t("Connected", "সংযুক্ত") + ": " + elecFmt(connected, 0) + " W\n" + t("Max demand", "সর্বোচ্চ চাহিদা") + ": " + elecFmt(used / 1000.0) + " kW\n" +
-                t("Main current", "মেইন কারেন্ট") + ": " + elecFmt(amp, 1) + " A\n" + t("Units a month", "মাসে ইউনিট") + ": " + elecFmt(units, 0) + " kWh",
-        )
     }
 }
 
@@ -483,21 +475,6 @@ internal fun PageWords(active: String, onPick: (String) -> Unit) {
     }
 }
 
-/**
- * v0.1.299: Share and Download for a full page, as on the tool pages: the text of the page with the note
- * "Reference only" under it. Download puts a text file in the Downloads folder.
- */
-@Composable
-internal fun PageShareRow(title: String, text: String) {
-    val context = LocalContext.current
-    val whole = text + "\n\n" + t("Reference only", "শুধু রেফারেন্সের জন্য") + ": " + t(referenceEn(), referenceBn())
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RefButton(t("Share", "শেয়ার"), { shareText(context, whole) }, Modifier.weight(1f))
-        RefButton(t("Download", "ডাউনলোড"), {
-            if (ExportKit.saveToDownloads(context, title, ExportFormat.TXT, whole.toByteArray())) ExportKit.saidCopied(context, t("Saved to Downloads", "Downloads-এ রাখা হয়েছে"))
-        }, Modifier.weight(1f), filled = false)
-    }
-}
 
 /** v0.1.297: the chooser of pages, opened by the four squares on the keyboards. */
 internal object PageChooser {
@@ -582,17 +559,18 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
         "Live circuit: drag the voltage or type the resistance of the load; the dots on the wire run with the current and the lamp glows with the power. House load: type the number, the watts and the hours a day of each appliance; the totals, the main current, a first size for the main breaker and the units of a month follow at once. The tiles open the electrical calculators. A sideways move over the page turns to Electronics (to the left) or back to Convert (to the right).",
         "লাইভ সার্কিট: ভোল্টেজ টানুন বা লোডের রেজিস্ট্যান্স লিখুন; তারের বিন্দুগুলো কারেন্ট অনুযায়ী চলে আর বাতি পাওয়ার অনুযায়ী জ্বলে। বাসার লোড: প্রতিটি যন্ত্রের সংখ্যা, ওয়াট ও দিনে কত ঘণ্টা চলে লিখুন; মোট লোড, মেইন কারেন্ট, মেইন ব্রেকারের প্রাথমিক মাপ ও মাসের ইউনিট সাথে সাথে আসে। টাইলগুলো ইলেকট্রিক্যাল ক্যালকুলেটর খোলে। পেজের উপর আঙুল পাশে টানলে Electronics (বাঁয়ে) বা Convert (ডানে) আসে।",
     )
+    val exportPage = rememberChromePage()
     Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
+        modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
             .pageSwipe(onLeft = { onPage("elcn") }, onRight = { onPage("conv") })
             .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help)
+        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true })
         PageWords("elec", onPage)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             LiveCircuitCard()
             HouseLoadCards()
             ElecToolTiles(onTool, onAll)
@@ -600,4 +578,5 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             Spacer(Modifier.height(16.dp))
         }
     }
+    PageExportLayer(exportPage, "OneMate Electrical")
 }

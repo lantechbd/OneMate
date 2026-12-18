@@ -282,15 +282,6 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var jobSize by remember { mutableStateOf(IntSize.Zero) }
 
     val laserRow = CNC_LASER[laserAt]
-    val shareText = if (laser) {
-        "OneMate · CNC · " + t("Laser", "লেজার") + "\n" + t(laserRow.en, laserRow.bn) + "\n" + t("Power", "পাওয়ার") + ": " + laserRow.power + " %\n" + t("Speed", "স্পিড") + ": " + laserRow.speed + " mm/s\n" +
-            t("Passes", "পাস") + ": " + laserRow.passes + "\n" + t("Kerf", "কার্ফ") + ": " + cncFmt(laserRow.kerf) + " mm"
-    } else {
-        "OneMate · CNC\n" + t("Machine", "মেশিন") + ": " + machine.name + "\n" + t("Material", "ম্যাটেরিয়াল") + ": " + t(material.en, material.bn) + " " + cncFmt(thick) + " mm\n" +
-            t("Bit", "বিট") + ": " + bit.name + "\n" + t("Spindle", "স্পিন্ডল") + ": " + cncFmt(now.rpm, 0) + " rpm\n" + t("Feed", "ফিড") + ": " + cncFmt(now.feed, 0) + " mm/min\n" +
-            t("Plunge", "প্লাঞ্জ") + ": " + cncFmt(now.plunge, 0) + " mm/min\n" + t("Depth per pass", "প্রতি পাসে গভীরতা") + ": " + cncFmt(now.depth) + " mm (" + passes + " " + t("passes", "পাস") + ")\n" +
-            t("Step-over", "স্টেপ-ওভার") + ": " + cncFmt(now.step, 0) + " %\n" + t("Chip load", "চিপ লোড") + ": " + cncFmt(chip, 3) + " mm\n" + t("Time", "সময়") + ": " + cncFmt(minutes, 1) + " min"
-    }
 
     val help = t(
         "Shelf: tap a machine, a material or a bit, or drag it onto the job cards. Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
@@ -298,17 +289,19 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     )
     val amber = GColors.Amber
     val ink = GColors.TextPrimary
+    val exportPage = rememberChromePage()
+    PageExportLayer(exportPage, "OneMate CNC")
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
-            modifier = Modifier.fillMaxSize().background(GColors.Background)
+            modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
                 .imePadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ToolHeader("CNC", onBack, help)
+            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true })
             PageWords("cnc", onPage)
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CncPill(t("Router", "রাউটার"), Modifier.weight(1f), lit = !laser) { laser = false }
                     CncPill(t("Laser", "লেজার"), Modifier.weight(1f), lit = laser) { laser = true }
@@ -465,7 +458,6 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         BasicText(t("Start from these and run a small test cut: lasers of the same power differ.", "এখান থেকে শুরু করে ছোট একটা টেস্ট কাট দিন: একই পাওয়ারের লেজারও আলাদা আচরণ করে।"), style = label(11, GColors.TextSecondary))
                     }
                 }
-                PageShareRow("OneMate CNC", shareText)
                 BasicText(
                     t("Demo values: rules of thumb, not the data of a maker. Check the chart of your bit and your machine before you cut.", "ডেমো মান: সাধারণ নিয়ম, কোনো কোম্পানির ডাটা নয়। কাটার আগে আপনার বিট ও মেশিনের চার্ট মিলিয়ে নিন।"),
                     style = label(11, amber, FontWeight.SemiBold),

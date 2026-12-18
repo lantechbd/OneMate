@@ -882,9 +882,11 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     val tagStyle = TextStyle(color = dim, fontSize = 9.sp, fontFamily = InterFamily, fontWeight = FontWeight.SemiBold)
     val probeStyle = TextStyle(color = amber, fontSize = 11.sp, fontFamily = InterFamily, fontWeight = FontWeight.Bold)
 
+    val exportPage = rememberChromePage()
+    PageExportLayer(exportPage, "OneMate Electronics")
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
-            modifier = Modifier.fillMaxSize().background(GColors.Background)
+            modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
                 // The board, the row of parts and the tool row use their own moves; a sideways move anywhere else turns the page
                 .pageSwipe(onLeft = { onPage("basic") }, onRight = { onPage("elec") })
                 .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
@@ -892,7 +894,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help)
+            ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true })
             PageWords("elcn", onPage)
 
             // The parts, in two rows; the last box turns the row to the logic parts and back
@@ -1223,14 +1225,6 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
                     BdSmallButton(t("Tools", "টুল"), lit = true) { toolsOpen = true }
                 }
-                // v0.1.299: the parts of the board with their values and readings as text, to share or to keep
-                PageShareRow(
-                    "OneMate Electronics",
-                    "OneMate · " + t("Electronics board", "ইলেকট্রনিক্স বোর্ড") + "\n" + partList.joinToString("\n") { p ->
-                        val s = state.parts[p.id]
-                        bdName(p.kind) + " " + bdLabel(p) + if (s == null) "" else ": " + bdFmt(abs(s.volts)) + " V, " + bdAmp(s.amps) + ", " + bdWatt(s.watts)
-                    } + "\n" + t("Wires", "ওয়্যার") + ": " + wireList.size,
-                )
                 // v0.1.293: a tap on an example puts it on the board (Undo brings the old board back)
                 if (examplesOpen) BoardStore.examples().forEach { example ->
                     BdSmallButton(example.first) {

@@ -109,3 +109,44 @@ internal fun ChromePageHost(
     }
     if (page.exporting) PageExportBusy()
 }
+
+/**
+ * v0.1.300.1: the page export of [ChromePageHost] for a full page that keeps its own layout (Electrical, Electronics, CNC).
+ * The page puts [exportPageRect] on its column, [exportScrollBody] on its scrolling body (if it has one), gives the header
+ * onExport = { page.exportOpen = true } and calls [PageExportLayer] once.
+ */
+internal fun Modifier.exportPageRect(page: ChromePage): Modifier = placedInWindow { pos, w, h ->
+    page.probe.page = Rect(Offset(pos.x, Math.max(0f, pos.y - ToolChrome.topPx)), Size(w, h + Math.min(pos.y, ToolChrome.topPx.toFloat())))
+}
+
+/** A scrolling body that reports itself for the export (the place under the fixed rows and the scroll state). */
+@Composable
+internal fun Modifier.exportScrollBody(page: ChromePage): Modifier {
+    val st = rememberScrollState()
+    DisposableEffect(st) {
+        page.scroll = st
+        onDispose { if (page.scroll === st) page.scroll = null }
+    }
+    return this.placedInWindow { pos, w, h ->
+        page.probe.body = Rect(Offset(pos.x, pos.y), Size(w, h))
+        page.probe.lead = pos.y
+    }.verticalScroll(st)
+}
+
+/** The sheet with the export choices and the busy cover, the same as at the end of [ChromePageHost]. */
+@Composable
+internal fun PageExportLayer(page: ChromePage, title: String) {
+    val context = LocalContext.current
+    val workScope = rememberCoroutineScope()
+    if (page.exportOpen) {
+        PageExportSheet(canExpand = false, onDismiss = { page.exportOpen = false }) { kind0, _, big, share ->
+            page.exportOpen = false
+            page.exporting = true
+            workScope.launch {
+                runPageExport(context, page.scroll, page.probe, title, kind0, big, share, prepare = { }, restore = { })
+                page.exporting = false
+            }
+        }
+    }
+    if (page.exporting) PageExportBusy()
+}
