@@ -241,7 +241,9 @@ fun HistoryScreen(
         }
     }
     val byId = remember(entries) { entries.associateBy { it.id } }
-    val shown = remember(entries, showStarred, pinnedIds, starredIds, filterOutcome, byId) {
+    // v0.1.319: the date filter of the Synced row
+    val dateRange = remember { HistoryRange() }
+    val shownAll = remember(entries, showStarred, pinnedIds, starredIds, filterOutcome, byId) {
         val found = filterOutcome
         if (found != null) {
             found.rows.mapNotNull { byId[it.id] }
@@ -249,6 +251,9 @@ fun HistoryScreen(
             val base = if (showStarred) entries.filter { it.id in starredIds } else entries
             base.filter { it.id in pinnedIds } + base.filter { it.id !in pinnedIds }
         }
+    }
+    val shown = remember(shownAll, dateRange.mode, dateRange.from, dateRange.to) {
+        if (dateRange.mode == 0) shownAll else { val now = System.currentTimeMillis(); shownAll.filter { dateRange.keeps(it.createdAt, now) } }
     }
     val hasPin by vm.hasPin.collectAsState()
     var pinStep by remember { mutableStateOf<PinStep?>(null) }
@@ -424,6 +429,9 @@ fun HistoryScreen(
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    // v0.1.319: All, 7, 13, 19 days and Custom stand in the gap, small words without frames
+                    HistoryDateWords(dateRange)
+                    Spacer(Modifier.weight(1f))
                     if (entries.any { !it.locked }) BasicText(
                         t("Clear all", "সব মুছুন"),
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { confirmClear = true }.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -444,7 +452,8 @@ fun HistoryScreen(
             if (shown.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     BasicText(
-                        if (filterQuery.active) t("No line matches these filters.", "এই ফিল্টারে কোনো লাইন মেলেনি।")
+                        if (dateRange.mode != 0) t("No line in these days.", "এই দিনগুলোতে কোনো লাইন নেই।")
+                        else if (filterQuery.active) t("No line matches these filters.", "এই ফিল্টারে কোনো লাইন মেলেনি।")
                         else if (showStarred) t("No starred lines yet. Tap the star icon on a line to add it here.", "এখনও কোনো স্টার দেওয়া লাইন নেই। লাইনের স্টার আইকনে চাপ দিন।")
                         else t("Your finished calculations (press =) appear here.", "আপনার শেষ করা হিসাব (= চাপুন) এখানে দেখা যাবে।"),
                         style = label(15), modifier = Modifier.padding(32.dp),

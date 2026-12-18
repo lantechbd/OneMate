@@ -138,3 +138,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Not compiled, not tested on a phone. Version 0.1.317.1 (versionCode 471).
 - A calculation continued from a result ("= then + ... =") no longer grows the earlier history card: `extendLine` is null, so every finished result with a sum sign (+ - x /) becomes its own history entry. The rule "only a worked line with a result is saved" (`saveLive`) is unchanged. The chain code stays in the file, switched off.
 - Not compiled, not tested on a phone. Version 0.1.318 (versionCode 472).
+- Days are 7 / 13 / 19 as the owner wrote them.
+- Not compiled, not tested on a phone. Version 0.1.319 (versionCode 473).
