@@ -126,3 +126,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: PCB step 4, SVG and rule check; K-10 closed.
 ## v0.1.314 (2026-12-19)
 - Done: item 8a, 555 clock and flip-flop / counter.
+- Not done: no thermal relief on planes, no silk text, no solder paste layer. Check the files in a Gerber viewer and with the board maker's own check before ordering.
+- Not compiled, not tested on a phone. Version 0.1.315 (versionCode 467).

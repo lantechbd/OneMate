@@ -45,6 +45,7 @@ import androidx.activity.compose.BackHandler
 import com.lantechbd.onemate.engine.BoardPart
 import com.lantechbd.onemate.engine.BoardWire
 import com.lantechbd.onemate.engine.Pcb
+import com.lantechbd.onemate.engine.PcbGerber
 import com.lantechbd.onemate.engine.PcbLayout
 import com.lantechbd.onemate.engine.PcbNets
 import com.lantechbd.onemate.engine.PcbPlace
@@ -334,6 +335,12 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                 pcbSaveSvg(context, text)
                 message = if (found.isEmpty()) null else t("Saved. The rule check found ${found.size} problem(s) - press Check.", "সেভ হয়েছে। নিয়ম চেকে ${found.size}টি সমস্যা পাওয়া গেছে - নিয়ম চেক চাপুন।")
             }
+            PcbButton(t("Gerber", "গারবার")) {
+                val found = PcbRules.check(width, height, layers, pads, segs, vias, planes, openNets)
+                val zip = PcbGerber.zip(PcbGerber.files(PcbLayout(width, height, layers, places.values.toList(), segs, vias), pads, nets))
+                pcbSaveFile(context, zip, "OneMate_PCB_Gerber_" + (System.currentTimeMillis() / 1000) + ".zip", "application/zip")
+                message = if (found.isEmpty()) null else t("Saved. The rule check found ${found.size} problem(s) - press Check.", "সেভ হয়েছে। নিয়ম চেকে ${found.size}টি সমস্যা - Check চাপুন।")
+            }
             PcbButton(t("Fit outline", "আউটলাইন মাপমতো")) {
                 val (w, h) = Pcb.fitOutline(pads); width = w; height = h; segs = emptyList(); vias = emptyList(); save()
             }
@@ -362,14 +369,17 @@ private fun PcbButton(text: String, lit: Boolean = false, onClick: () -> Unit) =
 
 /** Saves the SVG in Downloads/OneMate, or opens the share sheet on an old phone or when the save fails. */
 @android.annotation.SuppressLint("NewApi")
-private fun pcbSaveSvg(context: Context, text: String) {
-    val name = "OneMate_PCB_" + (System.currentTimeMillis() / 1000) + ".svg"
-    val data = text.toByteArray(Charsets.UTF_8)
+private fun pcbSaveSvg(context: Context, text: String) =
+    pcbSaveFile(context, text.toByteArray(Charsets.UTF_8), "OneMate_PCB_" + (System.currentTimeMillis() / 1000) + ".svg", "image/svg+xml")
+
+/** v0.1.315: the same save for any file (the Gerber zip too). */
+@android.annotation.SuppressLint("NewApi")
+private fun pcbSaveFile(context: Context, data: ByteArray, name: String, mime: String) {
     val ok = if (android.os.Build.VERSION.SDK_INT >= 29) {
         try {
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
-                put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/svg+xml")
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, mime)
                 put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/OneMate")
             }
             val uri = context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -385,12 +395,12 @@ private fun pcbSaveSvg(context: Context, text: String) {
         val file = java.io.File(dir, name).apply { writeBytes(data) }
         val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "image/svg+xml"
+            type = mime
             putExtra(android.content.Intent.EXTRA_STREAM, uri)
             addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(android.content.Intent.createChooser(send, null))
     } catch (ex: Exception) {
-        android.widget.Toast.makeText(context, t("Could not save the SVG.", "SVG রাখা যায়নি।"), android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, t("Could not save the file.", "ফাইল রাখা যায়নি।"), android.widget.Toast.LENGTH_SHORT).show()
     }
 }
