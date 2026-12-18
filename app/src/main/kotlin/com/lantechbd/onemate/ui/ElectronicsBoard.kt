@@ -1159,7 +1159,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         if (part.kind == BoardKind.SWITCH) BdSmallButton(if (part.closed) t("Open it", "খুলুন") else t("Close it", "বন্ধ করুন")) { change(part.id) { it.copy(closed = !it.closed) } }
                         if (!part.kind.block) BdSmallButton(t("Turn", "ঘোরান")) {
                             // Turned about pin A; a turn that would leave the board is skipped
-                            var next = part
+                            var next: BoardPart = part
                             for (k in 1..3) {
                                 val tryIt = part.copy(rot = (part.rot + k) % 4)
                                 if (tryIt.bx in 1 until BD_COLS && tryIt.by in 1 until BD_ROWS) { next = tryIt; break }
