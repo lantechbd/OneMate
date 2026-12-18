@@ -83,3 +83,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.295 (2026-12-19)
 - Done: K-16 Basic small keys in sample D colours; K-17 Convert corner keys with amber ground.
+
+## v0.1.296 (2026-12-19)
+- Done: K-17 Convert corner keys black with amber sign (v0.1.295.1); K-19 Basic small keys corners a quarter less round.
