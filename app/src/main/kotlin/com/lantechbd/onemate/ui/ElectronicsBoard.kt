@@ -100,6 +100,9 @@ import kotlin.math.sqrt
 // stands in the middle (BD_OX, BD_OY), so there is room to the left and above as well as to the right and below.
 private const val BD_COLS = 60
 private const val BD_ROWS = 55
+// v0.1.308: the zoom of the board; 0.2 shows the whole board (60 by 55 points) in a window of 12 by 11
+private const val BD_ZOOM_MIN = 0.2f
+private const val BD_ZOOM_MAX = 4f
 private const val BD_VIEW_COLS = 12
 private const val BD_VIEW_ROWS = 11
 private const val BD_OX = 24
@@ -1250,10 +1253,14 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                         val prev = twoSpread
                                         if (prev != null && prev > 1f && spread > 1f) {
                                             val before = zoom
-                                            zoom = (zoom * spread / prev).coerceIn(1f, 3f)
-                                            val k = zoom / before
-                                            nx = (nx + centre.x) * k - centre.x
-                                            ny = (ny + centre.y) * k - centre.y
+                                            // v0.1.308: from 0.2x (the whole board in the window) to 4x
+                                            val g1 = BoardGeo(size.width.toFloat(), size.height.toFloat(), before, Offset(nx, ny))
+                                            val boardX = (centre.x - g1.ox) / g1.cell
+                                            val boardY = (centre.y - g1.oy) / g1.cell
+                                            zoom = (zoom * spread / prev).coerceIn(BD_ZOOM_MIN, BD_ZOOM_MAX)
+                                            val g3 = BoardGeo(size.width.toFloat(), size.height.toFloat(), zoom, Offset.Zero)
+                                            nx = boardX * g3.cell - centre.x
+                                            ny = boardY * g3.cell - centre.y
                                         }
                                         val g2 = BoardGeo(size.width.toFloat(), size.height.toFloat(), zoom, Offset.Zero)
                                         pan = Offset(nx.coerceIn(0f, g2.roomX), ny.coerceIn(0f, g2.roomY))
@@ -1330,7 +1337,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     },
             ) {
                 val g = BoardGeo(size.width, size.height, zoom, pan)
-                val thin = 1.6.dp.toPx()
+                // v0.1.308: the lines get thinner when the board is seen from far and thicker when it is near
+                val thin = 1.6.dp.toPx() * zoom.coerceIn(0.45f, 2.2f)
                 val time = clock
                 // Only the points inside the window are drawn
                 val gx0 = ((0f - g.ox) / g.cell).toInt().coerceIn(1, BD_COLS - 1)

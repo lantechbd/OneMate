@@ -108,3 +108,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: K-6.1 part 1: truth table to circuit (2 and 3 inputs), net tags.
 ## v0.1.307.1 (2026-12-19)
 - Done: board pinch zoom and pan kept away from the page zoom.
+## v0.1.308 (2026-12-19)
+- Done: board zoom-out/in 0.2x to 4x, line thickness follows zoom.
