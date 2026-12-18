@@ -685,11 +685,7 @@ internal fun ConvertDisplay(
             22.dp, if (lit) GColors.Amber else GColors.TextSecondary, 1.7f,
         )
     }
-        // v0.1.305: the download icon, left of the save icon; it opens the export sheet (PDF, picture, PNG, JPG, share, save)
-        Box(
-            Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 50.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { exportPage.exportOpen = true },
-            contentAlignment = Alignment.Center,
-        ) { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 22.dp, GColors.Amber, 2.2f) }
+        // v0.1.321: the download icon of this page was taken away (the owner did not want it)
         if (ConvUi.fields) FieldTiles()
     }
     when (ConvUi.pick) {

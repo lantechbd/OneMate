@@ -144,3 +144,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 Error fix on v0.1.319: the column of page dots at the right of the key block showed in the expanded (full-screen) Scientific keyboard, which is one page. `ui/CalcScreen.kt`: the dots need `!SciUi.full`. The "Menu" word beside S-D stays off (taken away in 0.1.288.2 because it covered the save mark of the answer box). Not compiled, not tested on a phone. versionCode 474.
 - Help text updated (no shelf, no swipe).
 - Not compiled, not tested on a phone. versionCode 475.
+# OneMate STATUS v0.1.321 (2026-12-19)
+On top of v0.1.320: item 25 decided by the owner: the download icon of the Convert page is taken away (`ui/KeyPages.kt`; the page export layer stays in the code, unused by a button). Nothing else changed. The owner asked what item 34 and the "28 proposals" are: explained, the three pictures sent again. Not compiled, not tested on a phone. versionCode 476.
