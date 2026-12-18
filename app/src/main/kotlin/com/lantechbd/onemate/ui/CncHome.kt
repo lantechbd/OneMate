@@ -228,6 +228,42 @@ private object CncStore {
         val a = f.getOrNull(1)?.toDoubleOrNull(); val n = f.getOrNull(2)?.toIntOrNull()
         if (a != null && n != null && a > 0.0 && n > 0) CncBit(f[0], a, n) else null
     }
+    /** v0.1.322: the owner's own rows as plain text lines (M = machine, T = material, B = bit), for sending to a friend. */
+    fun exportText(c: Context): String {
+        val sb = StringBuilder("ONEMATE-CNC-LISTS-1\n")
+        rows(c, "m").forEach { sb.append("M|").append(it.joinToString("|")).append('\n') }
+        rows(c, "t").forEach { sb.append("T|").append(it.joinToString("|")).append('\n') }
+        rows(c, "b").forEach { sb.append("B|").append(it.joinToString("|")).append('\n') }
+        return sb.toString()
+    }
+
+    /** v0.1.322: adds the valid rows of a pasted text to the owner's own rows; returns how many rows were added. */
+    fun importText(c: Context, text: String): Int {
+        val need = mapOf("M" to 3, "T" to 4, "B" to 3)
+        val found = mapOf("M" to ArrayList<String>(), "T" to ArrayList<String>(), "B" to ArrayList<String>())
+        text.lines().forEach { raw ->
+            val f = raw.trim().split('|')
+            val kind = f[0]
+            val n = need[kind]
+            if (n != null && f.size == n + 1 && f[1].isNotBlank() && f.drop(2).all { it.trim().toDoubleOrNull() != null }) {
+                found[kind]!!.add(clean(f[1]) + "\t" + f.drop(2).joinToString("\t") { it.trim() })
+            }
+        }
+        var count = 0
+        try {
+            val edit = prefs(c).edit()
+            for ((kind, key) in listOf("M" to "m", "T" to "t", "B" to "b")) {
+                val fresh = found[kind]!!
+                if (fresh.isEmpty()) continue
+                val old = (prefs(c).getString(key, "") ?: "").trimEnd('\n')
+                edit.putString(key, (if (old.isEmpty()) "" else old + "\n") + fresh.joinToString("\n"))
+                count += fresh.size
+            }
+            edit.apply()
+        } catch (e: Exception) { /* nothing is added when the phone refuses the save */ }
+        return count
+    }
+
     fun save(c: Context, machines: List<CncMachine>, materials: List<CncMaterial>, bits: List<CncBit>) {
         try {
             prefs(c).edit()
@@ -243,18 +279,18 @@ private val CncGreen = Color(0xFF2FBF71)
 private val CncRed = Color(0xFFF0553F)
 private val CncBlue = Color(0xFF8FB4F0)
 
-private fun cncFmt(d: Double, digits: Int = 2): String {
+internal fun cncFmt(d: Double, digits: Int = 2): String {
     val s = String.format(Locale.US, "%." + digits + "f", d)
     return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
 }
 
-private fun cncNum(text: String): Double? {
+internal fun cncNum(text: String): Double? {
     val d = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
     return if (d.isNaN() || d.isInfinite() || d <= 0.0) null else d
 }
 
 /** A number typed in a small tool: any finite number, zero included. */
-private fun cncAny(text: String): Double? {
+internal fun cncAny(text: String): Double? {
     val d = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
     return if (d.isNaN() || d.isInfinite()) null else d
 }
@@ -276,20 +312,20 @@ private fun cncAuto(machine: CncMachine, material: CncMaterial, bit: CncBit): Cn
 }
 
 @Composable
-private fun CncCard(content: @Composable ColumnScope.() -> Unit) = Column(
+internal fun CncCard(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(14.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
 )
 
 @Composable
-private fun CncPill(text: String, modifier: Modifier = Modifier, lit: Boolean = false, tone: Color = GColors.Amber, onClick: () -> Unit) = Box(
+internal fun CncPill(text: String, modifier: Modifier = Modifier, lit: Boolean = false, tone: Color = GColors.Amber, onClick: () -> Unit) = Box(
     modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (lit) tone else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
 ) { BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
 
 /** A box with a name over a value that can be typed. */
 @Composable
-private fun RowScope.CncValue(name: String, value: String, color: Color, onChange: (String) -> Unit) = Column(
+internal fun RowScope.CncValue(name: String, value: String, color: Color, onChange: (String) -> Unit) = Column(
     Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
@@ -304,7 +340,7 @@ private fun RowScope.CncValue(name: String, value: String, color: Color, onChang
 
 /** v0.1.301.1: a wide box with a name over a text that can be typed (the name of a machine, a material or a bit). */
 @Composable
-private fun CncNameBox(name: String, value: String, onChange: (String) -> Unit) = Column(
+internal fun CncNameBox(name: String, value: String, onChange: (String) -> Unit) = Column(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
@@ -318,7 +354,7 @@ private fun CncNameBox(name: String, value: String, onChange: (String) -> Unit) 
 
 /** A box with a name over a value that follows from the others. */
 @Composable
-private fun RowScope.CncShown(name: String, value: String, color: Color) = Column(
+internal fun RowScope.CncShown(name: String, value: String, color: Color) = Column(
     Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
@@ -362,7 +398,7 @@ private class CncMenuPos(private val gapPx: Int) : PopupPositionProvider {
 
 /** v0.1.320: a dropdown box: a name over the chosen value; a tap opens [menu] under it. Fills only, no frames. */
 @Composable
-private fun CncDrop(
+internal fun CncDrop(
     name: String, value: String, open: Boolean, onOpen: (Boolean) -> Unit, modifier: Modifier = Modifier,
     base: Color = GColors.Surface, menuWidth: Int = 240, menu: @Composable ColumnScope.() -> Unit,
 ) {
@@ -388,7 +424,7 @@ private fun CncDrop(
 
 /** The rows of a dropdown list; the chosen one has a soft amber fill. */
 @Composable
-private fun CncMenuList(items: List<String>, chosen: Int, onPick: (Int) -> Unit) {
+internal fun CncMenuList(items: List<String>, chosen: Int, onPick: (Int) -> Unit) {
     Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
         items.forEachIndexed { i, text ->
             Box(
@@ -412,7 +448,7 @@ private fun CncMenuFoot(left: String?, right: String, onLeft: () -> Unit, onRigh
 
 /** v0.1.320: a row that folds: the title and a short summary while it is closed, the content when it is open. */
 @Composable
-private fun CncFold(title: String, summary: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun CncFold(title: String, summary: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface)) {
         Row(Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onToggle).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BasicText(title, maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
@@ -445,10 +481,11 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var openFeeds by remember { mutableStateOf(CncKeep.flag(context, "fFeeds", false)) }
     var openTools by remember { mutableStateOf(CncKeep.flag(context, "fTools", false)) }
     var openRef by remember { mutableStateOf(CncKeep.flag(context, "fRef", false)) }
+    var openMore by remember { mutableStateOf(CncKeep.flag(context, "fMore", false)) }
     LaunchedEffect(typeAt) { CncKeep.putTypeAt(context, typeAt) }
-    LaunchedEffect(openCut, openLive, openFeeds, openTools, openRef) {
+    LaunchedEffect(openCut, openLive, openFeeds, openTools, openRef, openMore) {
         CncKeep.putFlag(context, "fCut", openCut); CncKeep.putFlag(context, "fLive", openLive); CncKeep.putFlag(context, "fFeeds", openFeeds)
-        CncKeep.putFlag(context, "fTools", openTools); CncKeep.putFlag(context, "fRef", openRef)
+        CncKeep.putFlag(context, "fTools", openTools); CncKeep.putFlag(context, "fRef", openRef); CncKeep.putFlag(context, "fMore", openMore)
     }
     var machineAt by remember { mutableStateOf(0) }
     var materialAt by remember { mutableStateOf(0) }
@@ -604,7 +641,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     LaunchedEffect(animate) { CncKeep.putFlag(context, "anim", animate) }
 
     val help = t(
-        "Machine type, machine, material and bit are dropdown boxes: tap one to choose; Edit and + New are at the foot of its list. Cut, Live cut, Feeds and speeds, Everything CNC and Reference only are folded rows: tap a row to open or close it (they stay as you left them). Cut: choose Profile, Pocket or Drill; each has its own boxes. Everything CNC holds small tools (feed, sheet use, time, bit cost, units, V-bit, hole circle, arc). Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
+        "Machine type, machine, material and bit are dropdown boxes: tap one to choose; Edit and + New are at the foot of its list. Cut, Live cut, Feeds and speeds, Everything CNC and Reference only are folded rows: tap a row to open or close it (they stay as you left them). Cut: choose Profile, Pocket or Drill; each has its own boxes. Everything CNC holds small tools (feed, sheet use, time, bit cost, units, V-bit, hole circle, arc). More CNC tools holds 28 further parts: pick one from its dropdown. Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
         "মেশিনের ধরন, মেশিন, ম্যাটেরিয়াল ও বিট ড্রপডাউন ঘর: ট্যাপ করে বেছে নিন; এডিট ও + নতুন তালিকার নিচে। কাট, লাইভ কাট, ফিড ও স্পিড, সব CNC আর রেফারেন্স ভাঁজ করা সারি: সারিতে ট্যাপ করলে খোলে-বন্ধ হয় (যেভাবে রাখবেন সেভাবেই থাকে)। কাট: প্রোফাইল, পকেট বা ড্রিল বেছে নিন; প্রতিটার নিজের ঘর আছে। সব CNC-তে ছোট টুল (ফিড, শিটের ব্যবহার, সময়, বিটের খরচ, ইউনিট, V-বিট, গর্তের বৃত্ত, চাপ)। অটো rpm, ফিড, প্লাঞ্জ, প্রতি পাসের গভীরতা ও স্টেপ-ওভার বসায়; কোনো ঘরে লিখলে অটো বন্ধ হয়। মান না মিললে লাল কার্ড কারণ বলে; তার বাটনে ট্যাপ করলে ঠিক হয়। তালিকার সংখ্যাগুলো ডেমো মান (সাধারণ নিয়ম): কাটার আগে আপনার বিটের কোম্পানির চার্ট মিলিয়ে নিন।",
     )
     val amber = GColors.Amber
@@ -957,6 +994,27 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         }
                     }
                 }
+                }
+                // v0.1.322: the 28 further parts (CncMore.kt), one dropdown inside a folded row
+                CncFold(t("More CNC tools", "আরও CNC টুল"), CNC_MORE.size.toString() + t(" parts", " অংশ"), openMore, { openMore = !openMore }) {
+                    val jobText = t("OneMate CNC job", "OneMate CNC কাজ") + "\n" +
+                        t("Machine: ", "মেশিন: ") + machine.name + "\n" + t("Material: ", "মেটেরিয়াল: ") + material.en + "\n" + t("Bit: ", "বিট: ") + bit.name + "\n" +
+                        "rpm " + cncFmt(now.rpm, 0) + " · " + t("feed ", "ফিড ") + cncFmt(now.feed, 0) + " mm/min · " + t("plunge ", "প্লাঞ্জ ") + cncFmt(now.plunge, 0) + "\n" +
+                        t("depth per pass ", "প্রতি পাসে গভীরতা ") + cncFmt(now.depth) + " mm · " + t("step-over ", "স্টেপ-ওভার ") + cncFmt(now.step, 0) + " mm\n" +
+                        t("thickness ", "পুরুত্ব ") + thickText + " mm · " + t("cut length ", "কাটের দৈর্ঘ্য ") + lengthText + " m"
+                    CncMoreSection(
+                        MoreEnv(
+                            jobText = jobText,
+                            exportLists = { CncStore.exportText(context) },
+                            importLists = { text ->
+                                val added = CncStore.importText(context, text)
+                                machines.clear(); machines.addAll(CNC_MACHINES); machines.addAll(CncStore.machines(context))
+                                materials.clear(); materials.addAll(CNC_MATERIALS); materials.addAll(CncStore.materials(context))
+                                bits.clear(); bits.addAll(CNC_BITS); bits.addAll(CncStore.bits(context))
+                                added
+                            },
+                        ),
+                    )
                 }
                 CncFold(t("Reference only", "শুধু রেফারেন্স"), t("tap to read", "পড়তে ট্যাপ করুন"), openRef, { openRef = !openRef }) {
                     BasicText(

@@ -146,3 +146,5 @@ Error fix on v0.1.319: the column of page dots at the right of the key block sho
 - Not compiled, not tested on a phone. versionCode 475.
 # OneMate STATUS v0.1.321 (2026-12-19)
 On top of v0.1.320: item 25 decided by the owner: the download icon of the Convert page is taken away (`ui/KeyPages.kt`; the page export layer stays in the code, unused by a button). Nothing else changed. The owner asked what item 34 and the "28 proposals" are: explained, the three pictures sent again. Not compiled, not tested on a phone. versionCode 476.
+- Not in (on purpose): running the machine from the phone, knowing a bit from a photo, listening to the cut. Also not: PDF of the setup sheet (text only), internet updates of maker data, drag order of cuts.
+- ALL rules and numbers are demo values. Not compiled, not tested on a phone. versionCode 477.
