@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.composed
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import kotlin.math.abs
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -467,6 +469,47 @@ internal fun PageWords(active: String, onPick: (String) -> Unit) {
         words.forEach { word ->
             Box(Modifier.height(30.dp).clickable { if (word.first != active) onPick(word.first) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                 BasicText(word.second, maxLines = 1, style = label(11, if (word.first == active) GColors.Amber else GColors.TextSecondary, if (word.first == active) FontWeight.Bold else FontWeight.Normal))
+            }
+        }
+    }
+}
+
+/** v0.1.297: the chooser of pages, opened by the four squares on the keyboards. */
+internal object PageChooser {
+    var open by mutableStateOf(false)
+    fun show() { open = true }
+}
+
+/**
+ * The chooser of pages: Basic, Scientific, Convert, Electrical, Electronics, one under the other. The page that is
+ * open is amber; a tap on a page calls [onPick] with its word ("basic", "sci", "conv", "elec", "elcn"), a tap beside
+ * the list closes it.
+ */
+@Composable
+internal fun PageChooserSheet(onPick: (String) -> Unit) {
+    val here = if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic"
+    val words = listOf(
+        "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
+        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"),
+    )
+    Box(
+        Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = 0.55f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { PageChooser.open = false },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.width(260.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+                .padding(vertical = 10.dp),
+        ) {
+            BasicText(t("Choose a page", "পেজ বেছে নিন"), modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = label(12, GColors.TextSecondary, FontWeight.Bold))
+            words.forEach { word ->
+                Row(
+                    Modifier.fillMaxWidth().height(48.dp).clickable { PageChooser.open = false; if (word.first != here) onPick(word.first) }.padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(word.second, maxLines = 1, style = label(16, if (word.first == here) GColors.Amber else GColors.TextPrimary, if (word.first == here) FontWeight.Bold else FontWeight.Normal))
+                }
             }
         }
     }

@@ -259,7 +259,8 @@ internal fun MouseBlinkPicture(look: Int) {
 internal fun fnAction(id: FnId, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools): () -> Unit {
     return {
         when (id) {
-            FnId.SWITCH -> tools.onMore()
+            // v0.1.297: the four squares on a keyboard open the chooser of pages (the home button of the top bar opens the home menu)
+            FnId.SWITCH -> PageChooser.show()
             FnId.UNDO -> onAction(CalcAction.Undo)
             FnId.REDO -> onAction(CalcAction.Redo)
             FnId.TAG -> tools.onTag()

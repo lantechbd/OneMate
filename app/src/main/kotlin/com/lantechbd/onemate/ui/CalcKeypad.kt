@@ -101,8 +101,8 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
     // v0.1.235: twelve low keys of one kind, each a soft rounded square on the same ground (no capsule, no amber or red
     // grounds): the mode key has only its sign in amber, the signs are amber, AC is red. Being lower, they leave their
     // room to the answer box.
-    // v0.1.296: the corners are a quarter less round (13 dp to 9.75 dp), asked by the owner
-    val shape = RoundedCornerShape(9.75.dp)
+    // v0.1.297: the corners are half as round as at first (13 dp to 6.5 dp, the same as the Convert keys), chosen by the owner
+    val shape = RoundedCornerShape(6.5.dp)
     val fill = KeyStyles.pillFill(KeyStyles.basic)
     val amberInk = GColors.AmberText
     val acInk = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
