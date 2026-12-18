@@ -1067,6 +1067,12 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var programMs by remember { mutableStateOf(0L) }
     val probeTrace = remember { mutableStateListOf<Float>() }
     var zoom by remember { mutableStateOf(1f) }
+    // v0.1.323: the app-wide page zoom is off on this page (the board has its own zoom); leaving the page switches it on again
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        AppZoom.off = true
+        AppZoom.reset()
+        onDispose { AppZoom.off = false }
+    }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var panReady by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -1238,7 +1244,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         ) {
             // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
             if (!fullBoard) {
-                ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() })
+                ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true, warnLit = tips.any { it.second })
             }
 
             // v0.1.310.1: the page words and the title stay in place; everything below them (parts, board, readings) scrolls up
@@ -1322,9 +1328,14 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         }
                     }
                     .pointerInput(tool) {
+                        // v0.1.323: a quick tap and then a second touch that is dragged moves the board (like the Pan tool, for any tool)
+                        var lastUpAt = -10000L
+                        var lastUpPos = Offset.Zero
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
+                            val doubleDown = down.uptimeMillis - lastUpAt < 300L && (down.position - lastUpPos).getDistance() < 70f
+                            var endAt = down.uptimeMillis
                             val startPan = pan
                             val g = BoardGeo(size.width.toFloat(), size.height.toFloat(), zoom, startPan)
                             val slop = viewConfiguration.touchSlop
@@ -1383,11 +1394,12 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 if (two) break
                                 val c = event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (!c.pressed) break
+                                endAt = c.uptimeMillis
                                 last = c.position
                                 val dx = last.x - down.position.x
                                 val dy = last.y - down.position.y
                                 if (!moved && sqrt(dx * dx + dy * dy) > slop) moved = true
-                                if (moved && tool == 0 && hit != null) {
+                                if (moved && tool == 0 && hit != null && !doubleDown) {
                                     val stepX = (dx / g.cell).roundToInt().coerceIn(1 - hitPins.minOf { it.first }, BD_COLS - 1 - hitPins.maxOf { it.first })
                                     val stepY = (dy / g.cell).roundToInt().coerceIn(1 - hitPins.minOf { it.second }, BD_ROWS - 1 - hitPins.maxOf { it.second })
                                     val i = parts.indexOfFirst { it.id == hit.id }
@@ -1402,10 +1414,13 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                         }
                                     }
                                 }
-                                if (moved && tool == 3) pan = Offset((startPan.x.coerceIn(0f, g.roomX) - dx).coerceIn(0f, g.roomX), (startPan.y.coerceIn(0f, g.roomY) - dy).coerceIn(0f, g.roomY))
-                                if (moved && tool == 1) preview = BoardWire(fromX, fromY, g.gx(last.x), g.gy(last.y))
+                                if (moved && (tool == 3 || doubleDown)) pan = Offset((startPan.x.coerceIn(0f, g.roomX) - dx).coerceIn(0f, g.roomX), (startPan.y.coerceIn(0f, g.roomY) - dy).coerceIn(0f, g.roomY))
+                                if (moved && tool == 1 && !doubleDown) preview = BoardWire(fromX, fromY, g.gx(last.x), g.gy(last.y))
                                 c.consume()
                             }
+                            lastUpAt = if (!moved && !two && endAt - down.uptimeMillis < 250L) endAt else -10000L
+                            lastUpPos = down.position
+                            if (doubleDown && moved && !two) return@awaitEachGesture
                             if (two) {
                                 // The move was for the board: nothing is picked, drawn or cut
                                 preview = null
@@ -1672,13 +1687,34 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     )
                 }
                 // v0.1.293: a tap on an example puts it on the board (Undo brings the old board back)
-                if (examplesOpen) BoardStore.examples().forEach { example ->
-                    BdSmallButton(example.first) {
+                if (examplesOpen) {
+                    val list = BoardStore.examples()
+                    val pickExample: (Int) -> Unit = { k ->
+                        val example = list[k]
                         val board = BoardStore.shifted(example.second to example.third)
                         parts.clear(); wires.clear(); parts.addAll(board.first); wires.addAll(board.second)
                         // Back to the middle of the board, where the example stands
                         pan = Offset(BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, Offset.Zero).cell * BD_OX, BoardGeo(boardSize.width.toFloat().coerceAtLeast(1f), boardSize.height.toFloat().coerceAtLeast(1f), zoom, Offset.Zero).cell * BD_OY)
                         selected = null; probe = null; examplesOpen = false; save()
+                    }
+                    // v0.1.323: the examples in four groups, one row each
+                    val groups = listOf(
+                        t("BASICS", "মৌলিক") to listOf(0, 1, 2), t("SENSORS", "সেন্সর") to listOf(4, 5),
+                        t("LOGIC", "লজিক") to listOf(3, 7, 8), t("TIMING AND CONTROL", "সময় ও কন্ট্রোল") to listOf(6, 9),
+                    )
+                    val used = groups.flatMap { it.second }.toSet()
+                    val rest = list.indices.filter { it !in used }
+                    (groups + (if (rest.isEmpty()) emptyList() else listOf(t("MORE", "আরও") to rest))).forEach { group ->
+                        val ids = group.second.filter { it in list.indices }
+                        if (ids.isNotEmpty()) {
+                            BasicText(group.first, modifier = Modifier.padding(start = 4.dp, top = 6.dp), style = label(11, GColors.Amber, FontWeight.ExtraBold))
+                            ids.forEach { k ->
+                                Box(
+                                    Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(GColors.SurfaceHigh).clickable { pickExample(k) }.padding(horizontal = 16.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) { BasicText(list[k].first, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(14, GColors.TextPrimary, FontWeight.Bold)) }
+                            }
+                        }
                     }
                 }
             }

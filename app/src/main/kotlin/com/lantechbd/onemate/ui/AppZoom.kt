@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.sp
 internal object AppZoom {
     val regions = HashMap<Any, Rect>()
 
+    /** v0.1.323: true on a page that must not take the app-wide pinch zoom (the Electronics board). */
+    var off: Boolean = false
+
     /** v0.1.279.8: zoom and move of the whole app as shared state, so a part kept still (the top row) can follow them. */
     val scaleState = mutableStateOf(1f)
     val offXState = mutableStateOf(0f)
@@ -171,6 +174,7 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
                     while (true) {
                         val ev = awaitPointerEvent(PointerEventPass.Initial)
                         val down = ev.changes.count { it.pressed }
+                        if (AppZoom.off) { lastTapAt = -10000L; mode = 0; continue }
                         if (ev.changes.size == 1) {
                             val ch = ev.changes[0]
                             if (ch.changedToDown()) { downAt = ch.uptimeMillis; downPos = ch.position }

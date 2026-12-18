@@ -82,7 +82,7 @@ internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: B
  * With [onSearch] a small box with only a search icon sits before the capture/help/language box, on the title line.
  */
 @Composable
-internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null) {
+internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false) {
     val ambText = GColors.AmberText
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     var open by remember { mutableStateOf(false) }
@@ -107,10 +107,10 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             // Optional extra control (for example the language switch) just before the icon box
             extra?.invoke()
             // v0.1.252: pages with the Ohm / More row carry the warning icon there; all others carry it here
-            if (refIcon) RefNoteIcon(boxed = onExport != null)
-            if (onExport != null) ExportButton(onExport)
+            if (refIcon && !oneBox) RefNoteIcon(boxed = onExport != null)
+            if (onExport != null && !oneBox) ExportButton(onExport)
             // v0.1.317: the four squares right of the download icon open the list of pages (the pages without the row of page words)
-            if (onPages != null) PagesButton(onPages)
+            if (onPages != null && !oneBox) PagesButton(onPages)
             // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
             // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
             val boxShape = RoundedCornerShape(14.dp)
@@ -118,10 +118,30 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             val hasSearch = onSearch != null
             val hasVideo = videos.isNotEmpty()
             val hasHelp = !help.isNullOrEmpty()
+            val cut = GColors.TextSecondary.copy(alpha = 0.5f)
             Row(
                 Modifier.height(36.dp).clip(boxShape).background(GColors.Surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // v0.1.323: [oneBox] puts the warning (amber only when [warnLit]), the download and the pages icons into this box, all white
+                if (oneBox) {
+                    if (refIcon) {
+                        RefNoteIcon(tint = if (warnLit) GColors.Amber else iconInk, cell = true)
+                        Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    }
+                    if (onExport != null) {
+                        Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onExport), contentAlignment = Alignment.Center) {
+                            SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, iconInk, 2f)
+                        }
+                        Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    }
+                    if (onPages != null) {
+                        Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onPages), contentAlignment = Alignment.Center) {
+                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, iconInk, 2f)
+                        }
+                        Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    }
+                }
                 if (onSearch != null) {
                     Box(Modifier.size(width = 32.dp, height = 36.dp).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
                         SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 19.dp, iconInk, 2f)

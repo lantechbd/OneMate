@@ -502,18 +502,36 @@ internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { PageChooser.open = false },
         contentAlignment = if (current != null) Alignment.TopEnd else Alignment.Center,
     ) {
+        // v0.1.323: the pages as 2 x 3 tiles; the icon and the name stand in the middle of each tile, the open page is amber
         Column(
-            (if (current != null) Modifier.padding(top = 150.dp, end = 16.dp) else Modifier).width(260.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
+            (if (current != null) Modifier.padding(top = 150.dp, end = 16.dp) else Modifier).width(310.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                .padding(vertical = 10.dp),
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            BasicText(t("Choose a page", "পেজ বেছে নিন"), modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = label(12, GColors.TextSecondary, FontWeight.Bold))
-            words.forEach { word ->
-                Row(
-                    Modifier.fillMaxWidth().height(48.dp).clickable { PageChooser.open = false; if (word.first != here) onPick(word.first) }.padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText(word.second, maxLines = 1, style = label(16, if (word.first == here) GColors.Amber else GColors.TextPrimary, if (word.first == here) FontWeight.Bold else FontWeight.Normal))
+            BasicText(t("Choose a page", "পেজ বেছে নিন"), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp), style = label(12, GColors.TextSecondary, FontWeight.Bold))
+            val icons = mapOf(
+                "basic" to listOf("M5 12h14", "M12 5v14"),
+                "sci" to listOf("M3 13l4 6 5-14h9"),
+                "conv" to listOf("M4 8h14", "M14 4l4 4-4 4", "M20 16H6", "M10 12l-4 4 4 4"),
+                "elec" to listOf("M13 2L5 14h7l-1 8 8-12h-7z"),
+                "elcn" to listOf("M8 8h8v8H8z", "M10 4v4", "M14 4v4", "M10 16v4", "M14 16v4", "M4 10h4", "M4 14h4", "M16 10h4", "M16 14h4"),
+                "cnc" to listOf("M12 9a3 3 0 1 0 0.01 0", "M12 3v3", "M12 18v3", "M3 12h3", "M18 12h3", "M5.6 5.6l2.1 2.1", "M16.3 16.3l2.1 2.1", "M5.6 18.4l2.1-2.1", "M16.3 7.7l2.1-2.1"),
+            )
+            words.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { word ->
+                        val open = word.first == here
+                        Column(
+                            Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp)).background(if (open) GColors.Amber else GColors.SurfaceHigh)
+                                .clickable { PageChooser.open = false; if (!open) onPick(word.first) },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                        ) {
+                            SvgIcon(icons[word.first] ?: emptyList(), 28.dp, if (open) GColors.Ink else GColors.Amber, 2f)
+                            Spacer(Modifier.height(8.dp))
+                            BasicText(word.second, maxLines = 1, style = label(14, if (open) GColors.Ink else GColors.TextPrimary, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                        }
+                    }
                 }
             }
         }
