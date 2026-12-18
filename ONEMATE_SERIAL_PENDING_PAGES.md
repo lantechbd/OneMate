@@ -53,3 +53,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.285 (2026-12-18)
 - Done: Full and Lite zips (Lite = Play Store, no Measure and no handwriting).
+
+## v0.1.286 (2026-12-19)
+- Done: Expand keyboard page-turn swipe; Convert small keys solid colours, orange "/", half corners; page words above the answer box with Electrical and Electronics.

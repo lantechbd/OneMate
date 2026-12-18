@@ -182,23 +182,26 @@ internal fun SciFullKeypad(
             FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
         }
         // Number pad, in the layout of the sample: AC / 6 7 8 9 / times, then % / 2 3 4 5 / minus, then SHIFT / 1 0 . / equals / plus
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-            FullEditKey(shift, dark, { word("AC", 16.sp, bold = true) }, { onAction(CalcAction.AllClear) })
-            "6789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
-            FullOperatorKey(CalcReducer.TIMES) { onAction(CalcAction.Operator(CalcReducer.TIMES)) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-            FullEditKey(shift, dark, { word("%", 20.sp) }, { onAction(CalcAction.Percent) })
-            "2345".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
-            FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-            FullShiftKey(shift)
-            FullDigitKey("1", dark) { onAction(CalcAction.Digit('1')) }
-            FullDigitKey("0", dark) { onAction(CalcAction.Digit('0')) }
-            FullDigitKey(".", dark) { onAction(CalcAction.Dot) }
-            FullOperatorKey('=') { onAction(CalcAction.Equals) }
-            FullOperatorKey(CalcReducer.PLUS) { onAction(CalcAction.Operator(CalcReducer.PLUS)) }
+        // v0.1.286: this block is the place where a sideways move of one finger turns the page (Basic, Convert), as on the small keyboard
+        Column(Modifier.fillMaxWidth().flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+                FullEditKey(shift, dark, { word("AC", 16.sp, bold = true) }, { onAction(CalcAction.AllClear) })
+                "6789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+                FullOperatorKey(CalcReducer.TIMES) { onAction(CalcAction.Operator(CalcReducer.TIMES)) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+                FullEditKey(shift, dark, { word("%", 20.sp) }, { onAction(CalcAction.Percent) })
+                "2345".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+                FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+                FullShiftKey(shift)
+                FullDigitKey("1", dark) { onAction(CalcAction.Digit('1')) }
+                FullDigitKey("0", dark) { onAction(CalcAction.Digit('0')) }
+                FullDigitKey(".", dark) { onAction(CalcAction.Dot) }
+                FullOperatorKey('=') { onAction(CalcAction.Equals) }
+                FullOperatorKey(CalcReducer.PLUS) { onAction(CalcAction.Operator(CalcReducer.PLUS)) }
+            }
         }
     }
 }

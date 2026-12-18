@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -326,7 +327,7 @@ private val ConvGap = 8.dp
 private val PadKeyHeight = 64.dp
 private val LetterKeyHeight = 50.dp
 private val ConvKeyShape = RoundedCornerShape(22.dp)
-private val UnitKeyShape = RoundedCornerShape(9.dp)
+private val UnitKeyShape = RoundedCornerShape(4.5.dp)
 
 /** The face of one key of the Convert keyboard; its place and size come from [modifier]. */
 @Composable
@@ -378,18 +379,19 @@ private fun quickUnits(from: UnitExpr.Sel, to: UnitExpr.Sel): List<String> {
 internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     val fill = KeyStyles.pillFill(KeyStyles.basic)
     val red = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
-    val soft = RoundedCornerShape(13.dp)
+    // v0.1.286: half of the earlier corner rounding (13 dp, and 9 dp on the unit row)
+    val soft = RoundedCornerShape(6.5.dp)
     val unitInk = GColors.TextPrimary
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             // The menu key opens the same list of modes as the four squares in the top bar
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, convTone('v').first, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, fill, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
             ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.from.unit + " ▾", convTone('b').second, convTone('b').first, 16, null, soft) { ConvUi.pick = 1 }
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, convTone('c').first, 15, SwapIcon, soft) { ConvUi.swap() }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", convTone('c').second, convTone('c').first, 15, SwapIcon, soft) { ConvUi.swap() }
             ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.to.unit + " ▾", convTone('g').second, convTone('g').first, 16, null, soft) { ConvUi.pick = 2 }
             // v0.1.243: the same four squares, over the "/" key; it floats the field tiles (only the fields) over the answer box
             val lit = ConvUi.fields
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (lit) GColors.Ink else GColors.Amber, if (lit) GColors.Amber else convTone('b').first, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (lit) GColors.Ink else GColors.Amber, if (lit) GColors.Amber else fill, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
             val small = if (rowH < 38.dp) 13 else 15
@@ -416,20 +418,24 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     }
 }
 
-/** v0.1.282: colour of one Convert key group (fill, ink), dark and light. Groups: b blue, g green, t teal, v violet, o lime, m magenta, s sand, c cyan, p slate. */
+/**
+ * v0.1.286: colour of one Convert key group (fill, ink): solid keys with white ink, the same in the dark and the light
+ * theme, so the Convert page is told from Basic at a glance. Groups: b blue, g green, t teal, v violet, o lime,
+ * m magenta, s sand, c cyan, p the fraction line (deep orange).
+ */
 private fun convTone(g: Char): Pair<Color, Color> {
-    val d = UiSettings.shownDark
-    return when (g) {
-        'b' -> if (d) Color(0xFF1B2740) to Color(0xFF8FB4F0) else Color(0xFFDCE8FA) to Color(0xFF1F5FA8)
-        'g' -> if (d) Color(0xFF173326) to Color(0xFF5FD09A) else Color(0xFFD9F0E3) to Color(0xFF186B3F)
-        't' -> if (d) Color(0xFF17343A) to Color(0xFF4FD0C0) else Color(0xFFD6F1EE) to Color(0xFF0E6F68)
-        'v' -> if (d) Color(0xFF2A1F45) to Color(0xFFB794F6) else Color(0xFFEBDFFA) to Color(0xFF6A3FB5)
-        'o' -> if (d) Color(0xFF2C3318) to Color(0xFFB8E04A) else Color(0xFFEAF3CF) to Color(0xFF4F6B0F)
-        'm' -> if (d) Color(0xFF3A1F36) to Color(0xFFE48BE0) else Color(0xFFF8DCF3) to Color(0xFF8E2C86)
-        's' -> if (d) Color(0xFF352F24) to Color(0xFFE8D5A8) else Color(0xFFF1E9D2) to Color(0xFF6B5A25)
-        'c' -> if (d) Color(0xFF13343D) to Color(0xFF6FDCF0) else Color(0xFFD4EEF6) to Color(0xFF0F6A84)
-        else -> if (d) Color(0xFF232B33) to Color(0xFFA9B8C6) else Color(0xFFE3E8EE) to Color(0xFF3C4A5A)
+    val fill = when (g) {
+        'b' -> Color(0xFF2F6FE0)
+        'g' -> Color(0xFF1E9E58)
+        't' -> Color(0xFF0E9E94)
+        'v' -> Color(0xFF6D45D1)
+        'o' -> Color(0xFF6E9A12)
+        'm' -> Color(0xFFC03FB6)
+        's' -> Color(0xFFB78A1E)
+        'c' -> Color(0xFF0E8FB0)
+        else -> Color(0xFFE8641B)
     }
+    return fill to Color.White
 }
 
 /** v0.1.282: the solid keys of the bottom row: AC (red) and backspace (violet), white ink. */
@@ -680,12 +686,13 @@ internal fun ConvertDisplay(
 }
 
 /**
- * v0.1.235: Basic, Convert, Scientific as three small words that float over the top left of the answer box, in the look of
- * the word row of the expanded Scientific keyboard. They have no ground of their own, so what is written in the box shows
- * under them. The word of the open page is bright; a tap on another word opens that page. [onTurn] switches Basic and Scientific.
+ * v0.1.235: Basic, Convert, Scientific as small words in the look of the word row of the expanded Scientific keyboard.
+ * v0.1.286: the row stands above the answer box (the box starts under it) and has two more words, Electrical and
+ * Electronics, which open the lists of those modes through [onMode] (the catalog key "elec" or "elcn").
+ * The word of the open page is bright; a tap on another word opens that page. [onTurn] switches Basic and Scientific.
  */
 @Composable
-internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
+internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn: () -> Unit) {
     val view = LocalView.current
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -693,7 +700,9 @@ internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
     val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
     val ids = listOf(0, 2, 1)
     val names = listOf(t("Basic", "বেসিক"), t("Convert", "কনভার্ট"), t("Scientific", "সায়েন্টিফিক"))
-    Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+    val modes = listOf("elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"))
+    // Five words can be wider than a narrow screen (Bangla names are longer), so the row may be moved sideways
+    Row(modifier.height(30.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         ids.forEach { id ->
             val name = names[id]
             val interaction = remember { MutableInteractionSource() }
@@ -708,10 +717,19 @@ internal fun ModeWords(modifier: Modifier, onTurn: () -> Unit) {
                             else -> { ConvUi.wantConvert = false; onTurn() }
                         }
                     }
-                }.padding(horizontal = 8.dp),
+                }.padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(name, style = TextStyle(color = if (id == here) GColors.TextPrimary else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+            }
+        }
+        modes.forEach { (key, name) ->
+            val interaction = remember { MutableInteractionSource() }
+            Box(
+                Modifier.fillMaxHeight().clickable(interactionSource = interaction, indication = null) { keyTap(view); onMode(key) }.padding(horizontal = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(name, style = TextStyle(color = GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
             }
         }
     }
