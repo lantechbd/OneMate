@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -87,6 +89,35 @@ private val CNC_LASER = listOf(
     CncLaser("MDF 3 mm", "MDF 3 mm", 75, 12, 1, 0.25), CncLaser("Leather 2 mm", "চামড়া 2 mm", 30, 25, 1, 0.15),
     CncLaser("Card 300 g", "কার্ড 300 g", 15, 60, 1, 0.1), CncLaser("Engrave wood", "কাঠে খোদাই", 20, 300, 1, 0.0),
 )
+
+/** v0.1.302.1: the owner's own machines, materials and bits, kept on the phone (the ready-made ones are not stored). */
+private object CncStore {
+    private fun prefs(c: Context) = c.getSharedPreferences("onemate_cnc", Context.MODE_PRIVATE)
+    private fun rows(c: Context, key: String): List<List<String>> =
+        try { (prefs(c).getString(key, "") ?: "").split('\n').filter { it.isNotBlank() }.map { it.split('\t') } } catch (e: Exception) { emptyList() }
+    private fun clean(text: String) = text.replace('\t', ' ').replace('\n', ' ')
+    fun machines(c: Context): List<CncMachine> = rows(c, "m").mapNotNull { f ->
+        val a = f.getOrNull(1)?.toDoubleOrNull(); val b = f.getOrNull(2)?.toDoubleOrNull()
+        if (a != null && b != null && a > 0.0 && b > 0.0) CncMachine(f[0], a, b) else null
+    }
+    fun materials(c: Context): List<CncMaterial> = rows(c, "t").mapNotNull { f ->
+        val a = f.getOrNull(1)?.toDoubleOrNull(); val b = f.getOrNull(2)?.toDoubleOrNull(); val d = f.getOrNull(3)?.toDoubleOrNull()
+        if (a != null && b != null && d != null && a > 0.0 && b > 0.0 && d > 0.0) CncMaterial(f[0], f[0], a, b, d) else null
+    }
+    fun bits(c: Context): List<CncBit> = rows(c, "b").mapNotNull { f ->
+        val a = f.getOrNull(1)?.toDoubleOrNull(); val n = f.getOrNull(2)?.toIntOrNull()
+        if (a != null && n != null && a > 0.0 && n > 0) CncBit(f[0], a, n) else null
+    }
+    fun save(c: Context, machines: List<CncMachine>, materials: List<CncMaterial>, bits: List<CncBit>) {
+        try {
+            prefs(c).edit()
+                .putString("m", machines.drop(CNC_MACHINES.size).joinToString("\n") { clean(it.name) + "\t" + it.maxRpm + "\t" + it.maxFeed })
+                .putString("t", materials.drop(CNC_MATERIALS.size).joinToString("\n") { clean(it.en) + "\t" + it.chipLow + "\t" + it.chipHigh + "\t" + it.depth })
+                .putString("b", bits.drop(CNC_BITS.size).joinToString("\n") { clean(it.name) + "\t" + it.dia + "\t" + it.flutes })
+                .apply()
+        } catch (e: Exception) { /* a failed save only means the entries are lost when the page closes */ }
+    }
+}
 
 private val CncGreen = Color(0xFF2FBF71)
 private val CncRed = Color(0xFFF0553F)
@@ -216,9 +247,10 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var stepText by remember { mutableStateOf("") }
 
     // v0.1.301.1: the lists can be added to and edited; the ready-made entries stay first, the owner's own entries follow
-    val machines = remember { mutableStateListOf<CncMachine>().apply { addAll(CNC_MACHINES) } }
-    val materials = remember { mutableStateListOf<CncMaterial>().apply { addAll(CNC_MATERIALS) } }
-    val bits = remember { mutableStateListOf<CncBit>().apply { addAll(CNC_BITS) } }
+    val context = LocalContext.current
+    val machines = remember { mutableStateListOf<CncMachine>().apply { addAll(CNC_MACHINES); addAll(CncStore.machines(context)) } }
+    val materials = remember { mutableStateListOf<CncMaterial>().apply { addAll(CNC_MATERIALS); addAll(CncStore.materials(context)) } }
+    val bits = remember { mutableStateListOf<CncBit>().apply { addAll(CNC_BITS); addAll(CncStore.bits(context)) } }
     var editOpen by remember { mutableStateOf(false) }
     var editNew by remember { mutableStateOf(true) }
     var e1 by remember { mutableStateOf("") }
@@ -432,7 +464,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                                         1 -> if (n4 != null) { val m = CncMaterial(name, name, minOf(n2, n3), maxOf(n2, n3), n4); if (editNew) { materials.add(m); materialAt = materials.size - 1 } else materials[materialAt] = m }
                                         else -> { val b = CncBit(name, n2, Math.round(n3).toInt().coerceAtLeast(1)); if (editNew) { bits.add(b); bitAt = bits.size - 1 } else bits[bitAt] = b }
                                     }
-                                    if (!(shelf == 1 && n4 == null)) editOpen = false
+                                    if (!(shelf == 1 && n4 == null)) { editOpen = false; CncStore.save(context, machines, materials, bits) }
                                 }
                             }
                             CncPill(t("Cancel", "বাতিল"), Modifier.weight(1f)) { editOpen = false }
@@ -443,9 +475,10 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                                     else -> { bits.removeAt(bitAt); bitAt = 0 }
                                 }
                                 editOpen = false
+                                CncStore.save(context, machines, materials, bits)
                             }
                         }
-                        BasicText(t("Own entries stay while this page is open; the lists are not kept yet.", "নিজের যোগ করা এন্ট্রি এই পেজ খোলা থাকা পর্যন্ত থাকে; তালিকা এখনো সংরক্ষিত হয় না।"), style = label(10, GColors.TextSecondary))
+                        BasicText(t("Own entries are kept on this phone.", "নিজের যোগ করা এন্ট্রি এই ফোনে সেভ থাকে।"), style = label(10, GColors.TextSecondary))
                     }
 
                     // The live picture: the bit turns with the rpm, moves with the feed and goes down pass by pass
