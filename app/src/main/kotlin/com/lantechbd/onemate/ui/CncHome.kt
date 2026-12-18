@@ -265,7 +265,10 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
 
     // The running time of the live picture
     var clock by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
+    // v0.1.300.2: the switch of the live picture; off stops the frames and the picture stays where it is
+    var animate by remember { mutableStateOf(true) }
+    LaunchedEffect(animate) {
+        if (!animate) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) {
             val t0 = withFrameNanos { it }
@@ -357,6 +360,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             BasicText(t("Live cut", "লাইভ কাট"), modifier = Modifier.weight(1f), style = label(15, ink, FontWeight.Bold))
                             BasicText(cncFmt(now.rpm, 0) + " rpm · " + cncFmt(now.feed, 0) + " mm/min", style = label(11, GColors.TextSecondary))
                         }
+                        RefChip(if (animate) t("Animation: on", "অ্যানিমেশন: চালু") else t("Animation: off", "অ্যানিমেশন: বন্ধ"), animate) { animate = !animate }
                         val bad = faults.isNotEmpty()
                         Canvas(Modifier.fillMaxWidth().height(120.dp)) {
                             val left = 16.dp.toPx()
