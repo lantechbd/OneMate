@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -144,6 +145,20 @@ private fun RowScope.CncValue(name: String, value: String, color: Color, onChang
     )
 }
 
+/** v0.1.301.1: a wide box with a name over a text that can be typed (the name of a machine, a material or a bit). */
+@Composable
+private fun CncNameBox(name: String, value: String, onChange: (String) -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
+    verticalArrangement = Arrangement.spacedBy(2.dp),
+) {
+    BasicText(name, maxLines = 1, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+    BasicTextField(
+        value = value, onValueChange = { onChange(it.take(28)) }, singleLine = true,
+        textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+        cursorBrush = SolidColor(GColors.Amber), modifier = Modifier.fillMaxWidth().height(24.dp),
+    )
+}
+
 /** A box with a name over a value that follows from the others. */
 @Composable
 private fun RowScope.CncShown(name: String, value: String, color: Color) = Column(
@@ -200,9 +215,19 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var depthText by remember { mutableStateOf("") }
     var stepText by remember { mutableStateOf("") }
 
-    val machine = CNC_MACHINES[machineAt]
-    val material = CNC_MATERIALS[materialAt]
-    val bit = CNC_BITS[bitAt]
+    // v0.1.301.1: the lists can be added to and edited; the ready-made entries stay first, the owner's own entries follow
+    val machines = remember { mutableStateListOf<CncMachine>().apply { addAll(CNC_MACHINES) } }
+    val materials = remember { mutableStateListOf<CncMaterial>().apply { addAll(CNC_MATERIALS) } }
+    val bits = remember { mutableStateListOf<CncBit>().apply { addAll(CNC_BITS) } }
+    var editOpen by remember { mutableStateOf(false) }
+    var editNew by remember { mutableStateOf(true) }
+    var e1 by remember { mutableStateOf("") }
+    var e2 by remember { mutableStateOf("") }
+    var e3 by remember { mutableStateOf("") }
+    var e4 by remember { mutableStateOf("") }
+    val machine = machines[machineAt.coerceIn(0, machines.size - 1)]
+    val material = materials[materialAt.coerceIn(0, materials.size - 1)]
+    val bit = bits[bitAt.coerceIn(0, bits.size - 1)]
     val best = cncAuto(machine, material, bit)
     val now = if (auto) best else CncValues(
         cncNum(rpmText) ?: best.rpm, cncNum(feedText) ?: best.feed, cncNum(plungeText) ?: best.plunge, cncNum(depthText) ?: best.depth, cncNum(stepText) ?: best.step,
@@ -285,6 +310,11 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     var jobSize by remember { mutableStateOf(IntSize.Zero) }
 
     val laserRow = CNC_LASER[laserAt]
+    // v0.1.301.1: the laser values can be typed; choosing another row puts that row's values back
+    var lPower by remember(laserAt) { mutableStateOf(laserRow.power.toString()) }
+    var lSpeed by remember(laserAt) { mutableStateOf(laserRow.speed.toString()) }
+    var lPasses by remember(laserAt) { mutableStateOf(laserRow.passes.toString()) }
+    var lKerf by remember(laserAt) { mutableStateOf(cncFmt(laserRow.kerf)) }
 
     val help = t(
         "Shelf: tap a machine, a material or a bit, or drag it onto the job cards. Auto fills rpm, feed, plunge, depth per pass and step-over; typing in a box turns Auto off. When values do not fit, a red card says why; tap one of its buttons to mend it. The numbers of the lists are demo values (rules of thumb): check the chart of the maker of your bit before cutting.",
@@ -323,7 +353,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             Column(
                                 Modifier.weight(1f).height(78.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface)
                                     .border(1.5.dp, if (shelf == i) amber else Color.Transparent, RoundedCornerShape(14.dp))
-                                    .clickable { shelf = i }.padding(10.dp),
+                                    .clickable { shelf = i; editOpen = false }.padding(10.dp),
                                 verticalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 BasicText(card.first, maxLines = 1, style = label(9, amber, FontWeight.Bold))
@@ -333,10 +363,33 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         }
                     }
                     // The shelf of the open card
-                    val names = when (shelf) { 0 -> CNC_MACHINES.map { it.name }; 1 -> CNC_MATERIALS.map { t(it.en, it.bn) }; else -> CNC_BITS.map { it.name } }
+                    val baseCount = when (shelf) { 0 -> CNC_MACHINES.size; 1 -> CNC_MATERIALS.size; else -> CNC_BITS.size }
+                    val names = when (shelf) { 0 -> machines.map { it.name }; 1 -> materials.map { t(it.en, it.bn) }; else -> bits.map { it.name } }.mapIndexed { k, n -> if (k >= baseCount) "\u2022 " + n else n }
                     val chosen = when (shelf) { 0 -> machineAt; 1 -> materialAt; else -> bitAt }
+                    val chosenCustom = chosen >= baseCount
                     fun pick(i: Int) { when (shelf) { 0 -> machineAt = i; 1 -> materialAt = i; else -> bitAt = i } }
-                    BasicText(t("SHELF · tap, or drag onto the job", "শেলফ · ট্যাপ করুন, বা টেনে জবে ছাড়ুন"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BasicText(t("SHELF · tap, or drag onto the job", "শেলফ · ট্যাপ করুন, বা টেনে জবে ছাড়ুন"), modifier = Modifier.weight(1f), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+                        CncPill(t("Edit", "এডিট"), lit = editOpen && !editNew) {
+                            // The picked one is opened for change; a ready-made one is kept and the change is saved as an own copy
+                            editNew = !chosenCustom
+                            when (shelf) {
+                                0 -> { e1 = machine.name; e2 = cncFmt(machine.maxRpm, 0); e3 = cncFmt(machine.maxFeed, 0); e4 = "" }
+                                1 -> { e1 = t(material.en, material.bn); e2 = cncFmt(material.chipLow, 3); e3 = cncFmt(material.chipHigh, 3); e4 = cncFmt(material.depth) }
+                                else -> { e1 = bit.name; e2 = cncFmt(bit.dia, 3); e3 = bit.flutes.toString(); e4 = "" }
+                            }
+                            editOpen = true
+                        }
+                        CncPill(t("+ New", "+ নতুন"), lit = editOpen && editNew) {
+                            editNew = true
+                            when (shelf) {
+                                0 -> { e1 = ""; e2 = "24000"; e3 = "10000"; e4 = "" }
+                                1 -> { e1 = ""; e2 = "0.08"; e3 = "0.12"; e4 = "1" }
+                                else -> { e1 = ""; e2 = "6"; e3 = "2"; e4 = "" }
+                            }
+                            editOpen = true
+                        }
+                    }
                     names.indices.chunked(3).forEach { line ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             line.forEach { i ->
@@ -352,6 +405,47 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             }
                             repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
                         }
+                    }
+
+                    // v0.1.301.1: the editor of a machine, a material or a bit (own entries are marked with a dot on the shelf)
+                    if (editOpen) CncCard {
+                        BasicText(
+                            (if (editNew) t("New ", "নতুন ") else t("Change ", "বদল ")) + when (shelf) { 0 -> t("machine", "মেশিন"); 1 -> t("material", "ম্যাটেরিয়াল"); else -> t("bit", "বিট") },
+                            style = label(14, ink, FontWeight.Bold),
+                        )
+                        CncNameBox(t("NAME", "নাম"), e1) { e1 = it }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            when (shelf) {
+                                0 -> { CncValue(t("MAX RPM", "সর্বোচ্চ rpm"), e2, CncBlue) { e2 = it }; CncValue(t("MAX FEED mm/min", "সর্বোচ্চ ফিড"), e3, CncGreen) { e3 = it } }
+                                1 -> { CncValue(t("CHIP LOW mm", "চিপ কম mm"), e2, ink) { e2 = it }; CncValue(t("CHIP HIGH mm", "চিপ বেশি mm"), e3, ink) { e3 = it }; CncValue(t("DEPTH x DIA", "গভীরতা x ব্যাস"), e4, ink) { e4 = it } }
+                                else -> { CncValue(t("DIAMETER mm", "ব্যাস mm"), e2, ink) { e2 = it }; CncValue(t("FLUTES", "ফ্লুট"), e3, ink) { e3 = it } }
+                            }
+                        }
+                        if (shelf == 1) BasicText(t("Chip load is for a 6 mm bit and is scaled with the diameter. Depth x diameter: depth per pass as a share of the bit diameter (1 = as deep as the bit is wide).", "চিপ লোড 6 mm বিটের জন্য, ব্যাস অনুযায়ী বাড়ে-কমে। গভীরতা x ব্যাস: প্রতি পাসের গভীরতা বিটের ব্যাসের কত অংশ (1 = ব্যাসের সমান)।"), style = label(10, GColors.TextSecondary))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CncPill(t("Save", "সেভ"), Modifier.weight(1f), lit = true) {
+                                val n2 = cncNum(e2); val n3 = cncNum(e3); val n4 = cncNum(e4)
+                                val name = e1.trim()
+                                if (name.isNotEmpty() && n2 != null && n3 != null) {
+                                    when (shelf) {
+                                        0 -> { val m = CncMachine(name, n2, n3); if (editNew) { machines.add(m); machineAt = machines.size - 1 } else machines[machineAt] = m }
+                                        1 -> if (n4 != null) { val m = CncMaterial(name, name, minOf(n2, n3), maxOf(n2, n3), n4); if (editNew) { materials.add(m); materialAt = materials.size - 1 } else materials[materialAt] = m }
+                                        else -> { val b = CncBit(name, n2, Math.round(n3).toInt().coerceAtLeast(1)); if (editNew) { bits.add(b); bitAt = bits.size - 1 } else bits[bitAt] = b }
+                                    }
+                                    if (!(shelf == 1 && n4 == null)) editOpen = false
+                                }
+                            }
+                            CncPill(t("Cancel", "বাতিল"), Modifier.weight(1f)) { editOpen = false }
+                            if (!editNew) CncPill(t("Delete", "মুছুন"), Modifier.weight(1f), lit = true, tone = CncRed) {
+                                when (shelf) {
+                                    0 -> { machines.removeAt(machineAt); machineAt = 0 }
+                                    1 -> { materials.removeAt(materialAt); materialAt = 0 }
+                                    else -> { bits.removeAt(bitAt); bitAt = 0 }
+                                }
+                                editOpen = false
+                            }
+                        }
+                        BasicText(t("Own entries stay while this page is open; the lists are not kept yet.", "নিজের যোগ করা এন্ট্রি এই পেজ খোলা থাকা পর্যন্ত থাকে; তালিকা এখনো সংরক্ষিত হয় না।"), style = label(10, GColors.TextSecondary))
                     }
 
                     // The live picture: the bit turns with the rpm, moves with the feed and goes down pass by pass
@@ -452,12 +546,12 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CncShown(t("POWER", "পাওয়ার"), laserRow.power.toString() + " %", amber)
-                            CncShown(t("SPEED", "স্পিড"), laserRow.speed.toString() + " mm/s", CncGreen)
+                            CncValue(t("POWER %", "পাওয়ার %"), lPower, amber) { lPower = it }
+                            CncValue(t("SPEED mm/s", "স্পিড mm/s"), lSpeed, CncGreen) { lSpeed = it }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CncShown(t("PASSES", "পাস"), laserRow.passes.toString(), ink)
-                            CncShown(t("KERF", "কার্ফ"), cncFmt(laserRow.kerf) + " mm", ink)
+                            CncValue(t("PASSES", "পাস"), lPasses, ink) { lPasses = it }
+                            CncValue(t("KERF mm", "কার্ফ mm"), lKerf, ink) { lKerf = it }
                         }
                         BasicText(t("Start from these and run a small test cut: lasers of the same power differ.", "এখান থেকে শুরু করে ছোট একটা টেস্ট কাট দিন: একই পাওয়ারের লেজারও আলাদা আচরণ করে।"), style = label(11, GColors.TextSecondary))
                     }
