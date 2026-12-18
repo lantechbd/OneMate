@@ -98,3 +98,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.304 (2026-12-19)
 - Done: K-24.1 CNC cut kinds, eight tiles, CNC in the swipe ring.
+
+## v0.1.305 (2026-12-19)
+- Done: K-29 download icon on the Convert page box, through the real page export.

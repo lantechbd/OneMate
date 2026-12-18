@@ -557,6 +557,9 @@ internal fun ConvertDisplay(
     val ground = if (UiSettings.shownDark) Color(0xFF000000) else Color(0xFFE9EAEE)
     val quiet = GColors.TextSecondary
     val still = remember { MutableInteractionSource() }
+    // v0.1.305: the download of the box (the typed line and the result) goes through the same page export as the tool pages
+    val exportPage = rememberChromePage()
+    PageExportLayer(exportPage, "OneMate Convert")
 
     // v0.1.240: the history line made by "=" for this text (its id arrives a moment after the key), and its name
     val lastId = lines.lastOrNull()?.id
@@ -597,7 +600,8 @@ internal fun ConvertDisplay(
     }
 
     Box(
-        modifier.clip(RoundedCornerShape(14.dp)).background(ground)
+        modifier.placedInWindow { pos, w, h -> exportPage.probe.page = Rect(pos, androidx.compose.ui.geometry.Size(w, h)) }
+            .clip(RoundedCornerShape(14.dp)).background(ground)
             // A tap on the box itself does nothing (and does not reach the calculator's box under it)
             .clickable(interactionSource = still, indication = null) { },
     ) {
@@ -681,6 +685,11 @@ internal fun ConvertDisplay(
             22.dp, if (lit) GColors.Amber else GColors.TextSecondary, 1.7f,
         )
     }
+        // v0.1.305: the download icon, left of the save icon; it opens the export sheet (PDF, picture, PNG, JPG, share, save)
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 50.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { exportPage.exportOpen = true },
+            contentAlignment = Alignment.Center,
+        ) { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 22.dp, GColors.Amber, 2.2f) }
         if (ConvUi.fields) FieldTiles()
     }
     when (ConvUi.pick) {
