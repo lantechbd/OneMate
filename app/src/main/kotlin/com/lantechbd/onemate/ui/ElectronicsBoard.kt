@@ -85,6 +85,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // v0.1.288: the Electronics page, first step (K-5). v0.1.289: Undo, zoom and pan, wires follow a turn.
+// v0.1.293: ready examples, smoke over a burning LED and a glowing hot resistor (part of K-8).
 // v0.1.292: ground marks and junction dots (rest of K-9).
 // v0.1.291: logic gates and a controller board with a step program (K-6).
 // v0.1.290: tools panel (K-7), "Why?" for the picked part (K-8), Flip, Pause and a voltage probe (K-9). A board where parts are dragged in, joined with wires and given
@@ -209,6 +210,39 @@ private object BoardStore {
         BoardPart(4, BoardKind.LED, 9, 3, 1),
     ) to listOf(BoardWire(4, 3, 5, 3), BoardWire(7, 3, 9, 3), BoardWire(9, 5, 2, 5))
 
+    /** v0.1.293: ready boards to start from; the first is [sample]. */
+    fun examples(): List<Triple<String, List<BoardPart>, List<BoardWire>>> = listOf(
+        Triple(t("LED and switch", "LED ও সুইচ"), sample().first, sample().second),
+        Triple(
+            t("Two LEDs side by side", "পাশাপাশি দুই LED"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 2, 3, 1), BoardPart(2, BoardKind.RESISTOR, 4, 3, 0), BoardPart(3, BoardKind.LED, 6, 3, 1),
+                BoardPart(4, BoardKind.RESISTOR, 8, 3, 0), BoardPart(5, BoardKind.LED, 10, 3, 1),
+            ),
+            listOf(BoardWire(2, 3, 4, 3), BoardWire(2, 2, 2, 3), BoardWire(2, 2, 8, 3), BoardWire(6, 5, 2, 5), BoardWire(10, 5, 6, 5)),
+        ),
+        Triple(
+            t("Voltage divider (probe the middle)", "ভোল্টেজ ডিভাইডার (মাঝখানে প্রোব দিন)"),
+            listOf(BoardPart(1, BoardKind.BATTERY, 2, 3, 1), BoardPart(2, BoardKind.RESISTOR, 5, 3, 1, 10000.0), BoardPart(3, BoardKind.RESISTOR, 5, 5, 1, 10000.0)),
+            listOf(BoardWire(2, 3, 5, 3), BoardWire(5, 7, 2, 5)),
+        ),
+        Triple(
+            t("AND gate with two switches", "দুই সুইচ দিয়ে AND গেট"),
+            listOf(
+                BoardPart(1, BoardKind.BATTERY, 1, 2, 1), BoardPart(2, BoardKind.SWITCH, 3, 3, 0), BoardPart(3, BoardKind.SWITCH, 3, 5, 0),
+                BoardPart(4, BoardKind.AND, 6, 3, 0), BoardPart(5, BoardKind.RESISTOR, 9, 4, 0), BoardPart(6, BoardKind.LED, 11, 4, 1),
+            ),
+            listOf(BoardWire(1, 2, 3, 3), BoardWire(3, 3, 3, 5), BoardWire(5, 3, 6, 3), BoardWire(5, 5, 6, 5), BoardWire(11, 6, 1, 4)),
+        ),
+        Triple(
+            t("Running light (controller board)", "চলন্ত আলো (কন্ট্রোলার বোর্ড)"),
+            listOf(BoardPart(1, BoardKind.CONTROLLER, 1, 3, 0, program = BoardProgram.SAMPLE)) +
+                (0 until 4).map { k -> BoardPart(2 + k, BoardKind.RESISTOR, 5, 3 + k, 0, 220.0) } +
+                (0 until 4).map { k -> BoardPart(6 + k, BoardKind.LED, 7, 3 + k, 0) },
+            listOf(BoardWire(9, 3, 9, 6), BoardWire(9, 6, 9, 8), BoardWire(9, 8, 1, 6)),
+        ),
+    )
+
     fun load(context: Context): Pair<List<BoardPart>, List<BoardWire>> {
         val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return sample()
         val parts = ArrayList<BoardPart>()
@@ -295,7 +329,7 @@ private fun lookOf(p: BoardPart, s: PartState?, clock: Float): PartLook {
     return when (p.kind) {
         BoardKind.LED -> {
             val rated = p.second / 1000.0
-            PartLook(glow = if (s.amps > 1e-4) (s.amps / rated).coerceIn(0.15, 1.0).toFloat() else 0f, bad = s.amps > rated * 1.5)
+            PartLook(glow = if (s.amps > 1e-4) (s.amps / rated).coerceIn(0.15, 1.0).toFloat() else 0f, spin = clock, bad = s.amps > rated * 1.5)
         }
         BoardKind.LAMP -> PartLook(glow = if (s.watts > p.second * 0.02) (s.watts / p.second).coerceIn(0.0, 1.0).toFloat() else 0f, bad = abs(s.volts) > p.first * 1.25)
         BoardKind.MOTOR -> {
@@ -303,7 +337,7 @@ private fun lookOf(p: BoardPart, s: PartState?, clock: Float): PartLook {
             PartLook(spin = if (abs(ratio) > 0.15) (clock * 540f * ratio.toFloat()) % 360f else 0f, bad = abs(s.volts) > p.first * 1.25)
         }
         BoardKind.BUZZER -> PartLook(sound = abs(s.volts) >= p.first * 0.6, bad = abs(s.volts) > p.first * 1.25)
-        BoardKind.RESISTOR -> PartLook(bad = s.watts > p.second)
+        BoardKind.RESISTOR -> PartLook(spin = clock, bad = s.watts > p.second)
         BoardKind.BATTERY -> PartLook(bad = abs(s.amps) > 1.0 && abs(s.volts) < p.first * 0.5)
         BoardKind.SWITCH -> PartLook(closed = p.closed)
         BoardKind.NOT -> PartLook(closed = s.lit)
@@ -320,6 +354,8 @@ private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: 
         BoardKind.RESISTOR -> {
             lead(0f, len * 0.26f); lead(len * 0.74f, len)
             drawRoundRect(Color(0xFFB78A1E).copy(alpha = 0.35f), Offset(len * 0.26f, -len * 0.1f), Size(len * 0.48f, len * 0.2f), CornerRadius(thin))
+            // Above its rating the body glows, in a slow beat ([PartLook.spin] carries the running time here)
+            if (look.bad) drawRoundRect(BdRed.copy(alpha = 0.35f + 0.25f * sin(look.spin * 6f)), Offset(len * 0.26f, -len * 0.1f), Size(len * 0.48f, len * 0.2f), CornerRadius(thin))
             drawRoundRect(line, Offset(len * 0.26f, -len * 0.1f), Size(len * 0.48f, len * 0.2f), CornerRadius(thin), style = Stroke(thin))
         }
         BoardKind.BATTERY -> {
@@ -345,6 +381,11 @@ private fun DrawScope.drawSymbol(kind: BoardKind, len: Float, ink: Color, look: 
             if (look.bad) {
                 drawLine(BdRed, Offset(len * 0.36f, -len * 0.2f), Offset(len * 0.64f, len * 0.2f), thin * 1.3f, StrokeCap.Round)
                 drawLine(BdRed, Offset(len * 0.36f, len * 0.2f), Offset(len * 0.64f, -len * 0.2f), thin * 1.3f, StrokeCap.Round)
+                // Smoke: three puffs that rise and fade, one after the other
+                for (i in 0 until 3) {
+                    val f = (look.spin * 0.8f + i / 3f) % 1f
+                    drawCircle(Color(0xFF9A9A9A).copy(alpha = (1f - f) * 0.5f), len * (0.04f + 0.05f * f), Offset(mid + (i - 1) * len * 0.06f, -len * (0.2f + 0.35f * f)))
+                }
             }
         }
         BoardKind.LAMP -> {
@@ -718,6 +759,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var running by remember { mutableStateOf(true) }
     var why by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(false) }
+    var examplesOpen by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -809,8 +851,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     }
 
     val help = t(
-        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Undo takes back the last change; the × button enlarges the board (1.5×, 2×) and Pan then moves it. The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
-        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; × বাটন বোর্ড বড় করে (1.5×, 2×), তখন \"বোর্ড সরান\" দিয়ে সেটা সরানো যায়। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
+        "Tap a part in the row to put it on the board, or drag it to a place. Move: drag a part; a tap picks it (a tap on a switch also turns it). Wire: drag from one point to another. A wire that ends on a pin, or on another wire, is joined there; wires that only cross are not. Cut: tap a wire or a part to take it away. Pins that stand on the same point are joined. Type the values of the picked part below. The Logic box turns the row of parts to the gates (NOT, AND, OR, NAND, NOR, XOR) and the controller board; a gate works from the first battery, or from the 5 V of the controller board, and reads an input as 1 above half of that supply. The controller board runs its steps again and again; pick it to set the steps and to see the same program as code. A ground mark (in the Logic row) has one pin; all ground marks are one point, and the probe and the gates read against it. A thick dot shows where three or more ends are joined. Probe: tap a point to read its voltage. Flip changes the two pins of a part. Tap the line of readings to see why. Pause stops the moving picture. Tools opens the electronics calculators. Examples puts a ready board on the screen. Undo takes back the last change; the × button enlarges the board (1.5×, 2×) and Pan then moves it. The board is solved for steady DC: the dots show the current, the LED and the lamp glow, the fan turns. The values are an estimate with simple models of the parts.",
+        "সারির কোনো পার্টে ট্যাপ করলে সেটা বোর্ডে বসে, অথবা টেনে পছন্দের জায়গায় ছাড়ুন। Move: পার্ট টেনে সরান; ট্যাপ করলে সেটা বাছাই হয় (সুইচে ট্যাপ করলে চালু-বন্ধও হয়)। Wire: এক বিন্দু থেকে আরেক বিন্দুতে টানুন। ওয়্যারের মাথা কোনো পিনে বা অন্য ওয়্যারের উপর শেষ হলে সেখানে জোড়া লাগে; শুধু একটার উপর দিয়ে আরেকটা গেলে জোড়া লাগে না। Cut: ওয়্যার বা পার্টে ট্যাপ করলে সেটা সরে যায়। একই বিন্দুতে থাকা পিন জোড়া থাকে। নিচে বাছাই করা পার্টের মান লিখুন। \"লজিক\" ঘরে চাপলে পার্টের সারিতে গেট (NOT, AND, OR, NAND, NOR, XOR) ও কন্ট্রোলার বোর্ড আসে; গেট চলে প্রথম ব্যাটারি থেকে, না থাকলে কন্ট্রোলার বোর্ডের 5 V থেকে, আর ওই সাপ্লাইয়ের অর্ধেকের উপরের ইনপুটকে 1 ধরে। কন্ট্রোলার বোর্ড নিজের ধাপগুলো বারবার চালায়; বোর্ডটা বেছে ধাপ ঠিক করুন ও একই প্রোগ্রাম কোড হিসেবে দেখুন। গ্রাউন্ড চিহ্নের (লজিক সারিতে) একটাই পিন; সব গ্রাউন্ড চিহ্ন একই বিন্দু, প্রোব ও গেট এর তুলনায় মাপে। তিন বা বেশি মাথা যেখানে জোড়া, সেখানে মোটা বিন্দু দেখায়। প্রোব: কোনো বিন্দুতে ট্যাপ করলে তার ভোল্টেজ দেখায়। \"উল্টান\" পার্টের দুই পিন অদলবদল করে। মানের লাইনে ট্যাপ করলে \"কেন\" দেখায়। \"থামান\" চলমান ছবি থামায়। \"টুল\" ইলেকট্রনিক্স ক্যালকুলেটর খোলে। \"উদাহরণ\" তৈরি বোর্ড বসিয়ে দেয়। \"আগের ধাপ\" শেষ পরিবর্তন ফিরিয়ে নেয়; × বাটন বোর্ড বড় করে (1.5×, 2×), তখন \"বোর্ড সরান\" দিয়ে সেটা সরানো যায়। বোর্ড স্থির DC ধরে হিসাব হয়: বিন্দুগুলো কারেন্ট দেখায়, LED ও বাতি জ্বলে, ফ্যান ঘোরে। মানগুলো পার্টের সহজ মডেল ধরে আনুমানিক।",
     )
     val ink = GColors.TextPrimary
     val dim = GColors.TextSecondary
@@ -1118,12 +1160,16 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
                 tips.take(4).forEach { tip -> BasicText(tip.first, style = label(11, if (tip.second) BdRed else GColors.TextSecondary, if (tip.second) FontWeight.SemiBold else FontWeight.Normal)) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BdSmallButton(t("Sample", "নমুনা")) {
-                        val sample = BoardStore.sample()
-                        parts.clear(); wires.clear(); parts.addAll(sample.first); wires.addAll(sample.second); selected = null; save()
-                    }
+                    BdSmallButton(t("Examples", "উদাহরণ"), lit = examplesOpen) { examplesOpen = !examplesOpen }
                     BdSmallButton(t("Clear", "মুছুন")) { parts.clear(); wires.clear(); selected = null; save() }
                     BdSmallButton(t("Tools", "টুল"), lit = true) { toolsOpen = true }
+                }
+                // v0.1.293: a tap on an example puts it on the board (Undo brings the old board back)
+                if (examplesOpen) BoardStore.examples().forEach { example ->
+                    BdSmallButton(example.first) {
+                        parts.clear(); wires.clear(); parts.addAll(example.second); wires.addAll(example.third)
+                        selected = null; probe = null; examplesOpen = false; save()
+                    }
                 }
             }
         }

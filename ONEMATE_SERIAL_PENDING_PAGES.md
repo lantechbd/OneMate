@@ -74,3 +74,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.292 (2026-12-19)
 - Done: rest of K-9 (ground marks, junction dots).
+
+## v0.1.293 (2026-12-19)
+- Done: examples and damage pictures (part of K-8). K-12 waits for a decision.
