@@ -50,3 +50,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.283 (2026-12-16)
 - Done: switched-on keys in the Expand keyboard are violet (E2), corner label amber.
+
+## v0.1.285 (2026-12-18)
+- Done: Full and Lite zips (Lite = Play Store, no Measure and no handwriting).
