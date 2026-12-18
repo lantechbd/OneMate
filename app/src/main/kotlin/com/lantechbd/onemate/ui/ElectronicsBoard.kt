@@ -1199,6 +1199,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             // The board
             Canvas(
                 Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(boardFill)
+                    // v0.1.307.1: two fingers on the board belong to the board, not to the app-wide page zoom
+                    .ownsPinch()
                     .onGloballyPositioned {
                         boardOrigin = it.positionInRoot(); boardSize = it.size
                         // The window starts over the middle of the board, where the first circuit stands
@@ -1208,7 +1210,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             panReady = true
                         }
                     }
-                    .pointerInput(tool, zoom) {
+                    .pointerInput(tool) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
@@ -1232,13 +1234,31 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             // v0.1.299: two fingers move the board under the window, whatever tool is chosen
                             var two = false
                             var twoAt: Offset? = null
+                            var twoSpread: Float? = null
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val fingers = event.changes.filter { it.pressed }
                                 if (fingers.size >= 2) {
                                     val centre = Offset(fingers.map { it.position.x }.average().toFloat(), fingers.map { it.position.y }.average().toFloat())
                                     val was = twoAt
-                                    if (was != null) pan = Offset((pan.x.coerceIn(0f, g.roomX) - (centre.x - was.x)).coerceIn(0f, g.roomX), (pan.y.coerceIn(0f, g.roomY) - (centre.y - was.y)).coerceIn(0f, g.roomY))
+                                    val spread = sqrt((fingers[0].position.x - fingers[1].position.x).let { it * it } + (fingers[0].position.y - fingers[1].position.y).let { it * it })
+                                    if (was != null) {
+                                        // v0.1.307.1: two fingers also zoom the board (1x to 3x); the point between the fingers stays in place
+                                        val gl = BoardGeo(size.width.toFloat(), size.height.toFloat(), zoom, Offset.Zero)
+                                        var nx = pan.x.coerceIn(0f, gl.roomX) - (centre.x - was.x)
+                                        var ny = pan.y.coerceIn(0f, gl.roomY) - (centre.y - was.y)
+                                        val prev = twoSpread
+                                        if (prev != null && prev > 1f && spread > 1f) {
+                                            val before = zoom
+                                            zoom = (zoom * spread / prev).coerceIn(1f, 3f)
+                                            val k = zoom / before
+                                            nx = (nx + centre.x) * k - centre.x
+                                            ny = (ny + centre.y) * k - centre.y
+                                        }
+                                        val g2 = BoardGeo(size.width.toFloat(), size.height.toFloat(), zoom, Offset.Zero)
+                                        pan = Offset(nx.coerceIn(0f, g2.roomX), ny.coerceIn(0f, g2.roomY))
+                                    }
+                                    twoSpread = spread
                                     twoAt = centre
                                     two = true
                                     preview = null
