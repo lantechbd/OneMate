@@ -136,3 +136,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Not compiled, not tested on a phone. Version 0.1.317 (versionCode 470).
 - `pageSwipe` is removed from the Electrical, Electronics and CNC pages: a drag there no longer changes the page. These pages open from the four-square menu or the Back path only.
 - Not compiled, not tested on a phone. Version 0.1.317.1 (versionCode 471).
+- A calculation continued from a result ("= then + ... =") no longer grows the earlier history card: `extendLine` is null, so every finished result with a sum sign (+ - x /) becomes its own history entry. The rule "only a worked line with a result is saved" (`saveLive`) is unchanged. The chain code stays in the file, switched off.
+- Not compiled, not tested on a phone. Version 0.1.318 (versionCode 472).

@@ -126,7 +126,8 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     private var chainBlocked = false
 
     private fun publishChain(s: CalcState) {
-        com.lantechbd.onemate.ui.HistoryChainUi.mode = when {
+        // v0.1.318: the "New card" chip is gone, the mode stays hidden
+        com.lantechbd.onemate.ui.HistoryChainUi.mode = if (true) 0 else when {
             chainBlocked && s.expression.isNotEmpty() -> 2
             chainCandidate != null && (s.seeded || s.expression.startsWith(chainSeedRaw)) && s.expression.isNotEmpty() -> 1
             else -> 0
@@ -231,7 +232,8 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
         // Every new history line is saved, whichever key made it (equals, a key sequence or a tool answer)
         val fresh = new.lines.filter { it.id !in historyIds }
         // v0.1.280: the card that this "=" may extend (taken before the chain state moves on)
-        val extendLine = if (!chainBlocked) chainCandidate else null
+        // v0.1.318: a continued calculation is always a history entry of its own; the chain extension is switched off
+        val extendLine: Long? = null
         val extendSeed = chainSeedRaw
         for (line in fresh) {
             val isCalculation = action == CalcAction.Equals && line.id == new.lines.lastOrNull()?.id
