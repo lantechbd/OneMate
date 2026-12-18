@@ -19,7 +19,10 @@ class PcbPad(val partId: Int, val pin: Int, val x: Double, val y: Double, val ne
 data class PcbPlace(val partId: Int, val x: Double, val y: Double, val rot: Int = 0)
 
 /** The layout: board size, number of copper layers, the places. Traces come in later steps. */
-data class PcbLayout(val width: Double, val height: Double, val layers: Int, val places: List<PcbPlace>)
+data class PcbLayout(
+    val width: Double, val height: Double, val layers: Int, val places: List<PcbPlace>,
+    val segs: List<PcbSeg> = emptyList(), val vias: List<PcbVia> = emptyList(), val signature: Int = 0,
+)
 
 object Pcb {
     const val GRID = 1.27          // the places snap to half of 2.54 mm
@@ -206,6 +209,9 @@ object PcbText {
     fun write(layout: PcbLayout): String {
         val sb = StringBuilder()
         sb.append("O\t").append(layout.width).append('\t').append(layout.height).append('\t').append(layout.layers).append('\n')
+        sb.append("S\t").append(layout.signature).append('\n')
+        for (g in layout.segs) sb.append("T\t").append(g.net).append('\t').append(g.layer).append('\t').append(g.x1).append('\t').append(g.y1).append('\t').append(g.x2).append('\t').append(g.y2).append('\n')
+        for (v in layout.vias) sb.append("V\t").append(v.net).append('\t').append(v.x).append('\t').append(v.y).append('\n')
         for (p in layout.places) sb.append("F\t").append(p.partId).append('\t').append(p.x).append('\t').append(p.y).append('\t').append(p.rot).append('\n')
         return sb.toString()
     }
@@ -213,13 +219,19 @@ object PcbText {
     fun read(text: String): PcbLayout? {
         var w = 0.0; var h = 0.0; var layers = 2
         val places = ArrayList<PcbPlace>()
+        val segs = ArrayList<PcbSeg>()
+        val vias = ArrayList<PcbVia>()
+        var sig = 0
         for (line in text.lines()) {
             val f = line.split('\t')
             try {
                 if (f[0] == "O" && f.size >= 4) { w = f[1].toDouble(); h = f[2].toDouble(); layers = f[3].toInt() }
+                if (f[0] == "S" && f.size >= 2) sig = f[1].toInt()
+                if (f[0] == "T" && f.size >= 7) segs.add(PcbSeg(f[1].toInt(), f[2].toInt(), f[3].toDouble(), f[4].toDouble(), f[5].toDouble(), f[6].toDouble()))
+                if (f[0] == "V" && f.size >= 4) vias.add(PcbVia(f[1].toInt(), f[2].toDouble(), f[3].toDouble()))
                 if (f[0] == "F" && f.size >= 5) places.add(PcbPlace(f[1].toInt(), f[2].toDouble(), f[3].toDouble(), f[4].toInt()))
             } catch (e: NumberFormatException) { /* a broken line is skipped */ }
         }
-        return if (w > 0.0 && h > 0.0) PcbLayout(w, h, layers, places) else null
+        return if (w > 0.0 && h > 0.0) PcbLayout(w, h, layers, places, segs, vias, sig) else null
     }
 }

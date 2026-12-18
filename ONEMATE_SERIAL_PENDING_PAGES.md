@@ -120,3 +120,5 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 - Done: headers fixed, content scrolls.
 ## v0.1.311 (2026-12-19)
 - Done: PCB step 2, auto-route.
+## v0.1.312 (2026-12-19)
+- Done: PCB step 3, hand routing and layers.

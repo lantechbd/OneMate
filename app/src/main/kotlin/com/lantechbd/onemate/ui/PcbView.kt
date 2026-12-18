@@ -49,7 +49,9 @@ import com.lantechbd.onemate.engine.PcbLayout
 import com.lantechbd.onemate.engine.PcbNets
 import com.lantechbd.onemate.engine.PcbPlace
 import com.lantechbd.onemate.engine.PcbRoute
-import com.lantechbd.onemate.engine.PcbRouted
+import com.lantechbd.onemate.engine.PcbConn
+import com.lantechbd.onemate.engine.PcbSeg
+import com.lantechbd.onemate.engine.PcbVia
 import com.lantechbd.onemate.engine.PcbText
 import kotlin.math.hypot
 import kotlin.math.min
@@ -82,21 +84,31 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
         mutableStateOf(Pcb.autoPlace(parts, saved?.places?.associateBy { it.partId } ?: emptyMap(), saved?.width ?: 50.0, false))
     }
     var selected by remember { mutableStateOf<Int?>(null) }
-    var routed by remember { mutableStateOf<PcbRouted?>(null) }
+    var segs by remember { mutableStateOf(saved?.segs ?: emptyList<PcbSeg>()) }
+    var vias by remember { mutableStateOf(saved?.vias ?: emptyList<PcbVia>()) }
+    var mode by remember { mutableStateOf(0) }             // 0 move parts, 1 draw trace, 2 erase, 3 add via
+    var drawLayer by remember { mutableStateOf(0) }        // layer that hand traces go on
+    var draft by remember { mutableStateOf<List<Pair<Int, Int>>>(emptyList()) }
+    var draftNet by remember { mutableStateOf(-1) }
+    var message by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf(2) }   // 0 top, 1 bottom, 2 both
     var canvasSize by remember { mutableStateOf(Size(1f, 1f)) }
 
-    fun save() = pcbSave(context, PcbLayout(width, height, layers, places.values.toList()))
     BackHandler { onClose() }
 
     val nets = remember(parts, pieces) { PcbNets.compute(parts, pieces) }
     val names = remember(parts) { Pcb.designators(parts) }
-    val pads = remember(parts, places, nets) { Pcb.pads(parts, places, nets) }
-    // v0.1.311: the ratsnest lines of nets that the router has joined completely are not shown any more
-    val rats = remember(pads, routed) {
-        val done = routed?.let { r -> pads.map { it.net }.distinct().filter { it >= 0 && it !in r.failedNets } .toSet() } ?: emptySet()
-        Pcb.ratsnest(pads).filter { it.first.net !in done }
+    // The pads and the planes are read inside the touch code, which lives on: it must always see the newest ones
+    val pads by androidx.compose.runtime.rememberUpdatedState(remember(parts, places, nets) { Pcb.pads(parts, places, nets) })
+    val planes by androidx.compose.runtime.rememberUpdatedState(remember(layers, nets) { PcbRoute.planeNets(layers, nets.names) })
+    fun save() = pcbSave(context, PcbLayout(width, height, layers, places.values.toList(), segs, vias, PcbConn.signature(width, height, pads)))
+    // v0.1.312: traces made for another circuit, place or outline do not fit any more and are dropped when the view opens
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (saved != null && saved.signature != PcbConn.signature(width, height, pads)) { segs = emptyList(); vias = emptyList() }
     }
+    val openNets = remember(pads, segs, vias, planes) { PcbConn.unjoined(pads, segs, vias, planes) }
+    // v0.1.311: the ratsnest lines of nets that the router has joined completely are not shown any more
+    val rats = remember(pads, openNets, planes) { Pcb.ratsnest(pads).filter { it.first.net in openNets } }
     val clashes = remember(pads) { Pcb.padClash(pads) }
 
     // Pixels per mm so that the whole board fits with a small frame
@@ -127,15 +139,71 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
         }) {
             Canvas(
                 Modifier.fillMaxSize()
-                    .pointerInput(Unit) { detectTapGestures { selected = partAt(it) } }
+                    .pointerInput(Unit) {
+                        detectTapGestures { at ->
+                            val (bx, by) = toBoard(at)
+                            when (mode) {
+                                2 -> {
+                                    val sg = segs.filter { it.layer == drawLayer || view == 2 }.minByOrNull { PcbConn.distToSeg(bx, by, it) }
+                                    val va = vias.minByOrNull { Math.hypot(it.x - bx, it.y - by) }
+                                    if (va != null && Math.hypot(va.x - bx, va.y - by) < 1.6) { vias = vias - va; save() }
+                                    else if (sg != null && PcbConn.distToSeg(bx, by, sg) < 1.6) { segs = segs - sg; save() }
+                                }
+                                3 -> {
+                                    val gx = (bx / Pcb.GRID).roundToInt(); val gy = (by / Pcb.GRID).roundToInt()
+                                    val own0 = PcbConn.owner(0, gx, gy, pads, segs, vias)
+                                    val own1 = PcbConn.owner(1, gx, gy, pads, segs, vias)
+                                    val net = if (own0 >= 0) own0 else own1
+                                    if (layers < 2) message = t("A via needs two layers.", "ভায়ার জন্য দুই লেয়ার লাগে।")
+                                    else if (net < 0 || (own0 >= 0 && own1 >= 0 && own0 != own1) || (own0 != -1 && own1 != -1 && own0 != own1)) message = t("Tap a point of a trace of one net.", "একটা নেটের ট্রেসের উপর ট্যাপ করুন।")
+                                    else { vias = vias + PcbVia(net, gx * Pcb.GRID, gy * Pcb.GRID); message = null; save() }
+                                }
+                                else -> selected = partAt(at)
+                            }
+                        }
+                    }
                     .pointerInput(Unit) {
                         var carry = Offset.Zero
                         var moving: Int? = null
                         detectDragGestures(
-                            onDragStart = { at -> moving = partAt(at); selected = moving; carry = Offset.Zero },
-                            onDragEnd = { moving = null; save() },
-                            onDragCancel = { moving = null },
+                            onDragStart = { at ->
+                                if (mode == 1) {
+                                    val (bx, by) = toBoard(at)
+                                    val gx = (bx / Pcb.GRID).roundToInt(); val gy = (by / Pcb.GRID).roundToInt()
+                                    val net = PcbConn.owner(drawLayer, gx, gy, pads, segs, vias)
+                                    if (net >= 0 && net !in planes) { draftNet = net; draft = listOf(gx to gy); message = null }
+                                    else { draftNet = -1; draft = emptyList(); message = t("Start on a pad or a trace.", "একটা প্যাড বা ট্রেস থেকে শুরু করুন।") }
+                                } else { moving = partAt(at); selected = moving; carry = Offset.Zero }
+                            },
+                            onDragEnd = {
+                                if (mode == 1) {
+                                    if (draftNet >= 0 && draft.size > 1) { segs = segs + PcbConn.segsOf(draftNet, drawLayer, draft); save() }
+                                    draft = emptyList(); draftNet = -1
+                                } else { moving = null; save() }
+                            },
+                            onDragCancel = { moving = null; draft = emptyList(); draftNet = -1 },
                         ) { change, drag ->
+                            if (mode == 1) {
+                                change.consume()
+                                if (draftNet < 0 || draft.isEmpty()) return@detectDragGestures
+                                val (bx, by) = toBoard(change.position)
+                                val tx = (bx / Pcb.GRID).roundToInt(); val ty = (by / Pcb.GRID).roundToInt()
+                                var cur = draft.last()
+                                val next = ArrayList(draft)
+                                var guard = 0
+                                while ((cur.first != tx || cur.second != ty) && guard++ < 60) {
+                                    val ddx = tx - cur.first; val ddy = ty - cur.second
+                                    val step = if (Math.abs(ddx) >= Math.abs(ddy)) (cur.first + Integer.signum(ddx)) to cur.second else cur.first to (cur.second + Integer.signum(ddy))
+                                    if (step.first < 0 || step.second < 0 || step.first * Pcb.GRID > width || step.second * Pcb.GRID > height) break
+                                    val o = PcbConn.owner(drawLayer, step.first, step.second, pads, segs, vias)
+                                    if (o != -1 && o != draftNet) { message = t("Blocked: another net is there.", "আটকে গেছে: ওখানে অন্য নেটের তামা আছে।"); break }
+                                    // Going back over the last cell takes the last step away
+                                    if (next.size >= 2 && next[next.size - 2] == step) next.removeAt(next.size - 1) else next.add(step)
+                                    cur = step
+                                }
+                                draft = next
+                                return@detectDragGestures
+                            }
                             val id = moving ?: return@detectDragGestures
                             change.consume()
                             carry += drag
@@ -146,7 +214,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                                 val old = places[id] ?: return@detectDragGestures
                                 val moved = old.copy(x = old.x + sx * Pcb.GRID, y = old.y + sy * Pcb.GRID)
                                 places = places + (id to moved)
-                                routed = null
+                                segs = emptyList(); vias = emptyList()
                                 carry -= Offset(sx * step.toFloat(), sy * step.toFloat())
                             }
                         }
@@ -168,14 +236,17 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                 // Ratsnest: thin lines between pads of one net
                 for ((a, b) in rats) drawLine(Color(0xAAFFFFFF), px(a.x, a.y), px(b.x, b.y), 1.2f)
                 // Traces: top layer red, bottom layer blue; the layer that is not on top is drawn first
-                routed?.let { r ->
-                    for (layer in listOf(1, 0)) {
-                        if (view != 2 && view != layer) continue
-                        for (sg in r.segs) if (sg.layer == layer) {
-                            drawLine(if (layer == 0) Color(0xFFE0584B) else Color(0xFF4B8FE0), px(sg.x1, sg.y1), px(sg.x2, sg.y2), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        }
+                for (layer in listOf(1, 0)) {
+                    if (view != 2 && view != layer) continue
+                    for (sg in segs) if (sg.layer == layer) {
+                        drawLine(if (layer == 0) Color(0xFFE0584B) else Color(0xFF4B8FE0), px(sg.x1, sg.y1), px(sg.x2, sg.y2), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                     }
-                    for (v in r.vias) drawCircle(PcbCopper, (0.5 * s).toFloat(), px(v.x, v.y))
+                }
+                for (v in vias) drawCircle(PcbCopper, (0.5 * s).toFloat(), px(v.x, v.y))
+                // The trace being drawn by hand
+                for (k in 1 until draft.size) {
+                    val a = draft[k - 1]; val b = draft[k]
+                    drawLine(Color(0xFFFFE08A), px(a.first * Pcb.GRID, a.second * Pcb.GRID), px(b.first * Pcb.GRID, b.second * Pcb.GRID), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 }
                 // Pads
                 for (pad in pads) {
@@ -201,15 +272,14 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             }
         }
         val netCount = nets.count
-        routed?.let { r ->
-            BasicText(
-                t(
-                    "Routed ${r.routedNets} of ${r.netCount} nets, ${r.vias.size} vias, ${r.length.roundToInt()} mm of trace" + if (r.failedNets.isNotEmpty()) " - ${r.failedNets.size} could not be joined (white lines stay)" else "",
-                    "${r.netCount}টির মধ্যে ${r.routedNets}টি নেট জোড়া, ${r.vias.size}টি ভায়া, ${r.length.roundToInt()} মিমি ট্রেস" + if (r.failedNets.isNotEmpty()) " - ${r.failedNets.size}টি জোড়া যায়নি (সাদা রেখা থাকল)" else "",
-                ),
-                style = label(11, if (r.failedNets.isEmpty()) GColors.TextSecondary else PcbRed),
-            )
-        }
+        BasicText(
+            t(
+                "${nets.count - planes.size - openNets.size} of ${nets.count - planes.size} nets joined, ${vias.size} vias, ${segs.sumOf { Math.abs(it.x2 - it.x1) + Math.abs(it.y2 - it.y1) }.roundToInt()} mm of trace" + if (planes.isNotEmpty()) " (GND and +V are inner planes)" else "",
+                "${nets.count - planes.size}টির মধ্যে ${nets.count - planes.size - openNets.size}টি নেট জোড়া, ${vias.size}টি ভায়া, ${segs.sumOf { Math.abs(it.x2 - it.x1) + Math.abs(it.y2 - it.y1) }.roundToInt()} মিমি ট্রেস" + if (planes.isNotEmpty()) " (GND ও +V ভেতরের প্লেন)" else "",
+            ),
+            style = label(11, if (openNets.isEmpty()) GColors.TextSecondary else PcbRed),
+        )
+        message?.let { BasicText(it, style = label(11, PcbRed)) }
         BasicText(
             t(
                 "Board ${width.roundToInt()} x ${height.roundToInt()} mm, $layers layer(s), ${names.size} footprints, $netCount nets" +
@@ -223,26 +293,36 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             t("Drag a footprint to place it (1.27 mm steps). White lines show which pads must be joined.", "ফুটপ্রিন্ট টেনে বসান (১.২৭ মিমি ধাপ)। সাদা রেখা দেখায় কোন প্যাড জোড়া লাগবে।"),
             style = label(11, GColors.TextSecondary),
         )
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            PcbButton(t("Move", "সরান"), lit = mode == 0) { mode = 0; message = null }
+            PcbButton(t("Trace", "ট্রেস টানুন"), lit = mode == 1) { mode = 1; message = null }
+            PcbButton(t("Via", "ভায়া"), lit = mode == 3) { mode = 3; message = null }
+            PcbButton(t("Erase", "মুছুন"), lit = mode == 2) { mode = 2; message = null }
+            BasicText(t("Draw on", "আঁকা"), style = label(12, GColors.TextSecondary))
+            if (layers >= 2) PcbButton(t("Top", "উপর"), lit = drawLayer == 0) { drawLayer = 0 }
+            PcbButton(t("Bottom", "নিচ"), lit = drawLayer == 1 || layers < 2) { drawLayer = 1 }
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PcbButton(t("Rotate", "ঘুরান")) {
-                selected?.let { id -> places[id]?.let { places = places + (id to it.copy(rot = (it.rot + 1) % 4)); save() } }
+                selected?.let { id -> places[id]?.let { places = places + (id to it.copy(rot = (it.rot + 1) % 4)); segs = emptyList(); vias = emptyList(); save() } }
             }
-            PcbButton(t("Auto place", "অটো বসান")) { places = Pcb.autoPlace(parts, places, width, true); routed = null; save() }
-            PcbButton(t("Auto route", "অটো রুট"), lit = routed != null) {
-                routed = PcbRoute.route(width, height, layers, pads, PcbRoute.planeNets(layers, nets.names))
+            PcbButton(t("Auto place", "অটো বসান")) { places = Pcb.autoPlace(parts, places, width, true); segs = emptyList(); vias = emptyList(); save() }
+            PcbButton(t("Auto route", "অটো রুট")) {
+                val r = PcbRoute.route(width, height, layers, pads, planes)
+                segs = r.segs; vias = r.vias; message = null; save()
             }
-            PcbButton(t("Clear traces", "ট্রেস মুছুন")) { routed = null }
+            PcbButton(t("Clear traces", "ট্রেস মুছুন")) { segs = emptyList(); vias = emptyList(); save() }
             PcbButton(t("Fit outline", "আউটলাইন মাপমতো")) {
-                val (w, h) = Pcb.fitOutline(pads); width = w; height = h; routed = null; save()
+                val (w, h) = Pcb.fitOutline(pads); width = w; height = h; segs = emptyList(); vias = emptyList(); save()
             }
-            PcbButton("W +5") { width += 5.0; routed = null; save() }
-            PcbButton("W -5") { if (width > 20.0) { width -= 5.0; routed = null; save() } }
-            PcbButton("H +5") { height += 5.0; routed = null; save() }
-            PcbButton("H -5") { if (height > 20.0) { height -= 5.0; routed = null; save() } }
+            PcbButton("W +5") { width += 5.0; segs = emptyList(); vias = emptyList(); save() }
+            PcbButton("W -5") { if (width > 20.0) { width -= 5.0; segs = emptyList(); vias = emptyList(); save() } }
+            PcbButton("H +5") { height += 5.0; segs = emptyList(); vias = emptyList(); save() }
+            PcbButton("H -5") { if (height > 20.0) { height -= 5.0; segs = emptyList(); vias = emptyList(); save() } }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Layers", "লেয়ার"), style = label(12, GColors.TextSecondary))
-            for (n in listOf(1, 2, 4)) PcbButton("$n", lit = layers == n) { layers = n; routed = null; save() }
+            for (n in listOf(1, 2, 4)) PcbButton("$n", lit = layers == n) { layers = n; if (n < 2) drawLayer = 1; segs = emptyList(); vias = emptyList(); save() }
             BasicText(t("View", "দেখা"), style = label(12, GColors.TextSecondary))
             PcbButton(t("Top", "উপর"), lit = view == 0) { view = 0 }
             PcbButton(t("Bottom", "নিচ"), lit = view == 1) { view = 1 }
