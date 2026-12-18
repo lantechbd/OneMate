@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.sp
 internal object AppZoom {
     val regions = HashMap<Any, Rect>()
 
-    /** v0.1.323: true on a page that must not take the app-wide pinch zoom (the Electronics board). */
-    var off: Boolean = false
+    /** v0.1.323.1: areas (the Electronics board grid) that keep their own zoom and move even while the whole app is zoomed. */
+    val always = HashMap<Any, Rect>()
 
     /** v0.1.279.8: zoom and move of the whole app as shared state, so a part kept still (the top row) can follow them. */
     val scaleState = mutableStateOf(1f)
@@ -110,10 +110,13 @@ internal fun Modifier.fixedInZoom(): Modifier = composed {
 }
 
 /** Marks the part of the screen that has its own pinch gesture so the app-wide zoom does not take it. */
-internal fun Modifier.ownsPinch(): Modifier = composed {
+internal fun Modifier.ownsPinch(always: Boolean = false): Modifier = composed {
     val key = remember { Any() }
-    DisposableEffect(key) { onDispose { AppZoom.regions.remove(key) } }
-    this.onGloballyPositioned { AppZoom.regions[key] = it.boundsInRoot() }
+    DisposableEffect(key) { onDispose { AppZoom.regions.remove(key); AppZoom.always.remove(key) } }
+    this.onGloballyPositioned {
+        AppZoom.regions[key] = it.boundsInRoot()
+        if (always) AppZoom.always[key] = it.boundsInRoot()
+    }
 }
 
 /**
@@ -174,12 +177,11 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
                     while (true) {
                         val ev = awaitPointerEvent(PointerEventPass.Initial)
                         val down = ev.changes.count { it.pressed }
-                        if (AppZoom.off) { lastTapAt = -10000L; mode = 0; continue }
                         if (ev.changes.size == 1) {
                             val ch = ev.changes[0]
                             if (ch.changedToDown()) { downAt = ch.uptimeMillis; downPos = ch.position }
                             if (ch.changedToUp() && ch.uptimeMillis - downAt < 250L && (ch.position - downPos).getDistance() < 40f) {
-                                if (scale > 1.01f && ch.uptimeMillis - lastTapAt < 300L) {
+                                if (scale > 1.01f && ch.uptimeMillis - lastTapAt < 300L && !AppZoom.always.values.any { it.contains(ch.position + origin) }) {
                                     scale = 1f; offX = 0f; offY = 0f; lastTapAt = -10000L
                                     ch.consume()
                                 } else lastTapAt = ch.uptimeMillis
@@ -189,8 +191,8 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
                         if (down < 2) { mode = 0; continue }
                         if (mode == 0) {
                             val c = ev.calculateCentroid(useCurrent = true) + origin
-                            // While the whole app is zoomed, the app zoom works everywhere (the own zoom of a graph or board is off)
-                            mode = if (scale <= 1.01f && AppZoom.regions.values.any { it.contains(c) }) 2 else 1
+                            // While the whole app is zoomed, the app zoom works everywhere except the board grid (v0.1.323.1), which always keeps its own zoom
+                            mode = if ((scale <= 1.01f && AppZoom.regions.values.any { it.contains(c) }) || AppZoom.always.values.any { it.contains(c) }) 2 else 1
                         }
                         if (mode != 1) continue
                         val z = ev.calculateZoom()

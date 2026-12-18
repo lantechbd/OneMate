@@ -150,3 +150,5 @@ On top of v0.1.320: item 25 decided by the owner: the download icon of the Conve
 - ALL rules and numbers are demo values. Not compiled, not tested on a phone. versionCode 477.
 - NOT in this build: the mouse everywhere (item 40), waiting for the owner's choice of one or two steps.
 - Not compiled, not tested on a phone. versionCode 478.
+- NOT in this build: the mouse everywhere (item 40), waiting for the owner's choice of one or two steps.
+- Not compiled, not tested on a phone. versionCode 479.

@@ -1067,12 +1067,6 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var programMs by remember { mutableStateOf(0L) }
     val probeTrace = remember { mutableStateListOf<Float>() }
     var zoom by remember { mutableStateOf(1f) }
-    // v0.1.323: the app-wide page zoom is off on this page (the board has its own zoom); leaving the page switches it on again
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        AppZoom.off = true
-        AppZoom.reset()
-        onDispose { AppZoom.off = false }
-    }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var panReady by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -1317,7 +1311,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             Canvas(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(boardFill)
                     // v0.1.307.1: two fingers on the board belong to the board, not to the app-wide page zoom
-                    .ownsPinch()
+                    .ownsPinch(always = true)
                     .onGloballyPositioned {
                         boardOrigin = it.positionInRoot(); boardSize = it.size
                         // The window starts over the middle of the board, where the first circuit stands
