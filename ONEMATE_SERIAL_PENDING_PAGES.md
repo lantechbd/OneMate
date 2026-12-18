@@ -80,3 +80,6 @@ UPDATE 0.1.278: Mechanical Advanced, Civil Advanced and the remaining Engineerin
 
 ## v0.1.294 (2026-12-19)
 - Done: K-12 ring of five pages by swipe; open page word amber.
+
+## v0.1.295 (2026-12-19)
+- Done: K-16 Basic small keys in sample D colours; K-17 Convert corner keys with amber ground.

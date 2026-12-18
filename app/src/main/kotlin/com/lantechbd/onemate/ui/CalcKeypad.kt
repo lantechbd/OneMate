@@ -113,18 +113,23 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
                     val act = fnAction(id, onAction, onMemory, tools)
                     val interaction = remember { MutableInteractionSource() }
                     val pressed by interaction.collectIsPressedAsState()
-                    val ink = when (id) {
-                        FnId.AC -> acInk
-                        FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> amberInk
-                        else -> GColors.TextPrimary.copy(alpha = 0.85f)
+                    // v0.1.295 (sample D, chosen by the owner): soft solid keys with white signs, the same in dark and
+                    // light: tools steel blue, signs dark gold, AC red, memory and CE teal, backspace violet
+                    val ink = Color.White
+                    val tone = when (id) {
+                        FnId.AC -> Color(0xFFD93F3F)
+                        FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> Color(0xFFB57A12)
+                        FnId.MEM, FnId.CE -> Color(0xFF2F7F78)
+                        FnId.BACK -> Color(0xFF5B4B9A)
+                        else -> Color(0xFF3D5A80)
                     }
                     Box(
-                        Modifier.weight(1f).height(38.dp).clip(shape).background(if (pressed) GColors.SurfaceHigh else fill)
+                        Modifier.weight(1f).height(38.dp).clip(shape).background(if (pressed) tone.copy(alpha = 0.7f) else tone)
                             .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                         contentAlignment = Alignment.Center,
                     ) {
                         // The mode key: four small squares, in amber
-                        if (id == FnId.SWITCH) SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), small.icon * 0.85f, GColors.Amber, 2f)
+                        if (id == FnId.SWITCH) SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), small.icon * 0.85f, ink, 2f)
                         else FnFace(id, small, tools.tagOn, inkColor = ink)
                     }
                 }
