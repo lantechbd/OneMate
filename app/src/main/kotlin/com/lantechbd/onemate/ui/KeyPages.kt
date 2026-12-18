@@ -385,15 +385,16 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             // The menu key opens the same list of modes as the four squares in the top bar
-            // v0.1.295: the two corner keys have an amber ground with a dark sign (they were plain keys with an amber sign)
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Ink, GColors.Amber, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
+            // v0.1.295.1 (sample round 6, chosen by the owner): the two corner keys are solid black with an amber sign,
+            // in the dark and in the light theme
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Amber, Color.Black, 15, MenuIcon, soft) { ConvUi.openModes?.invoke() }
             ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.from.unit + " ▾", convTone('b').second, convTone('b').first, 16, null, soft) { ConvUi.pick = 1 }
             ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", convTone('c').second, convTone('c').first, 15, SwapIcon, soft) { ConvUi.swap() }
             ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.to.unit + " ▾", convTone('g').second, convTone('g').first, 16, null, soft) { ConvUi.pick = 2 }
             // v0.1.243: the same four squares, over the "/" key; it floats the field tiles (only the fields) over the answer box
             val lit = ConvUi.fields
-            // The right one is a lighter amber while the field tiles are on
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", GColors.Ink, if (lit) Color(0xFFFFD98A) else GColors.Amber, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
+            // The right one stays black; its sign is white while the field tiles are on
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (lit) Color.White else GColors.Amber, Color.Black, 15, MenuIcon, soft) { ConvUi.fields = !ConvUi.fields }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
             val small = if (rowH < 38.dp) 13 else 15
