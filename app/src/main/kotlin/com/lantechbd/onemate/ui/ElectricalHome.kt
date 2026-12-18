@@ -468,7 +468,8 @@ internal fun PageWords(active: String, onPick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().height(30.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         words.forEach { word ->
             Box(Modifier.height(30.dp).clickable { if (word.first != active) onPick(word.first) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
-                BasicText(word.second, maxLines = 1, style = label(11, if (word.first == active) GColors.Amber else GColors.TextSecondary, if (word.first == active) FontWeight.Bold else FontWeight.Normal))
+                // v0.1.298.1: as in the row of the calculator screen: only the open page is amber, the others keep the grey of that row, same weight
+                BasicText(word.second, maxLines = 1, style = label(11, if (word.first == active) GColors.Amber else GColors.TabText.copy(alpha = 0.5f)))
             }
         }
     }
