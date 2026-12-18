@@ -351,16 +351,9 @@ fun CalcContent(
     }
     // The menu key of the Convert page opens the list of modes, like the four squares in the top bar
     SideEffect { ConvUi.openModes = { nav.go(modes = true) } }
-    // v0.1.288.1: the Electrical and Electronics tiles open the new pages too, not the older lists
-    SideEffect {
-        ConvUi.openMode = { key ->
-            when (key) {
-                "elec" -> nav.go(tool = "elechome")
-                "elcn" -> nav.go(tool = "elcnboard")
-                else -> { CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) }
-            }
-        }
-    }
+    // v0.1.288.2: the field tiles open the lists of the modes again (as the home menu does); only the two words over
+    // the answer box open the new Electrical and Electronics pages
+    SideEffect { ConvUi.openMode = { key -> CatalogMemory.fresh(key); nav.go(tool = CATALOG_TOOL + key) } }
     // The Scientific page has no one-hand keyboard: the Convert wish of that keyboard ends there
     LaunchedEffect(UiSettings.sci) { if (UiSettings.sci) ConvUi.oneHand = false }
     // Keep the saved key size inside the limit when the screen is smaller than before

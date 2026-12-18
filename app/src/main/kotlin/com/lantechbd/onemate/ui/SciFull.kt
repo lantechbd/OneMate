@@ -49,8 +49,8 @@ internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu
         FullWord("RAD", if (state.angle == 1) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.SetAngle(1)) }
         FullWord("GRAD", if (state.angle == 2) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.SetAngle(2)) }
         FullWord("S⇔D", if (state.fractionBig) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.ToggleFraction) }
-        Spacer(Modifier.weight(1f))
-        FullWord(t("Menu", "মেনু"), GColors.Amber, onMenu)
+        // v0.1.288.2: the word "Menu" at the right end was taken away: it lay over the place where the answer box
+        // shows its save mark, so a tap there opened the menu. [onMenu] is kept for the callers.
     }
 }
 
