@@ -512,6 +512,8 @@ internal object PageChooser {
  */
 @Composable
 internal fun PageChooserSheet(onPick: (String) -> Unit) {
+    // v0.1.300: the system Back key closes the list before anything else
+    androidx.activity.compose.BackHandler { PageChooser.open = false }
     val here = if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic"
     val words = listOf(
         "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
