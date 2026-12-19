@@ -108,15 +108,22 @@ private object ElecHomeStore {
     }
 
     /** v0.1.349: the slab tariff: whether it is on, and its rows (the last row has no upper limit). */
+    /** v0.1.351: the Bangladesh home rates (BERC, June 2026), the starting tariff until the person changes it. */
+    fun bdSlabs(): List<SlabRow> = listOf(
+        SlabRow("75", "5.26"), SlabRow("200", "8.5"), SlabRow("300", "9.1"), SlabRow("400", "9.62"), SlabRow("600", "15.01"), SlabRow("", "17.35"),
+    )
+
     fun loadTariff(context: Context): Triple<Boolean, List<SlabRow>, Pair<String, String>> {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Nothing saved yet: the slab bill is on with the Bangladesh home rates and the lifeline
+        if (!sp.contains("slabs")) return Triple(true, bdSlabs(), "50" to "4.63")
         val rows = (sp.getString("slabs", null) ?: "").split('\n').mapNotNull { line ->
             val f = line.split('\t')
             if (f.size == 2) SlabRow(f[0], f[1]) else null
         }
         return Triple(
             sp.getBoolean("slab_on", false),
-            if (rows.size >= 2) rows else listOf(SlabRow("100", ""), SlabRow("200", ""), SlabRow("", "")),
+            if (rows.size >= 2) rows else bdSlabs(),
             (sp.getString("life_to", "") ?: "") to (sp.getString("life_rate", "") ?: ""),
         )
     }
@@ -650,7 +657,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             // v0.1.350: the residential rates of Bangladesh (BERC order of 3 June 2026, the first two tiers as kept on 4 June 2026)
             RefButton(t("Bangladesh home rates (BERC 2026)", "বাংলাদেশ আবাসিক রেট (BERC ২০২৬)"), {
                 slabs.clear()
-                listOf("75" to "5.26", "200" to "8.5", "300" to "9.1", "400" to "9.62", "600" to "15.01", "" to "17.35").forEach { slabs.add(SlabRow(it.first, it.second)) }
+                slabs.addAll(ElecHomeStore.bdSlabs())
                 lifeTo = "50"; lifeRate = "4.63"
                 saveSlabs()
             }, Modifier.fillMaxWidth(), filled = false)
