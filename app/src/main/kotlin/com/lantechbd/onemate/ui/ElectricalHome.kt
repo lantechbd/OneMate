@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -177,6 +181,40 @@ private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modif
             }
         },
     )
+}
+
+/**
+ * v0.1.341: a number box with a small up and down button on its right side. One press steps once; holding runs on.
+ * [step] gets the typed value and whether it goes up, and returns the new value.
+ */
+@Composable
+private fun ElecStepField(value: String, onChange: (String) -> Unit, modifier: Modifier, step: (Double, Boolean) -> Double) {
+    val current = rememberUpdatedState(value)
+    val apply = rememberUpdatedState(onChange)
+    val rule = rememberUpdatedState(step)
+    val scope = rememberCoroutineScope()
+    fun bump(up: Boolean) { apply.value(elecFmt(rule.value(elecNum(current.value), up))) }
+    @Composable
+    fun Arrow(up: Boolean, mod: Modifier) {
+        Box(
+            mod.clip(RoundedCornerShape(6.dp)).background(Color(0xFF333333)).pointerInput(up) {
+                detectTapGestures(onPress = {
+                    bump(up)
+                    val job = scope.launch { delay(400); while (true) { bump(up); delay(90) } }
+                    tryAwaitRelease()
+                    job.cancel()
+                })
+            },
+            contentAlignment = Alignment.Center,
+        ) { SvgIcon(listOf(if (up) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 12.dp, GColors.Amber, 2.6f) }
+    }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        ElecField(value, onChange, Modifier.weight(1f))
+        Column(Modifier.width(18.dp).height(32.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Arrow(true, Modifier.fillMaxWidth().weight(1f))
+            Arrow(false, Modifier.fillMaxWidth().weight(1f))
+        }
+    }
 }
 
 /** A bar to drag: the value follows the finger between [min] and [max]. */
@@ -391,18 +429,21 @@ private fun HouseLoadCards() {
         ElecCardTitle(t("House load", "বাসার লোড"), t("type in any box", "যেকোনো ঘরে লিখুন"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Appliance", "যন্ত্র"), modifier = Modifier.weight(1f), style = label(9, GColors.TextSecondary, FontWeight.Bold))
-            BasicText(t("No.", "সংখ্যা"), modifier = Modifier.width(38.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
-            BasicText("W", modifier = Modifier.width(52.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
-            BasicText(t("h/day", "ঘ/দিন"), modifier = Modifier.width(40.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText(t("No.", "সংখ্যা"), modifier = Modifier.width(60.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText("W", modifier = Modifier.width(74.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
+            BasicText(t("h/day", "ঘ/দিন"), modifier = Modifier.width(62.dp), style = label(9, GColors.TextSecondary, FontWeight.Bold))
             Spacer(Modifier.width(26.dp))
         }
         rows.forEachIndexed { i, item ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     ElecField(item.name, { change(i, item.copy(name = it.take(40))) }, Modifier.weight(1f), number = false, hint = t("name", "নাম"))
-                    ElecField(item.count, { change(i, item.copy(count = it.take(4))) }, Modifier.width(38.dp))
-                    ElecField(item.watts, { change(i, item.copy(watts = it.take(6))) }, Modifier.width(52.dp))
-                    ElecField(item.hours, { change(i, item.copy(hours = it.take(4))) }, Modifier.width(40.dp))
+                    // v0.1.341: up and down buttons: the number of appliances by 1, the watts by 10 (50 above 500), the hours by 0.5
+                    ElecStepField(item.count, { change(i, item.copy(count = it.take(4))) }, Modifier.width(60.dp)) { v, up -> if (up) v + 1.0 else (v - 1.0).coerceAtLeast(0.0) }
+                    ElecStepField(item.watts, { change(i, item.copy(watts = it.take(6))) }, Modifier.width(74.dp)) { v, up ->
+                        if (up) v + (if (v >= 500.0) 50.0 else 10.0) else (v - (if (v > 500.0) 50.0 else 10.0)).coerceAtLeast(0.0)
+                    }
+                    ElecStepField(item.hours, { change(i, item.copy(hours = it.take(4))) }, Modifier.width(62.dp)) { v, up -> if (up) (v + 0.5).coerceAtMost(24.0) else (v - 0.5).coerceAtLeast(0.0) }
                     Box(
                         Modifier.size(width = 26.dp, height = 32.dp).clip(RoundedCornerShape(8.dp)).clickable {
                             rows.removeAt(i)
