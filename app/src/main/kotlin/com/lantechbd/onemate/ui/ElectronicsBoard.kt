@@ -1017,6 +1017,31 @@ private fun TruthPanel(n: Int, outs: BooleanArray, expression: String, canMake: 
     }
 }
 
+/** One word of the menu bar. With [popup] it shows a drop-down list right under the word while [open] is on. */
+@Composable
+private fun BdMenuWord(text: String, lit: Boolean, open: Boolean = false, onClick: () -> Unit, onDismiss: () -> Unit = {}, popup: (@Composable () -> Unit)? = null) {
+    Box(
+        Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (lit || open) GColors.Amber else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 11.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, maxLines = 1, style = label(13, if (lit || open) GColors.Ink else GColors.TextPrimary, FontWeight.Bold))
+        if (open && popup != null) androidx.compose.ui.window.Popup(
+            alignment = Alignment.BottomStart, onDismissRequest = onDismiss, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+        ) {
+            Column(Modifier.width(176.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { popup() }
+        }
+    }
+}
+
+/** One row of a menu bar drop-down; grey and dead when [enabled] is off. */
+@Composable
+private fun BdMenuItem(text: String, lit: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(9.dp)).background(if (lit) GColors.Surface else Color.Transparent).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) { BasicText(text, maxLines = 1, style = label(13, if (!enabled) GColors.TextSecondary else if (lit) GColors.Amber else GColors.TextPrimary, FontWeight.Bold)) }
+}
+
 @Composable
 private fun BdSmallButton(text: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) = Box(
     modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
@@ -1286,6 +1311,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     }
 
     var tool by remember { mutableStateOf(0) } // 0 move, 1 wire, 2 cut, 3 move the enlarged board, 4 probe
+    // v0.1.331: which word of the menu bar shows its drop-down (-1 none, 0 Move)
+    var menuOpen by remember { mutableStateOf(-1) }
     var probe by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var running by remember { mutableStateOf(true) }
     var why by remember { mutableStateOf(false) }
@@ -1587,16 +1614,49 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
             }
 
+            // v0.1.331: turn and flip live here, so the panel buttons and the Move menu run the same code
+            fun turnPart(part: BoardPart) {
+            // Turned about pin A; a turn that would leave the board is skipped
+            var next: BoardPart = part
+            for (k in 1..3) {
+                val tryIt = part.copy(rot = (part.rot + k) % 4)
+                if (tryIt.bx in 1 until BD_COLS && tryIt.by in 1 until BD_ROWS) { next = tryIt; break }
+            }
+            if (next != part) {
+                // v0.1.289: the wire ends on pin B go along to its new place (a ground mark has no pin B)
+                if (part.kind != BoardKind.GROUND && part.kind != BoardKind.NETTAG) for (i in wires.indices) {
+                    val w = wires[i]
+                    val ax = if (w.ax == part.bx && w.ay == part.by) next.bx else w.ax
+                    val ay = if (w.ax == part.bx && w.ay == part.by) next.by else w.ay
+                    val bx = if (w.bx == part.bx && w.by == part.by) next.bx else w.bx
+                    val by = if (w.bx == part.bx && w.by == part.by) next.by else w.by
+                    wires[i] = BoardWire(ax, ay, bx, by)
+                }
+                for (i in wires.indices.reversed()) if (wires[i].ax == wires[i].bx && wires[i].ay == wires[i].by) wires.removeAt(i)
+                val turned = next
+                change(part.id) { turned }
+            }
+            }
+            fun flipPart(part: BoardPart) { change(part.id) { it.copy(x = it.bx, y = it.by, rot = (it.rot + 2) % 4) } }
             if (!fullBoard && groupMenu) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (g in 0..5) BdSmallButton(groupName(g), lit = g == group) { group = g; groupMenu = false }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                BdSmallButton(t("Move", "সরান"), lit = tool == 0) { tool = 0 }
-                BdSmallButton(t("Wire", "ওয়্যার"), lit = tool == 1) { tool = 1; selected = null }
-                BdSmallButton(t("Cut", "কাটুন"), lit = tool == 2) { tool = 2; selected = null }
-                BdSmallButton(t("Probe", "প্রোব"), lit = tool == 4) { tool = 4; selected = null }
-                BdSmallButton(t("Pan", "বোর্ড সরান"), lit = tool == 3) { tool = 3; selected = null }
-                BdSmallButton(t("Scope", "স্কোপ"), lit = scopeOn) { scopeOn = !scopeOn }
+                // v0.1.331: the six tool words are a menu bar: Move opens a list; Probe, Pan and Scope switch on and off
+                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(horizontal = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val picked = partList.firstOrNull { it.id == selected }
+                    BdMenuWord(t("Move", "সরান") + " ▾", lit = tool == 0, open = menuOpen == 0, onClick = { menuOpen = if (menuOpen == 0) -1 else 0 }, onDismiss = { menuOpen = -1 }) {
+                        BdMenuItem(t("Move part", "পার্ট সরান"), lit = tool == 0) { tool = 0; menuOpen = -1 }
+                        BdMenuItem(t("Turn", "ঘোরান"), enabled = picked != null && !picked.kind.block) { picked?.let { turnPart(it) }; menuOpen = -1 }
+                        BdMenuItem(t("Flip", "উল্টান"), enabled = picked != null && picked.kind != BoardKind.SWITCH && picked.kind != BoardKind.GROUND && picked.kind != BoardKind.NETTAG && !picked.kind.block) { picked?.let { flipPart(it) }; menuOpen = -1 }
+                        BdMenuItem(t("Remove", "বাদ দিন"), enabled = picked != null) { parts.removeAll { it.id == selected }; selected = null; save(); menuOpen = -1 }
+                    }
+                    BdMenuWord(t("Wire", "ওয়্যার"), lit = tool == 1, onClick = { tool = 1; selected = null; menuOpen = -1 })
+                    BdMenuWord(t("Cut", "কাটুন"), lit = tool == 2, onClick = { tool = 2; selected = null; menuOpen = -1 })
+                    BdMenuWord(t("Probe", "প্রোব"), lit = tool == 4, onClick = { tool = if (tool == 4) 0 else 4; selected = null; menuOpen = -1 })
+                    BdMenuWord(t("Pan", "বোর্ড সরান"), lit = tool == 3, onClick = { tool = if (tool == 3) 0 else 3; selected = null; menuOpen = -1 })
+                    BdMenuWord(t("Scope", "স্কোপ"), lit = scopeOn, onClick = { scopeOn = !scopeOn; menuOpen = -1 })
+                }
                 if (partList.any { it.kind == BoardKind.BUZZER || it.kind == BoardKind.SPEAKER }) BdSmallButton(if (muted) t("Sound OFF", "সাউন্ড বন্ধ") else t("Sound ON", "সাউন্ড চালু"), lit = !muted) { muted = !muted; BoardSound.setMuted(context, muted) }
                 Spacer(Modifier.width(4.dp))
                 BdSmallButton(if (running) t("Pause", "থামান") else t("Play", "চালান"), lit = !running) { running = !running }
@@ -1901,30 +1961,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         BasicText(bdName(part.kind), modifier = Modifier.weight(1f), maxLines = 1, style = label(14, GColors.TextPrimary, FontWeight.Bold))
                         if (part.kind == BoardKind.BUZZER || part.kind == BoardKind.SPEAKER) BdSmallButton(if (part.closed) t("Sound OFF", "সাউন্ড বন্ধ") else t("Sound ON", "সাউন্ড চালু"), lit = !part.closed) { change(part.id) { it.copy(closed = !it.closed) } }
                         if (part.kind == BoardKind.SWITCH) BdSmallButton(if (part.closed) t("Open it", "খুলুন") else t("Close it", "বন্ধ করুন")) { change(part.id) { it.copy(closed = !it.closed) } }
-                        if (!part.kind.block) BdSmallButton(t("Turn", "ঘোরান")) {
-                            // Turned about pin A; a turn that would leave the board is skipped
-                            var next: BoardPart = part
-                            for (k in 1..3) {
-                                val tryIt = part.copy(rot = (part.rot + k) % 4)
-                                if (tryIt.bx in 1 until BD_COLS && tryIt.by in 1 until BD_ROWS) { next = tryIt; break }
-                            }
-                            if (next != part) {
-                                // v0.1.289: the wire ends on pin B go along to its new place (a ground mark has no pin B)
-                                if (part.kind != BoardKind.GROUND && part.kind != BoardKind.NETTAG) for (i in wires.indices) {
-                                    val w = wires[i]
-                                    val ax = if (w.ax == part.bx && w.ay == part.by) next.bx else w.ax
-                                    val ay = if (w.ax == part.bx && w.ay == part.by) next.by else w.ay
-                                    val bx = if (w.bx == part.bx && w.by == part.by) next.bx else w.bx
-                                    val by = if (w.bx == part.bx && w.by == part.by) next.by else w.by
-                                    wires[i] = BoardWire(ax, ay, bx, by)
-                                }
-                                for (i in wires.indices.reversed()) if (wires[i].ax == wires[i].bx && wires[i].ay == wires[i].by) wires.removeAt(i)
-                                val turned = next
-                                change(part.id) { turned }
-                            }
-                        }
+                        if (!part.kind.block) BdSmallButton(t("Turn", "ঘোরান")) { turnPart(part) }
                         // Flip: the two pins change places (the way to turn an LED or a battery round)
-                        if (part.kind != BoardKind.SWITCH && part.kind != BoardKind.GROUND && part.kind != BoardKind.NETTAG && !part.kind.block) BdSmallButton(t("Flip", "উল্টান")) { change(part.id) { it.copy(x = it.bx, y = it.by, rot = (it.rot + 2) % 4) } }
+                        if (part.kind != BoardKind.SWITCH && part.kind != BoardKind.GROUND && part.kind != BoardKind.NETTAG && !part.kind.block) BdSmallButton(t("Flip", "উল্টান")) { flipPart(part) }
                         BdSmallButton(t("Remove", "বাদ দিন")) { parts.removeAll { it.id == part.id }; selected = null; save() }
                     }
                     if (part.kind == BoardKind.CONTROLLER) McuEditor(part.program) { text -> change(part.id) { it.copy(program = text) } }

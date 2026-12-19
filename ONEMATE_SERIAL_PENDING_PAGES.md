@@ -168,3 +168,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.329 (versionCode 486).
 - Checked: the whole engine folder compiles (kotlinc 2.2.20). UI files NOT compiled, nothing run on a phone. Bracket balance of PcbExport.kt checked.
 - Version 0.1.330 (versionCode 487).
+- Not compiled, not tested on a phone. Bracket balance checked.
+- Version 0.1.331 (versionCode 488).
