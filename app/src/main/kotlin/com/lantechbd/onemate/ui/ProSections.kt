@@ -126,6 +126,30 @@ private fun BatteryLifeCard(volts: Double, watts: Double, edit: LabEdit) {
     }
 }
 
+/** v0.1.345: the values of the board for the blocks of the Circuit Lab: the first part of each kind counts. */
+private fun labFromBoard(parts: List<BoardPart>): Map<String, Double> {
+    val out = LinkedHashMap<String, Double>()
+    fun first(k: BoardKind) = parts.filter { it.kind == k }.minByOrNull { it.id }
+    val source = first(BoardKind.AC) ?: first(BoardKind.BATTERY)
+    if (source != null) out["ac"] = source.first
+    first(BoardKind.FUSE)?.let { out["fuse"] = it.first }
+    first(BoardKind.TRANSFORMER)?.let { x ->
+        val ac = out["ac"]
+        if (ac != null && x.first > 0.0) out["xf"] = ac / x.first
+    }
+    first(BoardKind.BRIDGE)?.let { out["br"] = it.first }
+    first(BoardKind.CAPACITOR)?.let { out["cap"] = it.first }
+    first(BoardKind.INDUCTOR)?.let { out["ind"] = it.first }
+    first(BoardKind.RESISTOR)?.let { out["res"] = it.first }
+    first(BoardKind.LAMP)?.let { out["lampV"] = it.first; out["lampW"] = it.second }
+    return out
+}
+
+private fun labName(key: String): String = when (key) {
+    "ac" -> t("Mains V", "উৎস V"); "fuse" -> t("Fuse A", "ফিউজ A"); "xf" -> t("Secondary V", "সেকেন্ডারি V"); "br" -> t("Bridge drop V", "ব্রিজ ড্রপ V")
+    "cap" -> "µF"; "ind" -> "mH"; "res" -> "Ω"; "lampV" -> t("Lamp V", "বাতি V"); else -> t("Lamp W", "বাতি W")
+}
+
 /** One row of the stress card: a part, how much of its limit it carries (1.0 = the limit), and the words. */
 private class StressRow(val name: String, val load: Double, val detail: String)
 
@@ -194,8 +218,17 @@ internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId
     }
     BoardStressCard(parts, state)
     // v0.1.344: the Circuit Lab of the Ohm page: the standard supply chain with every block typed in
-    ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন")) {
-        LabPanel(LabOwn("", Double.NaN), edit) { }
+    var imported by remember { mutableStateOf<LabImport?>(null) }
+    var importNote by remember { mutableStateOf("") }
+    ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value, or import the values of the board", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন, বা বোর্ডের মান ইমপোর্ট করুন")) {
+        RefButton(t("Import the values of the board", "বোর্ডের মান ইমপোর্ট করুন"), {
+            val got = labFromBoard(parts)
+            imported = LabImport(got)
+            importNote = if (got.isEmpty()) t("Nothing to import: the board has none of the parts of the Lab.", "ইমপোর্ট করার কিছু নেই: বোর্ডে ল্যাবের কোনো পার্ট নেই।")
+            else t("Imported: ", "ইমপোর্ট হয়েছে: ") + got.entries.joinToString(", ") { labName(it.key) + " " + sf(Math.round(it.value * 1000.0) / 1000.0) }
+        }, filled = false)
+        if (importNote.isNotEmpty()) BasicText(importNote, modifier = Modifier.padding(horizontal = 6.dp), style = label(11, GColors.TextSecondary))
+        LabPanel(LabOwn("", Double.NaN), edit, imported) { }
     }
     val sources = parts.filter { it.kind == BoardKind.BATTERY || it.kind == BoardKind.AC }
     val watts = sources.sumOf { state.parts[it.id]?.watts ?: 0.0 }

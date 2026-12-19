@@ -63,6 +63,9 @@ internal class LabOwn(val key: String, val value: Double, val absent: Boolean = 
  * v0.1.248: the typed value of a Circuit Lab block. While [key] is set, the keypad of the page writes into [text];
  * the Lab reads it live. [key] is null when no block is being typed.
  */
+/** v0.1.345: values for the blocks of the Lab ("ac", "fuse", "xf", "br", "cap", "ind", "res", "lampV", "lampW") taken from the real circuit. */
+internal class LabImport(val values: Map<String, Double>)
+
 internal class LabEdit {
     var key by mutableStateOf<String?>(null)
     var text by mutableStateOf("")
@@ -383,7 +386,7 @@ private fun LabEditor(target: LabTarget, current: Double, edit: LabEdit, onPrese
  * the typing to the matching number box of the page ([onOwnTap] gets that box). Below the chain: output, load of each part and warnings.
  */
 @Composable
-internal fun LabPanel(own: LabOwn, edit: LabEdit, onOwnTap: (Int) -> Unit) {
+internal fun LabPanel(own: LabOwn, edit: LabEdit, imported: LabImport? = null, onOwnTap: (Int) -> Unit) {
     val vals = remember { mutableStateMapOf<String, Double>().apply { putAll(LAB_START) } }
     var phase by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
@@ -394,6 +397,10 @@ internal fun LabPanel(own: LabOwn, edit: LabEdit, onOwnTap: (Int) -> Unit) {
                 last = now
             }
         }
+    }
+    // v0.1.345: values taken from a board or a page replace the values of the blocks (each press of an import button is a new object)
+    LaunchedEffect(imported) {
+        imported?.values?.forEach { (k, v) -> if (v > 0.0 && !v.isInfinite() && !v.isNaN()) vals[k] = v }
     }
     // What is typed goes into the value at once, when it is a real number above zero
     LaunchedEffect(edit.text, edit.key) {

@@ -692,7 +692,12 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             LiveCircuitCard { live = it }
             // v0.1.344: the Circuit Lab of the Ohm page; its mains block takes the volts of the live circuit
             ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন")) {
-                LabPanel(LabOwn("ac", live.volts), proEdit) { }
+                var labImport by remember { mutableStateOf<LabImport?>(null) }
+                RefButton(t("Import the load of the live circuit", "লাইভ সার্কিটের লোড ইমপোর্ট করুন"), {
+                    // the load of the live circuit as the resistor and as the lamp of the Lab
+                    labImport = LabImport(mapOf("res" to live.ohms, "lampV" to live.volts, "lampW" to live.watts))
+                }, filled = false)
+                LabPanel(LabOwn("ac", live.volts), proEdit, labImport) { }
             }
             // v0.1.342: the sections of the Ohm page for this live circuit
             ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W")
