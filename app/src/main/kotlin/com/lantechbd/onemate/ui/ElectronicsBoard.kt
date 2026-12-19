@@ -1397,6 +1397,12 @@ private fun boardTips(parts: List<BoardPart>, state: BoardState): List<Pair<Stri
                 val rated = p.second / 1000.0
                 if (s.amps > rated * 1.5) {
                     out.add(t("LED: ${bdAmp(s.amps)}, above its ${bdFmt(p.second)} mA. It would burn; use a larger resistor.", "LED: ${bdAmp(s.amps)}, এর সীমা ${bdFmt(p.second)} mA-এর বেশি। পুড়ে যাবে; বড় রেজিস্টর দিন।") to true)
+                    // v0.1.343: the resistor that keeps this LED at its rated current from the first battery of the board
+                    val supply = batteries.firstOrNull()?.first ?: 0.0
+                    if (supply > p.first && rated > 0.0) {
+                        val need = (supply - p.first) / rated
+                        out.add(t("A resistor of ${bdOhm(need)} or more in series keeps this LED at ${bdFmt(p.second)} mA: R = (${bdFmt(supply)} V − ${bdFmt(p.first)} V) ÷ ${bdFmt(p.second)} mA.", "সিরিজে ${bdOhm(need)} বা তার বেশি রেজিস্টর দিলে এই LED ${bdFmt(p.second)} mA-এ থাকবে: R = (${bdFmt(supply)} V − ${bdFmt(p.first)} V) ÷ ${bdFmt(p.second)} mA।") to false)
+                    }
                 } else if (s.volts < -0.5 && s.amps < 1e-6) {
                     out.add(t("LED is the wrong way round: turn it (the arrow must point from plus to minus).", "LED উল্টো বসেছে: ঘুরিয়ে দিন (তীর প্লাস থেকে মাইনাসের দিকে থাকবে)।") to true)
                 }

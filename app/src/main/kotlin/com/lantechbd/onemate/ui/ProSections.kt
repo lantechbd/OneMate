@@ -11,7 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +87,44 @@ internal fun ProSections(volts: Double, amps: Double, watts: Double, ohms: Doubl
     ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার")) { UpsPanel(watts, safe, edit) }
 }
 
+/** v0.1.343: Copy and Share of a short text with the numbers of a page. */
+@Composable
+internal fun ProCopyShare(text: String) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RefButton(t("Copy numbers", "সংখ্যা কপি"), { clipboard.setText(AnnotatedString(text)) }, Modifier.weight(1f), filled = false)
+        RefButton(t("Share", "শেয়ার"), {
+            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
+            context.startActivity(Intent.createChooser(send, null))
+        }, Modifier.weight(1f), filled = false)
+    }
+}
+
+/** v0.1.343: how long a battery of [capMah] lasts under a load of [watts] on [volts] (80 % of the capacity is taken as usable). */
+@Composable
+private fun BatteryLifeCard(volts: Double, watts: Double, edit: LabEdit) {
+    var cap by remember { mutableStateOf(2000.0) }
+    LaunchedEffect(edit.text, edit.key) {
+        val d = edit.text.toDoubleOrNull() ?: return@LaunchedEffect
+        if (edit.key == "board_cap" && d > 0.0 && d <= 10_000_000.0) cap = d
+    }
+    val amps = if (volts > 0.0) watts / volts else 0.0
+    val hours = if (amps > 0.0) cap / 1000.0 * 0.8 / amps else 0.0
+    ProFold(t("Battery life", "ব্যাটারি কতক্ষণ চলবে"), t("how long a battery lasts on this board", "এই বোর্ডে ব্যাটারি কতক্ষণ চলবে")) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(t("Battery capacity", "ব্যাটারির ক্ষমতা"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
+            NumBox(cap, "mAh", "board_cap", edit, 96.dp)
+        }
+        BasicText(
+            t("Load now ", "এখন লোড ") + sf(Math.round(amps * 1000.0 * 10.0) / 10.0) + " mA  ·  " + t("lasts about ", "চলবে প্রায় ") + sf(Math.round(hours * 10.0) / 10.0) + t(" h", " ঘণ্টা") +
+                (if (hours >= 48.0) " (" + sf(Math.round(hours / 24.0 * 10.0) / 10.0) + t(" days)", " দিন)") else ""),
+            modifier = Modifier.padding(horizontal = 6.dp), style = label(14, GColors.AmberText, FontWeight.Bold),
+        )
+        BasicText(t("Hours = capacity × 0.8 (usable part) ÷ current. Real cells give less when they are cold, old or drained fast.", "ঘণ্টা = ক্ষমতা × ০.৮ (ব্যবহারযোগ্য অংশ) ÷ কারেন্ট। ঠান্ডা, পুরনো বা দ্রুত খালি করা সেলে আসল সময় কম হয়।"), modifier = Modifier.padding(horizontal = 6.dp), style = label(11, GColors.TextSecondary))
+    }
+}
+
 /**
  * The Electronics page: what the Ohm page gives for the part that is picked on the board (a resistor: colour bands,
  * the market value and the watt rating) and for the power of the whole board (the supplies: batteries and AC sources).
@@ -103,7 +146,12 @@ internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId
     val volts = sources.firstOrNull()?.first ?: 0.0
     if (sources.isNotEmpty() && watts > 0.0 && volts > 0.0) {
         val amps = watts / volts
+        BatteryLifeCard(volts, watts, edit)
         ProSections(volts, amps, watts, volts / amps, safe, edit, t("Board power ", "বোর্ডের পাওয়ার ") + sf(Math.round(watts * 1000.0) / 1000.0) + " W")
+        ProCopyShare(
+            t("OneMate board: supply ", "OneMate বোর্ড: সাপ্লাই ") + sf(volts) + " V, " + sf(Math.round(amps * 1000.0 * 100.0) / 100.0) + " mA, " + sf(Math.round(watts * 1000.0) / 1000.0) + " W (" +
+                parts.groupBy { it.kind }.filter { it.key != BoardKind.GROUND && it.key != BoardKind.NETTAG }.entries.joinToString(", ") { it.value.size.toString() + " × " + it.key.name } + ")",
+        )
     }
     LabEditPad(edit)
 }
