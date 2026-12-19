@@ -230,3 +230,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.354.4 (versionCode 517).
 - Tested: bracket balance not needed (text swap only). Not compiled, not tested on a phone.
 - Version 0.1.354.5 (versionCode 518).
+- Tested: bracket balance not needed (constant and padding edits). Not compiled, not tested on a phone.
+- Version 0.1.355 (versionCode 519).

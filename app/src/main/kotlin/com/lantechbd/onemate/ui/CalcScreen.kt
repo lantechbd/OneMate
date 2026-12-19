@@ -534,7 +534,8 @@ fun CalcContent(
                     modifier = Modifier.fillMaxSize(),
                     // The gap above and below the answer box equals the gap at its sides (the 16 dp screen margin)
                     // v0.1.286: the page words stand above the box, so the box starts under their row (30 dp)
-                    cardGap = if (UiSettings.sci && SciUi.full) 6.dp else 30.dp,
+                    // v0.1.355: in full screen the word row (INV, DEG, ...) stands above the box, as the page words do elsewhere
+                    cardGap = if (UiSettings.sci && SciUi.full) 28.dp else 30.dp,
                     // Scientific: the gap under the box is half of the one above
                     cardGapBottom = if (UiSettings.sci) 8.dp else 16.dp,
                 )
@@ -553,8 +554,8 @@ fun CalcContent(
                     onMode = { key -> goPage(key) },
                 ) { FlipUi.turnNow(context, convScope) }
             }
-            // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu float over the top of the result box
-            if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 3.5.dp)) {
+            // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu stand in the row above the result box
+            if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 0.dp)) {
                 SciFullBar(state, onAction, onMenu = { SciUi.menu = !SciUi.menu })
             }
             // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result

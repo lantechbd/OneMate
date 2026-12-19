@@ -92,8 +92,9 @@ private fun buildFullRows(): List<List<FullKey?>> = listOf(
 
 // ---- Look ----
 
-private val FULL_KEY_H: Dp = 32.5.dp
-private val FULL_GAP: Dp = 4.5.dp
+// v0.1.355: keys 10 % shorter (was 32.5 / 4.5 dp): the 17 rows give back one key height plus the words row that moved above the box, all to the result box
+private val FULL_KEY_H: Dp = 29.3.dp
+private val FULL_GAP: Dp = 4.2.dp
 private val FULL_KEY_R: Dp = 7.dp
 
 /** v0.1.283: fill of a key whose function is switched on (Norm, Fix, ENG, STO): violet, not amber, because amber is for the operators. */
