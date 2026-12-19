@@ -186,3 +186,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.337 (versionCode 495).
 - Tested here: engine compiled with kotlinc; router test on a 10-net board gave all nets joined with 0 rule issues for 2, 4 and 6 layers, inner layers used on 6. UI not compiled, not tested on a phone.
 - Version 0.1.338 (versionCode 496).
+- Not done: no cap/inductor effect on the controller program timing; the PCB export of POT3 uses the generic 3-pad layout; AC part is still RMS-steady.
+- Version 0.1.339 (versionCode 497).

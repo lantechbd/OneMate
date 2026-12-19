@@ -1,0 +1,7 @@
+# OneMate STATUS v0.1.339 (2026-12-19)
+Electronics board: capacitor and inductor follow time (item 2) and a three-pin Pot (item 3).
+- `engine/CircuitSolver.kt`: new `BoardDyn(dt, capV, indI)` and an optional last parameter `dyn` of `solve`. With it a capacitor is a backward-Euler companion (conductance C/dt, source from its old volts) and an inductor likewise (dt/L, source from its old current); without it the steady DC model stays as before. New part POT3 ("pot3", 10 kΩ, wiper 50 %): pins 1, 2 and wiper W (block like the op-amp), two branches 1–W and W–2.
+- `ui/ElectronicsBoard.kt`: when the board has a capacitor or inductor, a frame loop (two steps per frame) runs while Play is on; buttons on the tool row: speed ×0.01 / ×0.1 / ×1 / ×10 / ×100, and the time in ms (tap = empty all capacitors and inductors). Pause freezes it. POT3 name, fields, slider (position), pin names 1 2 W, help text; help texts of capacitor and inductor changed to time; two new examples (Capacitor charging, Pot with three pins). PCB: POT3 gets designator RV and three pads (`engine/Pcb.kt`).
+- Tested here: engine compiled with kotlinc. RC (1 kΩ, 100 µF, 5 V) V(0.1 s) = 3.115 V vs exact 3.161 V (1.4 % low, backward Euler), V(0.5 s) 4.962 vs 4.966. RL (100 Ω, 100 mH) I(1 ms) 30.7 mA vs 31.6 mA. Pot 10 kΩ at 30 %: W against pin 2 = 3.5 V (exact). UI not compiled, not tested on a phone.
+- Not done: no cap/inductor effect on the controller program timing; the PCB export of POT3 uses the generic 3-pad layout; AC part is still RMS-steady.
+- Version 0.1.339 (versionCode 497).

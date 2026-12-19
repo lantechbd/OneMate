@@ -69,7 +69,7 @@ object Pcb {
                 BoardKind.AC -> "AC"; BoardKind.FUSE -> "F"; BoardKind.DIODE -> "D"; BoardKind.ZENER -> "DZ"; BoardKind.BUTTON -> "SW"
                 BoardKind.SPEAKER -> "LS"; BoardKind.VOLTMETER -> "VM"; BoardKind.AMMETER -> "AM"; BoardKind.TRANSFORMER -> "T"
                 BoardKind.BRIDGE -> "BR"; BoardKind.RELAY -> "K"; BoardKind.NPN, BoardKind.PNP, BoardKind.NMOS -> "Q"; BoardKind.SEG7 -> "DS"
-                BoardKind.BUZZER -> "BZ"; BoardKind.POT -> "RV"; BoardKind.LDR -> "LDR"; BoardKind.THERMISTOR -> "TH"
+                BoardKind.BUZZER -> "BZ"; BoardKind.POT, BoardKind.POT3 -> "RV"; BoardKind.LDR -> "LDR"; BoardKind.THERMISTOR -> "TH"
                 else -> "U"
             }
             val n = (count[prefix] ?: 0) + 1

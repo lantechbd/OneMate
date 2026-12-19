@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lantechbd.onemate.engine.BoardDyn
 import com.lantechbd.onemate.engine.BoardKind
 import com.lantechbd.onemate.engine.BoardPart
 import com.lantechbd.onemate.engine.BoardProgram
@@ -144,6 +145,7 @@ private fun bdName(kind: BoardKind): String = when (kind) {
     BoardKind.MOTOR -> t("Fan motor", "ফ্যান মোটর")
     BoardKind.BUZZER -> t("Buzzer", "বাজার")
     BoardKind.POT -> t("Pot", "পট")
+    BoardKind.POT3 -> t("Pot (3 pins)", "পট (৩ পিন)")
     BoardKind.LDR -> "LDR"
     BoardKind.THERMISTOR -> t("Thermistor", "থার্মিস্টর")
     BoardKind.CONTROLLER -> t("Controller", "কন্ট্রোলার")
@@ -191,7 +193,7 @@ private fun bdFields(kind: BoardKind): Pair<String, String> = when (kind) {
     BoardKind.NMOS -> t("Threshold V", "থ্রেশহোল্ড V") to t("On (Ω)", "অন (Ω)")
     BoardKind.RELAY -> t("Coil V", "কয়েল V") to t("Coil (Ω)", "কয়েল (Ω)")
     BoardKind.MOTOR, BoardKind.BUZZER, BoardKind.SPEAKER -> t("Rated V", "রেটেড V") to t("Rated mA", "রেটেড mA")
-    BoardKind.POT -> t("Total (Ω)", "মোট (Ω)") to ""
+    BoardKind.POT, BoardKind.POT3 -> t("Total (Ω)", "মোট (Ω)") to ""
     BoardKind.LDR -> t("Dark (Ω)", "অন্ধকারে (Ω)") to ""
     BoardKind.THERMISTOR -> t("At 25 °C (Ω)", "25 °C-এ (Ω)") to ""
     BoardKind.CLOCK -> t("Hz (0.1 to 30)", "Hz (০.১ থেকে ৩০)") to t("High time (%)", "হাই সময় (%)")
@@ -236,7 +238,7 @@ private fun bdLabel(p: BoardPart, s: PartState?): String = when (p.kind) {
     BoardKind.VOLTMETER -> if (s == null) "V" else bdFmt(abs(s.volts)) + " V"
     BoardKind.AMMETER -> if (s == null) "A" else bdAmp(s.amps)
     BoardKind.RESISTOR -> bdOhm(p.first)
-    BoardKind.POT, BoardKind.LDR, BoardKind.THERMISTOR -> bdOhm(CircuitSolver.loadOhm(p))
+    BoardKind.POT, BoardKind.POT3, BoardKind.LDR, BoardKind.THERMISTOR -> bdOhm(CircuitSolver.loadOhm(p))
     BoardKind.CAPACITOR -> bdFmt(p.first) + " µF"
     BoardKind.CLOCK -> bdFmt(p.first) + " Hz"
     BoardKind.INDUCTOR -> bdFmt(p.first) + " mH"
@@ -286,6 +288,16 @@ private object BoardStore {
             t("Voltage divider (probe the middle)", "ভোল্টেজ ডিভাইডার (মাঝখানে প্রোব দিন)"),
             listOf(BoardPart(1, BoardKind.BATTERY, 2, 3, 1), BoardPart(2, BoardKind.RESISTOR, 5, 3, 1, 10000.0), BoardPart(3, BoardKind.RESISTOR, 5, 5, 1, 10000.0)),
             listOf(BoardWire(2, 3, 5, 3), BoardWire(5, 7, 2, 5)),
+        ),
+        Triple(
+            t("Capacitor charging (press Play, probe the capacitor)", "ক্যাপাসিটর চার্জ (চালান চাপুন, ক্যাপাসিটরে প্রোব দিন)"),
+            listOf(BoardPart(1, BoardKind.BATTERY, 2, 3, 1, 5.0), BoardPart(2, BoardKind.RESISTOR, 5, 3, 0, 1000.0), BoardPart(3, BoardKind.CAPACITOR, 9, 3, 1, 100.0)),
+            listOf(BoardWire(2, 3, 5, 3), BoardWire(7, 3, 9, 3), BoardWire(9, 5, 2, 5)),
+        ),
+        Triple(
+            t("Pot with three pins (voltage divider)", "তিন পিনের পট (ভোল্টেজ ডিভাইডার)"),
+            listOf(BoardPart(1, BoardKind.BATTERY, 2, 3, 1, 5.0), BoardPart(2, BoardKind.POT3, 6, 3, 0, 10000.0, 30.0)),
+            listOf(BoardWire(2, 3, 6, 3), BoardWire(2, 5, 6, 5)),
         ),
         Triple(
             t("AND gate with two switches", "দুই সুইচ দিয়ে AND গেট"),
@@ -859,6 +871,7 @@ private fun DrawScope.drawBlock(p: BoardPart, g: BoardGeo, ink: Color, picked: B
         val up = if (board) k == 0 || (k >= 2 && high != null && k - 2 < high.size && high[k - 2]) else when (p.kind) {
             BoardKind.COUNTER -> k >= 2 && high != null && k - 2 < high.size && high[k - 2]
             BoardKind.IC555, BoardKind.OPAMP, BoardKind.REG7805 -> k == 2 && lit
+            BoardKind.POT3 -> false
             else -> p.kind.gate > 0 && k == pins.size - 1 && lit
         }
         val tone = if (up) BdGreen else ink
@@ -903,6 +916,7 @@ private fun pinNames(kind: BoardKind): List<String>? = when (kind) {
     BoardKind.NMOS -> listOf("G", "D", "S")
     BoardKind.OPAMP -> listOf("+", "−", "OUT")
     BoardKind.REG7805 -> listOf("IN", "GND", "OUT")
+    BoardKind.POT3 -> listOf("1", "2", "W")
     BoardKind.SEG7 -> listOf("1", "2", "4", "8")
     BoardKind.IC555 -> listOf("GND", "TRG", "OUT", "RST", "CTL", "THR", "DIS", "VCC")
     BoardKind.COUNTER -> listOf("CK", "R", "Q0", "Q1", "Q2", "Q3")
@@ -917,6 +931,7 @@ private fun blockTitle(kind: BoardKind): String = when (kind) {
     BoardKind.NMOS -> "MOS"
     BoardKind.OPAMP -> "OP"
     BoardKind.REG7805 -> "7805"
+    BoardKind.POT3 -> "POT"
     BoardKind.IC555 -> "555"
     BoardKind.COUNTER -> "CNT"
     else -> kind.name
@@ -1213,6 +1228,10 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
             t("A pot with two pins is a variable resistor: R = total × position = ${bdOhm(p.first)} × ${bdFmt(p.second, 0)} % = ${bdOhm(CircuitSolver.loadOhm(p))}.", "দুই পিনের পট হলো পরিবর্তনশীল রেজিস্টর: R = মোট × অবস্থান = ${bdOhm(p.first)} × ${bdFmt(p.second, 0)} % = ${bdOhm(CircuitSolver.loadOhm(p))}।"),
             t("I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i; P = ${bdWatt(s.watts)}.", "I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i; P = ${bdWatt(s.watts)}।"),
         )
+        BoardKind.POT3 -> listOf(
+            t("A pot with three pins is a voltage divider: the wiper (W) takes a part of the voltage between pin 1 and pin 2. Wiper at ${bdFmt(p.second, 0)} %: pin 1 to W = ${bdOhm(CircuitSolver.loadOhm(p))}, W to pin 2 = ${bdOhm(p.first - CircuitSolver.loadOhm(p))}.", "তিন পিনের পট হলো ভোল্টেজ ডিভাইডার: ওয়াইপার (W) পিন ১ ও পিন ২-এর মাঝের ভোল্টেজের একটা অংশ নেয়। ওয়াইপার ${bdFmt(p.second, 0)} %-এ: পিন ১ থেকে W = ${bdOhm(CircuitSolver.loadOhm(p))}, W থেকে পিন ২ = ${bdOhm(p.first - CircuitSolver.loadOhm(p))}।"),
+            t("Vout = V × (R2 ÷ (R1 + R2)); W against pin 2 now: $v. Put the pins 1 and 2 over a battery and read W with the probe.", "Vout = V × (R2 ÷ (R1 + R2)); পিন ২-এর তুলনায় W-এ এখন: $v। পিন ১ ও ২ ব্যাটারির উপর রেখে প্রোব দিয়ে W পড়ুন।"),
+        )
         BoardKind.LDR -> listOf(
             t("A light sensor: more light, less resistance. In this model R = dark × 10^(−3 × light) = ${bdOhm(p.first)} × 10^(−3 × ${bdFmt(p.second / 100.0, 2)}) = ${bdOhm(CircuitSolver.loadOhm(p))}. A real LDR differs: check its data sheet.", "আলোর সেন্সর: আলো বাড়লে রেজিস্ট্যান্স কমে। এই মডেলে R = অন্ধকারের মান × 10^(−3 × আলো) = ${bdOhm(p.first)} × 10^(−3 × ${bdFmt(p.second / 100.0, 2)}) = ${bdOhm(CircuitSolver.loadOhm(p))}। আসল LDR আলাদা: ডেটাশিট দেখুন।"),
             t("I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i.", "I = V ÷ R = $v ÷ ${bdOhm(CircuitSolver.loadOhm(p))} = $i।"),
@@ -1229,7 +1248,7 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
             else t("An open switch passes nothing, so the whole voltage of the loop ($v) stands over it.", "খোলা সুইচ কিছুই যেতে দেয় না, তাই লুপের পুরো ভোল্টেজ ($v) এর উপর থাকে।"),
         )
         BoardKind.CAPACITOR -> listOf(
-            t("In steady DC a capacitor is charged to $v and passes no current.", "স্থির DC-তে ক্যাপাসিটর $v পর্যন্ত চার্জ হয়ে থাকে, কারেন্ট দেয় না।"),
+            t("Press Play: the capacitor charges and discharges in time (V = Vs × (1 − e^(−t ÷ RC))). Now it holds $v; when fully charged it passes no current.", "চালান চাপলে ক্যাপাসিটর সময় ধরে চার্জ/ডিসচার্জ হয় (V = Vs × (1 − e^(−t ÷ RC)))। এখন জমা আছে $v; পুরো চার্জ হলে কারেন্ট দেয় না।"),
             t("Charge Q = C × V = ${bdFmt(p.first * abs(s.volts))} µC; energy E = ½ C V² = ${bdFmt(0.5 * p.first * s.volts * s.volts / 1000.0, 3)} mJ.", "চার্জ Q = C × V = ${bdFmt(p.first * abs(s.volts))} µC; শক্তি E = ½ C V² = ${bdFmt(0.5 * p.first * s.volts * s.volts / 1000.0, 3)} mJ।"),
         )
         BoardKind.NETTAG -> listOf(
@@ -1255,7 +1274,7 @@ private fun bdWhy(p: BoardPart, s: PartState): List<String> {
             t("Join a NOT gate from Q back to D and Q flips at every clock edge: the clock is divided by 2. Take the next flip-flop's CK from Q and the two count.", "Q থেকে একটা NOT গেট দিয়ে D-তে ফিরিয়ে দিন, তাহলে প্রতি ক্লকে Q উল্টে যায়: ক্লক ২ ভাগ হয়। পরের ফ্লিপ-ফ্লপের CK Q থেকে নিলে দুটো মিলে গোনে।"),
         )
         BoardKind.INDUCTOR -> listOf(
-            t("In steady DC an inductor is like a wire: $i runs through, almost no voltage over it.", "স্থির DC-তে ইন্ডাক্টর তারের মতো: $i যায়, এর উপর প্রায় কোনো ভোল্টেজ থাকে না।"),
+            t("Press Play: the current of an inductor grows in time (I = Vs ÷ R × (1 − e^(−t × R ÷ L))). Now $i runs through; once it has grown, the inductor is like a wire.", "চালান চাপলে ইন্ডাক্টরের কারেন্ট সময় ধরে বাড়ে (I = Vs ÷ R × (1 − e^(−t × R ÷ L)))। এখন $i যাচ্ছে; বেড়ে শেষ হলে ইন্ডাক্টর তারের মতো।"),
             t("Stored energy E = ½ L I² = ${bdFmt(0.5 * p.first * s.amps * s.amps, 4)} mJ.", "জমা শক্তি E = ½ L I² = ${bdFmt(0.5 * p.first * s.amps * s.amps, 4)} mJ।"),
         )
         else -> bdWhyMore(p, s, v, i)
@@ -1411,7 +1430,7 @@ private fun boardTips(parts: List<BoardPart>, state: BoardState): List<Pair<Stri
         out.add(t("AC parts work with RMS volts as steady values: there is no waveform, no ripple and no frequency effect.", "AC পার্ট RMS ভোল্টকে স্থির মান ধরে চলে: কোনো ওয়েভফর্ম, রিপল বা ফ্রিকোয়েন্সির প্রভাব নেই।") to false)
     }
     if (parts.any { it.kind == BoardKind.CAPACITOR || it.kind == BoardKind.INDUCTOR }) {
-        out.add(t("Steady DC is shown: a capacitor passes no current once charged, an inductor acts as a wire.", "স্থির DC দেখানো হচ্ছে: চার্জ হওয়ার পর ক্যাপাসিটর কারেন্ট দেয় না, ইন্ডাক্টর তারের মতো কাজ করে।") to false)
+        out.add(t("Capacitors and inductors follow time: press Play and watch them. The ms button empties them; the × button changes the speed (×0.01 is slow motion).", "স্থির DC দেখানো হচ্ছে: চার্জ হওয়ার পর ক্যাপাসিটর কারেন্ট দেয় না, ইন্ডাক্টর তারের মতো কাজ করে।") to false)
     }
     return out
 }
@@ -1521,7 +1540,43 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         }
         map
     }
-    val state = remember(partList, pieces, pinKey) { CircuitSolver.solve(partList, pieces, pinHigh) }
+    val steadyState = remember(partList, pieces, pinKey) { CircuitSolver.solve(partList, pieces, pinHigh) }
+    // v0.1.339: with a capacitor or an inductor on the board the circuit is solved step by step in time (backward Euler);
+    // [dynV] keeps the volts of every capacitor and [dynI] the amperes of every inductor between the steps
+    val reactive = remember(partList) { partList.any { it.kind == BoardKind.CAPACITOR || it.kind == BoardKind.INDUCTOR } }
+    var simRate by remember { mutableStateOf(1.0) }
+    var simTime by remember { mutableStateOf(0.0) }
+    var dynState by remember { mutableStateOf<BoardState?>(null) }
+    val dynV = remember { HashMap<Int, Double>() }
+    val dynI = remember { HashMap<Int, Double>() }
+    val pinNow = rememberUpdatedState(pinHigh)
+    LaunchedEffect(running, partList, pieces, simRate, reactive) {
+        if (!reactive) { dynState = null; dynV.clear(); dynI.clear(); simTime = 0.0; return@LaunchedEffect }
+        val ids = partList.map { it.id }.toSet()
+        dynV.keys.retainAll(ids); dynI.keys.retainAll(ids)
+        fun step(dt: Double) {
+            val solved = CircuitSolver.solve(partList, pieces, pinNow.value, BoardDyn(dt, dynV, dynI))
+            for (p in partList) {
+                val ps = solved.parts[p.id] ?: continue
+                if (p.kind == BoardKind.CAPACITOR) dynV[p.id] = ps.volts else if (p.kind == BoardKind.INDUCTOR) dynI[p.id] = ps.amps
+            }
+            dynState = solved
+        }
+        // a tiny first step keeps the charge as it is and shows the picture of this moment
+        step(1e-6)
+        if (!running) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val total = ((now - last) / 1_000_000_000.0).coerceIn(0.0, 0.05) * simRate
+            last = now
+            if (total > 0.0) {
+                step(total / 2.0); step(total / 2.0)
+                simTime += total
+            }
+        }
+    }
+    val state = if (reactive && dynState != null) dynState!! else steadyState
     val tips = remember(partList, state) { boardTips(partList, state) }
     // v0.1.292: the points where three or more ends meet get a junction dot
     val joints = remember(partList, pieces) {
@@ -1817,6 +1872,16 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 if (partList.any { it.kind == BoardKind.BUZZER || it.kind == BoardKind.SPEAKER }) BdSmallButton(if (muted) t("Sound OFF", "সাউন্ড বন্ধ") else t("Sound ON", "সাউন্ড চালু"), lit = !muted) { muted = !muted; BoardSound.setMuted(context, muted) }
                 Spacer(Modifier.width(4.dp))
                 BdSmallButton(if (running) t("Pause", "থামান") else t("Play", "চালান"), lit = !running) { running = !running }
+                if (reactive) {
+                    // v0.1.339: the speed of the time of capacitors and inductors, the time shown, and a button that empties them
+                    BdSmallButton("×" + bdFmt(simRate, 2)) {
+                        simRate = when { simRate >= 100.0 -> 0.01; simRate >= 10.0 -> 100.0; simRate >= 1.0 -> 10.0; simRate >= 0.1 -> 1.0; else -> 0.1 }
+                    }
+                    BdSmallButton(bdFmt(simTime * 1000.0, 1) + " ms") {
+                        dynV.clear(); dynI.clear(); simTime = 0.0
+                        dynState = CircuitSolver.solve(partList, pieces, pinNow.value, BoardDyn(1e-6, dynV, dynI))
+                    }
+                }
                 BdSmallButton(t("Undo", "আগের ধাপ") + if (undoCount > 0) " $undoCount" else "") {
                     if (undo.isNotEmpty()) {
                         val back = undo.removeAt(undo.size - 1)
@@ -2196,8 +2261,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         }
                     }
                     // v0.1.306: what a sensor feels is set with a slider; the resistance and the whole circuit follow at once
-                    if (part.kind == BoardKind.POT || part.kind == BoardKind.LDR || part.kind == BoardKind.THERMISTOR) {
-                        val caption = when (part.kind) { BoardKind.POT -> t("POSITION", "অবস্থান"); BoardKind.LDR -> t("LIGHT", "আলো"); else -> t("TEMPERATURE", "তাপমাত্রা") }
+                    if (part.kind == BoardKind.POT || part.kind == BoardKind.POT3 || part.kind == BoardKind.LDR || part.kind == BoardKind.THERMISTOR) {
+                        val caption = when (part.kind) { BoardKind.POT, BoardKind.POT3 -> t("POSITION", "অবস্থান"); BoardKind.LDR -> t("LIGHT", "আলো"); else -> t("TEMPERATURE", "তাপমাত্রা") }
                         val unit = if (part.kind == BoardKind.THERMISTOR) " °C" else " %"
                         val low = if (part.kind == BoardKind.THERMISTOR) -20.0 else 0.0
                         val high = if (part.kind == BoardKind.THERMISTOR) 120.0 else 100.0

@@ -19,6 +19,7 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
     BUZZER("buz", 5.0, 25.0),      // rated volts, rated current in mA
     // v0.1.306: sensors; each is a resistance that follows what it feels (steady DC models, not data sheets)
     POT("pot", 10000.0, 50.0),         // two-pin pot (rheostat): ohm in all, position in percent
+    POT3("pot3", 10000.0, 50.0),       // v0.1.339: three-pin pot (pins 1, 3 and the wiper): ohm in all, wiper position in percent from pin 1 towards pin 3
     LDR("ldr", 100000.0, 50.0),        // light sensor: ohm in the dark, light in percent
     THERMISTOR("ntc", 10000.0, 25.0),  // NTC: ohm at 25 C, temperature in C (B = 3950)
     // v0.1.314: a clock (the output of a 555 in astable mode): a square wave between pin A (out) and pin B (ground); frequency in Hz, high time in percent
@@ -88,7 +89,7 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
             mapOf(
                 BRIDGE to four, TRANSFORMER to four, RELAY to four,
                 NPN to three, PNP to three, NMOS to three,
-                OPAMP to amp, REG7805 to amp,
+                OPAMP to amp, REG7805 to amp, POT3 to amp,
                 SEG7 to listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3),
                 // 555: pins 1 to 4 down the left side, 5 to 8 up the right side
                 IC555 to listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3, 4 to 3, 4 to 2, 4 to 1, 4 to 0),
@@ -97,6 +98,9 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
         }
     }
 }
+
+/** v0.1.339: what a capacitor and an inductor kept at the start of a time step: the volts of each capacitor (pin A to pin B) and the amperes of each inductor (A to B), by part id; [dt] is the step in seconds. */
+class BoardDyn(val dt: Double, val capV: Map<Int, Double>, val indI: Map<Int, Double>)
 
 /**
  * A part on the board. Pin A stands on the grid point ([x], [y]); pin B is two grid steps away in the direction of
@@ -157,6 +161,7 @@ data class BoardState(
 }
 
 object CircuitSolver {
+    
     /** A wire, a closed switch and an inductor (steady DC) are taken as this small resistance. */
     private const val WIRE_OHM = 0.001
     /** An open switch, a capacitor (steady DC) and an LED that does not conduct leak this little (1 gigaohm). */
@@ -169,7 +174,7 @@ object CircuitSolver {
 
     /** The resistance a lamp, a motor, a buzzer or a sensor is taken as, from its rated values or from what it feels. */
     fun loadOhm(part: BoardPart): Double = when (part.kind) {
-        BoardKind.POT -> part.first * part.second.coerceIn(0.0, 100.0) / 100.0
+        BoardKind.POT, BoardKind.POT3 -> part.first * part.second.coerceIn(0.0, 100.0) / 100.0
         // Full light takes the resistance down to a thousandth of the dark value, on a log scale
         BoardKind.LDR -> part.first * Math.pow(10.0, -3.0 * part.second.coerceIn(0.0, 100.0) / 100.0)
         BoardKind.THERMISTOR -> { val kelvin = part.second + 273.15; if (kelvin <= 1.0) 1e9 else part.first * Math.exp(NTC_B * (1.0 / kelvin - 1.0 / 298.15)) }
@@ -272,6 +277,12 @@ object CircuitSolver {
                     }
                 }
             }
+            BoardKind.POT3 -> {
+                // Pins: end 1, end 2, wiper. The wiper splits the track; the position runs from end 1 (0 %) to end 2 (100 %)
+                val pos = p.second.coerceIn(0.0, 100.0) / 100.0
+                list.add(Branch(pn[0], pn[2], 1.0 / (p.first * pos).coerceAtLeast(WIRE_OHM), 0.0))
+                list.add(Branch(pn[2], pn[1], 1.0 / (p.first * (1.0 - pos)).coerceAtLeast(WIRE_OHM), 0.0))
+            }
             BoardKind.SEG7 -> {
                 if (ref >= 0) for (k in 0 until 4) list.add(Branch(pn[k], ref, LEAK, 0.0)) else list.add(Branch(pn[0], pn[1], LEAK, 0.0))
             }
@@ -319,7 +330,7 @@ object CircuitSolver {
     /**
      * [pinHigh] gives, by the id of a controller board, which of its four output pins are high at this moment.
      */
-    fun solve(parts: List<BoardPart>, wires: List<BoardWire>, pinHigh: Map<Int, BooleanArray> = emptyMap()): BoardState {
+    fun solve(parts: List<BoardPart>, wires: List<BoardWire>, pinHigh: Map<Int, BooleanArray> = emptyMap(), dyn: BoardDyn? = null): BoardState {
         // Every grid point with a pin or a wire end is a node
         val index = HashMap<Int, Int>()
         fun node(x: Int, y: Int): Int = index.getOrPut(y * 1000 + x) { index.size }
@@ -406,8 +417,10 @@ object CircuitSolver {
                             2 -> Branch(a, b, 1.0 / DIODE_OHM, -p.first / DIODE_OHM)
                             else -> Branch(a, b, LEAK, 0.0)
                         }
-                        BoardKind.CAPACITOR -> Branch(a, b, LEAK, 0.0)
-                        BoardKind.INDUCTOR -> Branch(a, b, 1.0 / WIRE_OHM, 0.0)
+                        // With a time step ([dyn]) both follow time (backward Euler): a capacitor is a conductance C/dt with a source from its old volts,
+                        // an inductor a conductance dt/L with a source from its old current; without it, the steady DC picture
+                        BoardKind.CAPACITOR -> if (dyn != null && dyn.dt > 0.0) { val g = p.first.coerceAtLeast(1e-6) * 1e-6 / dyn.dt; Branch(a, b, g, g * (dyn.capV[p.id] ?: 0.0)) } else Branch(a, b, LEAK, 0.0)
+                        BoardKind.INDUCTOR -> if (dyn != null && dyn.dt > 0.0) { val g = dyn.dt / (p.first.coerceAtLeast(1e-6) * 1e-3); Branch(a, b, g, -(dyn.indI[p.id] ?: 0.0)) } else Branch(a, b, 1.0 / WIRE_OHM, 0.0)
                         BoardKind.LED -> if (on[i]) Branch(a, b, 1.0 / LED_OHM, ledKnee(p) / LED_OHM) else Branch(a, b, LEAK, 0.0)
                         else -> Branch(a, b, 1.0 / loadOhm(p).coerceAtLeast(WIRE_OHM), 0.0)
                     })
@@ -483,6 +496,8 @@ object CircuitSolver {
                 p.kind == BoardKind.CLOCK -> states[p.id] = PartState(v, br.g * v - br.j, pinHigh[p.id]?.getOrNull(0) == true)
                 // v0.1.327: the rectifier shows the volts and the current of its DC side
                 p.kind == BoardKind.BRIDGE -> states[p.id] = PartState(volt[pins[i][2]] - volt[pins[i][3]], curOf(br, volt) + curOf(branches[start[i] + 1], volt), mode[i] != 0)
+                // v0.1.339: a three-pin pot shows the volts at the wiper against end 2 and the current end 1 gives
+                p.kind == BoardKind.POT3 -> states[p.id] = PartState(volt[pins[i][2]] - volt[pins[i][1]], curOf(br, volt))
                 p.kind == BoardKind.OPAMP || p.kind == BoardKind.REG7805 -> states[p.id] = PartState(v, -curOf(br, volt), mode[i] > 0 && (p.kind == BoardKind.REG7805 || mode[i] == 1))
                 p.kind == BoardKind.IC555 -> states[p.id] = PartState(v, -curOf(br, volt), pinHigh[p.id]?.getOrNull(0) == true)
                 p.kind == BoardKind.COUNTER -> {
