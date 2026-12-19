@@ -148,15 +148,25 @@ private fun RowScope.ElecStat(name: String, value: String, color: Color) = Colum
     BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(17, color, FontWeight.Bold))
 }
 
+/** v0.1.340: a stat box that is typed in (the number keypad opens), with its name over it and the colour of the value. */
+@Composable
+private fun RowScope.ElecStatEdit(name: String, value: String, color: Color, hint: String, onChange: (String) -> Unit) = Column(
+    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(1.dp),
+) {
+    BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+    ElecField(value, onChange, Modifier.fillMaxWidth(), hint = hint, color = color)
+}
+
 /** A small box to type in; [number] opens the number keyboard. */
 @Composable
-private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modifier, number: Boolean = true, hint: String = "") {
+private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modifier, number: Boolean = true, hint: String = "", color: Color = GColors.TextPrimary) {
     // v0.1.333: a number box takes its digits from the tools' keypad
     val pad = rememberNumberPad()
     NumberPadHost(pad, number, value, onChange, allowDot = true)
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true, readOnly = number,
-        textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontFamily = InterFamily),
+        textStyle = TextStyle(color = color, fontSize = if (color == GColors.TextPrimary) 12.sp else 16.sp, fontWeight = if (color == GColors.TextPrimary) FontWeight.Normal else FontWeight.Bold, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
         modifier = modifier.numberPadFocus(pad, number).height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 7.dp),
@@ -209,6 +219,9 @@ private fun ElecSlider(value: Float, min: Float, max: Float, color: Color, onCha
 private fun LiveCircuitCard() {
     var volt by remember { mutableStateOf(220f) }
     var ohmText by remember { mutableStateOf("40") }
+    // v0.1.340: which of the three stat boxes (1 volts, 2 amperes, 3 watts) is being typed in, and what it holds; 0 = none
+    var editing by remember { mutableStateOf(0) }
+    var editText by remember { mutableStateOf("") }
     var breaker by remember { mutableStateOf(0) }
     val breakers = listOf(6.0, 10.0, 16.0, 20.0, 32.0)
     val ohm = elecNum(ohmText)
@@ -223,6 +236,8 @@ private fun LiveCircuitCard() {
     // The place of the dots on the wire; it moves on with every frame, faster with more current
     val speed = rememberUpdatedState(cur)
     var phase by remember { mutableStateOf(0f) }
+    // v0.1.340: a calm running time in seconds that moves the wave of the source and the beat of the load
+    var tick by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
         while (true) {
@@ -230,6 +245,7 @@ private fun LiveCircuitCard() {
             val dt = ((now - last) / 1_000_000_000.0).toFloat().coerceIn(0f, 0.1f)
             last = now
             phase = (phase + dt * (speed.value.coerceIn(0.0, 40.0).toFloat() * 9f)) % 100_000f
+            tick = (tick + dt) % 3600f
         }
     }
 
@@ -261,33 +277,59 @@ private fun LiveCircuitCard() {
             // The source, with the sign of alternating voltage
             drawCircle(GColors.Surface, 20.dp.toPx(), Offset(x1, ym))
             drawCircle(ElecBlue, 20.dp.toPx(), Offset(x1, ym), style = Stroke(2.5.dp.toPx()))
-            val wave = Path().apply {
-                moveTo(x1 - 9.dp.toPx(), ym)
-                quadraticTo(x1 - 4.5.dp.toPx(), ym - 9.dp.toPx(), x1, ym)
-                quadraticTo(x1 + 4.5.dp.toPx(), ym + 9.dp.toPx(), x1 + 9.dp.toPx(), ym)
+            // v0.1.340: a soft ring breathes round the source and the wave runs inside it
+            drawCircle(ElecBlue.copy(alpha = 0.22f), (26f + 5f * Math.abs(Math.sin(tick * 1.6))).toFloat().dp.toPx(), Offset(x1, ym), style = Stroke(2.dp.toPx()))
+            val wave = Path()
+            for (k in 0..24) {
+                val wx = x1 - 12.dp.toPx() + 24.dp.toPx() * k / 24f
+                val wy = ym - 8.dp.toPx() * Math.sin(k / 24.0 * 2.0 * Math.PI * 1.5 - tick * 4.0).toFloat()
+                if (k == 0) wave.moveTo(wx, wy) else wave.lineTo(wx, wy)
             }
             drawPath(wave, ElecBlueSoft, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
             // The load: a lamp whose glow follows the power (full at 2 kW)
-            val glow = (power / 2000.0).coerceIn(0.0, 1.0).toFloat()
+            val glowBase = (power / 2000.0).coerceIn(0.0, 1.0).toFloat()
+            // the glow breathes, quicker with more power; with no current it stays still
+            val glow = if (ready && cur > 0.0) (glowBase * (0.85f + 0.15f * Math.sin(tick * (2.0 + 4.0 * glowBase)).toFloat())).coerceIn(0f, 1f) else glowBase
             drawCircle(GColors.Amber.copy(alpha = 0.08f + 0.20f * glow), (22f + 20f * glow).dp.toPx(), Offset(x2, ym))
             drawCircle(GColors.Amber.copy(alpha = 0.16f + 0.30f * glow), (19f + 9f * glow).dp.toPx(), Offset(x2, ym))
             drawCircle(GColors.Surface, 18.dp.toPx(), Offset(x2, ym))
             drawCircle(GColors.Amber, 18.dp.toPx(), Offset(x2, ym), style = Stroke(2.5.dp.toPx()))
             drawCircle(GColors.Amber.copy(alpha = 0.25f + 0.75f * glow), 7.dp.toPx(), Offset(x2, ym))
+            if (ready && cur > 0.0) {
+                // small spokes turn round the centre while the load works
+                val turn = tick * (1.5 + 4.0 * glowBase)
+                for (k in 0 until 4) {
+                    val a = turn + k * Math.PI / 2.0
+                    drawLine(GColors.Amber.copy(alpha = 0.6f), Offset(x2 + (9.dp.toPx() * Math.cos(a)).toFloat(), ym + (9.dp.toPx() * Math.sin(a)).toFloat()), Offset(x2 + (14.dp.toPx() * Math.cos(a)).toFloat(), ym + (14.dp.toPx() * Math.sin(a)).toFloat()), 2.dp.toPx(), StrokeCap.Round)
+                }
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ElecStat(t("VOLTAGE", "ভোল্টেজ"), elecFmt(volt.toDouble(), 0) + " V", ElecBlueSoft)
-            ElecStat(t("CURRENT", "কারেন্ট"), if (ready) elecFmt(cur) + " A" else "–", tone)
-            ElecStat(t("POWER", "পাওয়ার"), if (ready) elecFmt(power, 0) + " W" else "–", GColors.AmberText)
+            // v0.1.340: all three are typed; the volts keep the resistance, the amperes and the watts change the resistance (R = V ÷ A, R = V² ÷ W)
+            ElecStatEdit(t("VOLTAGE (V)", "ভোল্টেজ (V)"), if (editing == 1) editText else elecFmt(volt.toDouble()), ElecBlueSoft, "V") { typed ->
+                editing = 1; editText = typed.take(8)
+                val n = elecNum(editText)
+                if (n > 0.0) volt = n.toFloat()
+            }
+            ElecStatEdit(t("CURRENT (A)", "কারেন্ট (A)"), if (editing == 2) editText else if (ready) elecFmt(cur) else "", tone, "A") { typed ->
+                editing = 2; editText = typed.take(8)
+                val n = elecNum(editText)
+                if (n > 0.0 && volt > 0f) ohmText = elecFmt(volt / n, 4)
+            }
+            ElecStatEdit(t("POWER (W)", "পাওয়ার (W)"), if (editing == 3) editText else if (ready) elecFmt(power) else "", GColors.AmberText, "W") { typed ->
+                editing = 3; editText = typed.take(8)
+                val n = elecNum(editText)
+                if (n > 0.0 && volt > 0f) ohmText = elecFmt(volt.toDouble() * volt / n, 4)
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Drag the voltage", "ভোল্টেজ টানুন"), modifier = Modifier.weight(1f), style = label(11, GColors.TextSecondary))
             BasicText("100 V – 280 V", style = label(11, GColors.TextSecondary))
         }
-        ElecSlider(volt, 100f, 280f, ElecBlue) { volt = Math.round(it).toFloat() }
+        ElecSlider(volt, 100f, 280f, ElecBlue) { volt = Math.round(it).toFloat(); editing = 0 }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(t("Load resistance (Ω)", "লোডের রেজিস্ট্যান্স (Ω)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
-            ElecField(ohmText, { ohmText = it.take(8) }, Modifier.width(84.dp), hint = "Ω")
+            ElecField(ohmText, { ohmText = it.take(8); editing = 0 }, Modifier.width(84.dp), hint = "Ω")
         }
         BasicText(t("Breaker (MCB)", "ব্রেকার (MCB)"), style = label(11, GColors.TextSecondary))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

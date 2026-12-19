@@ -188,3 +188,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.338 (versionCode 496).
 - Not done: no cap/inductor effect on the controller program timing; the PCB export of POT3 uses the generic 3-pad layout; AC part is still RMS-steady.
 - Version 0.1.339 (versionCode 497).
+- Tested here: bracket balance 0/0 only. UI not compiled, not tested on a phone.
+- Version 0.1.340 (versionCode 498).
