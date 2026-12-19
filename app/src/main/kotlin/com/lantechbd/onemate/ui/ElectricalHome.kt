@@ -918,6 +918,8 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
     val safeLive = remember { SafeState() }
     val safeHouse = remember { SafeState() }
     val proEdit = remember { LabEdit() }
+    // v0.1.354.1: a tap on an empty place of the page closes the number keypad (the Lab keypad and the keypad of a number box)
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LabEditPad(proEdit)
     Column(
         modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
@@ -928,7 +930,11 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
     ) {
         // v0.1.317: no row of page words; the four squares right of the download icon open the list of pages
         ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
-        Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage)
+                .pointerInput(Unit) { detectTapGestures { proEdit.key = null; proEdit.text = ""; focusManager.clearFocus() } },
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             LiveCircuitCard { live = it }
             // v0.1.344: the Circuit Lab of the Ohm page; its mains block takes the volts of the live circuit
             ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন")) {

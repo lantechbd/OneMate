@@ -1504,6 +1504,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var handleTop by remember { mutableStateOf(0f) }
     var fullBoard by remember { mutableStateOf(false) }
     val pageScroll = rememberScrollState()
+    val proEdit = remember { LabEdit() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val density = LocalDensity.current
     val screenPx = LocalConfiguration.current.screenHeightDp * density.density
     androidx.compose.runtime.LaunchedEffect(fullBoard) { BoardFull.on = fullBoard }
@@ -1776,7 +1778,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
 
             // v0.1.310.1: the page words and the title stay in place; everything below them (parts, board, readings) scrolls up
             Column(
-                Modifier.weight(1f).fillMaxWidth().then(if (!fullBoard) Modifier.verticalScroll(pageScroll) else Modifier),
+                Modifier.weight(1f).fillMaxWidth().then(if (!fullBoard) Modifier.verticalScroll(pageScroll) else Modifier)
+                    // v0.1.354.1: a tap on an empty place of the page closes the number keypad
+                    .pointerInput(Unit) { detectTapGestures { proEdit.key = null; proEdit.text = ""; focusManager.clearFocus() } },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
             // The parts, in two rows; the last box turns the row to the logic parts and back
@@ -2385,7 +2389,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
             }
             // v0.1.342: sections of the Ohm page: the picked resistor, and wire, cost, protection and UPS for the power of the board
-            if (!fullBoard) BoardProCards(partList, wireList, state, selected)
+            if (!fullBoard) BoardProCards(partList, wireList, state, selected, proEdit)
             // Room under the last line, so the end of the page can be pulled fully into view
             if (!fullBoard) Spacer(Modifier.height(96.dp))
             }

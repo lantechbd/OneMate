@@ -220,3 +220,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.353 (versionCode 512).
 - Not done: transistor gain (hFE; the board's transistor has no gain), non-contact voltage, dB, true waveform, audible beep (a BEEP flag shows on the screen), the meter is not a part you drag on the board.
 - Version 0.1.354 (versionCode 513).
+- Tested: bracket balance 0/0 only. Not compiled, not tested on a phone.
+- Version 0.1.354.1 (versionCode 514).

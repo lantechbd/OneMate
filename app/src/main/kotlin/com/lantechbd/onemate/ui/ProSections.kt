@@ -239,8 +239,7 @@ private fun BoardStressCard(parts: List<BoardPart>, state: BoardState) {
  * the market value and the watt rating) and for the power of the whole board (the supplies: batteries and AC sources).
  */
 @Composable
-internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.onemate.engine.BoardWire>, state: BoardState, selectedId: Int?) {
-    val edit = remember { LabEdit() }
+internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.onemate.engine.BoardWire>, state: BoardState, selectedId: Int?, edit: LabEdit) {
     val safe = remember { SafeState() }
     val resistor = remember { ResistorState() }
     val picked = parts.firstOrNull { it.id == selectedId }
