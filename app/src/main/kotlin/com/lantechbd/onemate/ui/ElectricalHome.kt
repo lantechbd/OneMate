@@ -79,6 +79,9 @@ private val ElecBlueSoft = Color(0xFF8FB4F0)
 /** [kind] (v0.1.347): 0 other, 1 lights, 2 sockets, 3 cooking / laundry, 4 AC / heater, 5 storage water heater, 6 motor (see HouseDemand). */
 private data class LoadItem(val name: String, val count: String, val watts: String, val hours: String, val kind: Int = 0)
 
+/** One slab of the bill (v0.1.349): the upper limit in units (empty for the last slab) and the rate of its units. */
+private data class SlabRow(val to: String, val rate: String)
+
 /** The rows of the house load, kept on the phone between visits. */
 private object ElecHomeStore {
     private const val PREFS = "elec_home"
@@ -102,6 +105,21 @@ private object ElecHomeStore {
             if (f.size == 4) LoadItem(f[0], f[1], f[2], f[3]) else if (f.size == 5) LoadItem(f[0], f[1], f[2], f[3], (f[4].toIntOrNull() ?: 0).coerceIn(0, 6)) else null
         }
         return if (rows.isEmpty()) defaults() else rows
+    }
+
+    /** v0.1.349: the slab tariff: whether it is on, and its rows (the last row has no upper limit). */
+    fun loadTariff(context: Context): Pair<Boolean, List<SlabRow>> {
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val rows = (sp.getString("slabs", null) ?: "").split('\n').mapNotNull { line ->
+            val f = line.split('\t')
+            if (f.size == 2) SlabRow(f[0], f[1]) else null
+        }
+        return sp.getBoolean("slab_on", false) to (if (rows.size >= 2) rows else listOf(SlabRow("100", ""), SlabRow("200", ""), SlabRow("", "")))
+    }
+
+    fun saveTariff(context: Context, on: Boolean, rows: List<SlabRow>) {
+        val text = rows.joinToString("\n") { r -> listOf(r.to, r.rate).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') } }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("slab_on", on).putString("slabs", text).apply()
     }
 
     fun save(context: Context, rows: List<LoadItem>) {
@@ -423,6 +441,11 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val acClassNames = listOf(t("Old / window", "পুরনো / উইন্ডো"), t("Normal split", "সাধারণ স্প্লিট"), t("Inverter", "ইনভার্টার"))
     val acTons = listOf(0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0)
     var priceText by remember { mutableStateOf("") }
+    // v0.1.349: a price for each block of units
+    val tariff0 = remember { ElecHomeStore.loadTariff(context) }
+    var slabOn by remember { mutableStateOf(tariff0.first) }
+    val slabs = remember { mutableStateListOf<SlabRow>().apply { addAll(tariff0.second) } }
+    fun saveSlabs() = ElecHomeStore.saveTariff(context, slabOn, slabs.toList())
     fun change(i: Int, item: LoadItem) {
         rows[i] = item
         ElecHomeStore.save(context, rows.toList())
@@ -441,6 +464,11 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val kindNames = listOf(t("Other", "অন্যান্য"), t("Lights", "বাতি"), t("Sockets", "সকেট"), t("Cooking/laundry", "রান্না/ধোয়া"), t("AC/heater", "এসি/হিটার"), t("Water heater", "গিজার"), t("Motor", "মোটর"))
     val units = rows.sumOf { elecNum(it.count) * elecNum(it.watts) * elecNum(it.hours).coerceAtMost(24.0) } * 30.0 / 1000.0
     val price = elecNum(priceText)
+    val slabTos = slabs.dropLast(1).map { elecNum(it.to) }
+    val slabRates = slabs.map { elecNum(it.rate) }
+    val slabUnits = com.lantechbd.onemate.engine.SlabBill.unitsIn(units, slabTos)
+    val billText = if (slabOn) (if (slabRates.any { it > 0.0 }) elecFmt(com.lantechbd.onemate.engine.SlabBill.bill(units, slabTos, slabRates), 0) else "–")
+        else if (price > 0.0) elecFmt(units * price, 0) else "–"
     // v0.1.342: the max demand of the house goes to the protection and UPS sections below
     SideEffect { onTotals(LiveVals(volt, amp, used, if (amp > 0.0) volt / amp else 0.0)) }
     val bars = listOf(Color(0xFF2F6FE0), Color(0xFF0E9E94), Color(0xFF1E9E58), Color(0xFF6E9A12), Color(0xFFB78A1E), Color(0xFFC03FB6), Color(0xFFE8641B), Color(0xFF6D45D1))
@@ -594,11 +622,48 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                 else -> elecFmt(size, 0) + " A"
             }, ElecBlueSoft)
             ElecStat(t("UNITS / MONTH", "ইউনিট / মাস"), elecFmt(units, 0) + " kWh", GColors.TextPrimary)
-            ElecStat(t("BILL / MONTH", "বিল / মাস"), if (price > 0.0) elecFmt(units * price, 0) else "–", GColors.AmberText)
+            ElecStat(t("BILL / MONTH", "বিল / মাস"), billText, GColors.AmberText)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // v0.1.349: one price for every unit, or a price for each block of units (slabs)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(false to t("One price", "একই দাম"), true to t("By slabs", "স্ল্যাব অনুযায়ী")).forEach { (on, name) ->
+                Box(
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (slabOn == on) GColors.Amber else GColors.SurfaceHigh).clickable { slabOn = on; saveSlabs() },
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(name, maxLines = 1, style = label(12, if (slabOn == on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+            }
+        }
+        if (!slabOn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Price of one unit (kWh)", "এক ইউনিটের (kWh) দাম"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
             ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = t("optional", "ঐচ্ছিক"))
+        } else {
+            BasicText(t("Type the last unit of each slab and its price. The last row has no limit.", "প্রতিটি স্ল্যাবের শেষ ইউনিট ও তার দাম লিখুন। শেষ সারির কোনো সীমা নেই।"), style = label(11, GColors.TextSecondary))
+            slabs.forEachIndexed { i, row ->
+                val last = i == slabs.size - 1
+                val from = if (i == 0) 0.0 else slabTos.getOrElse(i - 1) { 0.0 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(if (last) t("Above ", "এর উপরে ") + elecFmt(slabTos.maxOrNull() ?: 0.0, 0) else elecFmt(from, 0) + " → ", style = label(12, GColors.TextSecondary), modifier = Modifier.width(if (last) 96.dp else 52.dp))
+                    if (!last) ElecField(row.to, { slabs[i] = row.copy(to = it.take(6)); saveSlabs() }, Modifier.width(66.dp), hint = t("to", "পর্যন্ত"))
+                    BasicText(t("units at", "ইউনিট, দাম"), style = label(11, GColors.TextSecondary), modifier = Modifier.weight(1f))
+                    ElecField(row.rate, { slabs[i] = row.copy(rate = it.take(7)); saveSlabs() }, Modifier.width(72.dp), hint = t("price", "দাম"))
+                    if (!last && slabs.size > 2) Box(
+                        Modifier.size(width = 26.dp, height = 32.dp).clip(RoundedCornerShape(8.dp)).clickable { slabs.removeAt(i); saveSlabs() },
+                        contentAlignment = Alignment.Center,
+                    ) { SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, GColors.TextSecondary, 2.2f) }
+                    else Spacer(Modifier.width(26.dp))
+                }
+                if (units > 0.0 && slabUnits.getOrElse(i) { 0.0 } > 0.0 && slabRates.getOrElse(i) { 0.0 } > 0.0) BasicText(
+                    elecFmt(slabUnits[i], 1) + " × " + elecFmt(slabRates[i], 2) + " = " + elecFmt(slabUnits[i] * slabRates[i], 0),
+                    style = label(11, GColors.TextSecondary), modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            RefButton(t("+ Add a slab", "+ স্ল্যাব যোগ"), {
+                // The new slab goes before the last one, with a limit 100 units above the one before it
+                val before = slabs.dropLast(1).map { elecNum(it.to) }.maxOrNull() ?: 0.0
+                slabs.add(slabs.size - 1, SlabRow(elecFmt(before + 100.0, 0), ""))
+                saveSlabs()
+            }, Modifier.fillMaxWidth(), filled = false)
+            BasicText(t("Each block of units is charged at the price of its own slab. Real bills may add demand charge, VAT and other charges; this is the energy charge only.", "ইউনিটের প্রতিটি অংশ নিজের স্ল্যাবের দামে ধরা হয়। আসল বিলে ডিমান্ড চার্জ, ভ্যাট ও অন্য চার্জ যোগ হতে পারে; এটা শুধু বিদ্যুৎ-ইউনিটের চার্জ।"), style = label(11, GColors.TextSecondary))
         }
         BasicText(
             t(

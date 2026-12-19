@@ -208,3 +208,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.347 (versionCode 506).
 - Tested here: bracket balance 0/0 only. UI not compiled, not tested on a phone.
 - Version 0.1.348 (versionCode 507).
+- The Running cost card of the sections below still has one price only.
+- Version 0.1.349 (versionCode 508).
