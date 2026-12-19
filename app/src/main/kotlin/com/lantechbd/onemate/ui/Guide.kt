@@ -74,6 +74,10 @@ private fun GuideScreen(onDone: () -> Unit) {
             tApp("Swipe sideways over the number keys to change between Basic and Scientific.", "নম্বর কী-এর উপর পাশে সোয়াইপ করলে বেসিক ও সায়েন্টিফিক বদলায়।"),
         ) { SwitchArt(it) },
         GuidePage(
+            tApp("Pages in a row", "পেজ এক সারিতে"),
+            tApp("Tap a word at the top, or swipe, to go to Convert, Electrical, Electronics or CNC.", "উপরের শব্দে চাপুন বা সোয়াইপ করুন: কনভার্ট, ইলেকট্রিক্যাল, ইলেকট্রনিক্স, CNC।"),
+        ) { PagesArt(it) },
+        GuidePage(
             tApp("Everything is in More", "সব আছে মোর-এ"),
             tApp("Tap the four squares to open every mode and tool.", "চার-ঘর কী চাপলে সব মোড ও টুল খোলে।"),
         ) { MoreArt(it) },
@@ -91,8 +95,12 @@ private fun GuideScreen(onDone: () -> Unit) {
         ) { HandArt(it) },
         GuidePage(
             tApp("A mouse on the screen", "স্ক্রিনে মাউস"),
-            tApp("The mouse key brings out a pointer with a touch pad. Tap the key again to put it away.", "মাউস কী চাপলে টাচ প্যাডসহ পয়েন্টার আসে। আবার চাপলে চলে যায়।"),
+            tApp("The mouse key, or the mouse sign on a tool page, brings out a pointer with a touch pad. Tap again to put it away.", "মাউস কী বা টুল পেজের মাউস চিহ্ন চাপলে টাচ প্যাডসহ পয়েন্টার আসে। আবার চাপলে চলে যায়।"),
         ) { MouseArt(it) },
+        GuidePage(
+            tApp("Number keypad", "নম্বর কিপ্যাড"),
+            tApp("Tap a number box and this keypad opens, not the phone keyboard. Next jumps to the following box.", "সংখ্যার বক্সে চাপলে ফোনের কিবোর্ড নয়, এই কিপ্যাড খোলে। Next চাপলে পরের বক্সে যায়।"),
+        ) { NumberPadArt(it) },
         GuidePage(
             tApp("The top bar", "উপরের বার"),
             tApp("Your tools are one tap away. See this guide again in Settings, under Keypad.", "দরকারি জিনিস এক চাপেই। গাইডটি আবার দেখতে সেটিংসের কিপ্যাড অংশে যান।"),
@@ -195,8 +203,7 @@ private fun Finger(x: Dp, y: Dp, pressed: Boolean = false) {
 private fun ArtBox(modifier: Modifier, lit: Boolean = false, content: @Composable () -> Unit = {}) {
     val shape = RoundedCornerShape(10.dp)
     Box(
-        modifier.clip(shape).background(if (lit) GColors.Amber.copy(alpha = 0.2f) else GColors.Surface)
-            .border(1.dp, if (lit) GColors.Amber else Color.Transparent, shape),
+        modifier.clip(shape).background(if (lit) GColors.Amber.copy(alpha = 0.28f) else GColors.Surface),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -229,8 +236,9 @@ private fun SwitchArt(time: Float) {
     val turned = away - back
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ArtBox(Modifier.size(96.dp, 30.dp), lit = turned < 0.5f) { Label(tApp("Basic", "বেসিক")) }
-            ArtBox(Modifier.size(96.dp, 30.dp), lit = turned >= 0.5f) { Label(tApp("Scientific", "সায়েন্টিফিক")) }
+            ArtBox(Modifier.size(76.dp, 30.dp), lit = turned < 0.5f) { Label(tApp("Basic", "বেসিক")) }
+            ArtBox(Modifier.size(90.dp, 30.dp), lit = turned >= 0.5f) { Label(tApp("Scientific", "সায়েন্টিফিক")) }
+            ArtBox(Modifier.size(70.dp, 30.dp)) { Label(tApp("Convert", "কনভার্ট"), 11, GColors.TextSecondary) }
         }
         Spacer(Modifier.height(24.dp))
         Box(Modifier.size(240.dp, 180.dp).clipToBounds()) {
@@ -353,18 +361,78 @@ private fun HandArt(time: Float) {
     }
 }
 
-/** A tap on the mouse key brings the touch pad; the pointer follows the finger. */
+/** First the mouse key on the calculator, then the mouse sign on a tool page, each brings the touch pad; the pointer follows the finger. */
 @Composable
 private fun MouseArt(time: Float) {
-    val on = time > 0.25f
-    val move = span(time, 0.4f, 0.9f)
+    val second = time >= 0.5f
+    val local = if (second) (time - 0.5f) * 2f else time * 2f
+    val on = local > 0.3f
+    val move = span(local, 0.45f, 0.95f)
     Box(Modifier.fillMaxSize()) {
-        KeyStrip(if (time in 0.12f..0.35f) 3 else -1, Modifier.offset(y = 20.dp))
+        if (!second) KeyStrip(if (local in 0.14f..0.4f) 3 else -1, Modifier.offset(y = 20.dp))
+        else {
+            // A tool page header: the title on the left, the mouse sign in the box at the right
+            Row(Modifier.offset(y = 20.dp).width(ART_W), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                ArtBox(Modifier.weight(4f).height(40.dp)) { Label(tApp("Ohm's law", "ওমের সূত্র"), 13) }
+                ArtBox(Modifier.weight(1f).height(40.dp), lit = local in 0.14f..0.4f) { SvgIcon(MOUSE_ART, 18.dp, GColors.Amber, 1.8f) }
+            }
+        }
         if (on) {
             ArtBox(Modifier.offset(x = 50.dp, y = 160.dp).size(180.dp, 120.dp))
             Box(Modifier.offset(x = 60.dp + 140.dp * move, y = 130.dp - 40.dp * move)) { SvgIcon(POINTER_ART, 30.dp, GColors.Amber, 2f, fill = true) }
             Finger(90.dp + 100.dp * move, 240.dp - 30.dp * move, pressed = true)
-        } else Finger(163.dp, 44.dp + 20.dp * (1f - span(time, 0f, 0.14f)), pressed = time > 0.14f)
+        } else Finger(if (second) 250.dp else 163.dp, 44.dp + 20.dp * (1f - span(local, 0f, 0.28f)), pressed = local > 0.28f)
+    }
+}
+
+/** The page words at the top light up one after another and the page below slides to match. */
+@Composable
+private fun PagesArt(time: Float) {
+    val names = listOf(
+        tApp("Basic", "বেসিক"), tApp("Scientific", "সায়েন্টিফিক"), tApp("Convert", "কনভার্ট"),
+        tApp("Electrical", "ইলেকট্রিক্যাল"), tApp("Electronics", "ইলেকট্রনিক্স"), "CNC",
+    )
+    // The clock walks from the third word to the last one and rests on each
+    val step = (2 + (time * 4f).toInt()).coerceIn(2, names.lastIndex)
+    val within = (time * 4f) - (time * 4f).toInt()
+    val slide = span(within, 0f, 0.3f)
+    val start = (step - 1).coerceIn(0, names.size - 3)
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Three words are shown at a time, so each has room for its full name
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            (start..start + 2).forEach { i -> ArtBox(Modifier.weight(1f).height(34.dp), lit = i == step) { Label(names[i], 11, if (i == step) GColors.Amber else GColors.TextSecondary) } }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(170.dp).clipToBounds()) {
+            ArtBox(Modifier.fillMaxSize().offset(x = ART_W * (1f - slide) * 0.5f)) { Label(names[step], 20) }
+        }
+        Spacer(Modifier.height(20.dp))
+        SvgIcon(listOf("M5 12h14", "M13 6l6 6-6 6"), 36.dp, GColors.Amber, 2f)
+    }
+    if (within < 0.3f) Finger((((step - start) * 2 + 1) * 46).dp + 2.dp, 17.dp, pressed = within > 0.12f)
+}
+
+/** A tap on a number box opens the keypad from the bottom; digits are typed and Next lights the following box. */
+@Composable
+private fun NumberPadArt(time: Float) {
+    val open = span(time, 0.12f, 0.26f) - span(time, 0.92f, 1f)
+    val typed = "1250".take((span(time, 0.32f, 0.7f) * 4).toInt())
+    val second = time > 0.84f
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ArtBox(Modifier.fillMaxWidth().height(40.dp), lit = !second && time > 0.08f) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) { Label(typed + if (!second && time > 0.12f) "|" else "", 15) }
+            }
+            ArtBox(Modifier.fillMaxWidth().height(40.dp), lit = second) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) { Label(if (second) "|" else "", 15) }
+            }
+        }
+        Row(Modifier.offset(y = 120.dp + 190.dp * (1f - open)).width(ART_W), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            MiniKeys(listOf(listOf("7", "8", "9"), listOf("4", "5", "6"), listOf("1", "2", "3")), Modifier.weight(3f), keyH = 40.dp)
+            ArtBox(Modifier.weight(1f).height(132.dp), lit = time in 0.76f..0.86f) { Label("Next", 13, GColors.Amber) }
+        }
+        if (time in 0.04f..0.14f) Finger(60.dp, 20.dp + 4.dp, pressed = time > 0.08f)
+        if (time in 0.76f..0.86f) Finger(250.dp, 190.dp, pressed = true)
     }
 }
 
