@@ -37,6 +37,7 @@ object Pcb {
             PcbPadDef(0, 0.0, 0.0), PcbPadDef(1, 0.0, 7.62),
             PcbPadDef(2, 10.16, 0.0), PcbPadDef(3, 10.16, 2.54), PcbPadDef(4, 10.16, 5.08), PcbPadDef(5, 10.16, 7.62),
         )
+        kind.layout != null -> kind.layout!!.mapIndexed { k, o -> PcbPadDef(k, o.first * 2.54, o.second * 2.54) }
         kind.gate == 2 -> listOf(PcbPadDef(0, 0.0, 0.0), PcbPadDef(1, 0.0, 5.08), PcbPadDef(2, 7.62, 2.54))
         else -> listOf(PcbPadDef(0, 0.0, 0.0), PcbPadDef(1, pitch(kind), 0.0))
     }
@@ -65,6 +66,9 @@ object Pcb {
             val prefix = when (p.kind) {
                 BoardKind.RESISTOR -> "R"; BoardKind.CAPACITOR -> "C"; BoardKind.INDUCTOR -> "L"; BoardKind.LED -> "D"
                 BoardKind.LAMP -> "LA"; BoardKind.SWITCH -> "SW"; BoardKind.BATTERY -> "BT"; BoardKind.MOTOR -> "M"
+                BoardKind.AC -> "AC"; BoardKind.FUSE -> "F"; BoardKind.DIODE -> "D"; BoardKind.ZENER -> "DZ"; BoardKind.BUTTON -> "SW"
+                BoardKind.SPEAKER -> "LS"; BoardKind.VOLTMETER -> "VM"; BoardKind.AMMETER -> "AM"; BoardKind.TRANSFORMER -> "T"
+                BoardKind.BRIDGE -> "BR"; BoardKind.RELAY -> "K"; BoardKind.NPN, BoardKind.PNP, BoardKind.NMOS -> "Q"; BoardKind.SEG7 -> "DS"
                 BoardKind.BUZZER -> "BZ"; BoardKind.POT -> "RV"; BoardKind.LDR -> "LDR"; BoardKind.THERMISTOR -> "TH"
                 else -> "U"
             }

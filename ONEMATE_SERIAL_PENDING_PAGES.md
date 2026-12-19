@@ -160,3 +160,5 @@ On top of v0.1.320: item 25 decided by the owner: the download icon of the Conve
 - Not compiled, not tested on a phone. versionCode 482. Mouse (item 40) still not in.
 On top of v0.1.325.1. The owner does not need the thin handle under the Electronics board (it makes the board longer), so it is switched off: `BOARD_PULL_HANDLE = false` in ui/ElectronicsBoard.kt. Set it to true to bring it back; nothing else was removed (the full-screen arrow at the board corner stays).
 - Not compiled, not tested on a phone. versionCode 483. New parts (item 45) and mouse (item 40) not in.
+- Limits: AC is RMS only (no waveform, no ripple); transformer sides share one zero point; transistors are on/off; 555 has no capacitor timing, so no free-running blinker (use the 555 clock part); no examples were added for the new parts yet.
+- Open from the owner (not in this build): 46 file-menu-style tool bar, 47 drag/bend wires, 48 PCB export (SVG, HD PNG/JPG, sections, save and share), 51 app keypad for every value box, 52 refresh the old animations. Existing earlier: 40 mouse.

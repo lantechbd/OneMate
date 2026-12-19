@@ -35,16 +35,66 @@ enum class BoardKind(val code: String, val first: Double, val second: Double, va
     DFF("dff", 0.0, 0.0, 2),
     GROUND("gnd", 0.0, 0.0),       // v0.1.292: a ground mark with one pin; all ground marks of a board are one point
     NETTAG("tag", 1.0, 0.0),       // v0.1.307: a net tag with one pin; all tags with the same number ([first]) are one point, as if a wire joined them
-    CONTROLLER("mcu", 0.0, 0.0);   // a small controller board with its own 5 V and four output pins
+    CONTROLLER("mcu", 0.0, 0.0),   // a small controller board with its own 5 V and four output pins
+    // v0.1.327: power and AC. The AC source gives its RMS volts as a steady value (no waveform).
+    AC("ac", 12.0, 50.0),            // RMS volts, hertz
+    TRANSFORMER("trf", 10.0, 0.0),   // turns ratio primary : secondary
+    BRIDGE("brg", 0.7, 0.0),         // bridge rectifier: forward volts of each diode
+    FUSE("fuse", 1.0, 0.0),          // blows above this many amperes
+    // semiconductors (simple on/off models)
+    DIODE("dio", 0.7, 0.0),          // forward volts
+    ZENER("zen", 5.1, 0.7),          // breakdown volts, forward volts
+    NPN("npn", 0.7, 0.0),            // base-emitter volts
+    PNP("pnp", 0.7, 0.0),
+    NMOS("nmos", 2.0, 0.1),          // threshold volts, on resistance in ohm
+    // switch and output
+    BUTTON("btn", 0.0, 0.0),         // closed while pressed
+    RELAY("rel", 5.0, 100.0),        // coil volts, coil ohm
+    SEG7("seg", 0.0, 0.0),           // 7-segment digit from 4 inputs
+    SPEAKER("spk", 5.0, 80.0),       // rated volts, rated mA
+    VOLTMETER("vm", 1e7, 0.0),
+    AMMETER("am", 0.01, 0.0),
+    // ICs
+    OPAMP("opa", 0.0, 0.0),
+    REG7805("reg", 0.0, 0.0),
+    IC555("ic555", 0.0, 0.0),
+    COUNTER("cnt", 0.0, 0.0);
 
+    /** v0.1.327: the pins of a part with its own shape, as steps (right, down) from its first grid point; null for the older parts. */
+    val layout: List<Pair<Int, Int>>? get() = LAYOUTS[this]
     /** A part drawn as a block with more than two pins. */
-    val block: Boolean get() = gate == 2 || this == CONTROLLER
+    val block: Boolean get() = gate == 2 || this == CONTROLLER || layout != null
     /** How many grid steps the pins of the part reach to the right and down from its first pin (rot 0). */
-    val spanX: Int get() = if (this == CONTROLLER) 4 else if (gate == 2) 3 else if (this == GROUND || this == NETTAG) 0 else 2
-    val spanY: Int get() = if (this == CONTROLLER) 3 else if (gate == 2) 2 else 0
+    val spanX: Int get() = layout?.maxOf { it.first } ?: if (this == CONTROLLER) 4 else if (gate == 2) 3 else if (this == GROUND || this == NETTAG) 0 else 2
+    val spanY: Int get() = layout?.maxOf { it.second } ?: if (this == CONTROLLER) 3 else if (gate == 2) 2 else 0
+    /** The parts that read their inputs against the zero of the board, as the gates do. */
+    val usesRef: Boolean get() = gate > 0 || this == OPAMP || this == SEG7 || this == COUNTER
+    /** The group of the parts palette: 0 parts, 1 logic, 2 power and AC, 3 semiconductors, 4 switch and output, 5 ICs. */
+    val group: Int get() = when (this) {
+        AC, TRANSFORMER, BRIDGE, FUSE -> 2
+        DIODE, ZENER, NPN, PNP, NMOS -> 3
+        BUTTON, RELAY, SEG7, SPEAKER, VOLTMETER, AMMETER -> 4
+        OPAMP, REG7805, IC555, COUNTER -> 5
+        else -> if (gate > 0 || this == CONTROLLER || this == GROUND) 1 else 0
+    }
 
     companion object {
         fun of(code: String): BoardKind? = entries.firstOrNull { it.code == code }
+
+        private val LAYOUTS: Map<BoardKind, List<Pair<Int, Int>>> by lazy {
+            val four = listOf(0 to 0, 0 to 2, 3 to 0, 3 to 2)
+            val three = listOf(0 to 1, 3 to 0, 3 to 2)
+            val amp = listOf(0 to 0, 0 to 2, 3 to 1)
+            mapOf(
+                BRIDGE to four, TRANSFORMER to four, RELAY to four,
+                NPN to three, PNP to three, NMOS to three,
+                OPAMP to amp, REG7805 to amp,
+                SEG7 to listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3),
+                // 555: pins 1 to 4 down the left side, 5 to 8 up the right side
+                IC555 to listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3, 4 to 3, 4 to 2, 4 to 1, 4 to 0),
+                COUNTER to listOf(0 to 0, 0 to 2, 3 to 0, 3 to 1, 3 to 2, 3 to 3),
+            )
+        }
     }
 }
 
@@ -63,6 +113,7 @@ data class BoardPart(
      * Controller board: 5 V, ground, D1, D2, D3, D4. Blocks are not turned. A ground mark has one pin.
      */
     val pins: List<Pair<Int, Int>> get() = when {
+        kind.layout != null -> kind.layout!!.map { x + it.first to y + it.second }
         kind == BoardKind.CONTROLLER -> listOf(x to y, x to y + 3, x + 4 to y, x + 4 to y + 1, x + 4 to y + 2, x + 4 to y + 3)
         kind.gate == 2 -> listOf(x to y, x to y + 2, x + 3 to y + 1)
         kind == BoardKind.GROUND || kind == BoardKind.NETTAG -> listOf(x to y)
@@ -89,6 +140,8 @@ data class BoardState(
     val nodeVolts: Map<Int, Double> = emptyMap(), val nodeGroup: Map<Int, Int> = emptyMap(),
     /** v0.1.314: what the pins D and CK of every flip-flop read (true = 1), by part id. */
     val ffInputs: Map<Int, Pair<Boolean, Boolean>> = emptyMap(),
+    /** v0.1.327: what the input pins of a 7-segment digit, a counter and a 555 read, as bits, by part id (see [CircuitSolver.ic555Next]). */
+    val inBits: Map<Int, Int> = emptyMap(),
 ) {
     /** The voltage of the point ([x], [y]) against the point ([refX], [refY]), or null when the two are not joined by anything. */
     fun voltsAt(x: Int, y: Int, refX: Int, refY: Int): Double? {
@@ -118,14 +171,132 @@ object CircuitSolver {
         BoardKind.LDR -> part.first * Math.pow(10.0, -3.0 * part.second.coerceIn(0.0, 100.0) / 100.0)
         BoardKind.THERMISTOR -> { val kelvin = part.second + 273.15; if (kelvin <= 1.0) 1e9 else part.first * Math.exp(NTC_B * (1.0 / kelvin - 1.0 / 298.15)) }
         BoardKind.LAMP -> if (part.second > 0.0) part.first * part.first / part.second else 1e9
-        BoardKind.MOTOR, BoardKind.BUZZER -> if (part.second > 0.0) part.first / (part.second / 1000.0) else 1e9
+        BoardKind.MOTOR, BoardKind.BUZZER, BoardKind.SPEAKER -> if (part.second > 0.0) part.first / (part.second / 1000.0) else 1e9
         else -> part.first
     }
 
     private fun ledKnee(part: BoardPart): Double = part.first - part.second / 1000.0 * LED_OHM
 
     /** One branch: the current from [a] to [b] is g x (Va - Vb) - j. */
-    private class Branch(val a: Int, val b: Int, val g: Double, val j: Double)
+    private class Branch(val a: Int, val b: Int, val g: Double, val j: Double, val ca: Int = -1, val cb: Int = -1, val gm: Double = 0.0)
+
+    /** The current of a branch from its first to its second node; a controlled branch also follows the voltage between [Branch.ca] and [Branch.cb]. */
+    private fun curOf(br: Branch, volt: DoubleArray): Double =
+        br.g * (volt[br.a] - volt[br.b]) - br.j - (if (br.ca >= 0) br.gm * (volt[br.ca] - volt[br.cb]) else 0.0)
+
+    private const val DIODE_OHM = 0.5
+    private const val TR_ON_OHM = 0.3
+    private const val BASE_OHM = 5.0
+    private const val RELAY_ON_OHM = 0.05
+    private const val FUSE_OHM = 0.01
+    private const val AC_OHM = 0.1
+    /** The coupling of the ideal transformer, in siemens (a very small resistance). */
+    private const val TRF_G = 200.0
+    private const val OP_GAIN = 1e4
+    private const val OP_OUT_OHM = 50.0
+    private const val REG_OHM = 0.2
+
+    /** What a 555 does at its next step: [bits] 1 = trigger below a third, 2 = threshold above two thirds, 4 = reset high, 8 = powered. */
+    fun ic555Next(q: Boolean, bits: Int): Boolean {
+        if (bits and 8 == 0 || bits and 4 == 0) return false
+        if (bits and 1 != 0) return true
+        if (bits and 2 != 0) return false
+        return q
+    }
+
+    /** The branches of the parts with their own pin shape; [mode] and [mem] are what the part kept, see [solve]. */
+    private fun addMulti(list: ArrayList<Branch>, p: BoardPart, pn: IntArray, mode: Int, mem: BooleanArray?, ref: Int, high: Double) {
+        when (p.kind) {
+            BoardKind.BRIDGE -> {
+                // Pins: AC1, AC2, plus, minus. Bit k of mode: the diode k conducts (AC1 to plus, AC2 to plus, minus to AC1, minus to AC2)
+                val from = intArrayOf(pn[0], pn[1], pn[3], pn[3])
+                val to = intArrayOf(pn[2], pn[2], pn[0], pn[1])
+                for (k in 0 until 4) list.add(if ((mode shr k) and 1 == 1) Branch(from[k], to[k], 1.0 / DIODE_OHM, p.first / DIODE_OHM) else Branch(from[k], to[k], LEAK, 0.0))
+            }
+            BoardKind.TRANSFORMER -> {
+                // Pins: primary 1, primary 2, secondary 1, secondary 2. Volts out per volt in is n; the power is the same on both sides
+                val n = 1.0 / p.first.coerceIn(0.02, 50.0)
+                list.add(Branch(pn[0], pn[1], n * n * TRF_G, 0.0, pn[2], pn[3], n * TRF_G))
+                list.add(Branch(pn[2], pn[3], TRF_G, 0.0, pn[0], pn[1], n * TRF_G))
+            }
+            BoardKind.NPN, BoardKind.PNP -> {
+                // Pins: base, collector, emitter
+                val npn = p.kind == BoardKind.NPN
+                list.add(if (mode == 1) Branch(pn[1], pn[2], 1.0 / TR_ON_OHM, 0.0) else Branch(pn[1], pn[2], LEAK, 0.0))
+                list.add(
+                    if (mode != 1) Branch(pn[0], pn[2], LEAK, 0.0)
+                    else if (npn) Branch(pn[0], pn[2], 1.0 / BASE_OHM, p.first / BASE_OHM)
+                    else Branch(pn[2], pn[0], 1.0 / BASE_OHM, p.first / BASE_OHM),
+                )
+            }
+            BoardKind.NMOS -> {
+                // Pins: gate, drain, source
+                list.add(if (mode == 1) Branch(pn[1], pn[2], 1.0 / p.second.coerceAtLeast(0.001), 0.0) else Branch(pn[1], pn[2], LEAK, 0.0))
+                list.add(Branch(pn[0], pn[2], LEAK, 0.0))
+            }
+            BoardKind.RELAY -> {
+                // Pins: coil 1, coil 2, common, normally open
+                list.add(Branch(pn[0], pn[1], 1.0 / p.second.coerceAtLeast(1.0), 0.0))
+                list.add(if (mode == 1) Branch(pn[2], pn[3], 1.0 / RELAY_ON_OHM, 0.0) else Branch(pn[2], pn[3], LEAK, 0.0))
+            }
+            BoardKind.OPAMP -> {
+                // Pins: plus input, minus input, output. A high gain, held between zero and the supply
+                if (ref < 0) {
+                    list.add(Branch(pn[2], pn[0], LEAK, 0.0)); list.add(Branch(pn[1], pn[0], LEAK, 0.0))
+                } else {
+                    val g = 1.0 / OP_OUT_OHM
+                    list.add(when (mode) {
+                        1 -> Branch(pn[2], ref, g, g * high)
+                        2 -> Branch(pn[2], ref, g, 0.0)
+                        else -> Branch(pn[2], ref, g, 0.0, pn[0], pn[1], g * OP_GAIN)
+                    })
+                    list.add(Branch(pn[0], ref, LEAK, 0.0)); list.add(Branch(pn[1], ref, LEAK, 0.0))
+                }
+            }
+            BoardKind.REG7805 -> {
+                // Pins: in, ground, out. Mode 0 off, 1 follows the input minus 2 V, 2 holds 5 V; the input gives the output current
+                when (mode) {
+                    2 -> {
+                        list.add(Branch(pn[2], pn[1], 1.0 / REG_OHM, 5.0 / REG_OHM))
+                        list.add(Branch(pn[0], pn[1], 0.0, -5.0 / REG_OHM, pn[2], pn[1], 1.0 / REG_OHM))
+                    }
+                    1 -> {
+                        list.add(Branch(pn[2], pn[1], 1.0 / REG_OHM, -2.0 / REG_OHM, pn[0], pn[1], 1.0 / REG_OHM))
+                        list.add(Branch(pn[0], pn[1], 1.0 / REG_OHM, 2.0 / REG_OHM, pn[2], pn[1], 1.0 / REG_OHM))
+                    }
+                    else -> {
+                        list.add(Branch(pn[2], pn[1], LEAK, 0.0)); list.add(Branch(pn[0], pn[1], LEAK, 0.0))
+                    }
+                }
+            }
+            BoardKind.SEG7 -> {
+                if (ref >= 0) for (k in 0 until 4) list.add(Branch(pn[k], ref, LEAK, 0.0)) else list.add(Branch(pn[0], pn[1], LEAK, 0.0))
+            }
+            BoardKind.COUNTER -> {
+                // Pins: clock, reset, Q0 to Q3; [mem] holds the four bits
+                if (ref >= 0) {
+                    list.add(Branch(pn[0], ref, LEAK, 0.0)); list.add(Branch(pn[1], ref, LEAK, 0.0))
+                    for (k in 0 until 4) {
+                        val up = mem != null && k < mem.size && mem[k]
+                        list.add(Branch(pn[2 + k], ref, 1.0 / GATE_OHM, if (up) high / GATE_OHM else 0.0))
+                    }
+                } else list.add(Branch(pn[0], pn[1], LEAK, 0.0))
+            }
+            BoardKind.IC555 -> {
+                // Pins as on the chip: 1 ground, 2 trigger, 3 output, 4 reset, 5 control, 6 threshold, 7 discharge, 8 supply
+                val q = mem != null && mem.isNotEmpty() && mem[0]
+                val g = 1.0 / GATE_OHM
+                list.add(if (q) Branch(pn[2], pn[0], g, 0.0, pn[7], pn[0], g) else Branch(pn[2], pn[0], g, 0.0))
+                list.add(Branch(pn[7], pn[4], 1.0 / 5000.0, 0.0))
+                list.add(Branch(pn[4], pn[0], 1.0 / 10000.0, 0.0))
+                // A reset pin that is joined to nothing stays high
+                list.add(Branch(pn[3], pn[7], 1e-5, 0.0))
+                list.add(Branch(pn[1], pn[0], LEAK, 0.0)); list.add(Branch(pn[5], pn[0], LEAK, 0.0))
+                list.add(if (q) Branch(pn[6], pn[0], LEAK, 0.0) else Branch(pn[6], pn[0], 10.0, 0.0))
+            }
+            else -> list.add(Branch(pn[0], pn[1], LEAK, 0.0))
+        }
+    }
 
     /** A logic output and a pin of the controller board give their voltage through this many ohm. */
     private const val GATE_OHM = 50.0
@@ -169,7 +340,7 @@ object CircuitSolver {
         fun find(i: Int): Int { var r = i; while (parent[r] != r) r = parent[r]; var c = i; while (parent[c] != r) { val next = parent[c]; parent[c] = r; c = next }; return r }
         parts.forEachIndexed { i, p ->
             for (k in 1 until pins[i].size) parent[find(pins[i][k])] = find(pins[i][0])
-            if (p.kind.gate > 0 && ref >= 0) parent[find(pins[i][0])] = find(ref)
+            if (p.kind.usesRef && ref >= 0) parent[find(pins[i][0])] = find(ref)
         }
         val grounds = parts.indices.filter { parts[it].kind == BoardKind.GROUND }
         for (k in 1 until grounds.size) parent[find(pins[grounds[k]][0])] = find(pins[grounds[0]][0])
@@ -181,6 +352,8 @@ object CircuitSolver {
         val zero = BooleanArray(n) { find(it) == it }
 
         val on = BooleanArray(parts.size)   // LED conducts, or the output of a gate is high
+        // v0.1.327: the state of the new parts (diode, transistor, relay, fuse, op-amp, regulator, bridge); see [addMulti]
+        val mode = IntArray(parts.size)
         // A flip-flop gives what it kept: [pinHigh] holds its Q as one value, by part id
         parts.forEachIndexed { i, p -> if (p.kind == BoardKind.DFF) on[i] = pinHigh[p.id]?.getOrNull(0) == true }
         val start = IntArray(parts.size)    // the first branch of every part
@@ -206,6 +379,7 @@ object CircuitSolver {
                             list.add(Branch(pins[i][2 + k], b, 1.0 / PIN_OHM, if (up) CONTROLLER_VOLTS / PIN_OHM else 0.0))
                         }
                     }
+                    p.kind.layout != null -> addMulti(list, p, pins[i], mode[i], pinHigh[p.id], ref, high)
                     p.kind.gate > 0 -> {
                         // The output first, then the inputs, which take almost nothing
                         val out = pins[i][pins[i].size - 1]
@@ -220,7 +394,15 @@ object CircuitSolver {
                         BoardKind.BATTERY -> { val g = 1.0 / p.second.coerceAtLeast(0.001); Branch(a, b, g, g * p.first) }
                         // A clock gives the supply voltage of the board (5 V without a supply) through 50 ohm while it is high
                         BoardKind.CLOCK -> { val g = 1.0 / GATE_OHM; val up = pinHigh[p.id]?.getOrNull(0) == true; Branch(a, b, g, if (up) g * (if (high > 0.0) high else CONTROLLER_VOLTS) else 0.0) }
-                        BoardKind.SWITCH -> Branch(a, b, if (p.closed) 1.0 / WIRE_OHM else LEAK, 0.0)
+                        BoardKind.SWITCH, BoardKind.BUTTON -> Branch(a, b, if (p.closed) 1.0 / WIRE_OHM else LEAK, 0.0)
+                        BoardKind.AC -> { val g = 1.0 / AC_OHM; Branch(a, b, g, g * p.first) }
+                        BoardKind.FUSE -> if (mode[i] == 1) Branch(a, b, LEAK, 0.0) else Branch(a, b, 1.0 / FUSE_OHM, 0.0)
+                        BoardKind.DIODE -> if (mode[i] == 1) Branch(a, b, 1.0 / DIODE_OHM, p.first / DIODE_OHM) else Branch(a, b, LEAK, 0.0)
+                        BoardKind.ZENER -> when (mode[i]) {
+                            1 -> Branch(a, b, 1.0 / DIODE_OHM, p.second / DIODE_OHM)
+                            2 -> Branch(a, b, 1.0 / DIODE_OHM, -p.first / DIODE_OHM)
+                            else -> Branch(a, b, LEAK, 0.0)
+                        }
                         BoardKind.CAPACITOR -> Branch(a, b, LEAK, 0.0)
                         BoardKind.INDUCTOR -> Branch(a, b, 1.0 / WIRE_OHM, 0.0)
                         BoardKind.LED -> if (on[i]) Branch(a, b, 1.0 / LED_OHM, ledKnee(p) / LED_OHM) else Branch(a, b, LEAK, 0.0)
@@ -243,6 +425,34 @@ object CircuitSolver {
                     val v = volt[pins[i][0]] - volt[pins[i][1]]
                     val next = v > ledKnee(p) + 1e-9
                     if (next != on[i]) { on[i] = next; changed = true }
+                } else if (p.kind.group >= 2 && p.kind != BoardKind.IC555 && p.kind != BoardKind.COUNTER) {
+                    val pn = pins[i]
+                    val next = when (p.kind) {
+                        BoardKind.DIODE -> if (volt[pn[0]] - volt[pn[1]] > p.first + 1e-9) 1 else 0
+                        BoardKind.ZENER -> { val v = volt[pn[0]] - volt[pn[1]]; if (v > p.second + 1e-9) 1 else if (v < -p.first - 1e-9) 2 else 0 }
+                        BoardKind.BRIDGE -> {
+                            val d = doubleArrayOf(volt[pn[0]] - volt[pn[2]], volt[pn[1]] - volt[pn[2]], volt[pn[3]] - volt[pn[0]], volt[pn[3]] - volt[pn[1]])
+                            var bits = 0
+                            for (k in 0 until 4) if (d[k] > p.first + 1e-9) bits = bits or (1 shl k)
+                            bits
+                        }
+                        BoardKind.NPN -> if (volt[pn[0]] - volt[pn[2]] > p.first + 1e-9) 1 else 0
+                        BoardKind.PNP -> if (volt[pn[2]] - volt[pn[0]] > p.first + 1e-9) 1 else 0
+                        BoardKind.NMOS -> if (volt[pn[0]] - volt[pn[2]] > p.first + 1e-9) 1 else 0
+                        BoardKind.RELAY -> if (abs(volt[pn[0]] - volt[pn[1]]) >= p.first * 0.6) 1 else 0
+                        BoardKind.FUSE -> if (mode[i] == 1 || abs(curOf(branches[start[i]], volt)) > p.first + 1e-9) 1 else 0
+                        BoardKind.OPAMP -> if (ref < 0) 0 else {
+                            val lin = OP_GAIN * (volt[pn[0]] - volt[pn[1]])
+                            when (mode[i]) {
+                                1 -> if (lin < high - 1e-9) 0 else 1
+                                2 -> if (lin > 1e-9) 0 else 2
+                                else -> if (lin > high + 1e-9) 1 else if (lin < -1e-9) 2 else 0
+                            }
+                        }
+                        BoardKind.REG7805 -> { val d = volt[pn[0]] - volt[pn[1]]; if (d >= 7.0) 2 else if (d > 2.0) 1 else 0 }
+                        else -> mode[i]
+                    }
+                    if (next != mode[i]) { mode[i] = next; changed = true }
                 } else if (p.kind.gate > 0 && ref >= 0 && p.kind != BoardKind.DFF) {
                     val inA = volt[pins[i][0]] - volt[ref] > high / 2
                     val inB = if (p.kind.gate == 2) volt[pins[i][1]] - volt[ref] > high / 2 else false
@@ -268,7 +478,18 @@ object CircuitSolver {
                     states[p.id] = PartState(v, (br.j - br.g * v) + each.sum(), true)
                 }
                 p.kind == BoardKind.CLOCK -> states[p.id] = PartState(v, br.g * v - br.j, pinHigh[p.id]?.getOrNull(0) == true)
-                else -> states[p.id] = PartState(v, br.g * v - br.j, on[i])
+                // v0.1.327: the rectifier shows the volts and the current of its DC side
+                p.kind == BoardKind.BRIDGE -> states[p.id] = PartState(volt[pins[i][2]] - volt[pins[i][3]], curOf(br, volt) + curOf(branches[start[i] + 1], volt), mode[i] != 0)
+                p.kind == BoardKind.OPAMP || p.kind == BoardKind.REG7805 -> states[p.id] = PartState(v, -curOf(br, volt), mode[i] > 0 && (p.kind == BoardKind.REG7805 || mode[i] == 1))
+                p.kind == BoardKind.IC555 -> states[p.id] = PartState(v, -curOf(br, volt), pinHigh[p.id]?.getOrNull(0) == true)
+                p.kind == BoardKind.COUNTER -> {
+                    val bits = pinHigh[p.id]
+                    val out = if (ref >= 0) (0 until 4).sumOf { k -> -curOf(branches[start[i] + 2 + k], volt) } else 0.0
+                    states[p.id] = PartState(0.0, out, bits != null && bits.any { it })
+                }
+                p.kind == BoardKind.SEG7 || p.kind == BoardKind.NPN || p.kind == BoardKind.PNP || p.kind == BoardKind.NMOS || p.kind == BoardKind.RELAY ->
+                    states[p.id] = PartState(v, curOf(br, volt), mode[i] == 1)
+                else -> states[p.id] = PartState(v, curOf(br, volt), on[i] || mode[i] != 0)
             }
         }
         val wireAmps = wires.indices.map { i -> val br = branches[wireStart + i]; br.g * (volt[br.a] - volt[br.b]) }
@@ -279,7 +500,33 @@ object CircuitSolver {
         if (ref >= 0) parts.forEachIndexed { i, p ->
             if (p.kind == BoardKind.DFF) ffInputs[p.id] = (volt[pins[i][0]] - volt[ref] > high / 2) to (volt[pins[i][1]] - volt[ref] > high / 2)
         }
-        return BoardState(states, wireAmps, pinAmps, unstable, high, nodeVolts, nodeGroup, ffInputs)
+        // v0.1.327: what the inputs of a 7-segment digit, a counter and a 555 read
+        val inBits = HashMap<Int, Int>()
+        parts.forEachIndexed { i, p ->
+            val pn = pins[i]
+            when (p.kind) {
+                BoardKind.SEG7 -> if (ref >= 0) {
+                    var d = 0
+                    for (k in 0 until 4) if (volt[pn[k]] - volt[ref] > high / 2) d = d or (1 shl k)
+                    inBits[p.id] = d
+                }
+                BoardKind.COUNTER -> if (ref >= 0) {
+                    inBits[p.id] = (if (volt[pn[0]] - volt[ref] > high / 2) 1 else 0) or (if (volt[pn[1]] - volt[ref] > high / 2) 2 else 0)
+                }
+                BoardKind.IC555 -> {
+                    val g0 = volt[pn[0]]
+                    val ctrl = volt[pn[4]] - g0
+                    var bits = 0
+                    if (volt[pn[1]] - g0 < ctrl / 2) bits = bits or 1
+                    if (volt[pn[5]] - g0 > ctrl) bits = bits or 2
+                    if (volt[pn[3]] - g0 > 0.7) bits = bits or 4
+                    if (volt[pn[7]] - g0 > 3.0) bits = bits or 8
+                    inBits[p.id] = bits
+                }
+                else -> Unit
+            }
+        }
+        return BoardState(states, wireAmps, pinAmps, unstable, high, nodeVolts, nodeGroup, ffInputs, inBits)
     }
 
     /** Node voltages: the sum of the currents that leave every node is zero. Solved by elimination with row exchange. */
@@ -290,6 +537,10 @@ object CircuitSolver {
             m[br.a][br.a] += br.g; m[br.b][br.b] += br.g
             m[br.a][br.b] -= br.g; m[br.b][br.a] -= br.g
             m[br.a][n] += br.j; m[br.b][n] -= br.j
+            if (br.ca >= 0) {
+                m[br.a][br.ca] -= br.gm; m[br.a][br.cb] += br.gm
+                m[br.b][br.ca] += br.gm; m[br.b][br.cb] -= br.gm
+            }
         }
         for (i in 0 until n) if (zero[i]) {
             for (k in 0..n) m[i][k] = 0.0

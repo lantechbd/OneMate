@@ -1,0 +1,13 @@
+# OneMate STATUS v0.1.327 (2026-12-19)
+On top of v0.1.326. Item 45: 19 new parts on the Electronics board plus a real beep for buzzer and speaker (versionCode 484).
+- Palette: the amber tile at the end of the grid (now shows the group name with a small arrow) opens a row of six groups: Parts, Logic, Power and AC, Semiconductors, Switch and output, ICs. Fill colours only.
+- Power and AC: AC source (RMS volts, Hz), Transformer (turns ratio, exact ideal model), Bridge rectifier, Fuse (blows above its amps; latched while the cause stays).
+- Semiconductors: Diode, Zener, NPN, PNP, N-MOSFET (simple on/off models; base needs a resistor).
+- Switch and output: Push button (closed while the finger is on it), Relay (coil closes COM to NO), 7-segment (hex digit from 4 inputs), Speaker, Voltmeter, Ammeter (readings shown beside the part).
+- ICs: Op-amp (high gain held between 0 V and supply; works as comparator and follower), 7805, 555 timer (real 8 pins, comparators and latch, discharge pin), 4-bit counter (clock, reset, Q0 to Q3).
+- Sound: ui/BoardSound.kt makes a sine tone by code (AudioTrack, no audio file): buzzer 2.7 kHz, speaker 440 Hz, when the part gets 60 percent of its rated volts. Per-part Sound ON/OFF in its panel (stored in the part), whole-board Sound ON/OFF button in the tool row (stored on the phone, shown when a buzzer or speaker is on the board). Sound stops when the page or the app is left.
+- engine/CircuitSolver.kt: Branch has optional controlling pair (VCCS) so transformer, op-amp, regulator and 555 output are exact; modes per part; memory of 555 and counter kept by the page like the flip-flop (pinKey). PCB footprints and designators cover the new parts (engine/Pcb.kt).
+- Tested: the engine folder compiles with kotlinc 2.2.20 and the solver was run on 17 cases (diode both ways, NPN, PNP, N-MOSFET, transformer 10:1, bridge both polarities, 7805, op-amp comparator and follower, fuse, Zener, relay, 555 bits, 7-segment bits). Tests are in /home/claude/tools/solver_tests (outside the repo).
+- Not tested: the Compose screens (not compiled here), drawings of the new symbols, the sound on a phone.
+- Limits: AC is RMS only (no waveform, no ripple); transformer sides share one zero point; transistors are on/off; 555 has no capacitor timing, so no free-running blinker (use the 555 clock part); no examples were added for the new parts yet.
+- Open from the owner (not in this build): 46 file-menu-style tool bar, 47 drag/bend wires, 48 PCB export (SVG, HD PNG/JPG, sections, save and share), 51 app keypad for every value box, 52 refresh the old animations. Existing earlier: 40 mouse.
