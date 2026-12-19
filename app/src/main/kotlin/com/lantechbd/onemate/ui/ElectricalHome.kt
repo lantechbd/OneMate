@@ -128,6 +128,16 @@ private object ElecHomeStore {
         )
     }
 
+    /** v0.1.352: extra bill lines (demand charge per kW, fixed charge, VAT %); all blank = zero = not added. */
+    fun loadExtras(context: Context): List<String> {
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return listOf("x_demand", "x_fixed", "x_vat").map { sp.getString(it, "") ?: "" }
+    }
+
+    fun saveExtras(context: Context, demand: String, fixed: String, vat: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("x_demand", demand).putString("x_fixed", fixed).putString("x_vat", vat).apply()
+    }
+
     fun saveTariff(context: Context, on: Boolean, rows: List<SlabRow>, lifeTo: String, lifeRate: String) {
         val text = rows.joinToString("\n") { r -> listOf(r.to, r.rate).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') } }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("slab_on", on).putString("slabs", text).putString("life_to", lifeTo).putString("life_rate", lifeRate).apply()
@@ -459,6 +469,12 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     // v0.1.350: a lifeline rate for the whole bill when the units stay at or below a limit (blank = none)
     var lifeTo by remember { mutableStateOf(tariff0.third.first) }
     var lifeRate by remember { mutableStateOf(tariff0.third.second) }
+    // v0.1.352: optional extra lines of the bill, blank = 0
+    val extras0 = remember { ElecHomeStore.loadExtras(context) }
+    var demandText by remember { mutableStateOf(extras0[0]) }
+    var fixedText by remember { mutableStateOf(extras0[1]) }
+    var vatText by remember { mutableStateOf(extras0[2]) }
+    fun saveExtras() = ElecHomeStore.saveExtras(context, demandText, fixedText, vatText)
     fun saveSlabs() = ElecHomeStore.saveTariff(context, slabOn, slabs.toList(), lifeTo, lifeRate)
     fun change(i: Int, item: LoadItem) {
         rows[i] = item
@@ -484,8 +500,14 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val lifeLimit = elecNum(lifeTo)
     val lifePrice = elecNum(lifeRate)
     val lifeApplies = slabOn && lifeLimit > 0.0 && lifePrice > 0.0 && units <= lifeLimit
-    val billText = if (slabOn) (if (lifeApplies) elecFmt(units * lifePrice, 0) else if (slabRates.any { it > 0.0 }) elecFmt(com.lantechbd.onemate.engine.SlabBill.bill(units, slabTos, slabRates), 0) else "–")
-        else if (price > 0.0) elecFmt(units * price, 0) else "–"
+    val energyBill: Double? = if (slabOn) (if (lifeApplies) units * lifePrice else if (slabRates.any { it > 0.0 }) com.lantechbd.onemate.engine.SlabBill.bill(units, slabTos, slabRates) else null)
+        else if (price > 0.0) units * price else null
+    // v0.1.352: demand charge (per kW of the demand above), fixed charge, then VAT on the sum
+    val demandCharge = elecNum(demandText) * used / 1000.0
+    val fixedCharge = elecNum(fixedText)
+    val vatPct = elecNum(vatText)
+    val beforeVat = (energyBill ?: 0.0) + demandCharge + fixedCharge
+    val billText = if (energyBill == null && demandCharge <= 0.0 && fixedCharge <= 0.0) "–" else elecFmt(beforeVat * (1.0 + vatPct / 100.0), 0)
     // v0.1.342: the max demand of the house goes to the protection and UPS sections below
     SideEffect { onTotals(LiveVals(volt, amp, used, if (amp > 0.0) volt / amp else 0.0)) }
     val bars = listOf(Color(0xFF2F6FE0), Color(0xFF0E9E94), Color(0xFF1E9E58), Color(0xFF6E9A12), Color(0xFFB78A1E), Color(0xFFC03FB6), Color(0xFFE8641B), Color(0xFF6D45D1))
@@ -695,8 +717,30 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                 saveSlabs()
             }, Modifier.fillMaxWidth(), filled = false)
             if (lifeApplies) BasicText(elecFmt(units, 1) + " × " + elecFmt(lifePrice, 2) + " = " + elecFmt(units * lifePrice, 0) + t("  (lifeline: the whole bill at one price)", "  (লাইফলাইন: পুরো বিল এক দামে)"), style = label(11, GColors.AmberText, FontWeight.SemiBold))
-            BasicText(t("Each block of units is charged at the price of its own slab. Real bills may add demand charge, VAT and other charges; this is the energy charge only.", "ইউনিটের প্রতিটি অংশ নিজের স্ল্যাবের দামে ধরা হয়। আসল বিলে ডিমান্ড চার্জ, ভ্যাট ও অন্য চার্জ যোগ হতে পারে; এটা শুধু বিদ্যুৎ-ইউনিটের চার্জ।"), style = label(11, GColors.TextSecondary))
+            BasicText(t("Each block of units is charged at the price of its own slab. Demand charge, fixed charge and VAT can be added below.", "ইউনিটের প্রতিটি অংশ নিজের স্ল্যাবের দামে ধরা হয়। ডিমান্ড চার্জ, ফিক্সড চার্জ ও ভ্যাট নিচে যোগ করা যায়।"), style = label(11, GColors.TextSecondary))
         }
+        // v0.1.352: optional extra lines of the bill (all start at zero)
+        BasicText(t("Other charges (optional, blank = 0)", "অন্য চার্জ (ঐচ্ছিক, ফাঁকা = ০)"), style = label(12, GColors.TextPrimary, FontWeight.SemiBold))
+        listOf(
+            Triple(t("Demand charge per kW", "ডিমান্ড চার্জ প্রতি কিলোওয়াট"), demandText, 0),
+            Triple(t("Fixed charge (meter rent etc.) per month", "ফিক্সড চার্জ (মিটার ভাড়া ইত্যাদি) মাসে"), fixedText, 1),
+            Triple(t("VAT %", "ভ্যাট %"), vatText, 2),
+        ).forEach { (name, value, k) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(name, modifier = Modifier.weight(1f), style = label(12, GColors.TextSecondary))
+                ElecField(value, {
+                    val v = it.take(7)
+                    when (k) { 0 -> demandText = v; 1 -> fixedText = v; else -> vatText = v }
+                    saveExtras()
+                }, Modifier.width(84.dp), hint = "0")
+            }
+        }
+        if (demandCharge > 0.0 || fixedCharge > 0.0 || vatPct > 0.0) BasicText(
+            t("Energy ", "ইউনিট চার্জ ") + elecFmt(energyBill ?: 0.0, 0) + t(" + demand ", " + ডিমান্ড ") + elecFmt(demandCharge, 0) + t(" + fixed ", " + ফিক্সড ") + elecFmt(fixedCharge, 0) +
+                t(" + VAT ", " + ভ্যাট ") + elecFmt(beforeVat * vatPct / 100.0, 0) + " = " + billText,
+            style = label(11, GColors.AmberText, FontWeight.SemiBold),
+        )
+        BasicText(t("Demand charge uses the demand of the house shown above (kW). VAT is added on the energy, demand and fixed charges together. Check the rates and the rule on your own bill.", "ডিমান্ড চার্জ ধরা হয় উপরে দেখানো বাড়ির ডিমান্ড (কিলোওয়াট) দিয়ে। ভ্যাট ধরা হয় ইউনিট, ডিমান্ড ও ফিক্সড চার্জের যোগফলের উপর। রেট ও নিয়ম নিজের বিলের সাথে মিলিয়ে নিন।"), style = label(11, GColors.TextSecondary))
         BasicText(
             t(
                 "Max demand = the connected load after the rule above. Main current = max demand ÷ supply. Main breaker = first standard size at or above 125 % of that current. Units = watts × hours a day × 30 ÷ 1000. For the cable use the Cable size calculator below.",
