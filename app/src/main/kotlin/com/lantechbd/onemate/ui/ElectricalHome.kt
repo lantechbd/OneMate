@@ -76,7 +76,8 @@ private val ElecBlue = Color(0xFF2F6FE0)
 private val ElecBlueSoft = Color(0xFF8FB4F0)
 
 /** One appliance of the house: what the person typed, kept as text so a half-typed number is not lost. */
-private data class LoadItem(val name: String, val count: String, val watts: String, val hours: String)
+/** [kind] (v0.1.347): 0 other, 1 lights, 2 sockets, 3 cooking / laundry, 4 AC / heater, 5 storage water heater, 6 motor (see HouseDemand). */
+private data class LoadItem(val name: String, val count: String, val watts: String, val hours: String, val kind: Int = 0)
 
 /** The rows of the house load, kept on the phone between visits. */
 private object ElecHomeStore {
@@ -84,28 +85,28 @@ private object ElecHomeStore {
     private const val KEY = "rows"
 
     fun defaults(): List<LoadItem> = listOf(
-        LoadItem(t("Lights (LED)", "লাইট (LED)"), "8", "12", "6"),
+        LoadItem(t("Lights (LED)", "লাইট (LED)"), "8", "12", "6", 1),
         LoadItem(t("Ceiling fans", "সিলিং ফ্যান"), "4", "75", "10"),
         LoadItem(t("Fridge", "ফ্রিজ"), "1", "150", "10"),
         LoadItem(t("TV", "টিভি"), "1", "100", "5"),
-        LoadItem(t("Air conditioner", "এসি"), "1", "1500", "6"),
+        LoadItem(t("Air conditioner", "এসি"), "1", "1500", "6", 4),
         LoadItem(t("Iron", "আয়রন"), "1", "1000", "0.5"),
-        LoadItem(t("Water pump", "পানির পাম্প"), "1", "750", "1"),
-        LoadItem(t("Sockets, other", "সকেট, অন্যান্য"), "1", "400", "3"),
+        LoadItem(t("Water pump", "পানির পাম্প"), "1", "750", "1", 6),
+        LoadItem(t("Sockets, other", "সকেট, অন্যান্য"), "1", "400", "3", 2),
     )
 
     fun load(context: Context): List<LoadItem> {
         val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return defaults()
         val rows = text.split('\n').mapNotNull { line ->
             val f = line.split('\t')
-            if (f.size == 4) LoadItem(f[0], f[1], f[2], f[3]) else null
+            if (f.size == 4) LoadItem(f[0], f[1], f[2], f[3]) else if (f.size == 5) LoadItem(f[0], f[1], f[2], f[3], (f[4].toIntOrNull() ?: 0).coerceIn(0, 6)) else null
         }
         return if (rows.isEmpty()) defaults() else rows
     }
 
     fun save(context: Context, rows: List<LoadItem>) {
         val text = rows.joinToString("\n") { r ->
-            listOf(r.name, r.count, r.watts, r.hours).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
+            listOf(r.name, r.count, r.watts, r.hours, r.kind.toString()).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text).apply()
     }
@@ -413,7 +414,9 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val context = LocalContext.current
     val rows = remember { mutableStateListOf<LoadItem>().apply { addAll(ElecHomeStore.load(context)) } }
     var voltText by remember { mutableStateOf("220") }
-    var demandText by remember { mutableStateOf("60") }
+    // v0.1.347: the method of a country (0 USA, 1 UK, 2 Australia, 3 own percent); the own percent starts at 100
+    var method by remember { mutableStateOf(0) }
+    var ownText by remember { mutableStateOf("100") }
     var priceText by remember { mutableStateOf("") }
     fun change(i: Int, item: LoadItem) {
         rows[i] = item
@@ -424,9 +427,13 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val connected = watts.sum()
     val biggest = (watts.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
     val volt = elecNum(voltText)
-    val demand = elecNum(demandText).coerceIn(0.0, 100.0) / 100.0
-    val used = connected * demand
+    val used = com.lantechbd.onemate.engine.HouseDemand.demandWatts(
+        method, rows.map { com.lantechbd.onemate.engine.HouseDemand.Row(it.kind, elecNum(it.count), elecNum(it.watts)) }, volt, elecNum(ownText),
+    )
     val amp = if (volt > 0.0) used / volt else 0.0
+    val mainSize = if (volt > 0.0 && amp > 0.0) Electrical.nextSize(Electrical.BREAKER_SIZES, amp * 1.25) else null
+    val kindOrder = listOf(1, 2, 3, 4, 5, 6, 0)
+    val kindNames = listOf(t("Other", "অন্যান্য"), t("Lights", "বাতি"), t("Sockets", "সকেট"), t("Cooking/laundry", "রান্না/ধোয়া"), t("AC/heater", "এসি/হিটার"), t("Water heater", "গিজার"), t("Motor", "মোটর"))
     val units = rows.sumOf { elecNum(it.count) * elecNum(it.watts) * elecNum(it.hours).coerceAtMost(24.0) } * 30.0 / 1000.0
     val price = elecNum(priceText)
     // v0.1.342: the max demand of the house goes to the protection and UPS sections below
@@ -469,6 +476,16 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                     }
                     BasicText(elecFmt(watts[i], 0) + " W", maxLines = 1, style = label(11, GColors.TextPrimary, FontWeight.SemiBold))
                 }
+                // v0.1.347: the type of the appliance, used by the USA and Australia methods
+                if (method == 0 || method == 2) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    kindOrder.forEach { k ->
+                        val chosen = item.kind == k
+                        Box(
+                            Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable { change(i, item.copy(kind = k)) }.padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { BasicText(kindNames[k], maxLines = 1, style = label(11, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -489,9 +506,38 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Supply (V)", "সাপ্লাই (V)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
             ElecField(voltText, { voltText = it.take(5) }, Modifier.width(64.dp))
-            BasicText(t("Demand %", "চাহিদা %"), style = label(12, GColors.TextPrimary))
-            ElecField(demandText, { demandText = it.take(4) }, Modifier.width(52.dp))
         }
+        // v0.1.347: which rule gives the max demand
+        BasicText(t("Demand rule", "চাহিদার নিয়ম"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(0 to "USA (NEC)", 1 to "UK", 2 to t("Australia", "অস্ট্রেলিয়া"), 3 to t("Own %", "নিজের %")).forEach { (m, name) ->
+                Box(
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (method == m) GColors.Amber else GColors.SurfaceHigh).clickable { method = m },
+                    contentAlignment = Alignment.Center,
+                ) { BasicText(name, maxLines = 1, style = label(12, if (method == m) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+            }
+        }
+        if (method == 3) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Demand %", "চাহিদা %"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
+            ElecField(ownText, { ownText = it.take(4) }, Modifier.width(64.dp))
+        }
+        BasicText(
+            t("Demand used: ", "ধরা চাহিদা: ") + (if (connected > 0.0) elecFmt(used / connected * 100.0, 0) + " %" else "–") + t(" of the connected load", " সংযুক্ত লোডের"),
+            style = label(12, GColors.AmberText, FontWeight.Bold),
+        )
+        BasicText(
+            when (method) {
+                0 -> t("NEC dwelling method: the first 10 kVA at 100 %, the rest at 40 %; air conditioners and heaters at 100 %. Watts are taken as VA. Pick the type of each appliance above.", "NEC বাসার পদ্ধতি: প্রথম 10 kVA ১০০%, বাকিটা ৪০%; এসি ও হিটার ১০০%। ওয়াটকে VA ধরা হয়েছে। উপরে প্রতিটি যন্ত্রের ধরন বাছুন।")
+                1 -> t("UK style (BS 7671): the biggest load at 100 %, every other at 40 %. Each row is taken as one circuit, so this is rough.", "ইউকে ধরন (BS 7671): সবচেয়ে বড় লোড ১০০%, বাকি প্রতিটি ৪০%। প্রতিটি সারিকে একটা সার্কিট ধরা হয়েছে, তাই মোটামুটি হিসাব।")
+                2 -> t("AS/NZS 3000 Table C1, one home, in amps: lights 3 A for 20 points (+2 A per further 20), sockets 10 A for 20 points (+5 A per further 20), cooking/laundry 50 %, AC/heaters 75 %, storage water heater 100 %. Other appliances of 5 A or less are not counted; motors and bigger ones at 100 % (safe side). Pick the type of each appliance above.", "AS/NZS 3000 Table C1, একটি বাসা, অ্যাম্পিয়ারে: বাতি 20 পয়েন্টে 3 A (আরও প্রতি 20-এ +2 A), সকেট 20 পয়েন্টে 10 A (আরও প্রতি 20-এ +5 A), রান্না/ধোয়া ৫০%, এসি/হিটার ৭৫%, স্টোরেজ গিজার ১০০%। 5 A বা কম অন্য যন্ত্র ধরা হয় না; মোটর ও বড় যন্ত্র ১০০% (নিরাপদ দিক)। উপরে প্রতিটি যন্ত্রের ধরন বাছুন।")
+                else -> t("Your own percentage. It is not a value of any code.", "আপনার নিজের শতাংশ। এটা কোনো কোডের মান নয়।")
+            },
+            style = label(11, GColors.TextSecondary),
+        )
+        BasicText(
+            t("These are short summaries from the web, not the text of the codes. Check your local code (in Bangladesh: BNBC) and ask a licensed electrician.", "এগুলো ওয়েব থেকে নেওয়া সংক্ষিপ্ত সারাংশ, কোডের মূল লেখা নয়। স্থানীয় কোড (বাংলাদেশে BNBC) দেখুন ও লাইসেন্সধারী ইলেকট্রিশিয়ানকে জিজ্ঞাসা করুন।"),
+            style = label(11, GColors.TextSecondary),
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ElecStat(t("CONNECTED", "সংযুক্ত"), elecFmt(connected, 0) + " W", GColors.TextPrimary)
             ElecStat(t("MAX DEMAND", "সর্বোচ্চ চাহিদা"), elecFmt(used / 1000.0) + " kW", GColors.AmberText)
@@ -499,7 +545,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // The same rule as the House load calculator: the first standard size at or above 125 % of the current
-            val size = if (volt > 0.0 && amp > 0.0) Electrical.nextSize(Electrical.BREAKER_SIZES, amp * 1.25) else null
+            val size = mainSize
             ElecStat(t("MAIN BREAKER", "মেইন ব্রেকার"), when {
                 volt <= 0.0 || amp <= 0.0 -> "–"
                 size == null -> "> " + elecFmt(Electrical.BREAKER_SIZES.last(), 0) + " A"
@@ -514,9 +560,20 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         }
         BasicText(
             t(
-                "Max demand = connected × demand %. Main current = max demand ÷ supply. Main breaker = first standard size at or above 125 % of that current. Units = watts × hours a day × 30 ÷ 1000. For the cable use the Cable size calculator below.",
-                "সর্বোচ্চ চাহিদা = সংযুক্ত লোড × চাহিদা %। মেইন কারেন্ট = সর্বোচ্চ চাহিদা ÷ সাপ্লাই। মেইন ব্রেকার = ওই কারেন্টের ১২৫ %-এর সমান বা বড় প্রথম প্রচলিত মাপ। ইউনিট = ওয়াট × দিনে ঘণ্টা × ৩০ ÷ ১০০০। কেবলের জন্য নিচের কেবল সাইজ ক্যালকুলেটর ব্যবহার করুন।",
+                "Max demand = the connected load after the rule above. Main current = max demand ÷ supply. Main breaker = first standard size at or above 125 % of that current. Units = watts × hours a day × 30 ÷ 1000. For the cable use the Cable size calculator below.",
+                "সর্বোচ্চ চাহিদা = উপরের নিয়ম মেনে সংযুক্ত লোড থেকে পাওয়া মান। মেইন কারেন্ট = সর্বোচ্চ চাহিদা ÷ সাপ্লাই। মেইন ব্রেকার = ওই কারেন্টের ১২৫ %-এর সমান বা বড় প্রথম প্রচলিত মাপ। ইউনিট = ওয়াট × দিনে ঘণ্টা × ৩০ ÷ ১০০০। কেবলের জন্য নিচের কেবল সাইজ ক্যালকুলেটর ব্যবহার করুন।",
             ),
+            style = label(11, GColors.TextSecondary),
+        )
+        // v0.1.347: what happens when everything runs together, and the rule of the wire
+        val allAmp = if (volt > 0.0) connected / volt else 0.0
+        if (allAmp > 0.0) BasicText(
+            t("If everything runs together: ", "সব একসাথে চললে: ") + elecFmt(connected, 0) + " W = " + elecFmt(allAmp, 1) + " A" +
+                (if (mainSize != null && allAmp > mainSize) t(". That is above the main breaker, so it can open after some time.", "। এটা মেইন ব্রেকারের উপরে, তাই কিছুক্ষণ পরে ট্রিপ করতে পারে।") else ""),
+            style = label(12, if (mainSize != null && allAmp > mainSize) GColors.AmberText else GColors.TextPrimary, FontWeight.SemiBold),
+        )
+        BasicText(
+            t("The breaker must never be bigger than the wire can carry. If the wire cannot be changed, the wire sets the biggest breaker: cut the load instead.", "ব্রেকার কখনো তারের বহনক্ষমতার চেয়ে বড় হবে না। তার বদলানো না গেলে তারই সর্বোচ্চ ব্রেকার ঠিক করে দেয়: তখন লোড কমান।"),
             style = label(11, GColors.TextSecondary),
         )
     }

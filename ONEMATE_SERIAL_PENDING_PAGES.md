@@ -204,3 +204,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.346 (versionCode 504).
 - Tested here: bracket balance 0/0 only. UI not compiled, not tested on a phone.
 - Version 0.1.346.1 (versionCode 505).
+- Tested here: engine numbers by kotlinc, bracket balance 0/0 for the UI. UI not compiled, not tested on a phone.
+- Version 0.1.347 (versionCode 506).
