@@ -1490,6 +1490,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var examplesOpen by remember { mutableStateOf(false) }
     // v0.1.306: the scope, the running time of the program in ms, and the last voltages of the probe point
     var scopeOn by remember { mutableStateOf(false) }
+    // v0.1.354: the digital multimeter: on or off, and the two probe points (red, black)
+    var meterOn by remember { mutableStateOf(false) }
+    var meterRed by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var meterBlack by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     // v0.1.307: the truth table panel (2 or 3 inputs; the output of every row is tapped on or off)
     var truthOpen by remember { mutableStateOf(false) }
     var pcbOpen by remember { mutableStateOf(false) }
@@ -1876,6 +1880,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     BdMenuWord(t("Probe", "প্রোব"), lit = tool == 4, onClick = { tool = if (tool == 4) 0 else 4; selected = null; menuOpen = -1 })
                     BdMenuWord(t("Pan", "বোর্ড সরান"), lit = tool == 3, onClick = { tool = if (tool == 3) 0 else 3; selected = null; menuOpen = -1 })
                     BdMenuWord(t("Scope", "স্কোপ"), lit = scopeOn, onClick = { scopeOn = !scopeOn; menuOpen = -1 })
+                    BdMenuWord(t("Meter", "মিটার"), lit = meterOn, onClick = { meterOn = !meterOn; if (meterOn) { tool = 4; selected = null } else { tool = 0; meterRed = null; meterBlack = null }; menuOpen = -1 })
                 }
                 if (partList.any { it.kind == BoardKind.BUZZER || it.kind == BoardKind.SPEAKER }) BdSmallButton(if (muted) t("Sound OFF", "সাউন্ড বন্ধ") else t("Sound ON", "সাউন্ড চালু"), lit = !muted) { muted = !muted; BoardSound.setMuted(context, muted) }
                 Spacer(Modifier.width(4.dp))
@@ -2092,7 +2097,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 3 -> Unit
                                 4 -> if (!moved) {
                                     val point = fromX to fromY
-                                    probe = if (probe == point) null else point
+                                    // With the meter on, the first tap puts the red probe, the second the black one, a third starts again
+                                    if (meterOn) {
+                                        if (meterRed == null || meterBlack != null) { meterRed = point; meterBlack = null } else meterBlack = point
+                                    } else probe = if (probe == point) null else point
                                 }
                                 else -> if (!moved) {
                                     val wi = wireAt(wires, g, down.position)
@@ -2198,6 +2206,22 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     drawRoundRect(boardFill, Offset(at.x + 8.dp.toPx(), at.y - laid.size.height - 6.dp.toPx()), Size(laid.size.width + 8.dp.toPx(), laid.size.height + 4.dp.toPx()), CornerRadius(4.dp.toPx()))
                     drawText(laid, topLeft = Offset(at.x + 12.dp.toPx(), at.y - laid.size.height - 4.dp.toPx()))
                 }
+                // v0.1.354: the probes of the meter
+                if (meterOn) {
+                    meterRed?.let { pt ->
+                        val at = Offset(g.px(pt.first), g.py(pt.second))
+                        drawCircle(BdRed, 7.dp.toPx(), at)
+                        val laid = measurer.measure("+", probeStyle)
+                        drawText(laid, topLeft = Offset(at.x - laid.size.width / 2f, at.y - laid.size.height - 8.dp.toPx()))
+                    }
+                    meterBlack?.let { pt ->
+                        val at = Offset(g.px(pt.first), g.py(pt.second))
+                        drawCircle(Color(0xFF111111), 7.dp.toPx(), at)
+                        drawCircle(Color.White, 2.dp.toPx(), at)
+                        val laid = measurer.measure("COM", probeStyle)
+                        drawText(laid, topLeft = Offset(at.x - laid.size.width / 2f, at.y - laid.size.height - 8.dp.toPx()))
+                    }
+                }
             }
 
             // v0.1.309: the full screen icon at the top right of the board (the cross while the board is in full screen)
@@ -2236,6 +2260,11 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             // The picked part, or what to do next
             // v0.1.316.1: no fixed height and no inner scroll; the whole page scrolls, to the very end
             if (!fullBoard) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (meterOn) DmmPanel(
+                    partList, pieces, meterRed, meterBlack, state,
+                    { ps, ws -> if (reactive) CircuitSolver.solve(ps, ws, pinNow.value, BoardDyn(1e-6, dynV, dynI)) else CircuitSolver.solve(ps, ws, pinNow.value) },
+                    { meterRed = null; meterBlack = null },
+                )
                 if (scopeOn) {
                     val peak = max(1f, max(probeTrace.maxOrNull() ?: 0f, state.logicVolts.toFloat()))
                     BoardScope(partList.firstOrNull { it.kind == BoardKind.CONTROLLER }?.program, programMs, probeTrace.toList(), peak, probe != null)

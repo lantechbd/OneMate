@@ -1,0 +1,10 @@
+# OneMate STATUS v0.1.354 (2026-12-19)
+Item 70: digital multimeter on the Electronics board.
+- New `engine/Dmm.kt` (tested with kotlinc against CircuitSolver) and `ui/DmmPanel.kt`; `ui/ElectronicsBoard.kt`: menu word "Meter" (turns the meter on; the next taps on the board put the red probe, then the black probe, a third tap starts again), probe marks on the board, the panel under the board.
+- Positions: V DC, V AC, mV DC, A DC, A AC, mA DC, mA AC (down to uA), Ohm, continuity (beep flag below 50 ohm), diode test, capacitance, Hz, duty %, temperature (C/F).
+- How a reading is found: the board is solved again with what a real meter is. Volts: 10 Mohm input. Current: a shunt between the probes (mA jack 1 ohm, fuse 1 A; 10 A jack 0.01 ohm, fuse 10 A); a blown fuse stays blown until "New fuse"; the red lead jack can be chosen (wrong jack = short or no current, as on a real meter). Ohm, continuity, diode: the sources of the board are taken out and a small test source is used (ohm 0.4 V through 1 kohm; diode 3 V through 2 kohm). Capacitance: the capacitors between the two nets add. Hz and duty: clock part, controller pin with a program, or the AC source. Temperature: the thermistor under a probe.
+- AC: the board keeps AC as a steady RMS value; nets on the AC side (reached from an AC source through resistors, capacitors, inductors, switches, fuse, lamp, motor, transformer; stopped by a bridge, diode, transistor, IC, battery) read on the AC positions, DC positions read 0 there, and the other way round. No ripple, no waveform.
+- Screen: AUTO/MANUAL range, HOLD, REL, MAX/MIN, 40-block bar graph, OL, sign.
+- Tested here: kotlinc runs of Dmm (volts, reversed, mid-wire probes, ohm, continuity, diode/LED, cap, clock/controller Hz and duty, thermistor, AC, current through an open switch in DC and AC, fuse blow, wrong jacks, number formatting, manual range, REL, F). UI not compiled, not tested on a phone.
+- Not done: transistor gain (hFE; the board's transistor has no gain), non-contact voltage, dB, true waveform, audible beep (a BEEP flag shows on the screen), the meter is not a part you drag on the board.
+- Version 0.1.354 (versionCode 513).
