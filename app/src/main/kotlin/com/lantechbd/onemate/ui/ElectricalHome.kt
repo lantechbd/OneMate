@@ -700,14 +700,14 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
                 LabPanel(LabOwn("ac", live.volts), proEdit, labImport) { }
             }
             // v0.1.342: the sections of the Ohm page for this live circuit
-            ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W")
+            ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W", resistorCard = true)
             HouseLoadCards { house = it }
             ProCopyShare(
                 t("OneMate live circuit: ", "OneMate লাইভ সার্কিট: ") + elecFmt(live.volts, 1) + " V, " + elecFmt(live.amps) + " A, " + elecFmt(live.watts, 0) + " W, " + elecFmt(live.ohms) + " Ω" +
                     t(". House max demand ", "। বাসার সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W, " + elecFmt(house.amps, 1) + " A.",
             )
             // and for the whole house: its max demand
-            ProSections(house.volts, house.amps, house.watts, house.ohms, safeHouse, proEdit, t("House, max demand ", "বাসা, সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W", cost = false, safeChoices = false)
+            ProSections(house.volts, house.amps, house.watts, house.ohms, safeHouse, proEdit, t("House, max demand ", "বাসা, সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W", cost = false)
             ElecToolTiles(onTool, onAll)
             ReferenceNoteCard()
             Spacer(Modifier.height(16.dp))
