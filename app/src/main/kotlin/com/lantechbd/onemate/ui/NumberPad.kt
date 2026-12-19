@@ -1,0 +1,84 @@
+package com.lantechbd.onemate.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+
+/*
+ * v0.1.333 (item 51): the number keypad of the tools opens in every box that takes a number, in place of the phone keyboard.
+ * A box uses it with three lines: rememberNumberPad(), readOnly + Modifier.numberPadFocus() on its BasicTextField (so the
+ * phone keyboard stays shut) and NumberPadHost() beside the field (the keypad itself, in a window at the bottom of the
+ * screen, so it also works inside dialogs).
+ */
+
+/** True for the keyboard types that take a number only. */
+internal fun isNumberKeyboard(keyboard: KeyboardType): Boolean = keyboard == KeyboardType.Number || keyboard == KeyboardType.Decimal
+
+/** Whether one number box is the one being typed in. */
+internal class NumberPadState {
+    var focused by mutableStateOf(false)
+}
+
+@Composable
+internal fun rememberNumberPad(): NumberPadState = remember { NumberPadState() }
+
+/** Follows the focus of a number box; the keypad is shown while it has focus. */
+internal fun Modifier.numberPadFocus(state: NumberPadState, enabled: Boolean): Modifier =
+    if (!enabled) this else this.onFocusChanged { state.focused = it.isFocused }
+
+/** The keypad sits on the bottom edge of the window, as wide as the window. */
+private object BottomEdgePosition : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
+        IntOffset(0, windowSize.height - popupContentSize.height)
+}
+
+/**
+ * The keypad of one number box. [value] and [onChange] are the text of the box; [allowDot] is false for whole-number boxes.
+ * Next moves to the next box, or closes the keypad when there is none; back also closes it.
+ */
+@Composable
+internal fun NumberPadHost(state: NumberPadState, enabled: Boolean, value: String, onChange: (String) -> Unit, allowDot: Boolean, signed: Boolean = false) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(state.focused) { if (state.focused) keyboard?.hide() }
+    if (!enabled || !state.focused) return
+    val focus = LocalFocusManager.current
+    val text = rememberUpdatedState(value)
+    val change = rememberUpdatedState(onChange)
+    BackHandler(true) { focus.clearFocus() }
+    Popup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
+        Box(Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
+            ToolKeypadCompact(
+                onDigit = { d -> change.value(ToolEdit.digit(text.value, d)) },
+                onDot = { if (allowDot) change.value(ToolEdit.dot(text.value)) },
+                onBack = { change.value(ToolEdit.back(text.value)) },
+                onNext = { if (!focus.moveFocus(FocusDirection.Next)) focus.clearFocus() },
+                onClearAll = { change.value("") },
+                onClearField = { change.value("") },
+                onSign = if (signed) ({ change.value(ToolEdit.sign(text.value)) }) else null,
+            )
+        }
+    }
+}

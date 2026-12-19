@@ -917,13 +917,17 @@ private fun GoogleSignInButton(busy: Boolean, onClick: () -> Unit) {
 /** One small number box with its caption below (days, hours, minutes or seconds). */
 @Composable
 private fun TimeField(value: String, onChange: (String) -> Unit, caption: String, maxDigits: Int, modifier: Modifier = Modifier) {
+    // v0.1.333: the digits come from the tools' keypad
+    val pad = rememberNumberPad()
+    val clean: (String) -> Unit = { onChange(it.filter { c -> c.isDigit() }.take(maxDigits)) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        NumberPadHost(pad, true, value, clean, allowDot = false)
         androidx.compose.foundation.text.BasicTextField(
-            value = value, onValueChange = { onChange(it.filter { c -> c.isDigit() }.take(maxDigits)) }, singleLine = true,
+            value = value, onValueChange = clean, singleLine = true, readOnly = true,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
             textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 17.sp, fontFamily = InterFamily, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(GColors.Amber),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(vertical = 12.dp),
+            modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(vertical = 12.dp),
         )
         BasicText(caption, maxLines = 1, style = label(12, GColors.TextSecondary))
     }

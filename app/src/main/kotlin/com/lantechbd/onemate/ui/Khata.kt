@@ -1344,12 +1344,16 @@ internal fun KhataInput(
     keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, big: Boolean = false,
     background: Color = GColors.Surface, highlight: Boolean = false,
 ) {
+    // v0.1.333: a number box takes its digits from the tools' keypad, the phone keyboard stays shut
+    val pad = rememberNumberPad()
+    val padOn = isNumberKeyboard(keyboard)
+    NumberPadHost(pad, padOn, value, onChange, allowDot = keyboard == KeyboardType.Decimal)
     BasicTextField(
-        value = value, onValueChange = onChange, singleLine = singleLine,
+        value = value, onValueChange = onChange, singleLine = singleLine, readOnly = padOn,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         textStyle = TextStyle(color = if (big) GColors.Amber else GColors.TextPrimary, fontSize = if (big) 24.sp else 15.sp, fontWeight = if (big) FontWeight.Bold else FontWeight.Normal, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
-        modifier = modifier.clip(RoundedCornerShape(14.dp)).background(background)
+        modifier = modifier.numberPadFocus(pad, padOn).clip(RoundedCornerShape(14.dp)).background(background)
             .then(if (highlight) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(14.dp)) else Modifier)
             .padding(horizontal = 14.dp, vertical = if (big) 14.dp else 14.dp),
         decorationBox = { inner ->

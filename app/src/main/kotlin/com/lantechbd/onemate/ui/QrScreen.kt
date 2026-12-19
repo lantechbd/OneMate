@@ -90,17 +90,22 @@ private fun NumInput(value: Double, onChange: (Double) -> Unit, modifier: Modifi
     var focused by remember { mutableStateOf(false) }
     // While typing the text is the user's own; when the box is left (or the value changes from outside) it shows the real value
     LaunchedEffect(value, focused) { if (!focused) text = fmtNum(value) }
+    // v0.1.333: the digits come from the tools' keypad
+    val pad = rememberNumberPad()
+    val edit: (String) -> Unit = { t ->
+        text = t
+        t.replace(',', '.').toDoubleOrNull()?.let(onChange)
+    }
+    NumberPadHost(pad, true, text, edit, allowDot = true)
     BasicTextField(
         value = text,
-        onValueChange = { t ->
-            text = t
-            t.replace(',', '.').toDoubleOrNull()?.let(onChange)
-        },
+        onValueChange = edit,
+        readOnly = true,
         singleLine = true,
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = modifier.height(38.dp).clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.numberPadFocus(pad, true).height(38.dp).clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).onFocusChanged { focused = it.isFocused },
         decorationBox = { inner -> Box(Modifier.fillMaxSize().padding(horizontal = 6.dp), contentAlignment = Alignment.Center) { inner() } },
     )
 }

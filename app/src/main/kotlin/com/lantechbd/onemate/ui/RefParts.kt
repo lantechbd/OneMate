@@ -36,12 +36,16 @@ internal fun RefField(
     value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier,
     singleLine: Boolean = true, tall: Boolean = false, keyboard: KeyboardType = KeyboardType.Text,
 ) {
+    // v0.1.333: a number box takes its digits from the tools' keypad, the phone keyboard stays shut
+    val pad = rememberNumberPad()
+    val padOn = isNumberKeyboard(keyboard)
+    NumberPadHost(pad, padOn, value, onChange, allowDot = keyboard == KeyboardType.Decimal)
     BasicTextField(
-        value = value, onValueChange = onChange, singleLine = singleLine,
+        value = value, onValueChange = onChange, singleLine = singleLine, readOnly = padOn,
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        modifier = modifier.fillMaxWidth().then(if (tall) Modifier else Modifier.height(46.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)
+        modifier = modifier.numberPadFocus(pad, padOn).fillMaxWidth().then(if (tall) Modifier else Modifier.height(46.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)
             .padding(horizontal = 14.dp, vertical = if (tall) 12.dp else 0.dp),
         decorationBox = { inner ->
             Box(if (tall) Modifier.fillMaxSize() else Modifier.fillMaxSize(), contentAlignment = if (tall) Alignment.TopStart else Alignment.CenterStart) {

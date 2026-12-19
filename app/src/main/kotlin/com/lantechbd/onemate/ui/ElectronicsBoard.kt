@@ -1014,12 +1014,15 @@ private fun RowScope.PaletteChip(kind: BoardKind, onTap: () -> Unit, onCarry: (O
 @Composable
 private fun BdField(caption: String, value: String, onChange: (String) -> Unit, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
     BasicText(caption, maxLines = 1, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+    // v0.1.333: the digits come from the tools' keypad
+    val pad = rememberNumberPad()
+    NumberPadHost(pad, true, value, onChange, allowDot = true)
     BasicTextField(
-        value = value, onValueChange = onChange, singleLine = true,
+        value = value, onValueChange = onChange, singleLine = true, readOnly = true,
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 8.dp),
+        modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 8.dp),
         decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
     )
 }

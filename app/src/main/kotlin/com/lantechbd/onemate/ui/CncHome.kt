@@ -334,11 +334,14 @@ internal fun RowScope.CncValue(name: String, value: String, color: Color, onChan
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
     BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.Bold))
+    // v0.1.333: the digits come from the tools' keypad
+    val pad = rememberNumberPad()
+    NumberPadHost(pad, true, value, { onChange(it.take(8)) }, allowDot = true)
     BasicTextField(
-        value = value, onValueChange = { onChange(it.take(8)) }, singleLine = true,
+        value = value, onValueChange = { onChange(it.take(8)) }, singleLine = true, readOnly = true,
         textStyle = TextStyle(color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth().height(24.dp),
+        modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().height(24.dp),
     )
 }
 

@@ -151,12 +151,15 @@ private fun RowScope.ElecStat(name: String, value: String, color: Color) = Colum
 /** A small box to type in; [number] opens the number keyboard. */
 @Composable
 private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modifier, number: Boolean = true, hint: String = "") {
+    // v0.1.333: a number box takes its digits from the tools' keypad
+    val pad = rememberNumberPad()
+    NumberPadHost(pad, number, value, onChange, allowDot = true)
     BasicTextField(
-        value = value, onValueChange = onChange, singleLine = true,
+        value = value, onValueChange = onChange, singleLine = true, readOnly = number,
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 12.sp, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
-        modifier = modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 7.dp),
+        modifier = modifier.numberPadFocus(pad, number).height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 7.dp),
         decorationBox = { inner ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) BasicText(hint, maxLines = 1, style = label(12, GColors.TextSecondary))

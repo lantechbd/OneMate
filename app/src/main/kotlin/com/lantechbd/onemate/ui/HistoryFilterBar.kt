@@ -173,9 +173,14 @@ private fun FilterGroup(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun AmountBox(value: String, hint: String, onChange: (String) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
+    // v0.1.333: the digits come from the tools' keypad
+    val pad = rememberNumberPad()
+    val clean: (String) -> Unit = { onChange(it.filter { c -> c.isDigit() || c == '.' || c == '-' }.take(14)) }
+    NumberPadHost(pad, true, value, clean, allowDot = true, signed = true)
     Box(Modifier.size(width = 120.dp, height = 34.dp).clip(shape).background(GColors.SurfaceHigh).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
         BasicTextField(
-            value = value, onValueChange = { onChange(it.filter { c -> c.isDigit() || c == '.' || c == '-' }.take(14)) }, singleLine = true,
+            value = value, onValueChange = clean, singleLine = true, readOnly = true,
+            modifier = Modifier.numberPadFocus(pad, true),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
             cursorBrush = SolidColor(GColors.Amber),
