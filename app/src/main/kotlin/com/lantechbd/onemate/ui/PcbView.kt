@@ -95,6 +95,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
     var draft by remember { mutableStateOf<List<Pair<Int, Int>>>(emptyList()) }
     var draftNet by remember { mutableStateOf(-1) }
     var message by remember { mutableStateOf<String?>(null) }
+    var exportOpen by remember { mutableStateOf(false) }   // v0.1.330: the PCB export sheet
     var issues by remember { mutableStateOf<List<PcbIssue>?>(null) }   // null = the check has not run since the last change
     var view by remember { mutableStateOf(2) }   // 0 top, 1 bottom, 2 both
     var canvasSize by remember { mutableStateOf(Size(1f, 1f)) }
@@ -136,6 +137,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (exportOpen) PcbExportSheet(PcbLayout(width, height, layers, places.values.toList(), segs, vias), pads, names, nets, onClose = { exportOpen = false })
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("PCB", "পিসিবি"), modifier = Modifier.weight(1f), style = label(16, GColors.TextPrimary, FontWeight.SemiBold))
             PcbButton(t("Back to circuit", "সার্কিটে ফিরুন")) { onClose() }
@@ -329,6 +331,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             PcbButton(t("Check", "নিয়ম চেক"), lit = issues != null) {
                 issues = PcbRules.check(width, height, layers, pads, segs, vias, planes, openNets)
             }
+            PcbButton(t("Export", "এক্সপোর্ট"), lit = exportOpen) { exportOpen = true }
             PcbButton(t("Save SVG", "SVG সেভ")) {
                 val text = PcbSvg.build(PcbLayout(width, height, layers, places.values.toList(), segs, vias), pads, names, nets)
                 val found = PcbRules.check(width, height, layers, pads, segs, vias, planes, openNets)
