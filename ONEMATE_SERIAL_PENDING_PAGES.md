@@ -164,3 +164,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Open from the owner (not in this build): 46 file-menu-style tool bar, 47 drag/bend wires, 48 PCB export (SVG, HD PNG/JPG, sections, save and share), 51 app keypad for every value box, 52 refresh the old animations. Existing earlier: 40 mouse.
 - Not compiled, not tested on a phone. Bracket balance of SciFull.kt checked.
 - Version 0.1.328 (versionCode 485).
+- Not compiled, not tested on a phone. Bracket balance checked.
+- Version 0.1.329 (versionCode 486).

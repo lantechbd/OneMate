@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,9 +52,14 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
     var filter by remember { mutableStateOf(initialFilter) }
     var forever by remember { mutableStateOf<List<TrashItem>?>(null) }
     // A customer or an account is restored only after the picture code is typed (as many times as the user likes)
-    var restoreAsk by remember { mutableStateOf<TrashItem?>(null) }
+    var restoreAsk by remember { mutableStateOf<List<TrashItem>?>(null) }
+    // Select mode: tick items, then restore or delete them together (v0.1.329). Keys are kind + id.
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(setOf<String>()) }
     val gate = rememberPinGate()
     LaunchedEffect(Unit) { vm.purgeExpired() }
+    // Leave select mode when the list becomes empty
+    LaunchedEffect(all.isEmpty()) { if (all.isEmpty()) { selecting = false; picked = emptySet() } }
 
     fun doRestore(item: TrashItem) {
         vm.restore(item)
@@ -72,6 +79,14 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
             else -> true
         }
     }
+    fun keyOf(i: TrashItem) = i.kind.name + i.id
+    // Only the items of the open tab are acted on, even if another tab still holds ticks
+    val pickedShown = shown.filter { keyOf(it) in picked }
+    fun doRestoreMany(list: List<TrashItem>) {
+        list.forEach { vm.restore(it) }
+        picked = picked - list.map { keyOf(it) }.toSet()
+        Toast.makeText(context, t("Restored ${list.size} items", "${list.size}টি ফিরিয়ে আনা হয়েছে"), Toast.LENGTH_SHORT).show()
+    }
     val tabs = listOf(
         t("All", "সব") to all.size,
         t("Calculations", "হিসাব") to all.count { it.kind == TrashKind.CALC },
@@ -82,14 +97,22 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
     Page(
         title = t("Recycle Bin", "রিসাইকেল বিন"), onBack = onBack,
         action = {
-            if (shown.isNotEmpty()) BasicText(
-                t("Empty", "খালি করুন"),
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { forever = shown }.padding(10.dp),
-                style = label(14, DangerRed, FontWeight.SemiBold),
-            )
+            if (shown.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    if (selecting) t("Done", "শেষ") else t("Select", "বাছুন"),
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(GColors.Surface)
+                        .clickable { selecting = !selecting; picked = emptySet() }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = label(14, GColors.Amber, FontWeight.SemiBold),
+                )
+                if (!selecting) BasicText(
+                    t("Empty", "খালি করুন"),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { forever = shown }.padding(10.dp),
+                    style = label(14, DangerRed, FontWeight.SemiBold),
+                )
+            }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BasicText(
                 t("Deleted items stay here for ${TrashRepository.KEEP_DAYS} days. After that the oldest ones are removed for good.", "মুছে ফেলা জিনিস এখানে ${TrashRepository.KEEP_DAYS} দিন থাকে। তারপর সবচেয়ে পুরনোগুলো স্থায়ীভাবে মুছে যায়।"),
                 style = label(13, GColors.TabText),
@@ -103,6 +126,7 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
                     ) { BasicText("$name · $count", maxLines = 1, style = label(12, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
                 }
             }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             if (shown.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     BasicText(t("The Recycle Bin is empty.", "রিসাইকেল বিন খালি।"), style = label(15), modifier = Modifier.padding(32.dp))
@@ -113,14 +137,50 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
                     items(shown, key = { it.kind.name + it.id }) { item ->
                         BinRow(
                             item,
+                            selecting = selecting, on = keyOf(item) in picked,
+                            onToggle = { val k = keyOf(item); picked = if (k in picked) picked - k else picked + k },
                             onRestore = {
-                                if (item.kind == TrashKind.CUSTOMER || item.kind == TrashKind.ACCOUNT) restoreAsk = item
+                                if (item.kind == TrashKind.CUSTOMER || item.kind == TrashKind.ACCOUNT) restoreAsk = listOf(item)
                                 else doRestore(item)
                             },
                             onForever = { forever = listOf(item) },
                         )
                     }
                 }
+                }
+            }
+            }
+            if (selecting && shown.isNotEmpty()) {
+                val allOn = pickedShown.size == shown.size
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable {
+                            picked = if (allOn) picked - shown.map { keyOf(it) }.toSet() else picked + shown.map { keyOf(it) }.toSet()
+                        }.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(
+                            if (allOn) t("Clear all in this list", "এই তালিকার সব বাদ দিন") else t("Select all in this list", "এই তালিকার সব বাছুন"),
+                            modifier = Modifier.weight(1f), style = label(14, GColors.TextPrimary, FontWeight.SemiBold),
+                        )
+                        BasicText(t("${pickedShown.size} of ${shown.size}", "${shown.size}-এর মধ্যে ${pickedShown.size}"), style = label(13, GColors.Amber, FontWeight.Bold))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val ready = pickedShown.isNotEmpty()
+                        Box(
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (ready) GColors.Amber else GColors.Background)
+                                .clickable(enabled = ready) {
+                                    if (pickedShown.any { it.kind == TrashKind.CUSTOMER || it.kind == TrashKind.ACCOUNT }) restoreAsk = pickedShown
+                                    else doRestoreMany(pickedShown)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) { BasicText(t("Restore (${pickedShown.size})", "ফিরিয়ে আনুন (${pickedShown.size})"), style = label(14, if (ready) GColors.Ink else GColors.TextSecondary, FontWeight.Bold)) }
+                        Box(
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (ready) Color(0xFF3A1D1B) else GColors.Background)
+                                .clickable(enabled = ready) { forever = pickedShown },
+                            contentAlignment = Alignment.Center,
+                        ) { BasicText(t("Delete forever (${pickedShown.size})", "স্থায়ীভাবে মুছুন (${pickedShown.size})"), style = label(14, if (ready) DangerRed else GColors.TextSecondary, FontWeight.Bold)) }
+                    }
                 }
             }
         }
@@ -131,16 +191,18 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
             title = if (list.size == 1) t("Delete forever?", "স্থায়ীভাবে মুছবেন?") else t("Delete ${list.size} items forever?", "${list.size}টি জিনিস স্থায়ীভাবে মুছবেন?"),
             message = t("This cannot be undone. Your app PIN is needed.", "এটি আর ফেরানো যাবে না। অ্যাপ পিন লাগবে।"),
             confirmLabel = t("Delete forever", "স্থায়ীভাবে মুছুন"), danger = true,
-            onConfirm = { gate.require(hard = true) { vm.purge(list); forever = null } },
+            onConfirm = { gate.require(hard = true) { vm.purge(list); picked = picked - list.map { keyOf(it) }.toSet(); forever = null } },
             onDismiss = { forever = null },
         )
     }
-    restoreAsk?.let { item ->
+    restoreAsk?.let { list ->
+        val item = list.first()
         CaptchaDialog(
-            title = if (item.kind == TrashKind.ACCOUNT) t("Restore this account?", "এই অ্যাকাউন্ট ফিরিয়ে আনবেন?") else t("Restore this customer?", "এই কাস্টমার ফিরিয়ে আনবেন?"),
+            title = if (list.size > 1) t("Restore ${list.size} items?", "${list.size}টি জিনিস ফিরিয়ে আনবেন?")
+            else if (item.kind == TrashKind.ACCOUNT) t("Restore this account?", "এই অ্যাকাউন্ট ফিরিয়ে আনবেন?") else t("Restore this customer?", "এই কাস্টমার ফিরিয়ে আনবেন?"),
             message = t("Type the picture code to restore it. You can delete and restore as many times as you like, and the code is asked every time.", "ফিরিয়ে আনতে ছবির কোডটি লিখুন। যতবার ইচ্ছা মুছতে ও ফিরিয়ে আনতে পারবেন, প্রতিবারই কোড লিখতে হবে।"),
             confirmLabel = t("Restore", "ফিরিয়ে আনুন"),
-            onConfirm = { restoreAsk = null; doRestore(item) },
+            onConfirm = { restoreAsk = null; if (list.size == 1) doRestore(item) else doRestoreMany(list) },
             onDismiss = { restoreAsk = null },
         )
     }
@@ -148,7 +210,7 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
 }
 
 @Composable
-private fun BinRow(item: TrashItem, onRestore: () -> Unit, onForever: () -> Unit) {
+private fun BinRow(item: TrashItem, selecting: Boolean, on: Boolean, onToggle: () -> Unit, onRestore: () -> Unit, onForever: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     val daysLeft = ((item.deletedAt + TrashRepository.KEEP_DAYS * TrashRepository.DAY_MS - System.currentTimeMillis()) / TrashRepository.DAY_MS).toInt().coerceAtLeast(0)
     val kindText = when (item.kind) {
@@ -158,8 +220,18 @@ private fun BinRow(item: TrashItem, onRestore: () -> Unit, onForever: () -> Unit
         TrashKind.PHOTO -> t("Photo", "ছবি")
         TrashKind.ACCOUNT -> t("Account", "অ্যাকাউন্ট")
     }
-    Column(Modifier.fillMaxWidth().clip(shape).background(GColors.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(if (on) Color(0xFF2A2418) else GColors.Surface)
+            .clickable(enabled = selecting, onClick = onToggle).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (selecting) {
+                // Round tick: amber with a check when picked, grey when not
+                Box(Modifier.padding(end = 10.dp).size(24.dp).clip(CircleShape).background(if (on) GColors.Amber else GColors.Background), contentAlignment = Alignment.Center) {
+                    if (on) SvgIcon(listOf("M5 12l4 4 10-10"), 16.dp, GColors.Ink, 2.6f)
+                }
+            }
             BasicText(item.title, maxLines = 1, modifier = Modifier.weight(1f), style = label(16, GColors.TextPrimary, FontWeight.SemiBold))
             if (item.kind != TrashKind.ACCOUNT) BasicText(
                 if (daysLeft <= 0) t("Today", "আজ") else t("$daysLeft days left", "আর $daysLeft দিন"),
