@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -125,6 +126,56 @@ private fun BatteryLifeCard(volts: Double, watts: Double, edit: LabEdit) {
     }
 }
 
+/** One row of the stress card: a part, how much of its limit it carries (1.0 = the limit), and the words. */
+private class StressRow(val name: String, val load: Double, val detail: String)
+
+/**
+ * v0.1.344: how much every part of the board carries against its limit: resistor watts, LED mA, lamp and motor volts,
+ * fuse amps, controller pins, diodes and small transistors. Below 70 % green, up to 100 % amber, above red.
+ */
+@Composable
+private fun BoardStressCard(parts: List<BoardPart>, state: BoardState) {
+    val rows = ArrayList<StressRow>()
+    for (p in parts) {
+        val st = state.parts[p.id] ?: continue
+        val name = p.kind.name.lowercase().replaceFirstChar { it.uppercase() } + " #" + p.id
+        when (p.kind) {
+            BoardKind.RESISTOR -> if (p.second > 0.0) rows.add(StressRow(name, st.watts / p.second, sf(Math.round(st.watts * 1000.0) / 1000.0) + " W / " + sf(p.second) + " W"))
+            BoardKind.LED -> if (p.second > 0.0) rows.add(StressRow(name, Math.abs(st.amps) * 1000.0 / p.second, sf(Math.round(Math.abs(st.amps) * 10000.0) / 10.0) + " mA / " + sf(p.second) + " mA"))
+            BoardKind.LAMP, BoardKind.MOTOR, BoardKind.BUZZER, BoardKind.SPEAKER -> if (p.first > 0.0) rows.add(StressRow(name, Math.abs(st.volts) / p.first, sf(Math.round(Math.abs(st.volts) * 100.0) / 100.0) + " V / " + sf(p.first) + " V"))
+            BoardKind.FUSE -> if (p.first > 0.0 && !st.lit) rows.add(StressRow(name, Math.abs(st.amps) / p.first, sf(Math.round(Math.abs(st.amps) * 1000.0) / 1000.0) + " A / " + sf(p.first) + " A"))
+            BoardKind.DIODE, BoardKind.ZENER -> rows.add(StressRow(name, Math.abs(st.amps) / 1.0, sf(Math.round(Math.abs(st.amps) * 10000.0) / 10.0) + " mA / 1000 mA"))
+            BoardKind.NPN, BoardKind.PNP, BoardKind.NMOS -> rows.add(StressRow(name, Math.abs(st.amps) / 0.1, sf(Math.round(Math.abs(st.amps) * 10000.0) / 10.0) + " mA / 100 mA"))
+            BoardKind.CONTROLLER -> state.pinAmps[p.id]?.let { each ->
+                val worst = each.maxOfOrNull { Math.abs(it) } ?: 0.0
+                rows.add(StressRow(name + " pin", worst / 0.04, sf(Math.round(worst * 10000.0) / 10.0) + " mA / 40 mA"))
+            }
+            else -> Unit
+        }
+    }
+    if (rows.isEmpty()) return
+    rows.sortByDescending { it.load }
+    ProFold(t("Load on every part", "প্রতিটা পার্টের উপর চাপ"), t("how much of its limit each part carries, the biggest first", "প্রতিটা পার্ট তার সীমার কতটুকু বইছে, বেশিটা আগে"), startOpen = true) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rows.forEach { r ->
+                val color = if (r.load > 1.0) androidx.compose.ui.graphics.Color(0xFFE5484D) else if (r.load > 0.7) GColors.Amber else androidx.compose.ui.graphics.Color(0xFF2FB36B)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        BasicText(r.name, modifier = Modifier.weight(1f), maxLines = 1, style = label(12, GColors.TextPrimary, FontWeight.SemiBold))
+                        BasicText(sf(Math.round(r.load * 1000.0) / 10.0) + " %", style = label(12, color, FontWeight.Bold))
+                    }
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+                        drawRoundRect(GColors.SurfaceHigh, size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f))
+                        drawRoundRect(color, size = androidx.compose.ui.geometry.Size(size.width * r.load.toFloat().coerceIn(0.02f, 1f), size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f))
+                    }
+                    BasicText(r.detail, maxLines = 1, style = label(10, GColors.TextSecondary))
+                }
+            }
+            BasicText(t("Limits: the rating typed for the part; diode 1 A, small transistor 100 mA and controller pin 40 mA are common data-sheet values.", "সীমা: পার্টে লেখা রেটিং; ডায়োড ১ A, ছোট ট্রানজিস্টর ১০০ mA ও কন্ট্রোলার পিন ৪০ mA সাধারণ ডেটা-শিট মান।"), style = label(10, GColors.TextSecondary))
+        }
+    }
+}
+
 /**
  * The Electronics page: what the Ohm page gives for the part that is picked on the board (a resistor: colour bands,
  * the market value and the watt rating) and for the power of the whole board (the supplies: batteries and AC sources).
@@ -140,6 +191,11 @@ internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId
         ProFold(t("This resistor", "এই রেজিস্টর"), t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = true) {
             ResistorPanel(resistor, picked.first, w)
         }
+    }
+    BoardStressCard(parts, state)
+    // v0.1.344: the Circuit Lab of the Ohm page: the standard supply chain with every block typed in
+    ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন")) {
+        LabPanel(LabOwn("", Double.NaN), edit) { }
     }
     val sources = parts.filter { it.kind == BoardKind.BATTERY || it.kind == BoardKind.AC }
     val watts = sources.sumOf { state.parts[it.id]?.watts ?: 0.0 }
