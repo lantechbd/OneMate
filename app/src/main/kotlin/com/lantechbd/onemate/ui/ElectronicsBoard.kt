@@ -1939,7 +1939,6 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         var lastUpPos = Offset.Zero
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            down.consume()
                             val doubleDown = down.uptimeMillis - lastUpAt < 300L && (down.position - lastUpPos).getDistance() < 70f
                             var endAt = down.uptimeMillis
                             val startPan = pan
@@ -1977,6 +1976,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                     if (editWire >= 0) editSeg = wireSegAt(editBase[editWire], g, down.position)
                                 }
                             }
+                            // v0.1.354.4: a finger on an empty place of the board with the Move tool has nothing to move, so it is left to the page (one finger scrolls the page up and down)
+                            val freeDrag = tool == 0 && hit == null && editCorner == null && editWire < 0 && !doubleDown
+                            if (!freeDrag) down.consume()
                             val fromX = g.gx(down.position.x)
                             val fromY = g.gy(down.position.y)
                             var last = down.position
@@ -2062,7 +2064,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 }
                                 if (moved && (tool == 3 || doubleDown)) pan = Offset((startPan.x.coerceIn(0f, g.roomX) - dx).coerceIn(0f, g.roomX), (startPan.y.coerceIn(0f, g.roomY) - dy).coerceIn(0f, g.roomY))
                                 if (moved && tool == 1 && !doubleDown) preview = BoardWire(fromX, fromY, g.gx(last.x), g.gy(last.y))
-                                c.consume()
+                                if (!freeDrag) c.consume()
                             }
                             if (heldButton >= 0) change(heldButton) { it.copy(closed = false) }
                             lastUpAt = if (!moved && !two && endAt - down.uptimeMillis < 250L) endAt else -10000L
