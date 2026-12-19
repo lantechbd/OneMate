@@ -171,6 +171,18 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 ) {
                     SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 19.dp, iconInk, 1.8f)
                 }
+                // v0.1.334: the on-screen mouse comes out with one tap on every tool page, and goes away with the next tap
+                Box(Modifier.width(1.dp).height(18.dp).background(line))
+                val mouseContext = androidx.compose.ui.platform.LocalContext.current
+                Box(
+                    Modifier.size(width = 32.dp, height = 36.dp).clickable {
+                        if (!MouseUi.on) UiSettings.noteMouseOpened(mouseContext)
+                        MouseUi.on = !MouseUi.on
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MouseGlyph(19.dp, if (MouseUi.on) GColors.Amber else iconInk, 1.8f)
+                }
             }
         }
         if (videoOpen && videos.isNotEmpty()) HowListDialog(videos) { videoOpen = false }

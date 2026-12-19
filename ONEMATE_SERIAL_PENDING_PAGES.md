@@ -176,3 +176,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.332.1 (versionCode 490).
 - Not compiled, not tested on a phone. Bracket balance checked. The idea that a read-only box keeps the phone keyboard shut is not tried on a device.
 - Version 0.1.333 (versionCode 491).
+- Not compiled, not tested on a phone. Bracket balance checked.
+- Version 0.1.334 (versionCode 492).
