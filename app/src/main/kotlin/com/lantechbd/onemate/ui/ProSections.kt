@@ -112,16 +112,13 @@ internal fun ProSections(
     }
     if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ")) {
         SafeChoicesPanel(volts, amps, watts, ohms, safe, edit)
-        ReferenceNoteCard()
     }
     if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল")) { CostPanel(watts, safe, edit) }
     ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD")) {
         ProtectionPanel(watts, amps, safe)
-        ReferenceNoteCard()
     }
     ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার")) {
         UpsPanel(watts, safe, edit)
-        ReferenceNoteCard()
     }
 }
 
@@ -278,6 +275,8 @@ internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId
             t("OneMate board: supply ", "OneMate বোর্ড: সাপ্লাই ") + sf(volts) + " V, " + sf(Math.round(amps * 1000.0 * 100.0) / 100.0) + " mA, " + sf(Math.round(watts * 1000.0) / 1000.0) + " W (" +
                 parts.groupBy { it.kind }.filter { it.key != BoardKind.GROUND && it.key != BoardKind.NETTAG }.entries.joinToString(", ") { it.value.size.toString() + " × " + it.key.name } + ")",
         )
+        // v0.1.346.1: the "Reference only" note stands once, at the very end of the page
+        ReferenceNoteCard()
     }
     LabEditPad(edit)
 }
