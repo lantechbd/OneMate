@@ -162,3 +162,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Not compiled, not tested on a phone. versionCode 483. New parts (item 45) and mouse (item 40) not in.
 - Limits: AC is RMS only (no waveform, no ripple); transformer sides share one zero point; transistors are on/off; 555 has no capacitor timing, so no free-running blinker (use the 555 clock part); no examples were added for the new parts yet.
 - Open from the owner (not in this build): 46 file-menu-style tool bar, 47 drag/bend wires, 48 PCB export (SVG, HD PNG/JPG, sections, save and share), 51 app keypad for every value box, 52 refresh the old animations. Existing earlier: 40 mouse.
+- Not compiled, not tested on a phone. Bracket balance of SciFull.kt checked.
+- Version 0.1.328 (versionCode 485).

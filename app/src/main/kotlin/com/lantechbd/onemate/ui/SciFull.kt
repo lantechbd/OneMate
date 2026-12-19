@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lantechbd.onemate.calc.CalcAction
@@ -49,14 +51,15 @@ internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu
         FullWord("RAD", if (state.angle == 1) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.SetAngle(1)) }
         FullWord("GRAD", if (state.angle == 2) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.SetAngle(2)) }
         FullWord("S⇔D", if (state.fractionBig) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.ToggleFraction) }
-        // v0.1.288.2: the word "Menu" at the right end was taken away: it lay over the place where the answer box
-        // shows its save mark, so a tap there opened the menu. [onMenu] is kept for the callers.
+        // v0.1.328: "Menu" is back, right after S-D (not at the right end, where it covered the answer box save mark).
+        // Amber while the menu row is shown; the tap area is at least 48 dp wide.
+        FullWord(t("Menu", "মেনু"), if (SciUi.menu) GColors.Amber else GColors.TextPrimary, minWidth = 48.dp) { onMenu() }
     }
 }
 
 @Composable
-private fun FullWord(text: String, color: Color, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 30.dp).clickable(onClick = onClick).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+private fun FullWord(text: String, color: Color, minWidth: Dp = 0.dp, onClick: () -> Unit) {
+    Box(Modifier.heightIn(min = 30.dp).widthIn(min = minWidth).clickable(onClick = onClick).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
         BasicText(text, maxLines = 1, style = TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.Normal, fontFamily = InterFamily))
     }
 }
