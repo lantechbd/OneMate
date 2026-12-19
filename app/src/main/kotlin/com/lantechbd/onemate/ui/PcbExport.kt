@@ -71,6 +71,8 @@ private fun sectionName(id: Int): String = when (id) {
     PcbSvg.OUTLINE -> t("Board outline", "বোর্ডের আউটলাইন")
     PcbSvg.TOP_COPPER -> t("Top copper", "উপরের কপার")
     PcbSvg.BOTTOM_COPPER -> t("Bottom copper", "নিচের কপার")
+    PcbSvg.INNER1 -> t("Inner signal 1", "ভেতরের সিগন্যাল ১")
+    PcbSvg.INNER2 -> t("Inner signal 2", "ভেতরের সিগন্যাল ২")
     PcbSvg.SILK -> t("Silkscreen", "সিল্কস্ক্রিন")
     PcbSvg.DRILL -> t("Drill holes", "ড্রিল ছিদ্র")
     else -> t("Full board picture", "পুরো বোর্ডের ছবি")
@@ -80,6 +82,8 @@ private fun sectionFileWord(id: Int): String = when (id) {
     PcbSvg.OUTLINE -> "outline"
     PcbSvg.TOP_COPPER -> "top_copper"
     PcbSvg.BOTTOM_COPPER -> "bottom_copper"
+    PcbSvg.INNER1 -> "inner_signal_1"
+    PcbSvg.INNER2 -> "inner_signal_2"
     PcbSvg.SILK -> "silkscreen"
     PcbSvg.DRILL -> "drill"
     else -> "full"
@@ -106,9 +110,11 @@ internal fun pcbBitmap(layout: PcbLayout, pads: List<PcbPad>, names: Map<Int, St
         }
         for (s in layout.segs) if (s.layer == layer) c.drawLine((s.x1 * scale).toFloat(), (s.y1 * scale).toFloat(), (s.x2 * scale).toFloat(), (s.y2 * scale).toFloat(), p)
     }
+    if (layout.layers >= 6 && has(PcbSvg.INNER2)) traces(3, "#5BC27A")
+    if (layout.layers >= 6 && has(PcbSvg.INNER1)) traces(2, "#9B6BE0")
     if (has(PcbSvg.BOTTOM_COPPER)) traces(1, "#4B8FE0")
     if (has(PcbSvg.TOP_COPPER)) traces(0, "#E0584B")
-    val copper = has(PcbSvg.TOP_COPPER, PcbSvg.BOTTOM_COPPER)
+    val copper = has(PcbSvg.TOP_COPPER, PcbSvg.BOTTOM_COPPER, PcbSvg.INNER1, PcbSvg.INNER2)
     val holes = has(PcbSvg.DRILL)
     val ring = fill("#E0A93B")
     val hole = fill(if (section == PcbSvg.DRILL) "#101010" else board)
@@ -185,7 +191,7 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
     var busy by remember { mutableStateOf(false) }
     val sections = remember(layout.layers) {
         buildList {
-            add(PcbSvg.OUTLINE); if (layout.layers >= 2) add(PcbSvg.TOP_COPPER); add(PcbSvg.BOTTOM_COPPER); add(PcbSvg.SILK); add(PcbSvg.DRILL); add(PcbSvg.FULL)
+            add(PcbSvg.OUTLINE); if (layout.layers >= 2) add(PcbSvg.TOP_COPPER); if (layout.layers >= 6) { add(PcbSvg.INNER1); add(PcbSvg.INNER2) }; add(PcbSvg.BOTTOM_COPPER); add(PcbSvg.SILK); add(PcbSvg.DRILL); add(PcbSvg.FULL)
         }
     }
     val thumbs = remember(layout, pads) {

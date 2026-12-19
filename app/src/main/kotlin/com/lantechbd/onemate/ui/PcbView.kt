@@ -161,7 +161,8 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                                     val gx = (bx / Pcb.GRID).roundToInt(); val gy = (by / Pcb.GRID).roundToInt()
                                     val own0 = PcbConn.owner(0, gx, gy, pads, segs, vias)
                                     val own1 = PcbConn.owner(1, gx, gy, pads, segs, vias)
-                                    val net = if (own0 >= 0) own0 else own1
+                                    val inner = if (layers >= 6) listOf(2, 3).map { PcbConn.owner(it, gx, gy, pads, segs, vias) }.firstOrNull { it >= 0 } ?: -1 else -1
+                                    val net = if (own0 >= 0) own0 else if (own1 >= 0) own1 else inner
                                     if (layers < 2) message = t("A via needs two layers.", "ভায়ার জন্য দুই লেয়ার লাগে।")
                                     else if (net < 0 || (own0 >= 0 && own1 >= 0 && own0 != own1) || (own0 != -1 && own1 != -1 && own0 != own1)) message = t("Tap a point of a trace of one net.", "একটা নেটের ট্রেসের উপর ট্যাপ করুন।")
                                     else { vias = vias + PcbVia(net, gx * Pcb.GRID, gy * Pcb.GRID); message = null; save() }
@@ -243,11 +244,11 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                 }
                 // Ratsnest: thin lines between pads of one net
                 for ((a, b) in rats) drawLine(Color(0xAAFFFFFF), px(a.x, a.y), px(b.x, b.y), 1.2f)
-                // Traces: top layer red, bottom layer blue; the layer that is not on top is drawn first
-                for (layer in listOf(1, 0)) {
+                // Traces: top layer red, bottom blue, inner 1 purple, inner 2 green (inner layers only on a six layer board, shown in the Both view); the layer that is not on top is drawn first
+                for (layer in listOf(3, 2, 1, 0)) {
                     if (view != 2 && view != layer) continue
                     for (sg in segs) if (sg.layer == layer) {
-                        drawLine(if (layer == 0) Color(0xFFE0584B) else Color(0xFF4B8FE0), px(sg.x1, sg.y1), px(sg.x2, sg.y2), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(if (layer == 0) Color(0xFFE0584B) else if (layer == 1) Color(0xFF4B8FE0) else if (layer == 2) Color(0xFF9B6BE0) else Color(0xFF5BC27A), px(sg.x1, sg.y1), px(sg.x2, sg.y2), (PcbRoute.TRACE_WIDTH * s).toFloat().coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                     }
                 }
                 for (v in vias) drawCircle(PcbCopper, (0.5 * s).toFloat(), px(v.x, v.y))
@@ -316,6 +317,8 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
             PcbButton(t("Erase", "মুছুন"), lit = mode == 2) { mode = 2; message = null }
             BasicText(t("Draw on", "আঁকা"), style = label(12, GColors.TextSecondary))
             if (layers >= 2) PcbButton(t("Top", "উপর"), lit = drawLayer == 0) { drawLayer = 0 }
+            if (layers >= 6) PcbButton(t("In 1", "ভেতর ১"), lit = drawLayer == 2) { drawLayer = 2; view = 2 }
+            if (layers >= 6) PcbButton(t("In 2", "ভেতর ২"), lit = drawLayer == 3) { drawLayer = 3; view = 2 }
             PcbButton(t("Bottom", "নিচ"), lit = drawLayer == 1 || layers < 2) { drawLayer = 1 }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -339,6 +342,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
                 message = if (found.isEmpty()) null else t("Saved. The rule check found ${found.size} problem(s) - press Check.", "সেভ হয়েছে। নিয়ম চেকে ${found.size}টি সমস্যা পাওয়া গেছে - নিয়ম চেক চাপুন।")
             }
             PcbButton(t("Gerber", "গারবার")) {
+                if (layers >= 6) { message = t("Gerber for six layers is not made yet. Use the SVG export.", "ছয় লেয়ারের গারবার এখনো হয়নি। SVG এক্সপোর্ট ব্যবহার করুন।"); return@PcbButton }
                 val found = PcbRules.check(width, height, layers, pads, segs, vias, planes, openNets)
                 val zip = PcbGerber.zip(PcbGerber.files(PcbLayout(width, height, layers, places.values.toList(), segs, vias), pads, nets))
                 pcbSaveFile(context, zip, "OneMate_PCB_Gerber_" + (System.currentTimeMillis() / 1000) + ".zip", "application/zip")
@@ -354,7 +358,7 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Layers", "লেয়ার"), style = label(12, GColors.TextSecondary))
-            for (n in listOf(1, 2, 4)) PcbButton("$n", lit = layers == n) { layers = n; if (n < 2) drawLayer = 1; segs = emptyList(); vias = emptyList(); save() }
+            for (n in listOf(1, 2, 4, 6)) PcbButton("$n", lit = layers == n) { layers = n; if (n < 2) drawLayer = 1 else if (drawLayer >= 2) drawLayer = 0; segs = emptyList(); vias = emptyList(); save() }
             BasicText(t("View", "দেখা"), style = label(12, GColors.TextSecondary))
             PcbButton(t("Top", "উপর"), lit = view == 0) { view = 0 }
             PcbButton(t("Bottom", "নিচ"), lit = view == 1) { view = 1 }

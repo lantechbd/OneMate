@@ -184,3 +184,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.336 (versionCode 494).
 - Not compiled, not tested on a phone. Bracket balance checked 0/0.
 - Version 0.1.337 (versionCode 495).
+- Tested here: engine compiled with kotlinc; router test on a 10-net board gave all nets joined with 0 rule issues for 2, 4 and 6 layers, inner layers used on 6. UI not compiled, not tested on a phone.
+- Version 0.1.338 (versionCode 496).

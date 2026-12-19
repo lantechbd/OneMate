@@ -4,13 +4,13 @@ import java.util.PriorityQueue
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// v0.1.311: the automatic router of the PCB (K-10 step 2). A maze router on a 1.27 mm grid with one or two copper
-// layers; through hole pads are copper on every layer. Lengths are in mm.
+// v0.1.311: the automatic router of the PCB (K-10 step 2). A maze router on a 1.27 mm grid with one, two or four signal
+// layers (four with a six layer board); through hole pads are copper on every layer. Lengths are in mm.
 
-/** One straight piece of a trace on copper layer [layer] (0 = top, 1 = bottom). */
+/** One straight piece of a trace on copper layer [layer] (0 = top, 1 = bottom, 2 and 3 = the inner signal layers of a six layer board). */
 data class PcbSeg(val net: Int, val layer: Int, val x1: Double, val y1: Double, val x2: Double, val y2: Double)
 
-/** A through via: joins the top and the bottom layer at ([x], [y]). */
+/** A through via: joins every copper layer at ([x], [y]). */
 data class PcbVia(val net: Int, val x: Double, val y: Double)
 
 /** The result of a routing run: [failedNets] are the nets that could not be joined completely. */
@@ -52,7 +52,7 @@ object PcbRoute {
     ): PcbRouted {
         val nx = (width / STEP).toInt() + 1
         val ny = (height / STEP).toInt() + 1
-        val lc = if (layers <= 1) 1 else 2
+        val lc = if (layers <= 1) 1 else if (layers >= 6) 4 else 2
         val size = nx * ny
         // occ: -1 free, otherwise the net that owns the cell; -2 = blocked for every net
         val occ = Array(lc) { IntArray(size) { -1 } }
@@ -101,21 +101,24 @@ object PcbRoute {
                         // Keep traces away from the board edge (own pads are always reachable)
                         if (o != net && (xx * STEP < edge || xx * STEP > width - edge || yy * STEP < edge || yy * STEP > height - edge)) continue
                         val horizontal = k < 2
-                        val wrong = lc == 2 && ((l == 0) == horizontal)    // top prefers up and down, bottom sideways
+                        val wrong = lc >= 2 && ((l % 2 == 0) == horizontal)    // top and inner 1 prefer up and down, bottom and inner 2 sideways
                         val nd = d + 1f + (if (wrong) WRONG_WAY else 0f)
                         val s2 = l * size + c2
                         if (nd < dist[s2]) { dist[s2] = nd; prev[s2] = s; queue.add(nd to s2) }
                     }
-                    if (lc == 2) {
-                        val l2 = 1 - l
-                        val o0 = occ[0][c]
-                        val o1 = occ[1][c]
+                    if (lc >= 2) {
                         val crowded = (x > 0 && padNet[c - 1] != -1 && padNet[c - 1] != net) || (x < nx - 1 && padNet[c + 1] != -1 && padNet[c + 1] != net) ||
                             (y > 0 && padNet[c - nx] != -1 && padNet[c - nx] != net) || (y < ny - 1 && padNet[c + nx] != -1 && padNet[c + nx] != net)
-                        if (!crowded && (o0 == -1 || o0 == net) && (o1 == -1 || o1 == net)) {
-                            val s2 = l2 * size + c
-                            val nd = d + VIA_COST
-                            if (nd < dist[s2]) { dist[s2] = nd; prev[s2] = s; queue.add(nd to s2) }
+                        // A via goes through every signal layer, so the cell must be free on all of them
+                        var free = !crowded
+                        for (q in 0 until lc) { val oq = occ[q][c]; if (oq != -1 && oq != net) free = false }
+                        if (free) {
+                            for (l2 in 0 until lc) {
+                                if (l2 == l) continue
+                                val s2 = l2 * size + c
+                                val nd = d + VIA_COST
+                                if (nd < dist[s2]) { dist[s2] = nd; prev[s2] = s; queue.add(nd to s2) }
+                            }
                         }
                     }
                 }
@@ -135,8 +138,7 @@ object PcbRoute {
                         val vx = (c % nx) * STEP
                         val vy = (c / nx) * STEP
                         vias.add(PcbVia(net, vx, vy))
-                        occ[0][c] = net; occ[1][c] = net
-                        tree.add(c); tree.add(size + c)
+                        for (q in 0 until lc) { occ[q][c] = net; tree.add(q * size + c) }
                     }
                 }
                 // Straight pieces: join cells that stay on one layer and one line

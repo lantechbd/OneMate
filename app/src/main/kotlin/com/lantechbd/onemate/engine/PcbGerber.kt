@@ -128,6 +128,8 @@ object PcbGerber {
     fun files(layout: PcbLayout, pads: List<PcbPad>, nets: PcbNets): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         val layers = layout.layers
+        // Six layer boards have no Gerber set yet (SVG only); say so instead of giving wrong files
+        if (layers >= 6) { out["README.txt"] = "OneMate PCB, 6 layer: Gerber files are not made yet. Use the SVG export.\n"; return out }
         if (layers >= 2) out["OneMate-PCB.GTL"] = copper(layout, pads, 0, "Copper,L1,Top")
         if (layers >= 4) {
             val gnd = nets.names.indexOf("GND")

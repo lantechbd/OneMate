@@ -13,6 +13,8 @@ object PcbSvg {
     const val SILK = 4
     const val DRILL = 5
     const val FULL = 6
+    const val INNER1 = 7   // six layer boards: inner signal layer 1 (L3)
+    const val INNER2 = 8   // six layer boards: inner signal layer 2 (L4)
 
     private fun n(v: Double): String = String.format(Locale.US, "%.3f", v).trimEnd('0').trimEnd('.')
 
@@ -29,9 +31,11 @@ object PcbSvg {
             for (s in layout.segs) if (s.layer == layer) sb.append("<line x1=\"${n(s.x1)}\" y1=\"${n(s.y1)}\" x2=\"${n(s.x2)}\" y2=\"${n(s.y2)}\" data-net=\"${nets.names.getOrElse(s.net) { "N" }}\"/>\n")
             sb.append("</g>\n")
         }
+        if (layout.layers >= 6 && has(INNER2)) traces(3, "copper-inner2", "#5BC27A")
+        if (layout.layers >= 6 && has(INNER1)) traces(2, "copper-inner1", "#9B6BE0")
         if (has(BOTTOM_COPPER)) traces(1, "copper-bottom", "#4B8FE0")
         if (has(TOP_COPPER)) traces(0, "copper-top", "#E0584B")
-        val copper = has(TOP_COPPER, BOTTOM_COPPER)
+        val copper = has(TOP_COPPER, BOTTOM_COPPER, INNER1, INNER2)
         val holes = has(DRILL)
         // Rings only on copper sections; holes are board coloured on copper sections and dark on the drill section
         val holeColor = if (section == DRILL) "#101010" else "#1F6B4A"

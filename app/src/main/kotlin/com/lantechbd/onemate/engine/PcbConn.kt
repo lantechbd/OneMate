@@ -40,8 +40,11 @@ object PcbConn {
             val pts = points(s)
             for (i in 1 until pts.size) join(key(s.layer, pts[i - 1].first, pts[i - 1].second), key(s.layer, pts[i].first, pts[i].second))
         }
-        for (v in vias) join(key(0, g(v.x), g(v.y)), key(1, g(v.x), g(v.y)))
-        for (p in pads) join(key(0, g(p.x), g(p.y)), key(1, g(p.x), g(p.y)))
+        // Vias and pads are through hole: they join all four signal layers (the inner ones exist on a six layer board)
+        for (q in 1..3) {
+            for (v in vias) join(key(0, g(v.x), g(v.y)), key(q, g(v.x), g(v.y)))
+            for (p in pads) join(key(0, g(p.x), g(p.y)), key(q, g(p.x), g(p.y)))
+        }
         val bad = HashSet<Int>()
         for ((net, group) in pads.filter { it.net >= 0 && it.net !in skip }.groupBy { it.net }) {
             if (group.size < 2) continue
