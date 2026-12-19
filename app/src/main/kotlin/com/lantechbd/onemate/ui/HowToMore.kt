@@ -200,11 +200,11 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
                 r++
             }
             val hit = p > 0.4f
-            if (hit) drawRect(c.accent, Offset(20f + 3 * 18f, 16f + 2 * 18f), Size(15f, 15f), style = Stroke(2.5f))
+            if (hit) drawRect(c.accent.copy(alpha = 0.28f), Offset(20f + 3 * 18f, 16f + 2 * 18f), Size(15f, 15f))
             if (hit) {
                 val k = ease(seg(p, 0.4f, 0.7f))
                 drawRoundRect(c.soft, Offset(200f, 30f), Size(90f * k, 90f * k), CornerRadius(8f))
-                drawRoundRect(c.accent, Offset(200f, 30f), Size(90f * k, 90f * k), CornerRadius(8f), style = Stroke(2f))
+                drawRoundRect(c.accent.copy(alpha = 0.28f), Offset(200f, 30f), Size(90f * k, 90f * k), CornerRadius(8f))
                 if (k > 0.9f) { say("Fe", 245f, 82f, c.ink, 30f, true); say("26", 245f, 48f, c.sub, 12f) }
             }
         }
@@ -275,7 +275,7 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
         118 -> {
             say("F = m × a", 160f, 62f, c.ink, 28f, true)
             val k = seg(p, 0.2f, 0.5f)
-            if (k > 0f) drawRoundRect(c.accent.copy(alpha = 0.6f * k), Offset(188f, 36f), Size(52f, 36f), CornerRadius(6f), style = Stroke(2.5f))
+            if (k > 0f) drawRoundRect(c.accent.copy(alpha = 0.3f * k), Offset(188f, 36f), Size(52f, 36f), CornerRadius(6f))
             if (p > 0.55f) say(t("m = 5, a = 3", "m = ৫, a = ৩"), 160f, 104f, c.sub, 14f)
             if (p > 0.75f) say("F = 15", 160f, 134f, c.accent, 22f, true)
         }
@@ -283,7 +283,7 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
         119 -> {
             val w = 150f * abs(1f - 2f * ease(seg(p, 0.3f, 0.7f)))
             drawRoundRect(c.soft, Offset(160f - w / 2f, 20f), Size(w, 110f), CornerRadius(10f))
-            drawRoundRect(c.accent, Offset(160f - w / 2f, 20f), Size(w, 110f), CornerRadius(10f), style = Stroke(2f))
+            drawRoundRect(c.accent.copy(alpha = 0.28f), Offset(160f - w / 2f, 20f), Size(w, 110f), CornerRadius(10f))
             if (w > 100f) say(if (p < 0.5f) "7 × 8 = ?" else "56", 160f, 85f, c.ink, 24f, true)
         }
         // Pulse: a heartbeat line scrolling, with taps
@@ -307,7 +307,6 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
             val n = (4 * seg(p, 0f, 0.6f)).toInt()
             while (i < 4) {
                 drawCircle(if (i < n) c.accent else c.soft, 12f, Offset(110f + i * 34f, 60f))
-                drawCircle(c.ink, 12f, Offset(110f + i * 34f, 60f), style = Stroke(1.6f))
                 i++
             }
             if (p > 0.7f) say("✓ " + t("Unlocked", "খুলেছে"), 160f, 115f, c.ok, 18f, true)

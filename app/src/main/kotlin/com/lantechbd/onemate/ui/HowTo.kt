@@ -206,9 +206,9 @@ private fun DrawScope.scene(id: Int, p: Float, c: HowColors) {
         // Photo measure: a known object beside the target, then four taps
         10 -> {
             drawLine(c.sub, Offset(20f, 125f), Offset(300f, 125f), strokeWidth = 2f)
-            drawRoundRect(c.accent, Offset(40f, 85f), Size(70f, 40f), CornerRadius(4f), style = Stroke(2f))
+            drawRoundRect(c.accent.copy(alpha = 0.28f), Offset(40f, 85f), Size(70f, 40f), CornerRadius(4f))
             say("85.6 mm", 75f, 105f, c.accent, 11f, true)
-            drawRoundRect(c.ink, Offset(150f, 62f), Size(120f, 63f), CornerRadius(4f), style = Stroke(2f))
+            drawRoundRect(c.ink.copy(alpha = 0.14f), Offset(150f, 62f), Size(120f, 63f), CornerRadius(4f))
             val a = ease(seg(p, 0f, 0.5f))
             drawCircle(c.ink, 9f, Offset(160f, mix(-10f, 18f, a)), style = Stroke(2f))
             drawLine(c.sub, Offset(160f, 30f), Offset(160f, 56f), strokeWidth = 1.5f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 4f)))
@@ -216,8 +216,8 @@ private fun DrawScope.scene(id: Int, p: Float, c: HowColors) {
         }
         11 -> {
             drawRoundRect(c.soft, Offset(30f, 10f), Size(260f, 130f), CornerRadius(8f))
-            drawRoundRect(c.accent, Offset(50f, 70f), Size(70f, 40f), CornerRadius(4f), style = Stroke(2f))
-            drawRoundRect(c.ink, Offset(160f, 50f), Size(110f, 60f), CornerRadius(4f), style = Stroke(2f))
+            drawRoundRect(c.accent.copy(alpha = 0.28f), Offset(50f, 70f), Size(70f, 40f), CornerRadius(4f))
+            drawRoundRect(c.ink.copy(alpha = 0.14f), Offset(160f, 50f), Size(110f, 60f), CornerRadius(4f))
             if (p > 0.15f) pinMark(50f, 90f, c.accent)
             if (p > 0.5f) {
                 drawLine(c.accent, Offset(50f, 90f), Offset(120f, 90f), strokeWidth = 2f)
@@ -227,8 +227,8 @@ private fun DrawScope.scene(id: Int, p: Float, c: HowColors) {
         }
         12 -> {
             drawRoundRect(c.soft, Offset(30f, 10f), Size(260f, 130f), CornerRadius(8f))
-            drawRoundRect(c.accent, Offset(50f, 70f), Size(70f, 40f), CornerRadius(4f), style = Stroke(2f))
-            drawRoundRect(c.ink, Offset(160f, 50f), Size(110f, 60f), CornerRadius(4f), style = Stroke(2f))
+            drawRoundRect(c.accent.copy(alpha = 0.28f), Offset(50f, 70f), Size(70f, 40f), CornerRadius(4f))
+            drawRoundRect(c.ink.copy(alpha = 0.14f), Offset(160f, 50f), Size(110f, 60f), CornerRadius(4f))
             drawLine(c.accent, Offset(50f, 90f), Offset(120f, 90f), strokeWidth = 2f)
             pinMark(50f, 90f, c.accent); pinMark(120f, 90f, c.accent)
             val blue = Color(0xFF4FC3F7)
@@ -271,7 +271,7 @@ private fun DrawScope.scene(id: Int, p: Float, c: HowColors) {
             drawLine(c.ink, Offset(30f, 120f), Offset(285f, 60f), strokeWidth = 3f)
             val ang = Math.toDegrees(atan2(60.0, 255.0)).toFloat()
             val k = ease(seg(p, 0f, 0.4f))
-            rotate(-ang * k, Offset(150f, 92f)) { drawRoundRect(c.accent, Offset(122f, 72f), Size(56f, 28f), CornerRadius(4f), style = Stroke(2.5f)) }
+            rotate(-ang * k, Offset(150f, 92f)) { drawRoundRect(c.accent.copy(alpha = 0.28f), Offset(122f, 72f), Size(56f, 28f), CornerRadius(4f)) }
             if (p > 0.4f) say("13°", 80f, 112f, c.accent, 13f, true)
             if (p > 0.6f) say("23 %   ·   " + t("pitch 2.8 : 12", "পিচ ২.৮ : ১২"), 190f, 140f, c.ink, 12f, true)
         }
