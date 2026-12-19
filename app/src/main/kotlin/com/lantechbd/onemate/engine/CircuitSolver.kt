@@ -123,8 +123,11 @@ data class BoardPart(
     val by: Int get() = y + when (rot) { 1 -> 2; 3 -> -2; else -> 0 }
 }
 
-/** A wire between two grid points. */
-data class BoardWire(val ax: Int, val ay: Int, val bx: Int, val by: Int)
+/**
+ * A wire between two grid points. Without [straight] it runs first sideways, then up or down (an L, or a line when both
+ * ends share a row or a column). With [straight] it is one direct line, which may be slanted (v0.1.332).
+ */
+data class BoardWire(val ax: Int, val ay: Int, val bx: Int, val by: Int, val straight: Boolean = false)
 
 /** What the solver found for one part: volts from pin A to pin B, amperes from pin A to pin B through the part. */
 data class PartState(val volts: Double, val amps: Double, val lit: Boolean = false) {

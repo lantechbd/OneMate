@@ -357,7 +357,7 @@ private object BoardStore {
 
     /** v0.1.299: a board drawn for the first window (points 1 to 11), set into the middle of the large board. */
     fun shifted(board: Pair<List<BoardPart>, List<BoardWire>>): Pair<List<BoardPart>, List<BoardWire>> =
-        board.first.map { it.copy(x = it.x + BD_OX, y = it.y + BD_OY) } to board.second.map { BoardWire(it.ax + BD_OX, it.ay + BD_OY, it.bx + BD_OX, it.by + BD_OY) }
+        board.first.map { it.copy(x = it.x + BD_OX, y = it.y + BD_OY) } to board.second.map { BoardWire(it.ax + BD_OX, it.ay + BD_OY, it.bx + BD_OX, it.by + BD_OY, it.straight) }
 
     fun load(context: Context): Pair<List<BoardPart>, List<BoardWire>> {
         val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return shifted(sample())
@@ -372,8 +372,8 @@ private object BoardStore {
                 if (f[0] == "P" && (f.size == 8 || f.size == 9)) {
                     val kind = BoardKind.of(f[1]) ?: continue
                     parts.add(BoardPart(parts.size + 1, kind, f[2].toInt(), f[3].toInt(), f[4].toInt().coerceIn(0, 3), f[5].toDouble(), f[6].toDouble(), f[7] == "1" && kind != BoardKind.BUTTON, if (f.size == 9) f[8] else ""))
-                } else if (f[0] == "W" && f.size == 5) {
-                    wires.add(BoardWire(f[1].toInt(), f[2].toInt(), f[3].toInt(), f[4].toInt()))
+                } else if (f[0] == "W" && (f.size == 5 || f.size == 6)) {
+                    wires.add(BoardWire(f[1].toInt(), f[2].toInt(), f[3].toInt(), f[4].toInt(), f.size == 6 && f[5] == "1"))
                 }
             } catch (e: NumberFormatException) {
                 // A damaged line is left out
@@ -384,13 +384,18 @@ private object BoardStore {
 
     fun save(context: Context, parts: List<BoardPart>, wires: List<BoardWire>) {
         val lines = listOf("V\t2") + parts.map { p -> listOf("P", p.kind.code, p.x, p.y, p.rot, p.first, p.second, if (p.closed) "1" else "0", p.program.replace('\t', ' ').replace('\n', ' ')).joinToString("\t") } +
-            wires.map { w -> listOf("W", w.ax, w.ay, w.bx, w.by).joinToString("\t") }
+            wires.map { w -> (listOf("W", w.ax, w.ay, w.bx, w.by) + if (w.straight) listOf("1") else emptyList()).joinToString("\t") }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, lines.joinToString("\n")).apply()
     }
 }
 
 /** How far along the wire (first sideways, then up or down) the grid point lies, or -1 when it is not on the wire. */
 private fun wireReach(w: BoardWire, x: Int, y: Int): Int = when {
+    w.straight -> {
+        // A direct line: the point must lie exactly on it
+        val cross = (x - w.ax) * (w.by - w.ay) - (y - w.ay) * (w.bx - w.ax)
+        if (cross == 0 && x in min(w.ax, w.bx)..max(w.ax, w.bx) && y in min(w.ay, w.by)..max(w.ay, w.by)) abs(x - w.ax) + abs(y - w.ay) else -1
+    }
     y == w.ay && x in min(w.ax, w.bx)..max(w.ax, w.bx) -> abs(x - w.ax)
     x == w.bx && y in min(w.ay, w.by)..max(w.ay, w.by) -> abs(w.bx - w.ax) + abs(y - w.ay)
     else -> -1
@@ -410,7 +415,7 @@ private fun splitWires(parts: List<BoardPart>, wires: List<BoardWire>): List<Boa
         for (i in 0 until stops.size - 1) {
             val a = stops[i].second
             val b = stops[i + 1].second
-            if (a != b) out.add(BoardWire(a.first, a.second, b.first, b.second))
+            if (a != b) out.add(BoardWire(a.first, a.second, b.first, b.second, w.straight))
         }
     }
     return out
@@ -435,11 +440,144 @@ private fun partAt(parts: List<BoardPart>, g: BoardGeo, at: Offset): BoardPart? 
     } else segDistance(at, Offset(g.px(p.x), g.py(p.y)), Offset(g.px(p.bx), g.py(p.by))) < g.cell * 0.6f
 }
 
-private fun wireAt(wires: List<BoardWire>, g: BoardGeo, at: Offset): Int = wires.indexOfLast { w ->
-    val a = Offset(g.px(w.ax), g.py(w.ay))
-    val c = Offset(g.px(w.bx), g.py(w.ay))
-    val b = Offset(g.px(w.bx), g.py(w.by))
-    min(segDistance(at, a, c), segDistance(at, c, b)) < g.cell * 0.45f
+private fun wireAt(wires: List<BoardWire>, g: BoardGeo, at: Offset): Int = wires.indexOfLast { w -> wireSegAt(w, g, at) >= 0 }
+
+/** The points a wire passes through: its two ends, and the corner between them when it is an L. */
+private fun wirePts(w: BoardWire): List<Pair<Int, Int>> =
+    if (w.straight || w.ax == w.bx || w.ay == w.by) listOf(w.ax to w.ay, w.bx to w.by) else listOf(w.ax to w.ay, w.bx to w.ay, w.bx to w.by)
+
+/** Which stretch (0 first, 1 second) of the wire is close to [at], or -1 when none is. */
+private fun wireSegAt(w: BoardWire, g: BoardGeo, at: Offset): Int {
+    val pts = wirePts(w)
+    var best = -1
+    var bestD = g.cell * 0.45f
+    for (i in 0 until pts.size - 1) {
+        val d = segDistance(at, Offset(g.px(pts[i].first), g.py(pts[i].second)), Offset(g.px(pts[i + 1].first), g.py(pts[i + 1].second)))
+        if (d < bestD) { bestD = d; best = i }
+    }
+    return best
+}
+
+// v0.1.332: shaping wires. A wire is cut into pieces that each run straight; a piece can be pulled sideways, a corner can be
+// pulled to any grid point (the pieces next to it then slant), and a piece can be cut in two to make a new corner.
+
+private fun isStraightLine(w: BoardWire) = w.straight || w.ax == w.bx || w.ay == w.by
+
+/** An L is cut into its two straight pieces; anything else stays as it is. */
+private fun normalizedWire(w: BoardWire): List<BoardWire> =
+    if (isStraightLine(w)) listOf(w) else listOf(BoardWire(w.ax, w.ay, w.bx, w.ay), BoardWire(w.bx, w.ay, w.bx, w.by))
+
+/** The wire with its flag set from its ends: slanted pieces are direct lines, the rest are plain. */
+private fun settled(w: BoardWire) = w.copy(straight = w.ax != w.bx && w.ay != w.by)
+
+private fun touches(w: BoardWire, pt: Pair<Int, Int>) = (w.ax == pt.first && w.ay == pt.second) || (w.bx == pt.first && w.by == pt.second)
+
+/** True when [pt] is a free corner: no part pin on it, and no wire runs through it (wire ends meeting there may all move together). */
+private fun freeCorner(parts: List<BoardPart>, wires: List<BoardWire>, pt: Pair<Int, Int>): Boolean {
+    if (parts.any { pt in it.pins }) return false
+    return wires.none { w -> !touches(w, pt) && wireReach(w, pt.first, pt.second) >= 0 }
+}
+
+private fun cut(wires: List<BoardWire>, pts: List<Pair<Int, Int>>): List<BoardWire> =
+    wires.flatMap { w -> if (pts.any { touches(w, it) }) normalizedWire(w) else listOf(w) }
+
+/** Pulls the free corner [at] to [dest]; wire ends that stand on it go along. Null when nothing changes. */
+private fun dragCorner(parts: List<BoardPart>, base: List<BoardWire>, at: Pair<Int, Int>, dest: Pair<Int, Int>): List<BoardWire>? {
+    if (at == dest || !freeCorner(parts, base, at)) return null
+    val out = ArrayList<BoardWire>()
+    for (w in cut(base, listOf(at))) {
+        var n = w
+        if (touches(w, at)) {
+            if (w.ax == at.first && w.ay == at.second) n = n.copy(ax = dest.first, ay = dest.second)
+            if (w.bx == at.first && w.by == at.second) n = n.copy(bx = dest.first, by = dest.second)
+            n = settled(n)
+        }
+        if (n.ax != n.bx || n.ay != n.by) out.add(n)
+    }
+    return out
+}
+
+/**
+ * Pulls stretch [seg] of wire [wi] sideways by ([dx], [dy]) grid steps (a straight-up or sideways piece only moves across its own
+ * direction). Ends that are free corners take their neighbours along; ends on a pin or on another wire stay and get a short piece
+ * to the moved end. Returns the new list and the moved piece, or null when nothing changes.
+ */
+private fun dragSegment(parts: List<BoardPart>, base: List<BoardWire>, wi: Int, seg: Int, dx: Int, dy: Int): Pair<List<BoardWire>, BoardWire>? {
+    val w = base.getOrNull(wi) ?: return null
+    val pieces = normalizedWire(w)
+    val s = pieces[min(seg, pieces.size - 1)]
+    var mdx = if (s.ax == s.bx && !s.straight) dx else if (s.ay == s.by && !s.straight) 0 else dx
+    var mdy = if (s.ay == s.by && !s.straight) dy else if (s.ax == s.bx && !s.straight) 0 else dy
+    if (s.ax == s.bx && !s.straight) mdy = 0
+    if (s.ay == s.by && !s.straight) mdx = 0
+    mdx = mdx.coerceIn(1 - min(s.ax, s.bx), BD_COLS - 1 - max(s.ax, s.bx))
+    mdy = mdy.coerceIn(1 - min(s.ay, s.by), BD_ROWS - 1 - max(s.ay, s.by))
+    if (mdx == 0 && mdy == 0) return null
+    val p = s.ax to s.ay
+    val q = s.bx to s.by
+    val rest = ArrayList<BoardWire>()
+    base.forEachIndexed { i, o -> if (i != wi) rest.add(o) }
+    val others = cut(rest, listOf(p, q)) + pieces.filter { it != s }
+    val out = ArrayList<BoardWire>()
+    val moved = settled(BoardWire(s.ax + mdx, s.ay + mdy, s.bx + mdx, s.by + mdy))
+    val stubs = ArrayList<BoardWire>()
+    for (e in listOf(p, q)) {
+        val dest = e.first + mdx to e.second + mdy
+        if (!freeCorner(parts, others, e)) stubs.add(settled(BoardWire(e.first, e.second, dest.first, dest.second)))
+    }
+    for (o in others) {
+        var n = o
+        for (e in listOf(p, q)) {
+            if (!freeCorner(parts, others, e)) continue
+            val dest = e.first + mdx to e.second + mdy
+            if (n.ax == e.first && n.ay == e.second) n = n.copy(ax = dest.first, ay = dest.second)
+            if (n.bx == e.first && n.by == e.second) n = n.copy(bx = dest.first, by = dest.second)
+        }
+        out.add(if (n != o) settled(n) else n)
+    }
+    out.addAll(stubs)
+    out.add(moved)
+    return out.filter { it.ax != it.bx || it.ay != it.by } to moved
+}
+
+/** Cuts the longest straight piece of wire [wi] in two at its middle grid point; null when that point is not on the piece. */
+private fun addBendMid(base: List<BoardWire>, wi: Int): List<BoardWire>? {
+    val w = base.getOrNull(wi) ?: return null
+    val pieces = normalizedWire(w)
+    val s = pieces.maxByOrNull { abs(it.ax - it.bx) + abs(it.ay - it.by) } ?: return null
+    val pt = (s.ax + s.bx) / 2 to (s.ay + s.by) / 2
+    if (wireReach(s, pt.first, pt.second) < 0 || touches(s, pt)) return null
+    val out = ArrayList<BoardWire>()
+    base.forEachIndexed { i, o ->
+        if (i != wi) out.add(o)
+        else for (pc in pieces) {
+            if (pc == s) { out.add(BoardWire(s.ax, s.ay, pt.first, pt.second, s.straight)); out.add(BoardWire(pt.first, pt.second, s.bx, s.by, s.straight)) } else out.add(pc)
+        }
+    }
+    return out
+}
+
+/** Cuts the stretch of wire [wi] that is nearest to [at] in two at the grid point nearest to [at]; null when no grid point lies on it. */
+private fun addBend(base: List<BoardWire>, g: BoardGeo, wi: Int, at: Offset): List<BoardWire>? {
+    val w = base.getOrNull(wi) ?: return null
+    val seg = wireSegAt(w, g, at)
+    if (seg < 0) return null
+    val pieces = normalizedWire(w)
+    val s = pieces[min(seg, pieces.size - 1)]
+    val gx = g.gx(at.x)
+    val gy = g.gy(at.y)
+    val pt = if (s.ay == s.by) gx.coerceIn(min(s.ax, s.bx), max(s.ax, s.bx)) to s.ay
+    else if (s.ax == s.bx) s.ax to gy.coerceIn(min(s.ay, s.by), max(s.ay, s.by))
+    else gx to gy
+    if (wireReach(s, pt.first, pt.second) < 0 || touches(s, pt)) return null
+    val out = ArrayList<BoardWire>()
+    base.forEachIndexed { i, o ->
+        if (i != wi) out.add(o)
+        else for (pc in pieces) {
+            if (pc == s) { out.add(BoardWire(s.ax, s.ay, pt.first, pt.second, s.straight)); out.add(BoardWire(pt.first, pt.second, s.bx, s.by, s.straight)) } else out.add(pc)
+        }
+    }
+    return out
 }
 
 /** The look of a part from its solved state; [clock] is the running time in seconds. */
@@ -1313,6 +1451,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     var tool by remember { mutableStateOf(0) } // 0 move, 1 wire, 2 cut, 3 move the enlarged board, 4 probe
     // v0.1.331: which word of the menu bar shows its drop-down (-1 none, 0 Move)
     var menuOpen by remember { mutableStateOf(-1) }
+    // v0.1.332: the wire that was tapped last shows its handles (corner dots and a bar on each piece)
+    var pickedWire by remember { mutableStateOf<BoardWire?>(null) }
     var probe by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var running by remember { mutableStateOf(true) }
     var why by remember { mutableStateOf(false) }
@@ -1630,7 +1770,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     val ay = if (w.ax == part.bx && w.ay == part.by) next.by else w.ay
                     val bx = if (w.bx == part.bx && w.by == part.by) next.bx else w.bx
                     val by = if (w.bx == part.bx && w.by == part.by) next.by else w.by
-                    wires[i] = BoardWire(ax, ay, bx, by)
+                    wires[i] = BoardWire(ax, ay, bx, by, w.straight)
                 }
                 for (i in wires.indices.reversed()) if (wires[i].ax == wires[i].bx && wires[i].ay == wires[i].by) wires.removeAt(i)
                 val turned = next
@@ -1651,7 +1791,21 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         BdMenuItem(t("Flip", "উল্টান"), enabled = picked != null && picked.kind != BoardKind.SWITCH && picked.kind != BoardKind.GROUND && picked.kind != BoardKind.NETTAG && !picked.kind.block) { picked?.let { flipPart(it) }; menuOpen = -1 }
                         BdMenuItem(t("Remove", "বাদ দিন"), enabled = picked != null) { parts.removeAll { it.id == selected }; selected = null; save(); menuOpen = -1 }
                     }
-                    BdMenuWord(t("Wire", "ওয়্যার"), lit = tool == 1, onClick = { tool = 1; selected = null; menuOpen = -1 })
+                    val pw = pickedWire?.takeIf { it in wireList }
+                    BdMenuWord(t("Wire", "ওয়্যার") + " ▾", lit = tool == 1, open = menuOpen == 1, onClick = { menuOpen = if (menuOpen == 1) -1 else 1 }, onDismiss = { menuOpen = -1 }) {
+                        BdMenuItem(t("Draw wire", "তার আঁকুন"), lit = tool == 1) { tool = 1; selected = null; menuOpen = -1 }
+                        // Wires are pulled with the Move tool: drag a piece sideways, drag a corner dot
+                        BdMenuItem(t("Move wire", "তার সরান"), lit = tool == 0) { tool = 0; menuOpen = -1 }
+                        BdMenuItem(t("Add bend", "বাঁক যোগ করুন"), enabled = pw != null) {
+                            pw?.let { w -> addBendMid(wires.toList(), wires.indexOf(w))?.let { wires.clear(); wires.addAll(it); save() } }
+                            menuOpen = -1
+                        }
+                        BdMenuItem(t("Straighten", "সোজা করুন"), enabled = pw != null && pw.straight) {
+                            pw?.let { w -> val i = wires.indexOf(w); if (i >= 0) { val plain = w.copy(straight = false); wires[i] = plain; pickedWire = plain; save() } }
+                            menuOpen = -1
+                        }
+                        BdMenuItem(t("Delete wire", "তার মুছুন"), enabled = pw != null) { pw?.let { w -> wires.remove(w); pickedWire = null; save() }; menuOpen = -1 }
+                    }
                     BdMenuWord(t("Cut", "কাটুন"), lit = tool == 2, onClick = { tool = 2; selected = null; menuOpen = -1 })
                     BdMenuWord(t("Probe", "প্রোব"), lit = tool == 4, onClick = { tool = if (tool == 4) 0 else 4; selected = null; menuOpen = -1 })
                     BdMenuWord(t("Pan", "বোর্ড সরান"), lit = tool == 3, onClick = { tool = if (tool == 3) 0 else 3; selected = null; menuOpen = -1 })
@@ -1720,6 +1874,24 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                     if (w.bx == pin.first && w.by == pin.second) tied.add(Triple(i, false, k))
                                 }
                             }
+                            // v0.1.332: a finger put down on a wire (not on a part) pulls a free corner of it, or the piece under the finger
+                            var editCorner: Pair<Int, Int>? = null
+                            var editWire = -1
+                            var editSeg = -1
+                            var edited = false
+                            var editedPiece: BoardWire? = null
+                            val editBase = wires.toList()
+                            if (tool == 0 && hit == null) {
+                                var nearest = g.cell * 0.7f
+                                for (w in editBase) for (pt in listOf(w.ax to w.ay, w.bx to w.by)) {
+                                    val d = (Offset(g.px(pt.first), g.py(pt.second)) - down.position).getDistance()
+                                    if (d < nearest && freeCorner(parts, editBase, pt)) { nearest = d; editCorner = pt }
+                                }
+                                if (editCorner == null) {
+                                    editWire = wireAt(editBase, g, down.position)
+                                    if (editWire >= 0) editSeg = wireSegAt(editBase[editWire], g, down.position)
+                                }
+                            }
                             val fromX = g.gx(down.position.x)
                             val fromY = g.gy(down.position.y)
                             var last = down.position
@@ -1784,6 +1956,25 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                         }
                                     }
                                 }
+                                if (moved && tool == 0 && hit == null && !doubleDown && (editCorner != null || editWire >= 0)) {
+                                    val sx = (dx / g.cell).roundToInt()
+                                    val sy = (dy / g.cell).roundToInt()
+                                    val corner = editCorner
+                                    var newList: List<BoardWire>? = null
+                                    var newPiece: BoardWire? = null
+                                    if (corner != null) {
+                                        newList = dragCorner(parts, editBase, corner, (corner.first + sx).coerceIn(1, BD_COLS - 1) to (corner.second + sy).coerceIn(1, BD_ROWS - 1))
+                                    } else {
+                                        val r = dragSegment(parts, editBase, editWire, editSeg, sx, sy)
+                                        if (r != null) { newList = r.first; newPiece = r.second }
+                                    }
+                                    if (newList != null) {
+                                        wires.clear(); wires.addAll(newList); edited = true; editedPiece = newPiece
+                                    } else if (edited) {
+                                        // Brought back to where it began
+                                        wires.clear(); wires.addAll(editBase); edited = false; editedPiece = null
+                                    }
+                                }
                                 if (moved && (tool == 3 || doubleDown)) pan = Offset((startPan.x.coerceIn(0f, g.roomX) - dx).coerceIn(0f, g.roomX), (startPan.y.coerceIn(0f, g.roomY) - dy).coerceIn(0f, g.roomY))
                                 if (moved && tool == 1 && !doubleDown) preview = BoardWire(fromX, fromY, g.gx(last.x), g.gy(last.y))
                                 c.consume()
@@ -1798,10 +1989,19 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                                 if (moved && hit != null) save()
                                 return@awaitEachGesture
                             }
+                            // v0.1.332: a second quick tap on a wire cuts the piece in two at the nearest grid point: a new corner to pull
+                            if (tool == 0 && doubleDown && !moved && hit == null) {
+                                val wi = wireAt(wires, g, down.position)
+                                if (wi >= 0) addBend(wires.toList(), g, wi, down.position)?.let { wires.clear(); wires.addAll(it); save() }
+                            }
                             when (tool) {
                                 0 -> if (!moved) {
                                     selected = hit?.id
+                                    pickedWire = if (hit == null) wires.getOrNull(wireAt(wires, g, down.position)) else null
                                     if (hit != null && hit.kind == BoardKind.SWITCH) change(hit.id) { it.copy(closed = !it.closed) }
+                                } else if (hit == null && edited) {
+                                    pickedWire = editedPiece
+                                    save()
                                 } else if (hit != null) {
                                     selected = hit.id
                                     // A wire pulled down to nothing is taken away
@@ -1842,11 +2042,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 for (gy in gy0..gy1) for (gx in gx0..gx1) drawCircle(dim.copy(alpha = 0.28f), 1.dp.toPx(), Offset(g.px(gx), g.py(gy)))
 
                 fun wireLine(w: BoardWire, color: Color, width: Float) {
-                    val a = Offset(g.px(w.ax), g.py(w.ay))
-                    val c = Offset(g.px(w.bx), g.py(w.ay))
-                    val b = Offset(g.px(w.bx), g.py(w.by))
-                    drawLine(color, a, c, width, StrokeCap.Round)
-                    drawLine(color, c, b, width, StrokeCap.Round)
+                    val pts = wirePts(w)
+                    for (k in 0 until pts.size - 1) drawLine(color, Offset(g.px(pts[k].first), g.py(pts[k].second)), Offset(g.px(pts[k + 1].first), g.py(pts[k + 1].second)), width, StrokeCap.Round)
                 }
                 for (w in wireList) {
                     wireLine(w, BdCopper, 2.6.dp.toPx())
@@ -1857,24 +2054,37 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 pieces.forEachIndexed { i, w ->
                     val amps = state.wireAmps.getOrElse(i) { 0.0 }
                     if (abs(amps) > 1e-6) {
-                        val first = abs(w.bx - w.ax) * g.cell
-                        val whole = first + abs(w.by - w.ay) * g.cell
+                        val path = wirePts(w).map { Offset(g.px(it.first), g.py(it.second)) }
+                        val lens = FloatArray(path.size - 1) { k -> (path[k + 1] - path[k]).getDistance() }
+                        val whole = lens.sum()
                         val gap = g.cell * 0.8f
                         val speed = g.cell * sqrt(abs(amps) / 0.02).coerceIn(0.2, 3.0).toFloat()
                         var s = (time * speed) % gap
                         while (s < whole) {
                             val d = if (amps > 0) s else whole - s
-                            val at = if (d <= first) {
-                                Offset(g.px(w.ax) + (if (w.bx >= w.ax) d else -d), g.py(w.ay))
-                            } else {
-                                Offset(g.px(w.bx), g.py(w.ay) + (if (w.by >= w.ay) d - first else -(d - first)))
-                            }
+                            var left = d
+                            var k = 0
+                            while (k < lens.size - 1 && left > lens[k]) { left -= lens[k]; k++ }
+                            val f = if (lens[k] <= 0f) 0f else (left / lens[k]).coerceIn(0f, 1f)
+                            val at = path[k] + (path[k + 1] - path[k]) * f
                             drawCircle(Color(0xFFFFE08A), 2.2.dp.toPx(), at)
                             s += gap
                         }
                     }
                 }
                 for (joint in joints) drawCircle(BdCopper, 4.2.dp.toPx(), Offset(g.px(joint.first), g.py(joint.second)))
+                // v0.1.332: the handles of the wire that was tapped: a dot on every corner and end, a bar in the middle of every piece
+                pickedWire?.takeIf { it in wireList && tool == 0 }?.let { pw ->
+                    val pts = wirePts(pw)
+                    for (k in 0 until pts.size - 1) {
+                        val a = Offset(g.px(pts[k].first), g.py(pts[k].second))
+                        val b = Offset(g.px(pts[k + 1].first), g.py(pts[k + 1].second))
+                        drawLine(amber.copy(alpha = 0.35f), a, b, 7.dp.toPx(), StrokeCap.Round)
+                        val mid = (a + b) / 2f
+                        drawRoundRect(amber, Offset(mid.x - 9.dp.toPx(), mid.y - 3.dp.toPx()), androidx.compose.ui.geometry.Size(18.dp.toPx(), 6.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                    }
+                    for (pt in pts) drawCircle(amber, 6.dp.toPx(), Offset(g.px(pt.first), g.py(pt.second)))
+                }
                 preview?.let { wireLine(it, amber, 2.6.dp.toPx()) }
 
                 for (p in partList) {
