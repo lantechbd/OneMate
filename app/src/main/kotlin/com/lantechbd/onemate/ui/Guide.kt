@@ -264,7 +264,8 @@ private fun MoreArt(time: Float) {
             Column(Modifier.offset(y = (-200).dp * (1f - drop)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     listOf(tApp("Basic", "বেসিক"), tApp("Scientific", "সায়েন্টিফিক"), tApp("Khata", "হিসাব")),
-                    listOf(tApp("Measure", "মাপ"), tApp("Medical", "মেডিকেল"), tApp("Civil", "সিভিল")),
+                    // Measure exists only in the Full build; the Lite build shows another tile in its place
+                    listOf(if (Features.measure) tApp("Measure", "মাপ") else tApp("Electrical", "ইলেকট্রিক্যাল"), tApp("Medical", "মেডিকেল"), tApp("Civil", "সিভিল")),
                     listOf(tApp("Finance", "ফাইন্যান্স"), tApp("Date", "তারিখ"), tApp("Graph", "গ্রাফ")),
                 ).forEach { row ->
                     Row(Modifier.width(ART_W), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -283,7 +284,7 @@ private fun MoreArt(time: Float) {
 private fun SearchArt(time: Float) {
     val word = "beam"
     val typed = word.take((span(time, 0.15f, 0.65f) * word.length).toInt())
-    val all = listOf("Basic", "Khata", "Beam", "Medical", "Beam design", "Battery", "Civil", "Simple beam", "Measure")
+    val all = listOf("Basic", "Khata", "Beam", "Medical", "Beam design", "Battery", "Civil", "Simple beam", "Measure").filter { Features.measure || it != "Measure" }
     val fit = if (typed.isEmpty()) all else all.filter { name -> name.lowercase().split(" ").any { it.startsWith(typed) } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ArtBox(Modifier.fillMaxWidth().height(44.dp), lit = typed.isNotEmpty()) {
@@ -378,7 +379,7 @@ private fun TopBarArt(time: Float) {
         listOf("M7 2v15h15", "M2 7h15v15") to tApp("Picture of the page", "পাতার ছবি"),
         Icons.History to tApp("History", "হিস্টোরি"),
         Icons.User to tApp("Account", "অ্যাকাউন্ট"),
-    )
+    ).let { all -> if (Features.measure) all else all.filter { it.first !== Icons.Ruler } }
     val lit = (time * icons.size).toInt().coerceIn(0, icons.size - 1)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {

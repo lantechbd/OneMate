@@ -172,3 +172,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.331 (versionCode 488).
 - Solver and PCB still use only wire end points, so shapes do not change the circuit. Engine compiled with kotlinc; UI not compiled, not tested on a phone.
 - Version 0.1.332 (versionCode 489).
+- Not compiled, not tested on a phone. Bracket balance checked.
+- Version 0.1.332.1 (versionCode 490).
