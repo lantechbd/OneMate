@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
@@ -47,7 +48,16 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             ) {
                 // Full screen keeps the content clear of the camera cut-out, which the hidden status bar no longer covers
                 val frame: Modifier = if (fullScreen) Modifier.fillMaxSize().background(GColors.Background).windowInsetsPadding(WindowInsets.displayCutout) else Modifier
-                androidx.compose.foundation.layout.Box(frame) {
+                // A tap on an empty place of any page (one no button or box took) closes the number keypad and drops the focus
+                val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                androidx.compose.foundation.layout.Box(
+                    frame.pointerInput(Unit) {
+                        androidx.compose.foundation.gestures.detectTapGestures {
+                            focusManager.clearFocus()
+                            com.lantechbd.onemate.ui.KeypadGuard.closeAll()
+                        }
+                    },
+                ) {
                     // Every written text can be selected and copied by touching it for a moment
                     // Two-finger zoom for every page; one finger is left alone
                     com.lantechbd.onemate.ui.AppZoomHost {

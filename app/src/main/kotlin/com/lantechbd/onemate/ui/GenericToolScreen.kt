@@ -326,6 +326,12 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val panelTool = k.panel != null
     // v0.1.247: the Back key closes the keypad of a panel page first
     androidx.activity.compose.BackHandler(enabled = panelTool && (keyOpen || labEdit.key != null)) { keyOpen = false; labEdit.key = null; labEdit.text = "" }
+    // v0.1.354.2: a tap on an empty place of the app closes the keypad of this page while it is open
+    androidx.compose.runtime.DisposableEffect(keyOpen || labEdit.key != null) {
+        val closer: () -> Unit = { keyOpen = false; labEdit.key = null; labEdit.text = "" }
+        if (keyOpen || labEdit.key != null) KeypadGuard.add(closer)
+        onDispose { KeypadGuard.remove(closer) }
+    }
     val resOhms = if (k.panel == "resistor" && result != null && result.rows.isNotEmpty() && numbers.size >= 2) {
         val volt = numbers[0]?.toDouble() ?: Double.NaN
         val amp = numbers[1]?.toDouble() ?: Double.NaN

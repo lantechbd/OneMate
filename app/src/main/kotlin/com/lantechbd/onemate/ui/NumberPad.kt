@@ -49,6 +49,17 @@ internal fun rememberNumberPad(): NumberPadState = remember { NumberPadState() }
 internal fun Modifier.numberPadFocus(state: NumberPadState, enabled: Boolean): Modifier =
     if (!enabled) this else this.onFocusChanged { state.focused = it.isFocused }
 
+/**
+ * v0.1.354.2: a tap on an empty place anywhere in the app closes the open number keypad. The root of the app calls [closeAll];
+ * a keypad that is not focus-based (the Lab keypad, the tools page keypad) adds its own closer while it is open.
+ */
+internal object KeypadGuard {
+    private val closers = ArrayList<() -> Unit>()
+    fun add(closer: () -> Unit) { closers.add(closer) }
+    fun remove(closer: () -> Unit) { closers.remove(closer) }
+    fun closeAll() { closers.toList().forEach { it() } }
+}
+
 /** The keypad sits on the bottom edge of the window, as wide as the window. */
 internal object BottomEdgePosition : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =

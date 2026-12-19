@@ -42,6 +42,12 @@ import com.lantechbd.onemate.engine.BoardState
 internal fun LabEditPad(edit: LabEdit) {
     if (edit.key == null) return
     BackHandler(true) { edit.key = null; edit.text = "" }
+    // A tap on an empty place of the app closes this keypad (see KeypadGuard)
+    androidx.compose.runtime.DisposableEffect(edit) {
+        val closer: () -> Unit = { edit.key = null; edit.text = "" }
+        KeypadGuard.add(closer)
+        onDispose { KeypadGuard.remove(closer) }
+    }
     Popup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
         Box(Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
             ToolKeypadCompact(
