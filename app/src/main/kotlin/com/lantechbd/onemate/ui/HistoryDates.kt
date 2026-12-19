@@ -34,11 +34,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * v0.1.319: the date filter of the History page: All, the last 7, 13 or 19 days, or a range of dates the user picks.
+ * v0.1.319: the date filter of the History page: All, the last 7, 15 or 30 days, or a range of dates the user picks.
  * No frames or outlines anywhere: the chosen word is amber, the boxes of the date box are plain fills.
  */
 internal class HistoryRange {
-    /** 0 = all, 7 / 13 / 19 = the last days, -1 = a range picked by the user. */
+    /** 0 = all, 7 / 15 / 30 = the last days, -1 = a range picked by the user. */
     var mode by mutableStateOf(0)
     var from by mutableStateOf(0L)
     var to by mutableStateOf(0L)
@@ -66,7 +66,7 @@ internal class HistoryRange {
 @Composable
 internal fun HistoryDateWords(range: HistoryRange) {
     val words = listOf(
-        0 to t("All", "সব"), 7 to t("7 days", "৭ দিন"), 13 to t("13 days", "১৩ দিন"), 19 to t("19 days", "১৯ দিন"),
+        0 to t("All", "সব"), 7 to t("7 days", "৭ দিন"), 15 to t("15 days", "১৫ দিন"), 30 to t("30 days", "৩০ দিন"),
         -1 to (if (range.mode == -1) range.customLabel() else t("Custom", "কাস্টম")),
     )
     val hang = with(LocalDensity.current) { 26.dp.roundToPx() }

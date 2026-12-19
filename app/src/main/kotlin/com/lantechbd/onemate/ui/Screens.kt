@@ -429,7 +429,7 @@ fun HistoryScreen(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    // v0.1.319: All, 7, 13, 19 days and Custom stand in the gap, small words without frames
+                    // v0.1.319: All, 7, 15, 30 days and Custom stand in the gap, small words without frames
                     HistoryDateWords(dateRange)
                     Spacer(Modifier.weight(1f))
                     if (entries.any { !it.locked }) BasicText(
