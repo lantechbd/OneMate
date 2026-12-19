@@ -97,7 +97,6 @@ private fun DrawScope.ringMark(x: Float, y: Float, color: Color) {
 
 private fun DrawScope.screen(c: HowColors) {
     drawRoundRect(c.soft, Offset(70f, 8f), Size(180f, 134f), CornerRadius(10f))
-    drawRoundRect(c.ink, Offset(70f, 8f), Size(180f, 134f), CornerRadius(10f), style = Stroke(2f))
 }
 
 private fun DrawScope.roundButton(x: Float, y: Float, press: Float, c: HowColors) {
@@ -132,9 +131,8 @@ private fun DrawScope.scene(id: Int, p: Float, c: HowColors) {
         }
         3 -> {
             drawRoundRect(c.soft, Offset(60f, 12f), Size(200f, 126f), CornerRadius(10f))
-            drawRoundRect(c.ink, Offset(60f, 12f), Size(200f, 126f), CornerRadius(10f), style = Stroke(2f))
             say(t("The app shows 10 in", "অ্যাপ দেখাচ্ছে ১০ ইঞ্চি"), 160f, 38f, c.sub, 12f)
-            drawRoundRect(c.ink, Offset(110f, 50f), Size(100f, 28f), CornerRadius(6f), style = Stroke(1.5f))
+            drawRoundRect(c.ink.copy(alpha = 0.12f), Offset(110f, 50f), Size(100f, 28f), CornerRadius(6f))
             if (p > 0.25f) say(t("Ruler: 8 in", "স্কেলে: ৮ ইঞ্চি"), 160f, 69f, c.ink, 13f, true)
             if (p > 0.6f) say(t("Saved  ×0.80", "সেভ হলো  ×০.৮০"), 160f, 112f, c.ok, 14f, true)
         }

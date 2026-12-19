@@ -15,17 +15,29 @@ import kotlin.math.sin
 
 private fun DrawScope.field(x: Float, y: Float, w: Float, h: Float, c: HowColors) {
     drawRoundRect(c.soft, Offset(x, y), Size(w, h), CornerRadius(7f))
-    drawRoundRect(c.ink, Offset(x, y), Size(w, h), CornerRadius(7f), style = Stroke(1.6f))
 }
 
 private fun DrawScope.pill(x: Float, y: Float, w: Float, h: Float, fill: Color, c: HowColors) {
     drawRoundRect(fill, Offset(x, y), Size(w, h), CornerRadius(h / 2f))
-    drawRoundRect(c.ink, Offset(x, y), Size(w, h), CornerRadius(h / 2f), style = Stroke(1.4f))
 }
 
 private fun DrawScope.finger(x: Float, y: Float, c: HowColors) {
     drawCircle(c.accent.copy(alpha = 0.35f), 13f, Offset(x, y))
     drawCircle(c.accent, 5f, Offset(x, y))
+}
+
+/** The number keypad of the tool pages, small: three rows of keys and an amber column; [lit] lights one key. */
+private fun DrawScope.keypad(y: Float, lit: Int, c: HowColors) {
+    var r = 0
+    while (r < 3) {
+        var q = 0
+        while (q < 4) {
+            val on = r * 4 + q == lit
+            drawRoundRect(if (on) c.accent else if (q == 3) c.accent.copy(alpha = 0.45f) else c.soft, Offset(50f + q * 56f, y + r * 16f), Size(52f, 13f), CornerRadius(5f))
+            q++
+        }
+        r++
+    }
 }
 
 private fun typed(s: String, p: Float): String = s.substring(0, (s.length * clamp01(p)).toInt().coerceIn(0, s.length))
@@ -34,13 +46,15 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
     when (id) {
         // Type in a box, the answer appears under it
         100 -> {
-            field(50f, 26f, 220f, 36f, c)
-            say(typed("12 × 4 + 6", seg(p, 0f, 0.5f)), 160f, 50f, c.ink, 16f, true)
-            if (p > 0.55f) {
-                val k = ease(seg(p, 0.55f, 0.8f))
-                say("= 54", 160f, 100f + (1f - k) * 14f, c.accent.copy(alpha = k), 28f, true)
+            field(50f, 8f, 220f, 30f, c)
+            say(typed("12 × 4 + 6", seg(p, 0.1f, 0.6f)), 160f, 29f, c.ink, 16f, true)
+            if (p > 0.62f) {
+                val k = ease(seg(p, 0.62f, 0.85f))
+                say("= 54", 160f, 70f + (1f - k) * 10f, c.accent.copy(alpha = k), 24f, true)
             }
-            if (p < 0.5f) drawLine(c.accent, Offset(160f + 38f, 34f), Offset(160f + 38f, 54f), strokeWidth = 2f)
+            // The keypad lights a key while digits are typed
+            keypad(90f, if (p in 0.1f..0.6f) ((p * 40f).toInt() % 11) else -1, c)
+            if (p < 0.6f) drawLine(c.accent, Offset(160f + 38f, 14f), Offset(160f + 38f, 34f), strokeWidth = 2f)
         }
         // Press a button: a ripple opens from the tap
         101 -> {
@@ -59,7 +73,6 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
                 val y = 14f + i * 32f
                 val on = i == sel && p > 0.3f
                 drawRoundRect(if (on) c.accent.copy(alpha = 0.3f) else c.soft, Offset(70f, y), Size(180f, 26f), CornerRadius(6f))
-                drawRoundRect(if (on) c.accent else c.sub, Offset(70f, y), Size(180f, 26f), CornerRadius(6f), style = Stroke(1.3f))
                 drawLine(c.sub, Offset(84f, y + 13f), Offset(84f + 50f + i * 14f, y + 13f), strokeWidth = 3f)
                 i++
             }
@@ -67,16 +80,17 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
         }
         // Convert: a value in the left box becomes another in the right box
         103 -> {
-            field(24f, 50f, 100f, 40f, c)
-            field(196f, 50f, 100f, 40f, c)
+            field(24f, 8f, 100f, 34f, c)
+            field(196f, 8f, 100f, 34f, c)
             val k = ease(seg(p, 0.1f, 0.7f))
-            say(typed("100", seg(p, 0f, 0.3f)), 74f, 77f, c.ink, 18f, true)
-            drawLine(c.accent, Offset(134f, 70f), Offset(186f, 70f), strokeWidth = 3f)
-            drawLine(c.accent, Offset(176f, 62f), Offset(186f, 70f), strokeWidth = 3f)
-            drawLine(c.accent, Offset(176f, 78f), Offset(186f, 70f), strokeWidth = 3f)
-            if (p > 0.3f) say(((62.14f * k * 100f).toInt() / 100f).toString(), 246f, 77f, c.accent, 18f, true)
-            say("km", 74f, 108f, c.sub, 12f)
-            say("mi", 246f, 108f, c.sub, 12f)
+            say(typed("100", seg(p, 0f, 0.3f)), 74f, 31f, c.ink, 18f, true)
+            drawLine(c.accent, Offset(134f, 25f), Offset(186f, 25f), strokeWidth = 3f)
+            drawLine(c.accent, Offset(176f, 17f), Offset(186f, 25f), strokeWidth = 3f)
+            drawLine(c.accent, Offset(176f, 33f), Offset(186f, 25f), strokeWidth = 3f)
+            if (p > 0.3f) say(((62.14f * k * 100f).toInt() / 100f).toString(), 246f, 31f, c.accent, 18f, true)
+            say("km", 74f, 58f, c.sub, 12f)
+            say("mi", 246f, 58f, c.sub, 12f)
+            keypad(76f, if (p < 0.3f) ((p * 30f).toInt() % 3) else -1, c)
         }
         // Graph: axes and a curve drawn from left to right
         104 -> {
@@ -104,7 +118,6 @@ internal fun DrawScope.sceneMore(id: Int, p: Float, c: HowColors) {
                     val x = 50f + q * 76f
                     val y = 14f + r * 32f
                     drawRect(c.soft, Offset(x, y), Size(72f, 28f))
-                    drawRect(c.sub, Offset(x, y), Size(72f, 28f), style = Stroke(1.2f))
                     if (n < shown) say((((r * 3 + q + 1) * 7) % 40).toString(), x + 36f, y + 20f, c.ink, 14f, true)
                     n++; q++
                 }
