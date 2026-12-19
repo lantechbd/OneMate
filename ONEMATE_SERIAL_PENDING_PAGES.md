@@ -210,3 +210,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.348 (versionCode 507).
 - The Running cost card of the sections below still has one price only.
 - Version 0.1.349 (versionCode 508).
+- Tested here: SlabBill by kotlinc, bracket balance 0/0 for the UI. UI not compiled, not tested on a phone.
+- Version 0.1.350 (versionCode 509).

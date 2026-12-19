@@ -108,18 +108,22 @@ private object ElecHomeStore {
     }
 
     /** v0.1.349: the slab tariff: whether it is on, and its rows (the last row has no upper limit). */
-    fun loadTariff(context: Context): Pair<Boolean, List<SlabRow>> {
+    fun loadTariff(context: Context): Triple<Boolean, List<SlabRow>, Pair<String, String>> {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val rows = (sp.getString("slabs", null) ?: "").split('\n').mapNotNull { line ->
             val f = line.split('\t')
             if (f.size == 2) SlabRow(f[0], f[1]) else null
         }
-        return sp.getBoolean("slab_on", false) to (if (rows.size >= 2) rows else listOf(SlabRow("100", ""), SlabRow("200", ""), SlabRow("", "")))
+        return Triple(
+            sp.getBoolean("slab_on", false),
+            if (rows.size >= 2) rows else listOf(SlabRow("100", ""), SlabRow("200", ""), SlabRow("", "")),
+            (sp.getString("life_to", "") ?: "") to (sp.getString("life_rate", "") ?: ""),
+        )
     }
 
-    fun saveTariff(context: Context, on: Boolean, rows: List<SlabRow>) {
+    fun saveTariff(context: Context, on: Boolean, rows: List<SlabRow>, lifeTo: String, lifeRate: String) {
         val text = rows.joinToString("\n") { r -> listOf(r.to, r.rate).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') } }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("slab_on", on).putString("slabs", text).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("slab_on", on).putString("slabs", text).putString("life_to", lifeTo).putString("life_rate", lifeRate).apply()
     }
 
     fun save(context: Context, rows: List<LoadItem>) {
@@ -445,7 +449,10 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val tariff0 = remember { ElecHomeStore.loadTariff(context) }
     var slabOn by remember { mutableStateOf(tariff0.first) }
     val slabs = remember { mutableStateListOf<SlabRow>().apply { addAll(tariff0.second) } }
-    fun saveSlabs() = ElecHomeStore.saveTariff(context, slabOn, slabs.toList())
+    // v0.1.350: a lifeline rate for the whole bill when the units stay at or below a limit (blank = none)
+    var lifeTo by remember { mutableStateOf(tariff0.third.first) }
+    var lifeRate by remember { mutableStateOf(tariff0.third.second) }
+    fun saveSlabs() = ElecHomeStore.saveTariff(context, slabOn, slabs.toList(), lifeTo, lifeRate)
     fun change(i: Int, item: LoadItem) {
         rows[i] = item
         ElecHomeStore.save(context, rows.toList())
@@ -467,7 +474,10 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val slabTos = slabs.dropLast(1).map { elecNum(it.to) }
     val slabRates = slabs.map { elecNum(it.rate) }
     val slabUnits = com.lantechbd.onemate.engine.SlabBill.unitsIn(units, slabTos)
-    val billText = if (slabOn) (if (slabRates.any { it > 0.0 }) elecFmt(com.lantechbd.onemate.engine.SlabBill.bill(units, slabTos, slabRates), 0) else "–")
+    val lifeLimit = elecNum(lifeTo)
+    val lifePrice = elecNum(lifeRate)
+    val lifeApplies = slabOn && lifeLimit > 0.0 && lifePrice > 0.0 && units <= lifeLimit
+    val billText = if (slabOn) (if (lifeApplies) elecFmt(units * lifePrice, 0) else if (slabRates.any { it > 0.0 }) elecFmt(com.lantechbd.onemate.engine.SlabBill.bill(units, slabTos, slabRates), 0) else "–")
         else if (price > 0.0) elecFmt(units * price, 0) else "–"
     // v0.1.342: the max demand of the house goes to the protection and UPS sections below
     SideEffect { onTotals(LiveVals(volt, amp, used, if (amp > 0.0) volt / amp else 0.0)) }
@@ -637,7 +647,21 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             BasicText(t("Price of one unit (kWh)", "এক ইউনিটের (kWh) দাম"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
             ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = t("optional", "ঐচ্ছিক"))
         } else {
+            // v0.1.350: the residential rates of Bangladesh (BERC order of 3 June 2026, the first two tiers as kept on 4 June 2026)
+            RefButton(t("Bangladesh home rates (BERC 2026)", "বাংলাদেশ আবাসিক রেট (BERC ২০২৬)"), {
+                slabs.clear()
+                listOf("75" to "5.26", "200" to "8.5", "300" to "9.1", "400" to "9.62", "600" to "15.01", "" to "17.35").forEach { slabs.add(SlabRow(it.first, it.second)) }
+                lifeTo = "50"; lifeRate = "4.63"
+                saveSlabs()
+            }, Modifier.fillMaxWidth(), filled = false)
             BasicText(t("Type the last unit of each slab and its price. The last row has no limit.", "প্রতিটি স্ল্যাবের শেষ ইউনিট ও তার দাম লিখুন। শেষ সারির কোনো সীমা নেই।"), style = label(11, GColors.TextSecondary))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Lifeline: up to", "লাইফলাইন: পর্যন্ত"), style = label(12, GColors.TextSecondary), modifier = Modifier.width(96.dp))
+                ElecField(lifeTo, { lifeTo = it.take(6); saveSlabs() }, Modifier.width(58.dp), hint = t("units", "ইউনিট"))
+                BasicText(t("units, whole bill at", "ইউনিট, পুরো বিল"), style = label(11, GColors.TextSecondary), modifier = Modifier.weight(1f))
+                ElecField(lifeRate, { lifeRate = it.take(7); saveSlabs() }, Modifier.width(72.dp), hint = t("price", "দাম"))
+                Spacer(Modifier.width(26.dp))
+            }
             slabs.forEachIndexed { i, row ->
                 val last = i == slabs.size - 1
                 val from = if (i == 0) 0.0 else slabTos.getOrElse(i - 1) { 0.0 }
@@ -652,7 +676,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                     ) { SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, GColors.TextSecondary, 2.2f) }
                     else Spacer(Modifier.width(26.dp))
                 }
-                if (units > 0.0 && slabUnits.getOrElse(i) { 0.0 } > 0.0 && slabRates.getOrElse(i) { 0.0 } > 0.0) BasicText(
+                if (!lifeApplies && units > 0.0 && slabUnits.getOrElse(i) { 0.0 } > 0.0 && slabRates.getOrElse(i) { 0.0 } > 0.0) BasicText(
                     elecFmt(slabUnits[i], 1) + " × " + elecFmt(slabRates[i], 2) + " = " + elecFmt(slabUnits[i] * slabRates[i], 0),
                     style = label(11, GColors.TextSecondary), modifier = Modifier.padding(start = 6.dp),
                 )
@@ -663,6 +687,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                 slabs.add(slabs.size - 1, SlabRow(elecFmt(before + 100.0, 0), ""))
                 saveSlabs()
             }, Modifier.fillMaxWidth(), filled = false)
+            if (lifeApplies) BasicText(elecFmt(units, 1) + " × " + elecFmt(lifePrice, 2) + " = " + elecFmt(units * lifePrice, 0) + t("  (lifeline: the whole bill at one price)", "  (লাইফলাইন: পুরো বিল এক দামে)"), style = label(11, GColors.AmberText, FontWeight.SemiBold))
             BasicText(t("Each block of units is charged at the price of its own slab. Real bills may add demand charge, VAT and other charges; this is the energy charge only.", "ইউনিটের প্রতিটি অংশ নিজের স্ল্যাবের দামে ধরা হয়। আসল বিলে ডিমান্ড চার্জ, ভ্যাট ও অন্য চার্জ যোগ হতে পারে; এটা শুধু বিদ্যুৎ-ইউনিটের চার্জ।"), style = label(11, GColors.TextSecondary))
         }
         BasicText(
