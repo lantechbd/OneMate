@@ -433,7 +433,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         Row(
                             Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
                                 .then(if (on && !panelTool) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
-                                .clickable { active = i; keyOpen = true; labEdit.key = null; labEdit.text = "" }
+                                .clickable { active = i; keyOpen = true; KeypadGuard.touched(); labEdit.key = null; labEdit.text = "" }
                                 .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -570,7 +570,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         })
                         androidx.compose.runtime.key(resetTick.value, labTick.value) {
                             LabPanel(labOwnFor(panelName, nv, if (hasResistor) resOhms else Double.NaN), labEdit) { box ->
-                                labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true
+                                labEdit.key = null; labEdit.text = ""; active = box; keyOpen = true; KeypadGuard.touched()
                             }
                         }
                     }

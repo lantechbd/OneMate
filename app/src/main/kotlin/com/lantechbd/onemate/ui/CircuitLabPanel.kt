@@ -67,7 +67,11 @@ internal class LabOwn(val key: String, val value: Double, val absent: Boolean = 
 internal class LabImport(val values: Map<String, Double>)
 
 internal class LabEdit {
-    var key by mutableStateOf<String?>(null)
+    private var keyState by mutableStateOf<String?>(null)
+    // v0.1.354.3: choosing a box notes a touch on a number box (see KeypadGuard)
+    var key: String?
+        get() = keyState
+        set(v) { keyState = v; if (v != null) KeypadGuard.touched() }
     var text by mutableStateOf("")
 }
 

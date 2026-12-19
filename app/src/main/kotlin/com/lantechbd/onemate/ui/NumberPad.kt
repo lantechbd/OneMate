@@ -13,6 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -48,6 +52,13 @@ internal fun rememberNumberPad(): NumberPadState = remember { NumberPadState() }
 /** Follows the focus of a number box; the keypad is shown while it has focus. */
 internal fun Modifier.numberPadFocus(state: NumberPadState, enabled: Boolean): Modifier =
     if (!enabled) this else this.onFocusChanged { state.focused = it.isFocused }
+        // v0.1.354.3: a touch on a number box is noted (without taking it), so the root does not close the keypad for it
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                KeypadGuard.touched()
+            }
+        }
 
 /**
  * v0.1.354.2: a tap on an empty place anywhere in the app closes the open number keypad. The root of the app calls [closeAll];
@@ -58,6 +69,11 @@ internal object KeypadGuard {
     fun add(closer: () -> Unit) { closers.add(closer) }
     fun remove(closer: () -> Unit) { closers.remove(closer) }
     fun closeAll() { closers.toList().forEach { it() } }
+
+    /** Counts the touches that belong to a number box: the root closes the keypad only for a tap that did not touch one. */
+    var stamp = 0
+        private set
+    fun touched() { stamp++ }
 }
 
 /** The keypad sits on the bottom edge of the window, as wide as the window. */

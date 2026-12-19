@@ -52,9 +52,25 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
                 androidx.compose.foundation.layout.Box(
                     frame.pointerInput(Unit) {
-                        androidx.compose.foundation.gestures.detectTapGestures {
-                            focusManager.clearFocus()
-                            com.lantechbd.onemate.ui.KeypadGuard.closeAll()
+                        androidx.compose.foundation.gestures.awaitEachGesture {
+                            androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            val before = com.lantechbd.onemate.ui.KeypadGuard.stamp
+                            var moved = false
+                            val start = currentEvent.changes.firstOrNull()?.position
+                            while (true) {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                                val c = event.changes.firstOrNull() ?: break
+                                if (event.changes.size > 1) moved = true
+                                if (start != null && (c.position - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                if (!c.pressed) {
+                                    // A tap that touched no number box: the keypad closes (a button still does its own work)
+                                    if (!moved && com.lantechbd.onemate.ui.KeypadGuard.stamp == before) {
+                                        focusManager.clearFocus()
+                                        com.lantechbd.onemate.ui.KeypadGuard.closeAll()
+                                    }
+                                    break
+                                }
+                            }
                         }
                     },
                 ) {
