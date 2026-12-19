@@ -417,6 +417,11 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     // v0.1.347: the method of a country (0 USA, 1 UK, 2 Australia, 3 own percent); the own percent starts at 100
     var method by remember { mutableStateOf(0) }
     var ownText by remember { mutableStateOf("100") }
+    // v0.1.348: an air conditioner is bought by tons; watts per ton of three kinds (typical estimates; the old figure is the 1500 W of a 12000 BTU/h window unit in BNBC Table 8.1.16)
+    var acClass by remember { mutableStateOf(1) }
+    val acPerTon = listOf(1500.0, 1200.0, 900.0)
+    val acClassNames = listOf(t("Old / window", "পুরনো / উইন্ডো"), t("Normal split", "সাধারণ স্প্লিট"), t("Inverter", "ইনভার্টার"))
+    val acTons = listOf(0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0)
     var priceText by remember { mutableStateOf("") }
     fun change(i: Int, item: LoadItem) {
         rows[i] = item
@@ -476,8 +481,8 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                     }
                     BasicText(elecFmt(watts[i], 0) + " W", maxLines = 1, style = label(11, GColors.TextPrimary, FontWeight.SemiBold))
                 }
-                // v0.1.347: the type of the appliance, used by the USA and Australia methods
-                if (method == 0 || method == 2) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // v0.1.347: the type of the appliance (the USA and Australia rules use it; v0.1.348: it also opens the ton helper of an air conditioner)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     kindOrder.forEach { k ->
                         val chosen = item.kind == k
                         Box(
@@ -485,6 +490,43 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) { BasicText(kindNames[k], maxLines = 1, style = label(11, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
                     }
+                }
+                // v0.1.348: an air conditioner by tons: the ton sets the watts of the row; the kind says how many watts one ton takes
+                if (item.kind == 4) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(t("Ton", "টন"), style = label(11, GColors.TextSecondary, FontWeight.Bold))
+                        acTons.forEach { ton ->
+                            val chosen = Math.abs(elecNum(item.watts) - ton * acPerTon[acClass]) < 1.0
+                            Box(
+                                Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh)
+                                    .clickable { change(i, item.copy(watts = elecFmt(ton * acPerTon[acClass], 0).replace(",", ""))) }.padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { BasicText(if (ton == Math.floor(ton)) ton.toInt().toString() else ton.toString(), maxLines = 1, style = label(11, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        acClassNames.forEachIndexed { c, name ->
+                            val chosen = acClass == c
+                            Box(
+                                Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable {
+                                    // The rows that sit exactly on a ton keep their ton when the kind changes
+                                    val old = acClass
+                                    acClass = c
+                                    for (j in rows.indices) {
+                                        val row = rows[j]
+                                        if (row.kind != 4) continue
+                                        val ton = acTons.firstOrNull { Math.abs(elecNum(row.watts) - it * acPerTon[old]) < 1.0 } ?: continue
+                                        change(j, row.copy(watts = elecFmt(ton * acPerTon[c], 0).replace(",", "")))
+                                    }
+                                }.padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { BasicText(name + " · " + elecFmt(acPerTon[c], 0) + " W", maxLines = 1, style = label(11, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                        }
+                    }
+                    BasicText(
+                        t("1 ton = 12,000 BTU/h of cooling. The watts per ton are typical estimates of the power it takes; the power on the nameplate of your AC is better, type it in the W box.", "১ টন = ১২,০০০ BTU/h ঠান্ডা করার ক্ষমতা। টন প্রতি ওয়াট বিদ্যুৎ খরচের সাধারণ আন্দাজ; আপনার এসির গায়ে লেখা পাওয়ার থাকলে সেটাই ভালো, W ঘরে লিখুন।"),
+                        style = label(10, GColors.TextSecondary),
+                    )
                 }
             }
         }
