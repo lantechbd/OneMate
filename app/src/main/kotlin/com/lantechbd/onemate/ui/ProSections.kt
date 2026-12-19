@@ -1,0 +1,109 @@
+package com.lantechbd.onemate.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import com.lantechbd.onemate.engine.BoardKind
+import com.lantechbd.onemate.engine.BoardPart
+import com.lantechbd.onemate.engine.BoardState
+
+/*
+ * v0.1.342: the sections of the Ohm page (safe choices, running cost, protection devices, UPS / IPS and battery) on the
+ * Electrical and the Electronics pages. The panels are the ones of the Ohm page; here they are folded until a tap.
+ */
+
+/** The keypad of the boxes that use [LabEdit] (the number boxes of these panels); it sits on the bottom edge while a box is being typed in. */
+@Composable
+internal fun LabEditPad(edit: LabEdit) {
+    if (edit.key == null) return
+    BackHandler(true) { edit.key = null; edit.text = "" }
+    Popup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
+        Box(Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
+            ToolKeypadCompact(
+                onDigit = { d -> edit.text = ToolEdit.digit(edit.text, d) },
+                onDot = { edit.text = ToolEdit.dot(edit.text) },
+                onBack = { edit.text = ToolEdit.back(edit.text) },
+                onNext = { edit.key = null; edit.text = "" },
+                onClearAll = { edit.text = "" },
+                onClearField = { edit.text = "" },
+            )
+        }
+    }
+}
+
+/** A card whose body opens with a tap on its head; [note] is the small grey line in the head. */
+@Composable
+internal fun ProFold(title: String, note: String, startOpen: Boolean = false, content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(startOpen) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface)) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                BasicText(title, maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
+                if (note.isNotEmpty()) BasicText(note, maxLines = 2, style = label(11, GColors.TextSecondary))
+            }
+            BasicText(if (open) "▾" else "▸", style = label(16, GColors.Amber, FontWeight.Bold))
+        }
+        if (open) Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    }
+}
+
+/**
+ * The four sections of the Ohm page for a load of [watts] on [volts] taking [amps] ([ohms] is the load as a resistance).
+ * [cost] adds the running cost section; [from] says in a few words what the numbers belong to.
+ */
+@Composable
+internal fun ProSections(volts: Double, amps: Double, watts: Double, ohms: Double, safe: SafeState, edit: LabEdit, from: String, cost: Boolean = true, safeChoices: Boolean = true) {
+    // The typing of the number boxes of all these panels is taken here, so it works whichever card is open
+    SafeTyping(safe, edit)
+    if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ")) {
+        SafeChoicesPanel(volts, amps, watts, ohms, safe, edit)
+    }
+    if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল")) { CostPanel(watts, safe, edit) }
+    ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD")) { ProtectionPanel(watts, amps, safe) }
+    ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার")) { UpsPanel(watts, safe, edit) }
+}
+
+/**
+ * The Electronics page: what the Ohm page gives for the part that is picked on the board (a resistor: colour bands,
+ * the market value and the watt rating) and for the power of the whole board (the supplies: batteries and AC sources).
+ */
+@Composable
+internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId: Int?) {
+    val edit = remember { LabEdit() }
+    val safe = remember { SafeState() }
+    val resistor = remember { ResistorState() }
+    val picked = parts.firstOrNull { it.id == selectedId }
+    if (picked != null && picked.kind == BoardKind.RESISTOR) {
+        val w = state.parts[picked.id]?.watts ?: 0.0
+        ProFold(t("This resistor", "এই রেজিস্টর"), t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = true) {
+            ResistorPanel(resistor, picked.first, w)
+        }
+    }
+    val sources = parts.filter { it.kind == BoardKind.BATTERY || it.kind == BoardKind.AC }
+    val watts = sources.sumOf { state.parts[it.id]?.watts ?: 0.0 }
+    val volts = sources.firstOrNull()?.first ?: 0.0
+    if (sources.isNotEmpty() && watts > 0.0 && volts > 0.0) {
+        val amps = watts / volts
+        ProSections(volts, amps, watts, volts / amps, safe, edit, t("Board power ", "বোর্ডের পাওয়ার ") + sf(Math.round(watts * 1000.0) / 1000.0) + " W")
+    }
+    LabEditPad(edit)
+}

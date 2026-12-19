@@ -50,7 +50,7 @@ internal fun Modifier.numberPadFocus(state: NumberPadState, enabled: Boolean): M
     if (!enabled) this else this.onFocusChanged { state.focused = it.isFocused }
 
 /** The keypad sits on the bottom edge of the window, as wide as the window. */
-private object BottomEdgePosition : PopupPositionProvider {
+internal object BottomEdgePosition : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
         IntOffset(0, windowSize.height - popupContentSize.height)
 }

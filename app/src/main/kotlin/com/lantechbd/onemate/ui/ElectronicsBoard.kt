@@ -2347,6 +2347,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     }
                 }
             }
+            // v0.1.342: sections of the Ohm page: the picked resistor, and wire, cost, protection and UPS for the power of the board
+            if (!fullBoard) BoardProCards(partList, state, selected)
             // Room under the last line, so the end of the page can be pulled fully into view
             if (!fullBoard) Spacer(Modifier.height(96.dp))
             }

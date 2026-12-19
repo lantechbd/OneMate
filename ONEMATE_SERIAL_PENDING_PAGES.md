@@ -192,3 +192,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.340 (versionCode 498).
 - Tested here: bracket balance 0/0 only. UI not compiled, not tested on a phone. The Appliance name box is now narrower.
 - Version 0.1.341 (versionCode 499).
+- Tested here: bracket balance 0/0 only. UI not compiled, not tested on a phone. Cards start folded.
+- Version 0.1.342 (versionCode 500).

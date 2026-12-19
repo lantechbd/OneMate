@@ -174,7 +174,7 @@ private fun gauge(area: Double): String = "AWG " + SafeChoice.awg(area) + " · S
 
 /** The typed numbers of this section go into [safe] while the keypad types into [edit]. */
 @Composable
-private fun SafeTyping(safe: SafeState, edit: LabEdit) {
+internal fun SafeTyping(safe: SafeState, edit: LabEdit) {
     LaunchedEffect(edit.text, edit.key) {
         val d = edit.text.toDoubleOrNull() ?: return@LaunchedEffect
         if (d.isNaN() || d.isInfinite() || d < 0.0) return@LaunchedEffect

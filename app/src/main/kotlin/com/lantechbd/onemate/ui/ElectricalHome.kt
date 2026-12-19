@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -109,6 +110,9 @@ private object ElecHomeStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text).apply()
     }
 }
+
+/** v0.1.342: volts, amperes, watts and ohms of a load, handed from a card to the sections below it. */
+private data class LiveVals(val volts: Double, val amps: Double, val watts: Double, val ohms: Double)
 
 /** A typed number (Bangla digits and a comma are accepted); anything else, and a number below zero, counts as 0. */
 private fun elecNum(text: String): Double {
@@ -254,7 +258,7 @@ private fun ElecSlider(value: Float, min: Float, max: Float, color: Color, onCha
  * the lamp glows with the power, so a change of the voltage or of the resistance is seen at once (I = V / R).
  */
 @Composable
-private fun LiveCircuitCard() {
+private fun LiveCircuitCard(onValues: (LiveVals) -> Unit) {
     var volt by remember { mutableStateOf(220f) }
     var ohmText by remember { mutableStateOf("40") }
     // v0.1.340: which of the three stat boxes (1 volts, 2 amperes, 3 watts) is being typed in, and what it holds; 0 = none
@@ -267,6 +271,8 @@ private fun LiveCircuitCard() {
     val cur = if (ready) volt / ohm else 0.0
     val power = volt * cur
     val limit = breakers[breaker]
+    // v0.1.342: the page below the card (wire, cost, protection) follows these numbers
+    SideEffect { onValues(LiveVals(volt.toDouble(), if (ready) cur else 0.0, if (ready) power else 0.0, ohm)) }
     val over = cur > limit
     val near = !over && cur > limit * 0.8
     val tone = if (over) ElecRed else if (near) GColors.Amber else ElecGreen
@@ -403,7 +409,7 @@ private fun LiveCircuitCard() {
 
 /** The load of the house, row by row, and what follows from it. The breaker follows the same rule as the House load calculator (E7). */
 @Composable
-private fun HouseLoadCards() {
+private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     val context = LocalContext.current
     val rows = remember { mutableStateListOf<LoadItem>().apply { addAll(ElecHomeStore.load(context)) } }
     var voltText by remember { mutableStateOf("220") }
@@ -423,6 +429,8 @@ private fun HouseLoadCards() {
     val amp = if (volt > 0.0) used / volt else 0.0
     val units = rows.sumOf { elecNum(it.count) * elecNum(it.watts) * elecNum(it.hours).coerceAtMost(24.0) } * 30.0 / 1000.0
     val price = elecNum(priceText)
+    // v0.1.342: the max demand of the house goes to the protection and UPS sections below
+    SideEffect { onTotals(LiveVals(volt, amp, used, if (amp > 0.0) volt / amp else 0.0)) }
     val bars = listOf(Color(0xFF2F6FE0), Color(0xFF0E9E94), Color(0xFF1E9E58), Color(0xFF6E9A12), Color(0xFFB78A1E), Color(0xFFC03FB6), Color(0xFFE8641B), Color(0xFF6D45D1))
 
     ElecCard {
@@ -665,6 +673,12 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
         "লাইভ সার্কিট: ভোল্টেজ টানুন বা লোডের রেজিস্ট্যান্স লিখুন; তারের বিন্দুগুলো কারেন্ট অনুযায়ী চলে আর বাতি পাওয়ার অনুযায়ী জ্বলে। বাসার লোড: প্রতিটি যন্ত্রের সংখ্যা, ওয়াট ও দিনে কত ঘণ্টা চলে লিখুন; মোট লোড, মেইন কারেন্ট, মেইন ব্রেকারের প্রাথমিক মাপ ও মাসের ইউনিট সাথে সাথে আসে। টাইলগুলো ইলেকট্রিক্যাল ক্যালকুলেটর খোলে। পেজের উপর আঙুল পাশে টানলে Electronics (বাঁয়ে) বা Convert (ডানে) আসে।",
     )
     val exportPage = rememberChromePage()
+    var live by remember { mutableStateOf(LiveVals(220.0, 0.0, 0.0, 0.0)) }
+    var house by remember { mutableStateOf(LiveVals(220.0, 0.0, 0.0, 0.0)) }
+    val safeLive = remember { SafeState() }
+    val safeHouse = remember { SafeState() }
+    val proEdit = remember { LabEdit() }
+    LabEditPad(proEdit)
     Column(
         modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
             .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
@@ -675,8 +689,12 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
         // v0.1.317: no row of page words; the four squares right of the download icon open the list of pages
         ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
         Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            LiveCircuitCard()
-            HouseLoadCards()
+            LiveCircuitCard { live = it }
+            // v0.1.342: the sections of the Ohm page for this live circuit
+            ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W")
+            HouseLoadCards { house = it }
+            // and for the whole house: its max demand
+            ProSections(house.volts, house.amps, house.watts, house.ohms, safeHouse, proEdit, t("House, max demand ", "বাসা, সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W", cost = false, safeChoices = false)
             ElecToolTiles(onTool, onAll)
             ReferenceNoteCard()
             Spacer(Modifier.height(16.dp))
