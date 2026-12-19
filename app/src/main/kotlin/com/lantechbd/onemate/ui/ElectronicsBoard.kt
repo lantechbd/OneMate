@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -118,13 +119,14 @@ private val BdGreen = Color(0xFF2FBF71)
 private val BdBlue = Color(0xFF8FB4F0)
 
 /** The grid of the board inside a box of [w] x [h] pixels: grid point (gx, gy) stands at ([px], [py]). v0.1.289: [zoom] enlarges it, [pan] moves it. */
-private class BoardGeo(w: Float, h: Float, zoom: Float = 1f, pan: Offset = Offset.Zero) {
-    val cell: Float = max(1f, min(w / BD_VIEW_COLS, h / BD_VIEW_ROWS)) * zoom
+private class BoardGeo(w: Float, h: Float, zoom: Float = 1f, pan: Offset = Offset.Zero, fitCell: Float = 0f, fitOx: Float = 0f, fitOy: Float = 0f) {
+    // v0.1.353: with fitCell above zero the grid is placed exactly (the read-only diagram card), ignoring zoom and pan
+    val cell: Float = if (fitCell > 0f) fitCell else max(1f, min(w / BD_VIEW_COLS, h / BD_VIEW_ROWS)) * zoom
     /** How far the enlarged board can be moved under the window (0 when it fits). */
     val roomX: Float = max(0f, cell * BD_COLS - w)
     val roomY: Float = max(0f, cell * BD_ROWS - h)
-    val ox: Float = if (roomX <= 0f) (w - cell * BD_COLS) / 2f else -pan.x.coerceIn(0f, roomX)
-    val oy: Float = if (roomY <= 0f) (h - cell * BD_ROWS) / 2f else -pan.y.coerceIn(0f, roomY)
+    val ox: Float = if (fitCell > 0f) fitOx else if (roomX <= 0f) (w - cell * BD_COLS) / 2f else -pan.x.coerceIn(0f, roomX)
+    val oy: Float = if (fitCell > 0f) fitOy else if (roomY <= 0f) (h - cell * BD_ROWS) / 2f else -pan.y.coerceIn(0f, roomY)
     fun px(gx: Int): Float = ox + gx * cell
     fun py(gy: Int): Float = oy + gy * cell
     fun gx(x: Float): Int = ((x - ox) / cell).roundToInt().coerceIn(1, BD_COLS - 1)
@@ -2354,7 +2356,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 }
             }
             // v0.1.342: sections of the Ohm page: the picked resistor, and wire, cost, protection and UPS for the power of the board
-            if (!fullBoard) BoardProCards(partList, state, selected)
+            if (!fullBoard) BoardProCards(partList, wireList, state, selected)
             // Room under the last line, so the end of the page can be pulled fully into view
             if (!fullBoard) Spacer(Modifier.height(96.dp))
             }
@@ -2382,3 +2384,103 @@ private fun examplesFitInGrid(group: Int): Boolean {
 
 /** v0.1.326: the thin handle under the board that makes the board longer is switched off (the owner does not need it now); set to true to bring it back. */
 private const val BOARD_PULL_HANDLE = false
+
+
+/** v0.1.353: the letter before the number of a part in a circuit diagram (R1, C1, D1 ...). */
+private fun bdPrefix(kind: BoardKind): String = when (kind) {
+    BoardKind.RESISTOR, BoardKind.POT, BoardKind.POT3, BoardKind.LDR, BoardKind.THERMISTOR -> "R"
+    BoardKind.CAPACITOR -> "C"
+    BoardKind.INDUCTOR -> "L"
+    BoardKind.LED, BoardKind.DIODE, BoardKind.ZENER -> "D"
+    BoardKind.BATTERY -> "BT"
+    BoardKind.AC -> "AC"
+    BoardKind.SWITCH, BoardKind.BUTTON -> "S"
+    BoardKind.NPN, BoardKind.PNP, BoardKind.NMOS -> "Q"
+    BoardKind.FUSE -> "F"
+    BoardKind.TRANSFORMER -> "T"
+    BoardKind.BRIDGE -> "BR"
+    BoardKind.LAMP -> "LP"
+    BoardKind.MOTOR -> "M"
+    BoardKind.BUZZER, BoardKind.SPEAKER -> "BZ"
+    BoardKind.RELAY -> "K"
+    BoardKind.VOLTMETER, BoardKind.AMMETER -> "P"
+    BoardKind.GROUND, BoardKind.NETTAG, BoardKind.CLOCK -> ""
+    else -> "U"
+}
+
+/**
+ * v0.1.353: the circuit diagram of the board: the same parts and wires as the board, cut to the space they use, fitted to
+ * the card, with a number on every part (R1, C1 ...) and its value. It only shows; nothing here can be moved.
+ */
+@Composable
+internal fun BoardDiagramCard(parts: List<BoardPart>, wires: List<BoardWire>, state: BoardState) {
+    if (parts.isEmpty()) {
+        BasicText(t("Put parts on the board and the circuit diagram appears here.", "বোর্ডে পার্ট বসান, সার্কিট ডায়াগ্রাম এখানে দেখা যাবে।"), style = label(12, GColors.TextSecondary))
+        return
+    }
+    val ink = GColors.TextPrimary
+    val dim = GColors.TextSecondary
+    val measurer = rememberTextMeasurer()
+    val tagStyle = TextStyle(color = dim, fontSize = 10.sp, fontFamily = InterFamily, fontWeight = FontWeight.SemiBold)
+    val pieces = remember(parts, wires) { splitWires(parts, wires) }
+    val joints = remember(parts, pieces) {
+        val meet = HashMap<Pair<Int, Int>, Int>()
+        for (w in pieces) { meet[w.ax to w.ay] = (meet[w.ax to w.ay] ?: 0) + 1; meet[w.bx to w.by] = (meet[w.bx to w.by] ?: 0) + 1 }
+        for (p in parts) for (pin in p.pins) meet[pin] = (meet[pin] ?: 0) + 1
+        meet.filter { it.value >= 3 }.keys.toList()
+    }
+    // The numbers of the parts, counted per letter in the order of the ids
+    val names = remember(parts) {
+        val count = HashMap<String, Int>()
+        parts.sortedBy { it.id }.associate { p ->
+            val pre = bdPrefix(p.kind)
+            if (pre.isEmpty()) p.id to "" else { val n = (count[pre] ?: 0) + 1; count[pre] = n; p.id to pre + n }
+        }
+    }
+    val xs = ArrayList<Int>(); val ys = ArrayList<Int>()
+    for (p in parts) for (pin in p.pins) { xs.add(pin.first); ys.add(pin.second) }
+    for (w in wires) { xs.add(w.ax); xs.add(w.bx); ys.add(w.ay); ys.add(w.by) }
+    val minX = xs.min(); val maxX = xs.max(); val minY = ys.min(); val maxY = ys.max()
+    val cols = (maxX - minX).coerceAtLeast(1)
+    val rows = (maxY - minY).coerceAtLeast(1)
+    val ratio = ((cols + 3f) / (rows + 3f)).coerceIn(0.9f, 2.6f)
+    val thin = 1.6.dp.value
+    Canvas(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)) {
+        val cell = min(size.width / (cols + 3f), size.height / (rows + 3f)).coerceAtMost(46.dp.toPx())
+        val ox = (size.width - cols * cell) / 2f - minX * cell
+        val oy = (size.height - rows * cell) / 2f - minY * cell
+        val g = BoardGeo(size.width, size.height, 1f, Offset.Zero, cell, ox, oy)
+        val line = thin.dp.toPx()
+        for (w in pieces) {
+            val pts = wirePts(w)
+            for (k in 0 until pts.size - 1) drawLine(ink, Offset(g.px(pts[k].first), g.py(pts[k].second)), Offset(g.px(pts[k + 1].first), g.py(pts[k + 1].second)), line, StrokeCap.Round)
+        }
+        for (joint in joints) drawCircle(ink, 3.6.dp.toPx(), Offset(g.px(joint.first), g.py(joint.second)))
+        for (p in parts) {
+            val name = names[p.id] ?: ""
+            if (p.kind.block) {
+                drawBlock(p, g, ink, false, state, null, measurer, tagStyle, line)
+                if (name.isNotEmpty()) {
+                    val laid = measurer.measure(name, tagStyle)
+                    drawText(laid, topLeft = Offset(g.px(p.x) + cell * 0.6f, g.py(p.y) - cell * 0.45f - laid.size.height))
+                }
+                continue
+            }
+            val a = Offset(g.px(p.x), g.py(p.y))
+            val b = if (p.kind == BoardKind.GROUND || p.kind == BoardKind.NETTAG) a else Offset(g.px(p.bx), g.py(p.by))
+            withTransform({ translate(a.x, a.y); rotate(p.rot * 90f, Offset.Zero) }) {
+                drawSymbol(p.kind, cell * 2f, ink, lookOf(p, state.parts[p.id], 0f), line)
+            }
+            drawCircle(ink, 2.4.dp.toPx(), a)
+            drawCircle(ink, 2.4.dp.toPx(), b)
+            val text = (name + " " + bdLabel(p, state.parts[p.id])).trim()
+            if (text.isNotEmpty()) {
+                val laid = measurer.measure(text, tagStyle)
+                val cx = (a.x + b.x) / 2f
+                val cy = (a.y + b.y) / 2f
+                val at = if (p.rot % 2 == 0) Offset(cx - laid.size.width / 2f, cy + cell * 0.45f) else Offset(cx + cell * 0.5f, cy - laid.size.height / 2f)
+                drawText(laid, topLeft = at)
+            }
+        }
+    }
+}

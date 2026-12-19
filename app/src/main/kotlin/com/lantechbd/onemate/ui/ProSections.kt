@@ -93,7 +93,7 @@ internal fun ProSections(
     // v0.1.346: the circuit diagram, the graph and the result picture of the Ohm page (V, A, ohm, W of the load)
     if (extras && ok) {
         val nv = listOf(volts, amps, ohms, watts)
-        ProFold(t("Circuit diagram", "সার্কিট ডায়াগ্রাম"), from + " · " + t("source and load with the numbers", "উৎস ও লোড, সংখ্যাসহ")) {
+        ProFold(t("Source and load diagram", "উৎস ও লোডের ডায়াগ্রাম"), from + " · " + t("source and load with the numbers", "উৎস ও লোড, সংখ্যাসহ")) {
             SchematicPanel("resistor", listOf("V", "A", "Ω", "W"), nv)
         }
         ProFold(t("Graph", "গ্রাফ"), from + " · " + t("V-I line of the load", "লোডের V-I রেখা")) {
@@ -239,7 +239,7 @@ private fun BoardStressCard(parts: List<BoardPart>, state: BoardState) {
  * the market value and the watt rating) and for the power of the whole board (the supplies: batteries and AC sources).
  */
 @Composable
-internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId: Int?) {
+internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.onemate.engine.BoardWire>, state: BoardState, selectedId: Int?) {
     val edit = remember { LabEdit() }
     val safe = remember { SafeState() }
     val resistor = remember { ResistorState() }
@@ -251,6 +251,10 @@ internal fun BoardProCards(parts: List<BoardPart>, state: BoardState, selectedId
         }
     }
     BoardStressCard(parts, state)
+    // v0.1.353: the circuit diagram of what is drawn on the board
+    ProFold(t("Circuit diagram of the board", "বোর্ডের সার্কিট ডায়াগ্রাম"), t("the parts and wires you drew, numbered, with their values", "আপনার আঁকা পার্ট ও তার, নম্বর ও মানসহ")) {
+        com.lantechbd.onemate.ui.BoardDiagramCard(parts, wires, state)
+    }
     // v0.1.344: the Circuit Lab of the Ohm page: the standard supply chain with every block typed in
     var imported by remember { mutableStateOf<LabImport?>(null) }
     var importNote by remember { mutableStateOf("") }
