@@ -4,6 +4,12 @@ import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -226,6 +232,53 @@ internal fun SciFullKeypad(
 
 private fun labelSize(label: String): TextUnit = if (label.length >= 5) 11.sp else if (label.length == 4) 12.sp else if (label.length == 3) 13.sp else 15.sp
 
+/**
+ * v0.1.356.1: tap / hold gesture of a two-function key. Released before 1 s = [onTap]; held 1 s to 3 s = [onHold] (the second
+ * function alone); held 3 s or more = [onLongHold] (the note of the key). A small buzz marks 1 s and 3 s while the finger stays down.
+ * A hold on a key without that handler does nothing when a longer one exists, otherwise it counts as a tap. Moving the finger cancels.
+ */
+@Composable
+private fun Modifier.holdKey(onTap: () -> Unit, onHold: (() -> Unit)?, onLongHold: (() -> Unit)?): Modifier {
+    val view = LocalView.current
+    val tapNow by rememberUpdatedState(onTap)
+    val holdNow by rememberUpdatedState(onHold)
+    val longNow by rememberUpdatedState(onLongHold)
+    return this.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val startNs = System.nanoTime()
+            var oneBuzz = false
+            var threeBuzz = false
+            var result = 0 // 1 = finger lifted, 2 = finger moved away
+            while (result == 0) {
+                val usedMs = (System.nanoTime() - startNs) / 1_000_000L
+                val wait = if (!oneBuzz) 1000L - usedMs else if (!threeBuzz) 3000L - usedMs else 60_000L
+                val event = withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
+                if (event == null) {
+                    if (!oneBuzz) { oneBuzz = true; if (holdNow != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+                    else if (!threeBuzz) { threeBuzz = true; if (longNow != null) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+                    continue
+                }
+                val c = event.changes.firstOrNull { it.id == down.id } ?: continue
+                if (!c.pressed) result = 1
+                else if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop * 2) result = 2
+            }
+            if (result == 1) {
+                val ms = (System.nanoTime() - startNs) / 1_000_000L
+                val long = longNow
+                val hold = holdNow
+                when {
+                    ms >= 3000L && long != null -> long()
+                    ms >= 1000L && hold != null -> hold()
+                    // Held between 1 s and 3 s on a key that has only a note: nothing happens (the note needs 3 s)
+                    ms >= 1000L && long != null -> Unit
+                    else -> tapNow()
+                }
+            }
+        }
+    }
+}
+
 /** One function key: the main label big, the second function small and amber in the corner (big and amber while SHIFT is on). */
 @Composable
 private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, dark: Boolean, onKey: (SciKey, Boolean) -> Unit) {
@@ -242,14 +295,11 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
             .background(if (on) FULL_ON_FILL else fill)
-            .combinedClickable(
-                onClick = { keyTap(view); onKey(active, false) },
-                // v0.1.356: a long press runs the second function of this key alone (SHIFT stays off); a key without one keeps the old long press
-                onLongClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    val second = fk.alt
-                    if (!showAlt && second != null) onKey(second, false) else onKey(active, true)
-                },
+            .holdKey(
+                onTap = { keyTap(view); onKey(active, false) },
+                // 1 s: the second function of this key alone (SHIFT stays off); 3 s: the note or value of the key
+                onHold = if (!showAlt && fk.alt != null) ({ fk.alt?.let { onKey(it, false) } }) else null,
+                onLongHold = { onKey(active, true) },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -279,9 +329,10 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
             .background(kindFill('v', dark))
             // v0.1.356: a long press opens M (the memory sheet) without SHIFT
-            .combinedClickable(
-                onClick = { keyTap(view); if (shift) onMemory() else onAction(CalcAction.Backspace) },
-                onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onMemory() },
+            .holdKey(
+                onTap = { keyTap(view); if (shift) onMemory() else onAction(CalcAction.Backspace) },
+                onHold = if (!shift) ({ onMemory() }) else null,
+                onLongHold = null,
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -310,10 +361,11 @@ private fun RowScope.FullEditKey(
     val second = shift && shiftTap != null
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(kindFill(kind, dark))
-            .combinedClickable(
-                onClick = { keyTap(view); if (second && shiftTap != null) shiftTap() else tap() },
-                // v0.1.356: a long press runs the second function of the key alone, without SHIFT
-                onLongClick = if (shiftTap != null && !second) ({ view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); shiftTap() }) else null,
+            .holdKey(
+                onTap = { keyTap(view); if (second && shiftTap != null) shiftTap() else tap() },
+                // v0.1.356.1: held 1 s = the second function of the key alone
+                onHold = if (shiftTap != null && !second) ({ shiftTap() }) else null,
+                onLongHold = null,
             ),
         contentAlignment = Alignment.Center,
     ) {
