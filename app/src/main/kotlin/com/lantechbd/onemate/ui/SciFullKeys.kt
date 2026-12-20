@@ -309,7 +309,8 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     ) {
         BasicText(
             shownLabel, maxLines = 1,
-            modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 6.dp else 0.dp),
+            // v0.1.360: the main text stands lower when a corner label is shown, so the bigger corner label never covers it
+            modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 9.dp else 0.dp),
             style = TextStyle(
                 color = if (on) Color.White else if (showAlt) GColors.AmberText else ink,
                 fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
