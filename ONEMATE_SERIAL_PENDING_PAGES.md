@@ -232,3 +232,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.354.5 (versionCode 518).
 - Tested: bracket balance not needed (constant and padding edits). Not compiled, not tested on a phone.
 - Version 0.1.355 (versionCode 519).
+- Not compiled here. Android Studio reported only these 8 errors for 0.1.355; if others appear, send them.
+- Version 0.1.355.1 (versionCode 520). Contents otherwise = 0.1.355 (items 74, 75).

@@ -4,6 +4,9 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -52,13 +55,13 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
                 androidx.compose.foundation.layout.Box(
                     frame.pointerInput(Unit) {
-                        androidx.compose.foundation.gestures.awaitEachGesture {
-                            androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                             val before = com.lantechbd.onemate.ui.KeypadGuard.stamp
                             var moved = false
                             val start = currentEvent.changes.firstOrNull()?.position
                             while (true) {
-                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                                val event = awaitPointerEvent(PointerEventPass.Final)
                                 val c = event.changes.firstOrNull() ?: break
                                 if (event.changes.size > 1) moved = true
                                 if (start != null && (c.position - start).getDistance() > viewConfiguration.touchSlop) moved = true
