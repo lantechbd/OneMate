@@ -244,3 +244,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.358 (versionCode 524).
 - Not compiled here, not tested on a phone. Bracket balance 0/0 on the 3 files.
 - Version 0.1.358.1 (versionCode 525).
+Item 86 (Expand keyboard, `ui/SciFullKeys.kt`): corners of all keys halved. One constant `FULL_KEY_R` = 3.5 dp (was 7 dp on the function keys and 8 dp on edit keys, digits, operators, SHIFT) now used by every key.
+- Not compiled here, not tested on a phone. Version 0.1.359 (versionCode 526).

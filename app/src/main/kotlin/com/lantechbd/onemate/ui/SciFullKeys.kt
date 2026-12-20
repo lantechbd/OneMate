@@ -103,7 +103,8 @@ private fun buildFullRows(): List<List<FullKey?>> = listOf(
 private val FULL_PITCH: Dp = 33.5.dp
 private val FULL_GAP: Dp = 8.4.dp
 private val FULL_KEY_H: Dp = FULL_PITCH - FULL_GAP
-private val FULL_KEY_R: Dp = 7.dp
+// v0.1.359: corners of all keys halved (7 and 8 dp before)
+private val FULL_KEY_R: Dp = 3.5.dp
 
 /** v0.1.283: fill of a key whose function is switched on (Norm, Fix, ENG, STO): violet, not amber, because amber is for the operators. */
 private val FULL_ON_FILL = Color(0xFF6D45D1)
@@ -363,7 +364,7 @@ private fun RowScope.FullEditKey(
     val view = LocalView.current
     val second = shift && shiftTap != null
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(kindFill(kind, dark))
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R)).background(kindFill(kind, dark))
             .holdKey(
                 onTap = { keyTap(view); if (second && shiftTap != null) shiftTap() else tap() },
                 // v0.1.356.1: held 1 s = the second function of the key alone
@@ -407,7 +408,7 @@ private object BoxScope2 {
 private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(kindFill('d', dark))
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R)).background(kindFill('d', dark))
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
@@ -419,7 +420,7 @@ private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> U
 private fun RowScope.FullOperatorKey(symbol: Char, onClick: () -> Unit) {
     val view = LocalView.current
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(GColors.Amber)
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R)).background(GColors.Amber)
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
@@ -432,7 +433,7 @@ private fun RowScope.FullOperatorKey(symbol: Char, onClick: () -> Unit) {
 private fun RowScope.FullShiftKey(shift: Boolean, dark: Boolean) {
     val view = LocalView.current
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp))
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
             // v0.1.358: off = the violet of a switched-on Norm key (as backspace); on = amber
             .background(if (shift) GColors.Amber else kindFill('v', dark))
             .combinedClickable(onClick = { keyTap(view); SciUi.inv = !SciUi.inv }),
