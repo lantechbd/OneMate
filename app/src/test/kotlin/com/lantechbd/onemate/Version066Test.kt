@@ -11,7 +11,7 @@ class Version066Test {
         val all = SettingsSpec.defaults()
         assertEquals(SettingsSpec.ITEMS.size, all.size)
         assertEquals("system", all["bangla"])
-        assertEquals("true", all["dark"])
+        assertEquals("false", all["dark"])
         // Every group has at least one setting
         SettingsSpec.CATEGORIES.forEach { assertTrue(it, SettingsSpec.defaults(it).isNotEmpty()) }
         // The groups together are the whole list
@@ -24,7 +24,7 @@ class Version066Test {
         )
         assertFalse("evil" in out)
         assertEquals(SettingsSpec.SKIN_MAX.toString(), out["skin"])
-        assertEquals("true", out["dark"])
+        assertEquals("false", out["dark"])
         assertEquals("0", out["accent"])
         assertEquals(SettingsSpec.KEY_SCALE_MAX.toString(), out["keyScale"])
         assertEquals("system", out["bangla"])

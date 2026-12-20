@@ -122,16 +122,17 @@ private fun groupColors(g: Char, dark: Boolean): Pair<Color, Color> = if (dark) 
     'c' -> Color(0xFF13343D) to Color(0xFF6FDCF0)
     else -> Color(0xFF232B33) to Color(0xFFA9B8C6)
 } else when (g) {
-    'b' -> Color(0xFFDCE8FA) to Color(0xFF1F5FA8)
-    'g' -> Color(0xFFD9F0E3) to Color(0xFF186B3F)
-    't' -> Color(0xFFD6F1EE) to Color(0xFF0E6F68)
-    'v' -> Color(0xFFEBDFFA) to Color(0xFF6A3FB5)
-    'r' -> Color(0xFFFBE0DE) to Color(0xFFA3352C)
-    'o' -> Color(0xFFEAF3CF) to Color(0xFF4F6B0F)
-    'm' -> Color(0xFFF8DCF3) to Color(0xFF8E2C86)
-    's' -> Color(0xFFF1E9D2) to Color(0xFF6B5A25)
-    'c' -> Color(0xFFD4EEF6) to Color(0xFF0F6A84)
-    else -> Color(0xFFE3E8EE) to Color(0xFF3C4A5A)
+    // v0.1.361 (sample "Expand White"): solid keys with white signs on the white page
+    'b' -> Color(0xFF2F6FD6) to Color.White
+    'g' -> Color(0xFF1F9460) to Color.White
+    't' -> Color(0xFF12877B) to Color.White
+    'v' -> Color(0xFF5A4FCF) to Color.White
+    'r' -> Color(0xFFC2504A) to Color.White
+    'o' -> Color(0xFF9A8510) to Color.White
+    'm' -> Color(0xFFB0489A) to Color.White
+    's' -> Color(0xFFA8692A) to Color.White
+    'c' -> Color(0xFF1483A8) to Color.White
+    else -> Color(0xFF3A3F49) to Color.White
 }
 
 /** Plain keys (AC, brackets, CE, digits): one dark tile on the panel, as in the sample. */
@@ -143,15 +144,22 @@ internal fun kindFill(kind: Char, dark: Boolean): Color = if (dark) when (kind) 
     'v' -> FULL_ON_FILL
     else -> Color(0xFF283862)
 } else when (kind) {
-    'e' -> Color(0xFFD2EFEA)
-    'a' -> Color(0xFFF8D8D8)
-    'p' -> Color(0xFFF3E4C4)
-    'v' -> Color(0xFFDCD0F8)
-    else -> Color(0xFFD8E2F8)
+    // v0.1.361: solid keys with white signs in the light theme
+    'e' -> Color(0xFF2E7D73)
+    'a' -> Color(0xFFDA423F)
+    'p' -> Color(0xFFB87A10)
+    'v' -> FULL_ON_FILL
+    else -> Color(0xFF2B3A6B)
 }
 
+/** v0.1.361: sign colour on the solid keys of the Expand keyboard: white in the light theme, the text colour in the dark one. */
+private fun solidInk(dark: Boolean): Color = if (dark) GColors.TextPrimary else Color.White
+/** Small amber texts on those keys: the accent in the dark theme, a light amber on the solid keys of the light theme. */
+private fun solidAmber(dark: Boolean, text: Boolean): Color = if (!dark) WhiteLook.Corner else if (text) GColors.AmberText else GColors.Amber
+
 private fun plainKeyColor(dark: Boolean): Color = if (dark) Color(0xFF1F1F1F) else Color(0xFFF8F9FB)
-private fun panelColor(dark: Boolean): Color = if (dark) Color(0xFF1B1B1B) else Color(0xFFE4E6EA)
+// v0.1.361: no panel behind the keys in the light theme (the keys stand on the white page)
+private fun panelColor(dark: Boolean): Color = if (dark) Color(0xFF1B1B1B) else Color.Transparent
 
 /** Line icons on a 24 x 24 grid. */
 private val ArrowRightIcon = listOf("M4 12h16", "M14 6l6 6-6 6")
@@ -180,7 +188,8 @@ internal fun SciFullKeypad(
     val rows = remember { buildFullRows() }
     val onKey: (SciKey, Boolean) -> Unit = { key, long -> pressFull(context, state, key, long, onAction, onTool) }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(panelColor(dark)).padding(6.dp),
+        // Light theme: no side padding, so the keys line up with the answer box above them
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(panelColor(dark)).padding(horizontal = if (dark) 6.dp else 0.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(FULL_GAP),
     ) {
         rows.forEachIndexed { ri, row ->
@@ -203,7 +212,7 @@ internal fun SciFullKeypad(
             FullEditKey(shift, dark, { word(")", 19.4.sp) }, { onAction(CalcAction.CloseBracket) },
                 shiftFace = { icon(RedoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Redo) }, cornerFace = { cornerIcon(RedoIcon) })
             FullEditKey(shift, dark, { word("CE", 14.sp, bold = true) }, { onAction(CalcAction.ClearEntry) },
-                shiftFace = { MouseGlyph(16.dp, GColors.Amber, 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(11.dp, GColors.AmberText, 2.6f) })
+                shiftFace = { MouseGlyph(16.dp, solidAmber(dark, false), 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(11.dp, solidAmber(dark, true), 2.6f) })
             FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
         }
         // Number pad, in the layout of the sample: AC / 6 7 8 9 / times, then % / 2 3 4 5 / minus, then SHIFT / 1 0 . / equals / plus
@@ -293,7 +302,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     val (fill, ink) = groupColors(fk.group, dark)
     val mainLabel = fk.main.dynLabel?.invoke(state) ?: fk.main.label
     // The corner label stays amber on every key, also on a key that is switched on (violet)
-    val cornerInk = GColors.Amber
+    val cornerInk = solidAmber(dark, false)
     val altLabel = (fk.alt?.dynLabel?.invoke(state) ?: fk.alt?.label)?.removePrefix("⇄ ")
     val shownLabel = if (showAlt && altLabel != null) altLabel else mainLabel
     Box(
@@ -312,7 +321,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             // v0.1.360: the main text stands lower when a corner label is shown, so the bigger corner label never covers it
             modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 9.dp else 0.dp),
             style = TextStyle(
-                color = if (on) Color.White else if (showAlt) GColors.AmberText else ink,
+                color = if (on) Color.White else if (showAlt) solidAmber(dark, true) else ink,
                 fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
             ),
         )
@@ -341,12 +350,12 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (shift) BasicText("M", style = TextStyle(color = GColors.AmberText, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        if (shift) BasicText("M", style = TextStyle(color = solidAmber(dark, true), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         else {
-            SvgIcon(Icons.Backspace, 17.6.dp, if (dark) Color.White else Color(0xFF4A2A9A), 1.9f)
+            SvgIcon(Icons.Backspace, 17.6.dp, Color.White, 1.9f)
             BasicText(
                 "M", maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
-                style = TextStyle(color = GColors.AmberText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = solidAmber(dark, true), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -383,25 +392,25 @@ private fun RowScope.FullEditKey(
 private object BoxScope2 {
     @Composable
     fun icon(paths: List<String>, amber: Boolean = false) {
-        SvgIcon(paths, 17.6.dp, if (amber) GColors.Amber else GColors.TextPrimary, 2f)
+        SvgIcon(paths, 17.6.dp, if (amber) solidAmber(UiSettings.shownDark, false) else solidInk(UiSettings.shownDark), 2f)
     }
 
     @Composable
     fun word(text: String, size: TextUnit, bold: Boolean = false, amber: Boolean = false) {
         BasicText(
             text, maxLines = 1,
-            style = TextStyle(color = if (amber) GColors.Amber else GColors.TextPrimary, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontFamily = InterFamily),
+            style = TextStyle(color = if (amber) solidAmber(UiSettings.shownDark, false) else solidInk(UiSettings.shownDark), fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontFamily = InterFamily),
         )
     }
 
     @Composable
     fun cornerIcon(paths: List<String>) {
-        SvgIcon(paths, 11.dp, GColors.AmberText, 2.6f)
+        SvgIcon(paths, 11.dp, solidAmber(UiSettings.shownDark, true), 2.6f)
     }
 
     @Composable
     fun cornerWord(text: String) {
-        BasicText(text, maxLines = 1, style = TextStyle(color = GColors.AmberText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(text, maxLines = 1, style = TextStyle(color = solidAmber(UiSettings.shownDark, true), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 
@@ -413,7 +422,7 @@ private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> U
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(label, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 19.4.sp, fontWeight = FontWeight.Normal, fontFamily = InterFamily))
+        BasicText(label, maxLines = 1, style = TextStyle(color = solidInk(dark), fontSize = 19.4.sp, fontWeight = FontWeight.Normal, fontFamily = InterFamily))
     }
 }
 
@@ -421,7 +430,7 @@ private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> U
 private fun RowScope.FullOperatorKey(symbol: Char, onClick: () -> Unit) {
     val view = LocalView.current
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R)).background(GColors.Amber)
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R)).background(WhiteLook.keyAmber)
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
@@ -436,10 +445,10 @@ private fun RowScope.FullShiftKey(shift: Boolean, dark: Boolean) {
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
             // v0.1.358: off = the violet of a switched-on Norm key (as backspace); on = amber
-            .background(if (shift) GColors.Amber else kindFill('v', dark))
+            .background(if (shift) WhiteLook.keyAmber else kindFill('v', dark))
             .combinedClickable(onClick = { keyTap(view); SciUi.inv = !SciUi.inv }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (shift) GColors.Ink else if (dark) Color.White else Color(0xFF4A2A9A), fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (shift) GColors.Ink else Color.White, fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
     }
 }

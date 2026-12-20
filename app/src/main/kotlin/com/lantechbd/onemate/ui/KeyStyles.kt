@@ -89,12 +89,16 @@ internal object KeyStyles {
         DigitFill.CREAM -> if (pal.dark) Color(0xFF2A2C31) else Color(0xFFF4F1E8)
     }
 
+    /** True when the number keys of [pal] are the charcoal keys of the white light look. */
+    private fun charcoal(pal: BarPal): Boolean = !pal.dark && pal.keyDigit == WhiteLook.Digit
+
     /** The colour of the number on a number key. [old] is what the caller used before the styles. */
     fun digitInk(s: KeyStyle, old: Color, pal: BarPal = BarPal.live()): Color = when {
         s.k1 != null -> s.k1.key.ink
         s.classic -> old
         // An app theme brings its own key colour, so the number is drawn in the text colour of the theme
-        s.digit == DigitFill.BRIGHT -> if (AppThemes.active != null) pal.ink else pal.onAccent
+        s.digit == DigitFill.BRIGHT -> if (AppThemes.active != null) pal.ink else if (charcoal(pal)) Color.White else pal.onAccent
+        s.digit == DigitFill.CARD && charcoal(pal) -> Color.White
         s.digit == DigitFill.CREAM && !pal.dark -> Color(0xFF2B2A25)
         else -> pal.ink
     }
@@ -108,7 +112,8 @@ internal object KeyStyles {
     /** The colour of the equals sign. */
     fun eqInk(s: KeyStyle, pal: BarPal = BarPal.live()): Color = when {
         s.k1 != null -> s.k1.eq.ink
-        s.classic || s.eq == EqFill.RING -> pal.amber
+        // White light look: the sign on the white key is the deeper accent amber, so it reads well
+        s.classic || s.eq == EqFill.RING -> if (charcoal(pal)) GColors.Amber else pal.amber
         s.eq == EqFill.DARK -> pal.bg
         else -> pal.onAccent
     }
@@ -179,7 +184,7 @@ internal object KeyStyles {
             }
         }
         val edged = s.edge && (role == KeyRole.DIGIT || (role == KeyRole.OP && s.op == OpFill.SAME))
-        if (edged) r = r.border(1.dp, edgeColor(pal), shape)
+        if (edged && !(role == KeyRole.DIGIT && (s.digit == DigitFill.BRIGHT || s.digit == DigitFill.CARD) && charcoal(pal))) r = r.border(1.dp, edgeColor(pal), shape)
         if (pressed) r = r.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.16f)) }
         return r
     }

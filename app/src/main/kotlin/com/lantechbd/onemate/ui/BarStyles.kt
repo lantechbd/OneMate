@@ -34,10 +34,14 @@ class BarPal(
     val amber: Color, val amberText: Color, val keyDigit: Color, val onAccent: Color,
 ) {
     companion object {
-        fun live() = BarPal(
-            UiSettings.shownDark, GColors.Background, GColors.Surface, GColors.SurfaceHigh, GColors.TextPrimary, GColors.TextSecondary,
-            GColors.Amber, GColors.AmberText, GColors.KeyDigit, GColors.Ink,
-        )
+        fun live(): BarPal {
+            // v0.1.361: the white light look has charcoal number keys and the bright amber on its operator keys
+            val white = WhiteLook.on
+            return BarPal(
+                UiSettings.shownDark, GColors.Background, GColors.Surface, GColors.SurfaceHigh, GColors.TextPrimary, GColors.TextSecondary,
+                if (white) WhiteLook.Amber else GColors.Amber, GColors.AmberText, if (white) WhiteLook.Digit else GColors.KeyDigit, GColors.Ink,
+            )
+        }
 
         /** The plain light or dark colours, or the colours of [skin] when one is given (its own brightness wins). */
         fun of(dark: Boolean, skin: Skin? = null): BarPal = if (skin != null) BarPal(
@@ -132,7 +136,7 @@ internal object BarStyles {
         AnswerCard.NONE -> Modifier
         AnswerCard.SOFT -> Modifier.clip(RoundedCornerShape(22.dp)).background(pal.card)
         // Dark theme: deep black box (no stroke) on the matte black page; 12 dp corners like the key panel
-        AnswerCard.GREY -> Modifier.clip(RoundedCornerShape(12.dp)).background(if (pal.dark) Color(0xFF000000) else Color(0xFFE9EAEE))
+        AnswerCard.GREY -> if (!pal.dark && WhiteLook.on) WhiteLook.lcd(RoundedCornerShape(12.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(if (pal.dark) Color(0xFF000000) else Color(0xFFE9EAEE))
         AnswerCard.GRADIENT -> Modifier.clip(RoundedCornerShape(20.dp))
             .background(Brush.verticalGradient(listOf(pal.card, if (pal.dark) Color(0xFF101010) else Color(0xFFF1F1EC))))
             .drawBehind { drawRect(Color.White.copy(alpha = if (pal.dark) 0.10f else 0.7f), Offset.Zero, Size(size.width, 1.dp.toPx())) }

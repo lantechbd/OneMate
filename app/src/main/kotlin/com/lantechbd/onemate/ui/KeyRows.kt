@@ -304,7 +304,11 @@ internal fun PillRow(
                         .background(if (pressed) androidx.compose.ui.graphics.lerp(base, Color.Black, 0.2f) else base)
                         .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                     contentAlignment = Alignment.Center,
-                ) { FnFace(id, size, tools.tagOn, mirrorBack) }
+                ) {
+                    // v0.1.361: the light theme has solid keys, so the signs are white and the four squares a light amber
+                    if (!dark && id == FnId.SWITCH) SvgIcon(GridIcon, size.icon, WhiteLook.GridOnSolid, 1.7f)
+                    else FnFace(id, size, tools.tagOn, mirrorBack, if (dark) null else Color.White)
+                }
             }
         }
         return

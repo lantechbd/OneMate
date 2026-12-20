@@ -127,7 +127,8 @@ private val NO_STYLE = PageStyle()
 
 /** User choices that change the whole UI: colour theme, accent colour and language. Saved on the device. */
 object UiSettings {
-    var dark by mutableStateOf(true)
+    // v0.1.361: the app starts in the light theme (the white light look)
+    var dark by mutableStateOf(false)
     /** Index of the chosen skin in [SKINS] (0 = standard look that follows [dark]). Changes apply at once, no restart. */
     var skin by mutableStateOf(0)
     /** Index of the accent colour in [ACCENTS]. */
@@ -657,9 +658,17 @@ object UiSettings {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         pages = PageStyles.decode(p.getString(SettingsSpec.PAGES_KEY, "") ?: "")
         previousScope = if (p.getString("prevMap", null) != null) p.getString("prevScope", null) else null
+        // v0.1.361: the white light look is the standard look. A phone that ran an earlier build moves to it once
+        // (light theme, standard look, Keyboard 2 with its standard key styles); after that the user's own choice is kept.
+        if (!p.getBoolean("whiteLook361", false)) {
+            p.edit().putBoolean("whiteLook361", true).putBoolean("dark", false).putInt("skin", 0).putInt("appTheme", 0)
+                .putInt("basicKeys", KeyStyles.DEFAULT_BASIC).putInt("sciKeys", KeyStyles.DEFAULT_SCI)
+                .putInt("barL", BarStyles.DEFAULT).putInt("cdL", DEFAULT_CARD).apply()
+            K1.setOn(context, false)
+        }
         // Keyboard 1 keeps its own two settings (on, design)
         K1.load(context)
-        dark = p.getBoolean("dark", true)
+        dark = p.getBoolean("dark", false)
         skin = p.getInt("skin", 0).coerceIn(0, SKINS.size - 1)
         SKINS[skin]?.let { dark = it.dark }
         accent = p.getInt("accent", 0).coerceIn(0, ACCENTS.size - 1)

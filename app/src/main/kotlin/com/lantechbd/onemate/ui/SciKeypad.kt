@@ -414,14 +414,17 @@ private fun k1GroupOf(label: String): K1.Group = when {
 private fun tintOf(label: String): Pair<Color, Color>? {
     if (K1.active) return k1GroupOf(label).let { it.fill to it.ink }
     val d = UiSettings.shownDark
+    // v0.1.361 (sample "S2.1 Solid"): in the light theme every function key is a solid colour with a white sign,
+    // so the groups stand out on the white page; the keys of no group are charcoal
+    val w = Color.White
     return when {
-        label in TRIG_LABELS -> if (d) Color(0xFF1A2638) to Color(0xFF96C8FF) else Color(0xFFDCE8FA) to Color(0xFF1F5FA8)
-        label in HYPER_LABELS -> if (d) Color(0xFF1A3028) to Color(0xFF82E1AF) else Color(0xFFD9F0E3) to Color(0xFF186B3F)
-        label in LOG_LABELS -> if (d) Color(0xFF271D38) to Color(0xFFC9A8FF) else Color(0xFFEBDFFA) to Color(0xFF6A3FB5)
-        label in POWER_LABELS -> if (d) Color(0xFF14302F) to Color(0xFF7FE0D6) else Color(0xFFD6F1EE) to Color(0xFF0E6F68)
-        label in COUNT_LABELS -> if (d) Color(0xFF38201F) to Color(0xFFFF9C94) else Color(0xFFFBE0DE) to Color(0xFFA3352C)
-        label in GOLD_LABELS || label in constantLabels -> if (d) Color(0xFF3A2F1A) to Color(0xFFFFC86E) else Color(0xFFFBEBCB) to Color(0xFF8A5600)
-        else -> null
+        label in TRIG_LABELS -> if (d) Color(0xFF1A2638) to Color(0xFF96C8FF) else Color(0xFF2F6FD6) to w
+        label in HYPER_LABELS -> if (d) Color(0xFF1A3028) to Color(0xFF82E1AF) else Color(0xFF1F9460) to w
+        label in LOG_LABELS -> if (d) Color(0xFF271D38) to Color(0xFFC9A8FF) else Color(0xFF5A4FCF) to w
+        label in POWER_LABELS -> if (d) Color(0xFF14302F) to Color(0xFF7FE0D6) else Color(0xFF12877B) to w
+        label in COUNT_LABELS -> if (d) Color(0xFF38201F) to Color(0xFFFF9C94) else Color(0xFFC2504A) to w
+        label in GOLD_LABELS || label in constantLabels -> if (d) Color(0xFF3A2F1A) to Color(0xFFFFC86E) else Color(0xFFC47F08) to w
+        else -> if (d) null else Color(0xFF3A3F49) to w
     }
 }
 
@@ -541,14 +544,14 @@ private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, 
     val k1 = K1.active
     val shape = RoundedCornerShape(if (k1) 99.dp else 18.dp)
     Row(
-        modifier = modifier.height(h).clip(shape).background(if (k1) Color(0x0D000000) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else GColors.SurfaceHigh)).padding(if (k1) 2.dp else 3.dp),
+        modifier = modifier.height(h).clip(shape).background(if (k1) Color(0x0D000000) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh)).padding(if (k1) 2.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf("DEG", "RAD", "GRAD").forEachIndexed { unit, label ->
             val selected = angle == unit
             Box(
                 modifier = Modifier.weight(1f).height(if (k1) h - 4.dp else h - 6.dp).clip(RoundedCornerShape(if (k1) 99.dp else 16.dp))
-                    .background(if (selected) (if (k1) K1.design.accent else GColors.Amber) else Color.Transparent)
+                    .background(if (selected) (if (k1) K1.design.accent else WhiteLook.keyAmber) else Color.Transparent)
                     .clickable { onChange(unit) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -568,7 +571,7 @@ private fun SciPill(label: String, on: Boolean, ring: Color, modifier: Modifier 
     val shape = RoundedCornerShape(if (k1) 99.dp else 18.dp)
     Box(
         modifier = modifier.height(h).clip(shape)
-            .background(if (on) (if (k1) K1.design.accent else GColors.Amber) else if (k1) Color(0xCCFFFFFF) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else GColors.SurfaceHigh))
+            .background(if (on) (if (k1) K1.design.accent else WhiteLook.keyAmber) else if (k1) Color(0xCCFFFFFF) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -627,7 +630,7 @@ private fun FunctionPanel(
     val keyH = if (compact) PORTRAIT_FN_KEY_H else 38.dp
     val gap = if (compact) 6.dp else 6.dp
     Box(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(if (K1.active) 14.dp else 12.dp)).background(if (K1.active) Color(0x9EFFFFFF) else GColors.Surface)
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(if (K1.active) 14.dp else 12.dp)).background(if (K1.active) Color(0x9EFFFFFF) else if (WhiteLook.on) Color.Transparent else GColors.Surface)
             .wheelPages { onPage(page + it) }
             .pointerInput(page) {
                 var total = 0f
@@ -644,7 +647,7 @@ private fun FunctionPanel(
             },
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(start = if (compact) 8.dp else 10.dp, end = if (compact) 8.dp else 10.dp, top = if (compact) 7.dp else 8.dp, bottom = if (compact) 8.dp else 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = if (WhiteLook.on) 0.dp else if (compact) 8.dp else 10.dp, end = if (WhiteLook.on) 0.dp else if (compact) 8.dp else 10.dp, top = if (compact) 7.dp else 8.dp, bottom = if (compact) 8.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             // The gap under the strip is twice the gap between the key rows
@@ -658,7 +661,7 @@ private fun FunctionPanel(
                 Spacer(Modifier.width(3.dp))
                 // Expand: opens the full-screen Scientific keyboard
                 Box(
-                    Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else GColors.SurfaceHigh)).clickable(onClick = onExpand),
+                    Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh)).clickable(onClick = onExpand),
                     contentAlignment = Alignment.Center,
                 ) { SvgIcon(ExpandPaths, 16.dp, GColors.Amber, 2f) }
                 // The purple More box is hidden until the user adds it in Settings (the four-square key opens More too)
@@ -727,6 +730,10 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
     val tint = if ((compact || k1 != null) && !on) tintOf(key.label) else null
     // Keyboard 1: every function key has a 2 dp lower edge in the colour of its group
     val k1Edge = if (k1 != null && !on) k1GroupOf(key.label).border else null
+    // v0.1.361: a solid coloured key of the light theme (white sign): its small amber texts are the light amber
+    val solid = tint != null && k1 == null && !UiSettings.shownDark && (look.tinted || look.classic)
+    val amb = if (solid) WhiteLook.Corner else ambText
+    val plainInk = KeyStyles.sciInk(look, tint, GColors.TextPrimary)
     Box(
         modifier = Modifier.weight(1f).then(if (fill) Modifier.fillMaxHeight() else Modifier.height(if (compact) PORTRAIT_FN_KEY_H else 38.dp))
             .then(if (k1Edge != null) Modifier.drawBehind { drawRoundRect(k1Edge, Offset(0f, 2.dp.toPx()), size, androidx.compose.ui.geometry.CornerRadius(if (k1!!.code.startsWith("B")) 9.dp.toPx() else 7.dp.toPx())) } else Modifier)
@@ -742,21 +749,21 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
         if (compact && icon != null && smallText) {
             // Narrow sideways keys: the icon above the name
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                SvgIcon(icon, 14.dp, GColors.AmberText, 1.8f)
-                BasicText(label, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = (9f * textScale).sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                SvgIcon(icon, 14.dp, if (solid) amb else GColors.AmberText, 1.8f)
+                BasicText(label, maxLines = 1, style = TextStyle(color = if (solid) plainInk else GColors.TextPrimary, fontSize = (9f * textScale).sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             }
         } else if (compact && icon != null) {
             // Tool key of the compact keypad: icon on the left, name on the right
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                SvgIcon(icon, 16.dp, GColors.AmberText, 1.8f)
-                BasicText(label, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                SvgIcon(icon, 16.dp, if (solid) amb else GColors.AmberText, 1.8f)
+                BasicText(label, maxLines = 1, style = TextStyle(color = if (solid) plainInk else GColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             }
         } else {
             BasicText(
                 label, maxLines = 1,
                 modifier = Modifier.padding(top = if (alt != null && !inv) (if (compact) 6.dp else 7.dp) else 0.dp),
                 style = TextStyle(
-                    color = if (on) GColors.Ink else if (showAlt) ambText else KeyStyles.sciInk(look, tint, GColors.TextPrimary),
+                    color = if (on) GColors.Ink else if (showAlt) amb else plainInk,
                     // Longer labels (RanInt, Pol r, a b/c) get a smaller size so they fit the key
                     fontSize = (if (compact) {
                         if (fill && !smallText) (if (key.tool != null) 13.sp else if (label.length >= 5) 14.sp else if (label.length >= 3) 17.sp else 20.sp)
@@ -772,7 +779,7 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
             BasicText(
                 alt, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = if (compact) 4.dp else 1.dp, end = if (compact) 6.dp else 5.dp),
-                style = TextStyle(color = ambText, fontSize = (if (compact) 8.sp else 10.sp) * textScale, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = if (on) ambText else amb, fontSize = (if (compact) 8.sp else 10.sp) * textScale, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -819,7 +826,7 @@ private fun RowScope.NumKey(label: String, onClick: () -> Unit) {
         modifier = Modifier.weight(1f), container = kindFill('d', dark), shape = RoundedCornerShape(sciKeyRadius(look)), height = COMPACT_KEY_H,
         onClick = onClick,
     ) {
-        KeyLabel(label, 24, FontWeight.Medium, GColors.TextPrimary)
+        KeyLabel(label, 24, FontWeight.Medium, if (dark) GColors.TextPrimary else Color.White)
     }
 }
 

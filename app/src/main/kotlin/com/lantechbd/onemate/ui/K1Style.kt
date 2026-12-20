@@ -297,7 +297,8 @@ internal object K1 {
     )
 
     /** True while Keyboard 1 is the active keyboard. */
-    var on by mutableStateOf(true)
+    // v0.1.361: off until the user turns it on (the white light look is drawn by Keyboard 2)
+    var on by mutableStateOf(false)
     var code by mutableStateOf(DEFAULT)
 
     /** Keyboard 1 draws only in the light theme. */
@@ -309,7 +310,7 @@ internal object K1 {
 
     fun load(context: Context) {
         val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        on = p.getBoolean("on", true)
+        on = p.getBoolean("on", false)
         code = p.getString("design", DEFAULT) ?: DEFAULT
     }
 

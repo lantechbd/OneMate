@@ -83,7 +83,7 @@ object SettingsSpec {
         text.split(",").mapNotNull { e -> e.indexOf(':').takeIf { it > 0 }?.let { e.substring(0, it) to e.substring(it + 1) } }.toMap()
 
     val ITEMS: List<Item> = listOf(
-        Item("dark", LOOK, Kind.BOOL, "true"),
+        Item("dark", LOOK, Kind.BOOL, "false"),
         Item("skin", LOOK, Kind.INT, "0", 0.0, SKIN_MAX.toDouble()),
         Item("accent", LOOK, Kind.INT, "0", 0.0, ACCENT_MAX.toDouble()),
         Item("bangla", LANGUAGE, Kind.CHOICE, "system", choices = listOf("system", "true", "false")),

@@ -464,7 +464,7 @@ fun CalcContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (K1.active) Modifier.background(K1.design.pageBrush()) else Modifier.background(GColors.Background))
+            .then(if (K1.active) Modifier.background(K1.design.pageBrush()) else Modifier.background(if (WhiteLook.on) WhiteLook.Page else GColors.Background))
             .windowInsetsPadding(WindowInsets.systemBars)
             .onGloballyPositioned { rootOrigin = it.positionInRoot() },
     ) {

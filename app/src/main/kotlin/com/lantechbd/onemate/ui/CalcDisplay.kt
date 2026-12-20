@@ -125,6 +125,7 @@ internal fun DisplayArea(
     val answerCard = if (k1Window) AnswerCard.LCD else BarStyles.currentCard.card
     // Scientific: the grey box has 12 dp corners (the same fillet as the key panel); the other looks keep their own shape
     val cardLook = if (k1Window) K1.design.lcdModifier() else if (answerCard == AnswerCard.NONE) Modifier
+    else if (answerCard == AnswerCard.GREY && WhiteLook.on) WhiteLook.lcd(RoundedCornerShape(if (UiSettings.sci) 12.dp else 14.dp))
     else if (answerCard == AnswerCard.GREY && UiSettings.sci) Modifier.clip(RoundedCornerShape(12.dp)).background(if (BarPal.live().dark) Color(0xFF000000) else Color(0xFFE9EAEE))
     // Basic, dark theme: the black box has 14 dp corners and no edge line (v0.1.227: the thin light edge of v0.1.225 is removed)
     else if (answerCard == AnswerCard.GREY && BarPal.live().dark) Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF000000))
@@ -332,7 +333,7 @@ private fun BigResult(onBottom: (Float) -> Unit = {}, rawText: String, editable:
         }
         val scroll = rememberScrollState()
         LaunchedEffect(text) { scroll.scrollTo(Int.MAX_VALUE) }
-        val fade = GColors.Background
+        val fade = if (WhiteLook.on) WhiteLook.Page else GColors.Background
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         var tip by remember { mutableStateOf<String?>(null) }
         var picked by remember { mutableStateOf<IntOffset?>(null) }
@@ -379,7 +380,7 @@ BasicText(
                 maxLines = 1,
                 softWrap = false,
                 style = TextStyle(
-                    color = if (K1.active) K1.design.lcdInk else GColors.TextPrimary,
+                    color = if (K1.active) K1.design.lcdInk else if (WhiteLook.on) WhiteLook.LcdInk else GColors.TextPrimary,
                     fontSize = size.sp,
                     fontFamily = MonoFamily,
                     fontWeight = FontWeight.Medium,
