@@ -119,8 +119,15 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
                     val pressed by interaction.collectIsPressedAsState()
                     // v0.1.295 (sample D, chosen by the owner): soft solid keys with white signs, the same in dark and
                     // light: tools steel blue, signs dark gold, AC red, memory and CE teal, backspace violet
-                    val ink = Color.White
-                    val tone = when (id) {
+                    // v0.1.362 (simple light look, sample M1): white keys with a soft shadow; AC and backspace red, the signs
+                    // (plus-minus, brackets, percent) amber-brown, the other signs dark grey
+                    val wl = WhiteLook.on
+                    val ink = if (wl) when (id) {
+                        FnId.AC, FnId.BACK -> WhiteLook.Red
+                        FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> WhiteLook.SignInk
+                        else -> WhiteLook.SoftInk
+                    } else Color.White
+                    val tone = if (wl) WhiteLook.Num else when (id) {
                         FnId.AC -> Color(0xFFD93F3F)
                         FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> Color(0xFFB57A12)
                         FnId.MEM, FnId.CE -> Color(0xFF2F7F78)
@@ -128,7 +135,7 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
                         else -> Color(0xFF3D5A80)
                     }
                     Box(
-                        Modifier.weight(1f).height(38.dp).clip(shape).background(if (pressed) tone.copy(alpha = 0.7f) else tone)
+                        Modifier.weight(1f).height(38.dp).then(if (wl) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (pressed) (if (wl) WhiteLook.Op else tone.copy(alpha = 0.7f)) else tone)
                             .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                         contentAlignment = Alignment.Center,
                     ) {

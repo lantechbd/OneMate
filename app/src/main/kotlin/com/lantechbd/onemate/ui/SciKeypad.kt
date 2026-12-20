@@ -413,6 +413,8 @@ private fun k1GroupOf(label: String): K1.Group = when {
 /** Background and text colour that tell the groups of keys apart in the compact keypad (null = the plain key colour). */
 private fun tintOf(label: String): Pair<Color, Color>? {
     if (K1.active) return k1GroupOf(label).let { it.fill to it.ink }
+    // v0.1.362: the simple light look gives every function key one soft tint with a dark sign (sample M2.4)
+    if (WhiteLook.on) return WhiteLook.Fn to WhiteLook.NumInk
     val d = UiSettings.shownDark
     // v0.1.361 (sample "S2.1 Solid"): in the light theme every function key is a solid colour with a white sign,
     // so the groups stand out on the white page; the keys of no group are charcoal
@@ -551,7 +553,7 @@ private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, 
             val selected = angle == unit
             Box(
                 modifier = Modifier.weight(1f).height(if (k1) h - 4.dp else h - 6.dp).clip(RoundedCornerShape(if (k1) 99.dp else 16.dp))
-                    .background(if (selected) (if (k1) K1.design.accent else WhiteLook.keyAmber) else Color.Transparent)
+                    .background(if (selected) (if (k1) K1.design.accent else if (WhiteLook.on) WhiteLook.Num else GColors.Amber) else Color.Transparent)
                     .clickable { onChange(unit) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -570,14 +572,14 @@ private fun SciPill(label: String, on: Boolean, ring: Color, modifier: Modifier 
     val k1 = K1.active
     val shape = RoundedCornerShape(if (k1) 99.dp else 18.dp)
     Box(
-        modifier = modifier.height(h).clip(shape)
-            .background(if (on) (if (k1) K1.design.accent else WhiteLook.keyAmber) else if (k1) Color(0xCCFFFFFF) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh))
+        modifier = modifier.height(h).then(if (WhiteLook.on && !on) Modifier.whiteSoft(shape) else Modifier).clip(shape)
+            .background(if (on) (if (k1) K1.design.accent else if (WhiteLook.on) WhiteLook.Blue else GColors.Amber) else if (k1) Color(0xCCFFFFFF) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
             label, maxLines = 1,
-            style = TextStyle(color = if (on) (if (k1) Color.White else GColors.Ink) else if (k1) Color(0xFF2B3038) else GColors.TextPrimary, fontSize = fs, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+            style = TextStyle(color = if (on) (if (k1 || WhiteLook.on) Color.White else GColors.Ink) else if (k1) Color(0xFF2B3038) else if (WhiteLook.on) WhiteLook.NumInk else GColors.TextPrimary, fontSize = fs, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
         )
     }
 }
@@ -661,7 +663,7 @@ private fun FunctionPanel(
                 Spacer(Modifier.width(3.dp))
                 // Expand: opens the full-screen Scientific keyboard
                 Box(
-                    Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh)).clickable(onClick = onExpand),
+                    Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh)).clickable(onClick = onExpand),
                     contentAlignment = Alignment.Center,
                 ) { SvgIcon(ExpandPaths, 16.dp, GColors.Amber, 2f) }
                 // The purple More box is hidden until the user adds it in Settings (the four-square key opens More too)
@@ -722,6 +724,7 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
     val look = KeyStyles.sci
     val k1 = look.k1
     val shape = if (k1 != null) RoundedCornerShape(if (k1.code.startsWith("B")) 9.dp else 7.dp)
+    else if (WhiteLook.on) RoundedCornerShape(50)
     else RoundedCornerShape(if (compact) 8.dp else if (look.classic) 12.dp else 12.dp)
     val alt = key.alt
     val showAlt = inv && alt != null
@@ -732,7 +735,7 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
     val k1Edge = if (k1 != null && !on) k1GroupOf(key.label).border else null
     // v0.1.361: a solid coloured key of the light theme (white sign): its small amber texts are the light amber
     val solid = tint != null && k1 == null && !UiSettings.shownDark && (look.tinted || look.classic)
-    val amb = if (solid) WhiteLook.Corner else ambText
+    val amb = if (solid) (if (WhiteLook.on) WhiteLook.CornerGrey else Color(0xFFFFE3A8)) else ambText
     val plainInk = KeyStyles.sciInk(look, tint, GColors.TextPrimary)
     Box(
         modifier = Modifier.weight(1f).then(if (fill) Modifier.fillMaxHeight() else Modifier.height(if (compact) PORTRAIT_FN_KEY_H else 38.dp))
@@ -814,7 +817,7 @@ private val COMPACT_KEY_R = 11.dp
 
 /** Corner radius of the number and operator keys of the compact keypad in the chosen style. */
 private fun sciKeyRadius(look: KeyStyle): androidx.compose.ui.unit.Dp =
-    if (look.k1 != null) (if (look.k1.circle) 22.dp else look.k1.keyR.dp) else 8.dp
+    if (look.k1 != null) (if (look.k1.circle) 22.dp else look.k1.keyR.dp) else if (WhiteLook.on) 24.dp else 8.dp
 
 @Composable
 private fun RowScope.NumKey(label: String, onClick: () -> Unit) {
@@ -826,7 +829,7 @@ private fun RowScope.NumKey(label: String, onClick: () -> Unit) {
         modifier = Modifier.weight(1f), container = kindFill('d', dark), shape = RoundedCornerShape(sciKeyRadius(look)), height = COMPACT_KEY_H,
         onClick = onClick,
     ) {
-        KeyLabel(label, 24, FontWeight.Medium, if (dark) GColors.TextPrimary else Color.White)
+        KeyLabel(label, 24, FontWeight.Medium, if (dark) GColors.TextPrimary else if (WhiteLook.on) WhiteLook.NumInk else Color.White)
     }
 }
 

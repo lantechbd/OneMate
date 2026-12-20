@@ -237,7 +237,7 @@ private fun BlinkingGrid(icon: Dp) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.offset(y = (-nudge).dp)) { SvgIcon(GridIcon, icon, GColors.Amber, 1.7f) }
+        Box(Modifier.offset(y = (-nudge).dp)) { SvgIcon(GridIcon, icon, if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, 1.7f) }
     }
 }
 
@@ -299,14 +299,18 @@ internal fun PillRow(
                     else -> 'e'
                 }
                 val base = kindFill(kind, dark)
+                // v0.1.362: the simple light look has white pill keys with a soft shadow (sample M2.4); AC and backspace red, brackets dark
+                val wl = WhiteLook.on
+                val keyShape = if (wl) RoundedCornerShape(50) else RoundedCornerShape(7.dp)
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(7.dp))
+                    Modifier.weight(1f).fillMaxHeight().then(if (wl) Modifier.whiteSoft(keyShape) else Modifier).clip(keyShape)
                         .background(if (pressed) androidx.compose.ui.graphics.lerp(base, Color.Black, 0.2f) else base)
                         .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                     contentAlignment = Alignment.Center,
                 ) {
                     // v0.1.361: the light theme has solid keys, so the signs are white and the four squares a light amber
-                    if (!dark && id == FnId.SWITCH) SvgIcon(GridIcon, size.icon, WhiteLook.GridOnSolid, 1.7f)
+                    if (wl) FnFace(id, size, tools.tagOn, mirrorBack, if (id == FnId.AC || id == FnId.BACK) WhiteLook.Red else WhiteLook.SoftInk)
+                    else if (!dark && id == FnId.SWITCH) SvgIcon(GridIcon, size.icon, Color(0xFFFFC552), 1.7f)
                     else FnFace(id, size, tools.tagOn, mirrorBack, if (dark) null else Color.White)
                 }
             }

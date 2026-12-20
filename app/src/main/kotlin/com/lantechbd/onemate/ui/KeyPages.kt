@@ -327,7 +327,8 @@ private val ConvGap = 8.dp
 private val PadKeyHeight = 64.dp
 private val LetterKeyHeight = 50.dp
 private val ConvKeyShape = RoundedCornerShape(22.dp)
-private val UnitKeyShape = RoundedCornerShape(4.5.dp)
+// v0.1.362: the simple light look gives the unit keys the same corners as the other small keys
+private val UnitKeyShape: Shape get() = if (WhiteLook.on) RoundedCornerShape(6.5.dp) else RoundedCornerShape(4.5.dp)
 
 /** The face of one key of the Convert keyboard; its place and size come from [modifier]. */
 @Composable
@@ -339,7 +340,7 @@ private fun ConvKeyBox(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
-        modifier.clip(shape).background(if (pressed) GColors.SurfaceHigh else fill)
+        modifier.then(if (WhiteLook.on) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (pressed) GColors.SurfaceHigh else fill)
             .clickable(interactionSource = interaction, indication = null) { keyTap(view); onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -388,14 +389,14 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
             // v0.1.295.1 (sample round 6, chosen by the owner): the two corner keys are solid black with an amber sign,
             // in the dark and in the light theme
             // v0.1.297: the left one opens the chooser of pages, the right one the home menu (as the home button of the top bar)
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", WhiteLook.keyAmber, if (WhiteLook.on) WhiteLook.Digit else Color.Black, 15, MenuIcon, soft) { PageChooser.show() }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, if (WhiteLook.on) WhiteLook.Num else Color.Black, 15, MenuIcon, soft) { PageChooser.show() }
             ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.from.unit + " ▾", convTone('b').second, convTone('b').first, 16, null, soft) { ConvUi.pick = 1 }
             ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", convTone('c').second, convTone('c').first, 15, SwapIcon, soft) { ConvUi.swap() }
             ConvKeyBoxW(Modifier.weight(2f).height(rowH), ConvUi.to.unit + " ▾", convTone('g').second, convTone('g').first, 16, null, soft) { ConvUi.pick = 2 }
             // v0.1.243: the same four squares, over the "/" key; it floats the field tiles (only the fields) over the answer box
             val lit = ConvUi.fields
             // v0.1.297: it does not float the field tiles any more; it opens the home menu
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", WhiteLook.keyAmber, if (WhiteLook.on) WhiteLook.Digit else Color.Black, 15, MenuIcon, soft) { if (lit) ConvUi.fields = false; ConvUi.openModes?.invoke() }
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, if (WhiteLook.on) WhiteLook.Num else Color.Black, 15, MenuIcon, soft) { if (lit) ConvUi.fields = false; ConvUi.openModes?.invoke() }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
             val small = if (rowH < 38.dp) 13 else 15
@@ -408,15 +409,15 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!mirror) {
-                ConvKey("AC", height = rowH, ink = Color.White, fill = ConvAcFill, size = 16, shape = soft) { ConvUi.clearAll() }
+                ConvKey("AC", height = rowH, ink = convRedInk(), fill = ConvAcFill, size = 16, shape = soft) { ConvUi.clearAll() }
                 ConvKey("abc", height = rowH, ink = convTone('v').second, fill = convTone('v').first, size = 15, shape = soft) { ConvUi.letters = true }
-                ConvKey("CE", height = rowH, ink = convTone('c').second, fill = convTone('c').first, size = 16, shape = soft) { ConvUi.clearEntry() }
-                ConvKey("", height = rowH, ink = Color.White, fill = ConvBackFill, icon = BackIcon, shape = soft) { ConvUi.back() }
+                ConvKey("CE", height = rowH, ink = convTone(if (WhiteLook.on) 'e' else 'c').second, fill = convTone(if (WhiteLook.on) 'e' else 'c').first, size = 16, shape = soft) { ConvUi.clearEntry() }
+                ConvKey("", height = rowH, ink = convRedInk(), fill = ConvBackFill, icon = BackIcon, shape = soft) { ConvUi.back() }
             } else {
-                ConvKey("", height = rowH, ink = Color.White, fill = ConvBackFill, icon = BackIcon, shape = soft) { ConvUi.back() }
-                ConvKey("CE", height = rowH, ink = convTone('c').second, fill = convTone('c').first, size = 16, shape = soft) { ConvUi.clearEntry() }
+                ConvKey("", height = rowH, ink = convRedInk(), fill = ConvBackFill, icon = BackIcon, shape = soft) { ConvUi.back() }
+                ConvKey("CE", height = rowH, ink = convTone(if (WhiteLook.on) 'e' else 'c').second, fill = convTone(if (WhiteLook.on) 'e' else 'c').first, size = 16, shape = soft) { ConvUi.clearEntry() }
                 ConvKey("abc", height = rowH, ink = convTone('v').second, fill = convTone('v').first, size = 15, shape = soft) { ConvUi.letters = true }
-                ConvKey("AC", height = rowH, ink = Color.White, fill = ConvAcFill, size = 16, shape = soft) { ConvUi.clearAll() }
+                ConvKey("AC", height = rowH, ink = convRedInk(), fill = ConvAcFill, size = 16, shape = soft) { ConvUi.clearAll() }
             }
         }
     }
@@ -428,6 +429,8 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
  * m magenta, s sand, c cyan, p the fraction line (deep orange).
  */
 private fun convTone(g: Char): Pair<Color, Color> {
+    // v0.1.362: the simple light look has white keys; the unit and swap signs are the amber-brown of the Basic signs, abc and CE are dark
+    if (WhiteLook.on) return if (g == 'v' || g == 'e') WhiteLook.Num to WhiteLook.SoftInk else WhiteLook.Num to WhiteLook.SignInk
     val fill = when (g) {
         'b' -> Color(0xFF2F6FE0)
         'g' -> Color(0xFF1E9E58)
@@ -443,8 +446,11 @@ private fun convTone(g: Char): Pair<Color, Color> {
 }
 
 /** v0.1.282: the solid keys of the bottom row: AC (red) and backspace (violet), white ink. */
-private val ConvAcFill = Color(0xFFD93F3F)
-private val ConvBackFill = Color(0xFF7C5CE0)
+private val ConvAcFill: Color get() = if (WhiteLook.on) WhiteLook.Num else Color(0xFFD93F3F)
+private val ConvBackFill: Color get() = if (WhiteLook.on) WhiteLook.Num else Color(0xFF7C5CE0)
+
+/** The sign on the AC and backspace keys: red on a white key, white on the solid ones. */
+private fun convRedInk(): Color = if (WhiteLook.on) WhiteLook.Red else Color.White
 
 private val MenuIcon = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
 
@@ -554,7 +560,8 @@ internal fun ConvertDisplay(
     val total = if (text.isBlank()) null else good ?: ConvUi.lastGood
     val pale = good == null
     val main = if (total == null) null else UnitExpr.show(total, ConvUi.target(total), rates, 8)
-    val ground = if (UiSettings.shownDark) Color(0xFF000000) else Color(0xFFE9EAEE)
+    // v0.1.362: the simple light look has no box on the Convert page either (the grey box of 0.1.361 is gone)
+    val ground = if (WhiteLook.on) Color.Transparent else if (UiSettings.shownDark) Color(0xFF000000) else Color(0xFFE9EAEE)
     val quiet = GColors.TextSecondary
     val still = remember { MutableInteractionSource() }
     // v0.1.305: the download of the box (the typed line and the result) goes through the same page export as the tool pages
@@ -642,14 +649,14 @@ internal fun ConvertDisplay(
                 }
                 term(text.substring(pos), index)
             }
-            withStyle(SpanStyle(color = GColors.Amber)) { append("|") }
+            withStyle(SpanStyle(color = if (WhiteLook.on) WhiteLook.Blue else GColors.Amber)) { append("|") }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The amber "#" while a number blinks: a tap writes its note
             if (numberTerm >= 0) HashBubble(pulse ?: 0f, Modifier.padding(end = 8.dp)) { ConvUi.noteFor = numberTerm }
             BasicText(
                 line, modifier = Modifier.weight(1f).then(if (numberTerm >= 0) Modifier.clickable { ConvUi.noteFor = numberTerm } else Modifier),
-                style = TextStyle(color = quiet, fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End),
+                style = TextStyle(color = if (WhiteLook.on) WhiteLook.NumInk else quiet, fontSize = if (WhiteLook.on) 22.sp else 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -682,7 +689,7 @@ internal fun ConvertDisplay(
         val lit = named || resultBlink
         SvgIcon(
             listOf("M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M7 3v5h8V3", "M7 21v-7h10v7"),
-            22.dp, if (lit) GColors.Amber else GColors.TextSecondary, 1.7f,
+            22.dp, if (lit) GColors.Amber else if (WhiteLook.on) WhiteLook.Muted else GColors.TextSecondary, 1.7f,
         )
     }
         // v0.1.321: the download icon of this page was taken away (the owner did not want it)
@@ -731,7 +738,8 @@ internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn
                 contentAlignment = Alignment.Center,
             ) {
                 // v0.1.294: the word of the page that is open is amber (no background behind it)
-                BasicText(name, style = TextStyle(color = if (id == here) GColors.Amber else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+                // v0.1.362 (simple light look): only the open page word is black, the others stay grey
+                BasicText(name, style = TextStyle(color = if (WhiteLook.on) (if (id == here) WhiteLook.PageOpen else WhiteLook.PageOther) else if (id == here) GColors.Amber else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontWeight = if (WhiteLook.on && id == here) FontWeight.SemiBold else null, fontFamily = InterFamily), maxLines = 1)
             }
         }
         modes.forEach { (key, name) ->
@@ -740,7 +748,7 @@ internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn
                 Modifier.fillMaxHeight().clickable(interactionSource = interaction, indication = null) { keyTap(view); onMode(key) }.padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(name, style = TextStyle(color = GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
+                BasicText(name, style = TextStyle(color = if (WhiteLook.on) WhiteLook.PageOther else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = InterFamily), maxLines = 1)
             }
         }
     }

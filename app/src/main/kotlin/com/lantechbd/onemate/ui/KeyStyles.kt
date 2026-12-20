@@ -89,16 +89,16 @@ internal object KeyStyles {
         DigitFill.CREAM -> if (pal.dark) Color(0xFF2A2C31) else Color(0xFFF4F1E8)
     }
 
-    /** True when the number keys of [pal] are the charcoal keys of the white light look. */
-    private fun charcoal(pal: BarPal): Boolean = !pal.dark && pal.keyDigit == WhiteLook.Digit
+    /** True when the number keys of [pal] are the white keys of the simple light look. */
+    private fun charcoal(pal: BarPal): Boolean = !pal.dark && pal.keyDigit == WhiteLook.Num
 
     /** The colour of the number on a number key. [old] is what the caller used before the styles. */
     fun digitInk(s: KeyStyle, old: Color, pal: BarPal = BarPal.live()): Color = when {
         s.k1 != null -> s.k1.key.ink
         s.classic -> old
         // An app theme brings its own key colour, so the number is drawn in the text colour of the theme
-        s.digit == DigitFill.BRIGHT -> if (AppThemes.active != null) pal.ink else if (charcoal(pal)) Color.White else pal.onAccent
-        s.digit == DigitFill.CARD && charcoal(pal) -> Color.White
+        s.digit == DigitFill.BRIGHT -> if (AppThemes.active != null) pal.ink else if (charcoal(pal)) WhiteLook.NumInk else pal.onAccent
+        s.digit == DigitFill.CARD && charcoal(pal) -> WhiteLook.NumInk
         s.digit == DigitFill.CREAM && !pal.dark -> Color(0xFF2B2A25)
         else -> pal.ink
     }
@@ -107,22 +107,23 @@ internal object KeyStyles {
     fun digitBg(s: KeyStyle, old: Color): Color = if (s.classic) old else digitFill(s)
 
     /** The colour of an operator sign: dark on a solid amber key, amber on a light key. */
-    fun opInk(s: KeyStyle, pal: BarPal = BarPal.live()): Color = if (s.k1 != null) s.k1.op.ink else if (s.classic || s.op == OpFill.GRADIENT || s.op == OpFill.SOLID) pal.onAccent else pal.amberText
+    fun opInk(s: KeyStyle, pal: BarPal = BarPal.live()): Color = if (s.k1 != null) s.k1.op.ink else if (charcoal(pal)) WhiteLook.NumInk else if (s.classic || s.op == OpFill.GRADIENT || s.op == OpFill.SOLID) pal.onAccent else pal.amberText
 
     /** The colour of the equals sign. */
     fun eqInk(s: KeyStyle, pal: BarPal = BarPal.live()): Color = when {
         s.k1 != null -> s.k1.eq.ink
-        // White light look: the sign on the white key is the deeper accent amber, so it reads well
-        s.classic || s.eq == EqFill.RING -> if (charcoal(pal)) GColors.Amber else pal.amber
+        // Simple light look: a white sign on the blue key
+        charcoal(pal) -> Color.White
+        s.classic || s.eq == EqFill.RING -> pal.amber
         s.eq == EqFill.DARK -> pal.bg
         else -> pal.onAccent
     }
 
     /** Fill of the equals key as a caller should pass it to a key (for the ring look the dark key colour, as before). */
-    fun eqBase(s: KeyStyle, pal: BarPal = BarPal.live()): Color = if (s.classic || s.eq == EqFill.RING) pal.card else pal.amber
+    fun eqBase(s: KeyStyle, pal: BarPal = BarPal.live()): Color = if (charcoal(pal)) WhiteLook.Blue else if (s.classic || s.eq == EqFill.RING) pal.card else pal.amber
 
     /** True when the equals key is drawn with an amber ring. */
-    fun eqRing(s: KeyStyle): Boolean = s.classic || s.eq == EqFill.RING
+    fun eqRing(s: KeyStyle, pal: BarPal = BarPal.live()): Boolean = (s.classic || s.eq == EqFill.RING) && !charcoal(pal)
 
     private fun amberBrush(pal: BarPal): Brush = Brush.linearGradient(listOf(pal.amber, lerp(pal.amber, Color(0xFF8A3A00), 0.28f)))
 
@@ -130,7 +131,7 @@ internal object KeyStyles {
 
     /** Fill and ink of a scientific function key; [tint] is the group colour pair of the key (or null) and [on] a key that is switched on. */
     fun sciFill(s: KeyStyle, on: Boolean, tint: Pair<Color, Color>?): Color =
-        if (on) GColors.Amber else if (s.k1 != null) (tint?.first ?: K1.misc.fill) else if (s.classic) tint?.first ?: GColors.SurfaceHigh
+        if (on) (if (WhiteLook.on) WhiteLook.FnOn else GColors.Amber) else if (s.k1 != null) (tint?.first ?: K1.misc.fill) else if (s.classic) tint?.first ?: GColors.SurfaceHigh
         else if (s.tinted && tint != null) tint.first
         else if (s.digit == DigitFill.CARD || s.digit == DigitFill.BRIGHT || s.digit == DigitFill.NONE) GColors.SurfaceHigh
         else digitFill(s)
@@ -157,6 +158,16 @@ internal object KeyStyles {
         val dark = pal.dark
         // A Keyboard 1 design draws its own face for every kind of key
         if (s.k1 != null) return m.k1Face(when (role) { KeyRole.DIGIT -> s.k1.key; KeyRole.OP -> s.k1.op; KeyRole.EQUALS -> s.k1.eq }, shape, pressed)
+        // Simple light look: white number keys with a soft shadow, light grey operators, a blue equals key
+        if (charcoal(pal)) {
+            var w = when (role) {
+                KeyRole.DIGIT -> m.whiteSoft(shape).clip(shape).background(WhiteLook.Num)
+                KeyRole.OP -> m.clip(shape).background(WhiteLook.Op)
+                KeyRole.EQUALS -> m.blueGlow(shape).clip(shape).background(WhiteLook.Blue)
+            }
+            if (pressed) w = w.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.10f)) }
+            return w
+        }
         if (s.classic) return m.softShadow(shape).clip(shape).background(if (pressed) lerp(base, Color.Black, 0.2f) else base)
         var r = m
         r = when (s.depth) {

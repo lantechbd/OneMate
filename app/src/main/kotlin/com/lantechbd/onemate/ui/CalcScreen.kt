@@ -1130,12 +1130,13 @@ private fun TopRow(
         TopChip(
             if (part == 2) m else m.height(chipH), null,
             shape = if (part == 2) RoundedCornerShape(26.dp) else RoundedCornerShape(12.dp),
-            bg = if (part == 2) HomeStyles.cardBg() else GColors.Surface,
+            // v0.1.362: the simple light look has no box behind the icons and no lines between them (sample H1.5)
+            bg = if (part == 2) HomeStyles.cardBg() else if (WhiteLook.on) Color.Transparent else GColors.Surface,
             edge = if (part == 2) HomeStyles.edge() else null,
             height = if (part == 2) 52.dp else ChipHeight,
         ) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                val line = GColors.TextSecondary.copy(alpha = 0.45f)
+                val line = if (WhiteLook.on) Color.Transparent else GColors.TextSecondary.copy(alpha = 0.45f)
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onKhata), contentAlignment = Alignment.Center) { SvgIcon(Icons.LedgerFlat, 22.dp, GColors.TextPrimary, 1.8f) }
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onScan), contentAlignment = Alignment.Center) { SvgIcon(Icons.Camera, 19.dp, GColors.TextPrimary, 1.7f) }
