@@ -98,9 +98,11 @@ private fun buildFullRows(): List<List<FullKey?>> = listOf(
 
 // ---- Look ----
 
-// v0.1.355: keys 10 % shorter (was 32.5 / 4.5 dp): the 17 rows give back one key height plus the words row that moved above the box, all to the result box
-private val FULL_KEY_H: Dp = 29.3.dp
-private val FULL_GAP: Dp = 4.2.dp
+// v0.1.358: the gap between two keys is the same sideways and up-down (8.4 dp). The row pitch (key height + gap) stays 33.5 dp as in v0.1.355,
+// so the keys are lower (25.1 dp) and, with the wider gap, about 6 % narrower, and the result box keeps its size
+private val FULL_PITCH: Dp = 33.5.dp
+private val FULL_GAP: Dp = 8.4.dp
+private val FULL_KEY_H: Dp = FULL_PITCH - FULL_GAP
 private val FULL_KEY_R: Dp = 7.dp
 
 /** v0.1.283: fill of a key whose function is switched on (Norm, Fix, ENG, STO): violet, not amber, because amber is for the operators. */
@@ -133,7 +135,7 @@ private fun groupColors(g: Char, dark: Boolean): Pair<Color, Color> = if (dark) 
 
 /** Plain keys (AC, brackets, CE, digits): one dark tile on the panel, as in the sample. */
 /** v0.1.356: fill of the editing keys and the number pad. e = arrows, brackets, CE (teal); a = AC (red); p = % (brown); d = digits and dot (blue); v = backspace (violet, as Norm). */
-private fun kindFill(kind: Char, dark: Boolean): Color = if (dark) when (kind) {
+internal fun kindFill(kind: Char, dark: Boolean): Color = if (dark) when (kind) {
     'e' -> Color(0xFF184642)
     'a' -> Color(0xFF602426)
     'p' -> Color(0xFF5C421C)
@@ -194,30 +196,30 @@ internal fun SciFullKeypad(
             FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
                 shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { tools.onMore() }, cornerFace = { cornerIcon(GridIcon) })
             FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
-                shiftFace = { word("±", 20.sp, amber = true) }, shiftTap = { onAction(CalcAction.ToggleSign) }, cornerFace = { cornerWord("±") })
-            FullEditKey(shift, dark, { word("(", 22.sp) }, { onAction(CalcAction.OpenBracket) },
+                shiftFace = { word("±", 17.6.sp, amber = true) }, shiftTap = { onAction(CalcAction.ToggleSign) }, cornerFace = { cornerWord("±") })
+            FullEditKey(shift, dark, { word("(", 19.4.sp) }, { onAction(CalcAction.OpenBracket) },
                 shiftFace = { icon(UndoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Undo) }, cornerFace = { cornerIcon(UndoIcon) })
-            FullEditKey(shift, dark, { word(")", 22.sp) }, { onAction(CalcAction.CloseBracket) },
+            FullEditKey(shift, dark, { word(")", 19.4.sp) }, { onAction(CalcAction.CloseBracket) },
                 shiftFace = { icon(RedoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Redo) }, cornerFace = { cornerIcon(RedoIcon) })
-            FullEditKey(shift, dark, { word("CE", 16.sp, bold = true) }, { onAction(CalcAction.ClearEntry) },
-                shiftFace = { MouseGlyph(18.dp, GColors.Amber, 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(10.dp, GColors.AmberText, 2.6f) })
+            FullEditKey(shift, dark, { word("CE", 14.sp, bold = true) }, { onAction(CalcAction.ClearEntry) },
+                shiftFace = { MouseGlyph(16.dp, GColors.Amber, 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(9.dp, GColors.AmberText, 2.6f) })
             FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
         }
         // Number pad, in the layout of the sample: AC / 6 7 8 9 / times, then % / 2 3 4 5 / minus, then SHIFT / 1 0 . / equals / plus
         // v0.1.286: this block is the place where a sideways move of one finger turns the page (Basic, Convert), as on the small keyboard
         Column(Modifier.fillMaxWidth().flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(FULL_GAP)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-                FullEditKey(shift, dark, { word("AC", 16.sp, bold = true) }, { onAction(CalcAction.AllClear) }, kind = 'a')
+                FullEditKey(shift, dark, { word("AC", 14.sp, bold = true) }, { onAction(CalcAction.AllClear) }, kind = 'a')
                 "6789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullOperatorKey(CalcReducer.TIMES) { onAction(CalcAction.Operator(CalcReducer.TIMES)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-                FullEditKey(shift, dark, { word("%", 20.sp) }, { onAction(CalcAction.Percent) }, kind = 'p')
+                FullEditKey(shift, dark, { word("%", 17.6.sp) }, { onAction(CalcAction.Percent) }, kind = 'p')
                 "2345".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-                FullShiftKey(shift)
+                FullShiftKey(shift, dark)
                 FullDigitKey("1", dark) { onAction(CalcAction.Digit('1')) }
                 FullDigitKey("0", dark) { onAction(CalcAction.Digit('0')) }
                 FullDigitKey(".", dark) { onAction(CalcAction.Dot) }
@@ -230,7 +232,8 @@ internal fun SciFullKeypad(
 
 // ---- Keys ----
 
-private fun labelSize(label: String): TextUnit = if (label.length >= 5) 11.sp else if (label.length == 4) 12.sp else if (label.length == 3) 13.sp else 15.sp
+// v0.1.358: all key texts about 12 % smaller
+private fun labelSize(label: String): TextUnit = if (label.length >= 5) 9.7.sp else if (label.length == 4) 10.6.sp else if (label.length == 3) 11.4.sp else 13.2.sp
 
 /**
  * v0.1.356.1: tap / hold gesture of a two-function key. Released before 1 s = [onTap]; held 1 s to 3 s = [onHold] (the second
@@ -315,7 +318,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             BasicText(
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
-                style = TextStyle(color = cornerInk, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = cornerInk, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -336,12 +339,12 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (shift) BasicText("M", style = TextStyle(color = GColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        if (shift) BasicText("M", style = TextStyle(color = GColors.AmberText, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         else {
-            SvgIcon(Icons.Backspace, 20.dp, if (dark) Color.White else Color(0xFF4A2A9A), 1.9f)
+            SvgIcon(Icons.Backspace, 17.6.dp, if (dark) Color.White else Color(0xFF4A2A9A), 1.9f)
             BasicText(
                 "M", maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
-                style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = GColors.AmberText, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -378,7 +381,7 @@ private fun RowScope.FullEditKey(
 private object BoxScope2 {
     @Composable
     fun icon(paths: List<String>, amber: Boolean = false) {
-        SvgIcon(paths, 20.dp, if (amber) GColors.Amber else GColors.TextPrimary, 2f)
+        SvgIcon(paths, 17.6.dp, if (amber) GColors.Amber else GColors.TextPrimary, 2f)
     }
 
     @Composable
@@ -391,12 +394,12 @@ private object BoxScope2 {
 
     @Composable
     fun cornerIcon(paths: List<String>) {
-        SvgIcon(paths, 10.dp, GColors.AmberText, 2.6f)
+        SvgIcon(paths, 9.dp, GColors.AmberText, 2.6f)
     }
 
     @Composable
     fun cornerWord(text: String) {
-        BasicText(text, maxLines = 1, style = TextStyle(color = GColors.AmberText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(text, maxLines = 1, style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 
@@ -408,7 +411,7 @@ private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> U
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(label, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Normal, fontFamily = InterFamily))
+        BasicText(label, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 19.4.sp, fontWeight = FontWeight.Normal, fontFamily = InterFamily))
     }
 }
 
@@ -420,20 +423,21 @@ private fun RowScope.FullOperatorKey(symbol: Char, onClick: () -> Unit) {
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(symbol.toString(), maxLines = 1, style = TextStyle(color = GColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(symbol.toString(), maxLines = 1, style = TextStyle(color = GColors.Ink, fontSize = 19.4.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 
 /** SHIFT: one press locks it on (amber), the next press unlocks it. The INV word above the result is the same switch. */
 @Composable
-private fun RowScope.FullShiftKey(shift: Boolean) {
+private fun RowScope.FullShiftKey(shift: Boolean, dark: Boolean) {
     val view = LocalView.current
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp))
-            .background(if (shift) GColors.Amber else GColors.Amber.copy(alpha = 0.22f))
+            // v0.1.358: off = the violet of a switched-on Norm key (as backspace); on = amber
+            .background(if (shift) GColors.Amber else kindFill('v', dark))
             .combinedClickable(onClick = { keyTap(view); SciUi.inv = !SciUi.inv }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (shift) GColors.Ink else GColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (shift) GColors.Ink else if (dark) Color.White else Color(0xFF4A2A9A), fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
     }
 }

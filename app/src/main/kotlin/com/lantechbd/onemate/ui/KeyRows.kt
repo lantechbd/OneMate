@@ -284,7 +284,32 @@ internal fun PillRow(
     modifier: Modifier = Modifier, mirrorBack: Boolean = false, sci: Boolean = false,
 ) {
     val view = LocalView.current
-    val look = if (sci) KeyStyles.sci else KeyStyles.basic
+    // v0.1.358: the editing keys of the upright Scientific keypad have their own colours (as in the Expand keyboard), whatever key style is chosen
+    if (sci) {
+        val dark = UiSettings.shownDark
+        Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            ids.forEach { id ->
+                val act = fnAction(id, onAction, onMemory, tools)
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                val kind = when (id) {
+                    FnId.AC -> 'a'
+                    FnId.PERCENT -> 'p'
+                    FnId.BACK -> 'v'
+                    else -> 'e'
+                }
+                val base = kindFill(kind, dark)
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(7.dp))
+                        .background(if (pressed) androidx.compose.ui.graphics.lerp(base, Color.Black, 0.2f) else base)
+                        .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
+                    contentAlignment = Alignment.Center,
+                ) { FnFace(id, size, tools.tagOn, mirrorBack) }
+            }
+        }
+        return
+    }
+    val look = KeyStyles.basic
     val bar = BarStyles.current
     // Keyboard 1: every editing key is a button of its own, drawn from the chosen design
     val k1 = look.k1

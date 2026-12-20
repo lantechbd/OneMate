@@ -811,12 +811,12 @@ private fun RowScope.NumKey(label: String, onClick: () -> Unit) {
     // Dark tiles in the dark theme, the plain key colour in the light theme
     val dark = UiSettings.shownDark
     val look = KeyStyles.sci
-    val old = if (dark) GColors.SurfaceHigh else GColors.KeyDigit
+    // v0.1.358: the number keys are blue (as in the Expand keyboard); no role and style, so the key is drawn plain with this colour
     Key(
-        modifier = Modifier.weight(1f), container = old, shape = RoundedCornerShape(sciKeyRadius(look)), height = COMPACT_KEY_H,
-        role = KeyRole.DIGIT, style = look, onClick = onClick,
+        modifier = Modifier.weight(1f), container = kindFill('d', dark), shape = RoundedCornerShape(sciKeyRadius(look)), height = COMPACT_KEY_H,
+        onClick = onClick,
     ) {
-        KeyLabel(label, 24, FontWeight.Medium, KeyStyles.digitInk(look, if (dark) GColors.TextPrimary else GColors.Ink))
+        KeyLabel(label, 24, FontWeight.Medium, GColors.TextPrimary)
     }
 }
 

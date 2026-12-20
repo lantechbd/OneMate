@@ -240,3 +240,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.356 (versionCode 522).
 - Tested: bracket balance 0/0. Not compiled, not tested on a phone.
 - Version 0.1.357 (versionCode 523).
+- Not compiled here, not tested on a phone. Bracket balance 0/0 on the 3 edited files.
+- Version 0.1.358 (versionCode 524).
