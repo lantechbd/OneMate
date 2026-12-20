@@ -203,7 +203,7 @@ internal fun SciFullKeypad(
             FullEditKey(shift, dark, { word(")", 19.4.sp) }, { onAction(CalcAction.CloseBracket) },
                 shiftFace = { icon(RedoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Redo) }, cornerFace = { cornerIcon(RedoIcon) })
             FullEditKey(shift, dark, { word("CE", 14.sp, bold = true) }, { onAction(CalcAction.ClearEntry) },
-                shiftFace = { MouseGlyph(16.dp, GColors.Amber, 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(9.dp, GColors.AmberText, 2.6f) })
+                shiftFace = { MouseGlyph(16.dp, GColors.Amber, 2.2f) }, shiftTap = { tools.onTag() }, cornerFace = { MouseGlyph(11.dp, GColors.AmberText, 2.6f) })
             FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
         }
         // Number pad, in the layout of the sample: AC / 6 7 8 9 / times, then % / 2 3 4 5 / minus, then SHIFT / 1 0 . / equals / plus
@@ -233,7 +233,7 @@ internal fun SciFullKeypad(
 
 // ---- Keys ----
 
-// v0.1.358: all key texts about 12 % smaller
+// v0.1.358: all key texts about 12 % smaller; v0.1.360: the small corner labels are 10 sp again (bigger than before), fixed to the top right so they grow left and down
 private fun labelSize(label: String): TextUnit = if (label.length >= 5) 9.7.sp else if (label.length == 4) 10.6.sp else if (label.length == 3) 11.4.sp else 13.2.sp
 
 /**
@@ -319,7 +319,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             BasicText(
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
-                style = TextStyle(color = cornerInk, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = cornerInk, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -345,7 +345,7 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
             SvgIcon(Icons.Backspace, 17.6.dp, if (dark) Color.White else Color(0xFF4A2A9A), 1.9f)
             BasicText(
                 "M", maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
-                style = TextStyle(color = GColors.AmberText, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = GColors.AmberText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -395,12 +395,12 @@ private object BoxScope2 {
 
     @Composable
     fun cornerIcon(paths: List<String>) {
-        SvgIcon(paths, 9.dp, GColors.AmberText, 2.6f)
+        SvgIcon(paths, 11.dp, GColors.AmberText, 2.6f)
     }
 
     @Composable
     fun cornerWord(text: String) {
-        BasicText(text, maxLines = 1, style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(text, maxLines = 1, style = TextStyle(color = GColors.AmberText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 

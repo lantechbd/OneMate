@@ -246,3 +246,5 @@ On top of v0.1.325.1. The owner does not need the thin handle under the Electron
 - Version 0.1.358.1 (versionCode 525).
 Item 86 (Expand keyboard, `ui/SciFullKeys.kt`): corners of all keys halved. One constant `FULL_KEY_R` = 3.5 dp (was 7 dp on the function keys and 8 dp on edit keys, digits, operators, SHIFT) now used by every key.
 - Not compiled here, not tested on a phone. Version 0.1.359 (versionCode 526).
+Item 87 (Expand keyboard, `ui/SciFullKeys.kt`): the small second-function labels in the key corners are bigger: text 7/8 sp -> 10 sp (function keys, backspace M, edit-key words), corner icons 9 dp -> 11 dp, mouse sign 11 dp. The labels stay fixed to the top right corner, so they grow to the left and downwards.
+- Not compiled here, not tested on a phone. Version 0.1.360 (versionCode 527).
