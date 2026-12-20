@@ -126,6 +126,21 @@ private fun groupColors(g: Char, dark: Boolean): Pair<Color, Color> = if (dark) 
 }
 
 /** Plain keys (AC, brackets, CE, digits): one dark tile on the panel, as in the sample. */
+/** v0.1.356: fill of the editing keys and the number pad. e = arrows, brackets, CE (teal); a = AC (red); p = % (brown); d = digits and dot (blue); v = backspace (violet, as Norm). */
+private fun kindFill(kind: Char, dark: Boolean): Color = if (dark) when (kind) {
+    'e' -> Color(0xFF184642)
+    'a' -> Color(0xFF602426)
+    'p' -> Color(0xFF5C421C)
+    'v' -> FULL_ON_FILL
+    else -> Color(0xFF283862)
+} else when (kind) {
+    'e' -> Color(0xFFD2EFEA)
+    'a' -> Color(0xFFF8D8D8)
+    'p' -> Color(0xFFF3E4C4)
+    'v' -> Color(0xFFDCD0F8)
+    else -> Color(0xFFD8E2F8)
+}
+
 private fun plainKeyColor(dark: Boolean): Color = if (dark) Color(0xFF1F1F1F) else Color(0xFFF8F9FB)
 private fun panelColor(dark: Boolean): Color = if (dark) Color(0xFF1B1B1B) else Color(0xFFE4E6EA)
 
@@ -186,12 +201,12 @@ internal fun SciFullKeypad(
         // v0.1.286: this block is the place where a sideways move of one finger turns the page (Basic, Convert), as on the small keyboard
         Column(Modifier.fillMaxWidth().flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(FULL_GAP)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-                FullEditKey(shift, dark, { word("AC", 16.sp, bold = true) }, { onAction(CalcAction.AllClear) })
+                FullEditKey(shift, dark, { word("AC", 16.sp, bold = true) }, { onAction(CalcAction.AllClear) }, kind = 'a')
                 "6789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullOperatorKey(CalcReducer.TIMES) { onAction(CalcAction.Operator(CalcReducer.TIMES)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-                FullEditKey(shift, dark, { word("%", 20.sp) }, { onAction(CalcAction.Percent) })
+                FullEditKey(shift, dark, { word("%", 20.sp) }, { onAction(CalcAction.Percent) }, kind = 'p')
                 "2345".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
             }
@@ -229,7 +244,12 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             .background(if (on) FULL_ON_FILL else fill)
             .combinedClickable(
                 onClick = { keyTap(view); onKey(active, false) },
-                onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onKey(active, true) },
+                // v0.1.356: a long press runs the second function of this key alone (SHIFT stays off); a key without one keeps the old long press
+                onLongClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    val second = fk.alt
+                    if (!showAlt && second != null) onKey(second, false) else onKey(active, true)
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -257,13 +277,17 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
     val view = LocalView.current
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(FULL_KEY_R))
-            .background(if (dark) Color(0xFF4A2423) else Color(0xFFF6D6D3))
-            .combinedClickable(onClick = { keyTap(view); if (shift) onMemory() else onAction(CalcAction.Backspace) }),
+            .background(kindFill('v', dark))
+            // v0.1.356: a long press opens M (the memory sheet) without SHIFT
+            .combinedClickable(
+                onClick = { keyTap(view); if (shift) onMemory() else onAction(CalcAction.Backspace) },
+                onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onMemory() },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (shift) BasicText("M", style = TextStyle(color = GColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
         else {
-            SvgIcon(Icons.Backspace, 20.dp, if (dark) Color.White else Color(0xFF7A1F18), 1.9f)
+            SvgIcon(Icons.Backspace, 20.dp, if (dark) Color.White else Color(0xFF4A2A9A), 1.9f)
             BasicText(
                 "M", maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
                 style = TextStyle(color = GColors.AmberText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
@@ -280,12 +304,17 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
 private fun RowScope.FullEditKey(
     shift: Boolean, dark: Boolean, face: @Composable BoxScope2.() -> Unit, tap: () -> Unit,
     shiftFace: (@Composable BoxScope2.() -> Unit)? = null, shiftTap: (() -> Unit)? = null, cornerFace: (@Composable BoxScope2.() -> Unit)? = null,
+    kind: Char = 'e',
 ) {
     val view = LocalView.current
     val second = shift && shiftTap != null
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(plainKeyColor(dark))
-            .combinedClickable(onClick = { keyTap(view); if (second && shiftTap != null) shiftTap() else tap() }),
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(kindFill(kind, dark))
+            .combinedClickable(
+                onClick = { keyTap(view); if (second && shiftTap != null) shiftTap() else tap() },
+                // v0.1.356: a long press runs the second function of the key alone, without SHIFT
+                onLongClick = if (shiftTap != null && !second) ({ view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); shiftTap() }) else null,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (second && shiftFace != null) BoxScope2.shiftFace() else BoxScope2.face()
@@ -323,7 +352,7 @@ private object BoxScope2 {
 private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(plainKeyColor(dark))
+        Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(8.dp)).background(kindFill('d', dark))
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
