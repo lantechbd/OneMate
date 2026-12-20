@@ -664,7 +664,7 @@ fun CalcContent(
         if (PageChooser.open) PageChooserSheet(goPage, when (nav.tool) { "elechome" -> "elec"; "elcnboard" -> "elcn"; "cnchome" -> "cnc"; else -> null })
 
         // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on. A key press, a tap outside the row
-        // or the small arrow tab under the row hides it again.
+        // hides it again (no arrow tab since v0.1.355.2).
         if (UiSettings.sci && SciUi.full && SciUi.menu && !landscape) {
             // Catches a tap anywhere outside the menu row
             Box(
@@ -682,12 +682,7 @@ fun CalcContent(
                         onScan = { SciUi.menu = false; nav.go(tool = "scan") }, onMeasure = { SciUi.menu = false; nav.go(tool = "measure") }, onHome = { SciUi.menu = false; goHome() },
                     )
                 }
-                // The close tab: a small amber tab with an up arrow, hanging under the middle of the row
-                Box(
-                    Modifier.size(width = 64.dp, height = 22.dp).clip(RoundedCornerShape(bottomStart = 11.dp, bottomEnd = 11.dp))
-                        .background(GColors.Amber).clickable { SciUi.menu = false },
-                    contentAlignment = Alignment.Center,
-                ) { SvgIcon(listOf("M6 15l6-6 6 6"), 16.dp, GColors.Ink, 2.6f) }
+                // v0.1.355.2: no close tab; a tap anywhere outside the row (the catcher above) hides it
             }
         }
 
