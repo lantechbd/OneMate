@@ -48,6 +48,8 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
     val rowGap = Arrangement.spacedBy(KeyGap + 4.dp)
     val faces = FaceSize(18, 29, 24, 26.dp)
     val pillH = 69.dp
+    // v0.1.358.1: holding a key must not start text selection (the app is one selection area)
+    androidx.compose.foundation.text.selection.DisableSelection {
     androidx.compose.runtime.CompositionLocalProvider(LocalKeyBoost provides BASIC_KEY_BOOST) {
     Column(verticalArrangement = rowGap) {
         // Twelve small editing keys, 3 rows of 4 (the other key styles keep their two pill rows)
@@ -82,6 +84,7 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
             OperatorKey(CalcReducer.PLUS, act)
         }
         }
+    }
     }
     }
 }

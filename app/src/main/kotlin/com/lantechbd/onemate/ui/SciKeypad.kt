@@ -480,8 +480,11 @@ internal fun SciKeypad(
     onExpand: () -> Unit = {}, full: Boolean = false,
 ) {
     // v0.1.281: the full-screen (Expand) keyboard is the one-page keyboard with two functions on every key
-    if (full) SciFullKeypad(state, onAction, onMemory, tools, onTool)
-    else SciSmallKeypad(state, onAction, onMemory, tools, panelShown, onPanelBounds, onTool, onMore, onPageState, onExpand, full)
+    // v0.1.358.1: the whole app is one text-selection area; a key that is held must not start selecting its label
+    androidx.compose.foundation.text.selection.DisableSelection {
+        if (full) SciFullKeypad(state, onAction, onMemory, tools, onTool)
+        else SciSmallKeypad(state, onAction, onMemory, tools, panelShown, onPanelBounds, onTool, onMore, onPageState, onExpand, full)
+    }
 }
 
 @Composable

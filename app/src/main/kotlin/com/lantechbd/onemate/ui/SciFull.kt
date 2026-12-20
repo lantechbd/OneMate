@@ -45,6 +45,8 @@ internal val CollapsePaths: List<String> = listOf("M10 4v6H4M10 10L4 4M14 20v-6h
  */
 @Composable
 internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu: () -> Unit) {
+    // v0.1.358.1: no text selection on these words
+    androidx.compose.foundation.text.selection.DisableSelection {
     Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         FullWord("INV", if (SciUi.inv) GColors.Amber else GColors.TextSecondary) { SciUi.inv = !SciUi.inv }
         FullWord("DEG", if (state.angle == 0) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.SetAngle(0)) }
@@ -54,6 +56,7 @@ internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu
         // v0.1.328: "Menu" is back, right after S-D (not at the right end, where it covered the answer box save mark).
         // Amber while the menu row is shown; the tap area is at least 48 dp wide.
         FullWord(t("Menu", "মেনু"), if (SciUi.menu) GColors.Amber else GColors.TextPrimary, minWidth = 48.dp) { onMenu() }
+    }
     }
 }
 
