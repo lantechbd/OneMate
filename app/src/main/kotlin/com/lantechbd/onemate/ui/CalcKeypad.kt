@@ -56,7 +56,7 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
         if (BarStyles.current.earlier && KeyStyles.basic.k1 == null) {
             FnGrid(faces, onAction, onMemory, tools, state)
         } else {
-            PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
+            PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, mouseOrMenuKey(), FnId.OPEN, FnId.CLOSE), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
             PillRow(listOf(FnId.AC, FnId.MEM, FnId.SIGN, FnId.PERCENT, FnId.CE, FnId.BACK), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
         }
         // A sideways move over the number keys turns the page to the Scientific keypad.
@@ -97,7 +97,7 @@ private const val BASIC_KEY_BOOST = 1.02f
 internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
     val view = androidx.compose.ui.platform.LocalView.current
     val rows = listOf(
-        listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG),
+        listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, mouseOrMenuKey()),
         listOf(FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT),
         listOf(FnId.AC, FnId.MEM, FnId.CE, FnId.BACK),
     )
@@ -105,7 +105,7 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
     // grounds): the mode key has only its sign in amber, the signs are amber, AC is red. Being lower, they leave their
     // room to the answer box.
     // v0.1.297: the corners are half as round as at first (13 dp to 6.5 dp, the same as the Convert keys), chosen by the owner
-    val shape = RoundedCornerShape(6.5.dp)
+    val shape = RoundedCornerShape(if (WhiteLook.on) 6.dp else 6.5.dp)
     val fill = KeyStyles.pillFill(KeyStyles.basic)
     val amberInk = GColors.AmberText
     val acInk = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)

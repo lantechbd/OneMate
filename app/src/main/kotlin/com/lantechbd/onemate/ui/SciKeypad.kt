@@ -529,7 +529,7 @@ private fun SciSmallKeypad(
             )
         }
         val faces = FaceSize(18, 27, 23, 25.dp)
-        PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true)
+        PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, mouseOrMenuKey(), FnId.OPEN, FnId.CLOSE), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true)
         PillRow(listOf(FnId.AC, FnId.MEM, FnId.SIGN, FnId.PERCENT, FnId.CE, FnId.BACK), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true)
         NumberRows(onAction, Modifier.padding(top = 3.dp))
     }
@@ -544,7 +544,7 @@ private val PORTRAIT_FN_KEY_H: Dp get() = if (SciUi.full) 35.75.dp else 37.75.dp
 @Composable
 private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, h: Dp = 38.dp, fs: androidx.compose.ui.unit.TextUnit = 13.sp, onChange: (Int) -> Unit) {
     val k1 = K1.active
-    val shape = RoundedCornerShape(if (k1) 99.dp else 18.dp)
+    val shape = RoundedCornerShape(if (k1) 99.dp else if (WhiteLook.on) 6.dp else 18.dp)
     Row(
         modifier = modifier.height(h).clip(shape).background(if (k1) Color(0x0D000000) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh)).padding(if (k1) 2.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -570,7 +570,7 @@ private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, 
 @Composable
 private fun SciPill(label: String, on: Boolean, ring: Color, modifier: Modifier = Modifier, h: Dp = 38.dp, fs: androidx.compose.ui.unit.TextUnit = 13.sp, onClick: () -> Unit) {
     val k1 = K1.active
-    val shape = RoundedCornerShape(if (k1) 99.dp else 18.dp)
+    val shape = RoundedCornerShape(if (k1) 99.dp else if (WhiteLook.on) 6.dp else 18.dp)
     Box(
         modifier = modifier.height(h).then(if (WhiteLook.on && !on) Modifier.whiteSoft(shape) else Modifier).clip(shape)
             .background(if (on) (if (k1) K1.design.accent else if (WhiteLook.on) WhiteLook.Blue else GColors.Amber) else if (k1) Color(0xCCFFFFFF) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh))
@@ -663,7 +663,7 @@ private fun FunctionPanel(
                 Spacer(Modifier.width(3.dp))
                 // Expand: opens the full-screen Scientific keyboard
                 Box(
-                    Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh)).clickable(onClick = onExpand),
+                    Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(if (WhiteLook.on) 6.dp else 18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh)).clickable(onClick = onExpand),
                     contentAlignment = Alignment.Center,
                 ) { SvgIcon(ExpandPaths, 16.dp, GColors.Amber, 2f) }
                 // The purple More box is hidden until the user adds it in Settings (the four-square key opens More too)
@@ -724,7 +724,7 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
     val look = KeyStyles.sci
     val k1 = look.k1
     val shape = if (k1 != null) RoundedCornerShape(if (k1.code.startsWith("B")) 9.dp else 7.dp)
-    else if (WhiteLook.on) RoundedCornerShape(50)
+    else if (WhiteLook.on) RoundedCornerShape(6.dp)
     else RoundedCornerShape(if (compact) 8.dp else if (look.classic) 12.dp else 12.dp)
     val alt = key.alt
     val showAlt = inv && alt != null
@@ -817,7 +817,7 @@ private val COMPACT_KEY_R = 11.dp
 
 /** Corner radius of the number and operator keys of the compact keypad in the chosen style. */
 private fun sciKeyRadius(look: KeyStyle): androidx.compose.ui.unit.Dp =
-    if (look.k1 != null) (if (look.k1.circle) 22.dp else look.k1.keyR.dp) else if (WhiteLook.on) 24.dp else 8.dp
+    if (look.k1 != null) (if (look.k1.circle) 22.dp else look.k1.keyR.dp) else if (WhiteLook.on) 7.dp else 8.dp
 
 @Composable
 private fun RowScope.NumKey(label: String, onClick: () -> Unit) {

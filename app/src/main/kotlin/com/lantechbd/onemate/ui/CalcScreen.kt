@@ -1220,7 +1220,15 @@ private fun TopRow(
             val column = rightColumn(rowW).coerceAtMost(rowW)
             val swapW = if (showSwap) chipH + side else 0.dp
             val chipW = minOf(rowW * 0.333f, column - swapW - side - 62.dp).coerceAtLeast(if (UiSettings.pageGear) 184.dp else 160.dp)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            if (WhiteLook.on) {
+                // v0.1.363: the simple light look keeps only the name and the three-dot menu
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    nameLabel(Modifier.width(120.dp))
+                    Spacer(Modifier.weight(1f))
+                    HeaderMenuButton(Modifier, chipH, user, photo, onModes, onKhata, onScan, onMeasure, onHistory, onAccount)
+                    if (showSwap) { Spacer(Modifier.width(side)); swapButton() }
+                }
+            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 nameLabel(Modifier.width(120.dp))
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.width(column), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(side)) {
@@ -1256,8 +1264,13 @@ private fun TopRow(
                 val stripW = (rowW - nameW - 36.dp - gap * 2).coerceAtLeast(0.dp)
                 nameLabel(Modifier.width(nameW))
                 Spacer(Modifier.weight(1f))
-                MoreSlot(Modifier.align(Alignment.CenterVertically).padding(end = 6.dp).size(minOf(34.dp, chipH)), onClick = onModes)
-                iconChip(Modifier.width(stripW))
+                if (WhiteLook.on) {
+                    // v0.1.363: the simple light look keeps only the name and the three-dot menu
+                    HeaderMenuButton(Modifier, chipH, user, photo, onModes, onKhata, onScan, onMeasure, onHistory, onAccount)
+                } else {
+                    MoreSlot(Modifier.align(Alignment.CenterVertically).padding(end = 6.dp).size(minOf(34.dp, chipH)), onClick = onModes)
+                    iconChip(Modifier.width(stripW))
+                }
             }
         }
     }

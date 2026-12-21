@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -134,6 +135,28 @@ internal fun SnapSlot(modifier: Modifier) {
         SvgIcon(listOf("M6 2v14a2 2 0 0 0 2 2h14", "M18 22V8a2 2 0 0 0-2-2H2"), 19.dp, GColors.TextPrimary, 2f)
     }
     shot?.let { SnapDialog(it) { shot = null } }
+}
+
+/**
+ * Page capture as a plain action (used by the three-dot menu). The returned function waits a moment so the menu is gone,
+ * then takes the picture and opens the crop screen.
+ */
+@Composable
+internal fun rememberSnapAction(): () -> Unit {
+    val context = LocalContext.current
+    var shot by remember { mutableStateOf<Bitmap?>(null) }
+    var ask by remember { mutableStateOf(0) }
+    LaunchedEffect(ask) {
+        if (ask > 0) {
+            kotlinx.coroutines.delay(250L)
+            captureScreen(context) { b ->
+                if (b != null) shot = b
+                else Toast.makeText(context, t("The page picture could not be taken.", "পেজের ছবি তোলা যায়নি।"), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    shot?.let { SnapDialog(it) { shot = null } }
+    return { ask += 1 }
 }
 
 /** The cropped picture as the bytes of a PNG, JPG, SVG (the picture inside it) or PDF file. */

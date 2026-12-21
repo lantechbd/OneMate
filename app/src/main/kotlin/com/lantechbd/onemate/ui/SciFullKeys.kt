@@ -107,9 +107,9 @@ private val FULL_KEY_H: Dp = FULL_PITCH - FULL_GAP
 private val FULL_KEY_R: Dp = 3.5.dp
 
 /** v0.1.362: the keys of the simple light look are pills. */
-private fun keyR(): Dp = if (WhiteLook.on) FULL_KEY_H / 2 else FULL_KEY_R
+private fun keyR(): Dp = if (WhiteLook.on) 6.dp else FULL_KEY_R
 /** v0.1.362: the small corner labels stand a fixed distance further left in the pill keys, so they stay inside the rounded end. */
-private fun cornerEnd(): Dp = if (WhiteLook.on) 10.dp else 4.dp
+private fun cornerEnd(): Dp = if (WhiteLook.on) 5.dp else 4.dp
 private fun cornerTop(): Dp = if (WhiteLook.on) 1.5.dp else 2.dp
 /** v0.1.362: a white key of the simple light look has a soft shadow. */
 private fun Modifier.keyShadow(): Modifier = if (WhiteLook.on) this.whiteSoft(RoundedCornerShape(keyR())) else this

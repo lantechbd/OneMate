@@ -328,7 +328,7 @@ private val PadKeyHeight = 64.dp
 private val LetterKeyHeight = 50.dp
 private val ConvKeyShape = RoundedCornerShape(22.dp)
 // v0.1.362: the simple light look gives the unit keys the same corners as the other small keys
-private val UnitKeyShape: Shape get() = if (WhiteLook.on) RoundedCornerShape(6.5.dp) else RoundedCornerShape(4.5.dp)
+private val UnitKeyShape: Shape get() = if (WhiteLook.on) RoundedCornerShape(6.dp) else RoundedCornerShape(4.5.dp)
 
 /** The face of one key of the Convert keyboard; its place and size come from [modifier]. */
 @Composable
@@ -381,7 +381,7 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
     val fill = KeyStyles.pillFill(KeyStyles.basic)
     val red = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
     // v0.1.286: half of the earlier corner rounding (13 dp, and 9 dp on the unit row)
-    val soft = RoundedCornerShape(6.5.dp)
+    val soft = RoundedCornerShape(if (WhiteLook.on) 6.dp else 6.5.dp)
     val unitInk = GColors.TextPrimary
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -630,7 +630,8 @@ internal fun ConvertDisplay(
         }
         // The typed line, with the mark of the writing place at its end
         val line = buildAnnotatedString {
-            if (text.isEmpty()) withStyle(SpanStyle(color = quiet.copy(alpha = 0.6f))) { append(t("Write a number", "সংখ্যা লিখুন")) }
+            // v0.1.363: the simple light look shows a big 0 like the Basic page (no "Write a number" hint)
+            if (text.isEmpty()) { if (WhiteLook.on) append("0") else withStyle(SpanStyle(color = quiet.copy(alpha = 0.6f))) { append(t("Write a number", "সংখ্যা লিখুন")) } }
             else {
                 var pos = 0
                 var index = 0
@@ -650,14 +651,20 @@ internal fun ConvertDisplay(
                 }
                 term(text.substring(pos), index)
             }
-            withStyle(SpanStyle(color = if (WhiteLook.on) WhiteLook.Blue else GColors.Amber)) { append("|") }
+            if (!(WhiteLook.on && text.isEmpty())) withStyle(SpanStyle(color = if (WhiteLook.on) WhiteLook.Blue else GColors.Amber)) { append("|") }
         }
+        val bigZero = WhiteLook.on && text.isEmpty()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The amber "#" while a number blinks: a tap writes its note
             if (numberTerm >= 0) HashBubble(pulse ?: 0f, Modifier.padding(end = 8.dp)) { ConvUi.noteFor = numberTerm }
             BasicText(
                 line, modifier = Modifier.weight(1f).then(if (numberTerm >= 0) Modifier.clickable { ConvUi.noteFor = numberTerm } else Modifier),
-                style = TextStyle(color = if (WhiteLook.on) WhiteLook.NumInk else quiet, fontSize = if (WhiteLook.on) 22.sp else 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End),
+                style = TextStyle(
+                    color = if (bigZero) WhiteLook.LcdInk else if (WhiteLook.on) WhiteLook.NumInk else quiet,
+                    fontSize = if (bigZero) 44.sp else if (WhiteLook.on) 22.sp else 19.sp,
+                    lineHeight = if (bigZero) 50.sp else 26.sp,
+                    fontWeight = if (bigZero) FontWeight.Normal else FontWeight.Medium, textAlign = TextAlign.End,
+                ),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
         }

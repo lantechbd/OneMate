@@ -122,6 +122,12 @@ internal fun SideHand(pointsRight: Boolean, size: Dp, color: Color, stroke: Floa
 /** Text and icon sizes of the editing keys for one kind of keyboard. */
 internal class FaceSize(val word: Int, val sign: Int, val symbol: Int, val icon: Dp)
 
+/**
+ * v0.1.363: the fourth small key of the top row. The simple light look has the same four-squares menu key there as on the
+ * left (the mouse key is not shown); every other look keeps the mouse key.
+ */
+internal fun mouseOrMenuKey(): FnId = if (WhiteLook.on) FnId.SWITCH else FnId.TAG
+
 /** What is drawn on one editing key. [mirrorBack] turns the backspace arrow to the right (left-hand keyboards). */
 @Composable
 internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack: Boolean = false, inkColor: Color? = null) {
@@ -301,7 +307,7 @@ internal fun PillRow(
                 val base = kindFill(kind, dark)
                 // v0.1.362: the simple light look has white pill keys with a soft shadow (sample M2.4); AC and backspace red, brackets dark
                 val wl = WhiteLook.on
-                val keyShape = if (wl) RoundedCornerShape(50) else RoundedCornerShape(7.dp)
+                val keyShape = if (wl) RoundedCornerShape(6.dp) else RoundedCornerShape(7.dp)
                 Box(
                     Modifier.weight(1f).fillMaxHeight().then(if (wl) Modifier.whiteSoft(keyShape) else Modifier).clip(keyShape)
                         .background(if (pressed) androidx.compose.ui.graphics.lerp(base, Color.Black, 0.2f) else base)
