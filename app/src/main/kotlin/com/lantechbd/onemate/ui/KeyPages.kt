@@ -561,7 +561,8 @@ internal fun ConvertDisplay(
     val pale = good == null
     val main = if (total == null) null else UnitExpr.show(total, ConvUi.target(total), rates, 8)
     // v0.1.362: the simple light look has no box on the Convert page either (the grey box of 0.1.361 is gone)
-    val ground = if (WhiteLook.on) Color.Transparent else if (UiSettings.shownDark) Color(0xFF000000) else Color(0xFFE9EAEE)
+    // v0.1.362.1: the "box" is painted in the page colour (not see-through), so the 0 of the calculator display under it does not show through
+    val ground = if (WhiteLook.on) WhiteLook.Page else if (UiSettings.shownDark) Color(0xFF000000) else Color(0xFFE9EAEE)
     val quiet = GColors.TextSecondary
     val still = remember { MutableInteractionSource() }
     // v0.1.305: the download of the box (the typed line and the result) goes through the same page export as the tool pages
