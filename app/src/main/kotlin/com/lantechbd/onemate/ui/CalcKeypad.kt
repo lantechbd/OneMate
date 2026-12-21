@@ -56,7 +56,7 @@ internal fun Keypad(onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools:
         if (BarStyles.current.earlier && KeyStyles.basic.k1 == null) {
             FnGrid(faces, onAction, onMemory, tools, state)
         } else {
-            PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, mouseOrMenuKey(), FnId.OPEN, FnId.CLOSE), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
+            PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
             PillRow(listOf(FnId.AC, FnId.MEM, FnId.SIGN, FnId.PERCENT, FnId.CE, FnId.BACK), pillH, faces, onAction, onMemory, tools, Modifier.fillMaxWidth())
         }
         // A sideways move over the number keys turns the page to the Scientific keypad.
@@ -97,7 +97,7 @@ private const val BASIC_KEY_BOOST = 1.02f
 internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
     val view = androidx.compose.ui.platform.LocalView.current
     val rows = listOf(
-        listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, mouseOrMenuKey()),
+        listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG),
         listOf(FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT),
         listOf(FnId.AC, FnId.MEM, FnId.CE, FnId.BACK),
     )

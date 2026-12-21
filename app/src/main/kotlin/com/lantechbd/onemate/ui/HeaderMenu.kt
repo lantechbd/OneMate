@@ -50,6 +50,7 @@ private val MenuOrange = Color(0xFFDE8A06)
 internal fun HeaderMenuButton(
     modifier: Modifier, boxSize: Dp, user: AuthUser?, photo: String,
     onModes: () -> Unit, onKhata: () -> Unit, onScan: () -> Unit, onMeasure: () -> Unit, onHistory: () -> Unit, onAccount: () -> Unit,
+    dots: Boolean = false,
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
@@ -57,11 +58,18 @@ internal fun HeaderMenuButton(
     val drop = with(LocalDensity.current) { boxSize.roundToPx() }
     val ink = WhiteLook.PageOpen
     Box(
-        modifier.size(boxSize).clip(RoundedCornerShape(10.dp)).clickable { open = true },
+        (if (dots) modifier.size(width = 30.dp, height = boxSize) else modifier.size(boxSize)).clip(RoundedCornerShape(10.dp)).clickable { open = true },
         contentAlignment = Alignment.Center,
     ) {
         // Three dots, one above the other
-        Canvas(Modifier.size(20.dp)) {
+        if (dots) {
+            // v0.1.364: the small amber dots of the expanded Scientific bar (14 dp box, radius 1.2 dp, 3.9 dp apart)
+            Canvas(Modifier.size(14.dp)) {
+                val r = 1.2.dp.toPx()
+                val gap = 3.9.dp.toPx()
+                for (i in -1..1) drawCircle(MenuOrange, r, Offset(size.width / 2f, size.height / 2f + gap * i))
+            }
+        } else Canvas(Modifier.size(20.dp)) {
             val r = 1.9.dp.toPx()
             for (i in 0..2) drawCircle(ink, r, Offset(size.width / 2f, size.height * (0.2f + 0.3f * i)))
         }

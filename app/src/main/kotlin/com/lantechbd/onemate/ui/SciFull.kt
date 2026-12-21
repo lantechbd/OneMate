@@ -1,5 +1,6 @@
 package com.lantechbd.onemate.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -44,9 +45,10 @@ internal val CollapsePaths: List<String> = listOf("M10 4v6H4M10 10L4 4M14 20v-6h
  * (the one that is on is bright), and "Menu" on the right, which shows the OneMate menu row over the top.
  */
 @Composable
-internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu: () -> Unit) {
+internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu: () -> Unit, menuSlot: (@Composable () -> Unit)? = null) {
     // v0.1.358.1: no text selection on these words
     androidx.compose.foundation.text.selection.DisableSelection {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
     Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         FullWord("INV", if (SciUi.inv) GColors.Amber else GColors.TextSecondary) { SciUi.inv = !SciUi.inv }
         FullWord("DEG", if (state.angle == 0) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.SetAngle(0)) }
@@ -55,7 +57,15 @@ internal fun SciFullBar(state: CalcState, onAction: (CalcAction) -> Unit, onMenu
         FullWord("S⇔D", if (state.fractionBig) GColors.TextPrimary else GColors.TextSecondary) { onAction(CalcAction.ToggleFraction) }
         // v0.1.328: "Menu" is back, right after S-D (not at the right end, where it covered the answer box save mark).
         // Amber while the menu row is shown; the tap area is at least 48 dp wide.
-        FullWord(t("Menu", "মেনু"), if (SciUi.menu) GColors.Amber else GColors.TextPrimary, minWidth = 48.dp) { onMenu() }
+        if (menuSlot == null) FullWord(t("Menu", "মেনু"), if (SciUi.menu) GColors.Amber else GColors.TextPrimary, minWidth = 48.dp) { onMenu() }
+        else {
+            // v0.1.364: the simple light look: the word Menu is gone; a small amber three-dot button stands at the right end
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.padding(end = 8.dp)) { menuSlot() }
+        }
+    }
+    // v0.1.364: thin grey line under the bar (simple light look)
+    if (menuSlot != null) Box(Modifier.fillMaxWidth().padding(horizontal = 15.dp).height(1.2.dp).background(WhiteLook.ExpandLine))
     }
     }
 }

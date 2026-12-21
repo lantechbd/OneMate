@@ -541,7 +541,7 @@ fun CalcContent(
                 )
             }
             // v0.1.230: on the Convert page its own box (typed line, result) covers the answer box.
-            if (ConvUi.active && !UiSettings.sci) ConvertDisplay(modifier = Modifier.fillMaxSize().padding(top = 30.dp, bottom = 16.dp), lines = state.lines, lineNames = lineNames, onAction = onAction, onSaveLine = { lineMenu = it })
+            if (ConvUi.active && !UiSettings.sci) ConvertDisplay(modifier = Modifier.fillMaxSize().padding(top = 30.dp, bottom = if (WhiteLook.on) 0.dp else 16.dp), lines = state.lines, lineNames = lineNames, onAction = onAction, onSaveLine = { lineMenu = it })
             // v0.1.248: the words stand 9 dp higher (half the distance from the box edge, was 19 dp top padding)
             // v0.1.235: the words Basic, Convert, Scientific float over the top left of the answer box on all three pages
             // (not over the expanded Scientific keyboard, whose own word row is there). The turn to the other keypad is
@@ -556,7 +556,16 @@ fun CalcContent(
             }
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu stand in the row above the result box
             if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 0.dp)) {
-                SciFullBar(state, onAction, onMenu = { SciUi.menu = !SciUi.menu })
+                SciFullBar(
+                    state, onAction, onMenu = { SciUi.menu = !SciUi.menu },
+                    menuSlot = if (WhiteLook.on) ({
+                        // v0.1.364: the simple light look has a small amber three-dot button instead of the word Menu
+                        HeaderMenuButton(
+                            Modifier, 30.dp, user, photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onScan = { nav.go(tool = "scan") },
+                            onMeasure = { nav.go(tool = "measure") }, onHistory = { onHistory() }, onAccount = { onAccount() }, dots = true,
+                        )
+                    }) else null,
+                )
             }
             // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result
             if (UiSettings.sci && SciUi.full) Box(
@@ -564,7 +573,8 @@ fun CalcContent(
                 contentAlignment = Alignment.CenterStart,
             ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
             // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
-            Box(
+            // v0.1.364: the compact Scientific keyboard has no such dot any more (it folded the whole keypad away)
+            if (!(UiSettings.sci && !SciUi.full)) Box(
                 Modifier.align(Alignment.BottomEnd).offset(x = 25.dp, y = (-24).dp).size(width = 40.dp, height = 40.dp)
                     .clip(RoundedCornerShape(12.dp)).clickable { keypadShown = !keypadShown },
                 contentAlignment = Alignment.Center,
@@ -621,6 +631,10 @@ fun CalcContent(
                     contentAlignment = Alignment.Center,
                 ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
             }
+            }
+            // v0.1.364: expanded Scientific keyboard, simple light look: a thin grey line half-way down the gap between the 0 and the keys
+            if (WhiteLook.on && UiSettings.sci && SciUi.full) Box(Modifier.fillMaxWidth().height(0.dp)) {
+                Box(Modifier.offset(y = (-11).dp).fillMaxWidth().padding(horizontal = 15.dp).height(1.2.dp).background(WhiteLook.ExpandLine))
             }
             // Gap between the big result and the keys
             Spacer(Modifier.height(2.dp))
@@ -733,7 +747,8 @@ fun CalcContent(
 
         // Fold arrow of the Scientific function panel: outside the block, on the right, in line with the arrow beside the result
         val panelBounds = sciPanelBounds
-        if (UiSettings.sci && keypadShown && panelBounds != null && !landscape && !SciUi.full) {
+        // v0.1.364: the fold arrow of the compact Scientific function panel is taken away (it was pressed by mistake)
+        if (false && UiSettings.sci && keypadShown && panelBounds != null && !landscape && !SciUi.full) {
             val arrowX = (panelBounds.right - rootOrigin.x).roundToInt() - with(LocalDensity.current) { 15.dp.roundToPx() }
             val arrowY = (panelBounds.top - rootOrigin.y).roundToInt() - with(LocalDensity.current) { 2.dp.roundToPx() }
             Box(
@@ -1220,15 +1235,7 @@ private fun TopRow(
             val column = rightColumn(rowW).coerceAtMost(rowW)
             val swapW = if (showSwap) chipH + side else 0.dp
             val chipW = minOf(rowW * 0.333f, column - swapW - side - 62.dp).coerceAtLeast(if (UiSettings.pageGear) 184.dp else 160.dp)
-            if (WhiteLook.on) {
-                // v0.1.363: the simple light look keeps only the name and the three-dot menu
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    nameLabel(Modifier.width(120.dp))
-                    Spacer(Modifier.weight(1f))
-                    HeaderMenuButton(Modifier, chipH, user, photo, onModes, onKhata, onScan, onMeasure, onHistory, onAccount)
-                    if (showSwap) { Spacer(Modifier.width(side)); swapButton() }
-                }
-            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 nameLabel(Modifier.width(120.dp))
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.width(column), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(side)) {
@@ -1264,13 +1271,8 @@ private fun TopRow(
                 val stripW = (rowW - nameW - 36.dp - gap * 2).coerceAtLeast(0.dp)
                 nameLabel(Modifier.width(nameW))
                 Spacer(Modifier.weight(1f))
-                if (WhiteLook.on) {
-                    // v0.1.363: the simple light look keeps only the name and the three-dot menu
-                    HeaderMenuButton(Modifier, chipH, user, photo, onModes, onKhata, onScan, onMeasure, onHistory, onAccount)
-                } else {
-                    MoreSlot(Modifier.align(Alignment.CenterVertically).padding(end = 6.dp).size(minOf(34.dp, chipH)), onClick = onModes)
-                    iconChip(Modifier.width(stripW))
-                }
+                MoreSlot(Modifier.align(Alignment.CenterVertically).padding(end = 6.dp).size(minOf(34.dp, chipH)), onClick = onModes)
+                iconChip(Modifier.width(stripW))
             }
         }
     }

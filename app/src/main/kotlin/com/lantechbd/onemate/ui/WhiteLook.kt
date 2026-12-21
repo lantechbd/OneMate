@@ -42,6 +42,8 @@ internal object WhiteLook {
     val SignInk = Color(0xFFB86E00)
     /** Small second-function labels in the corner of a key. */
     val CornerGrey = Color(0xFF8A8F98)
+    /** v0.1.364: the thin lines of the expanded Scientific keyboard. */
+    val ExpandLine = Color(0xFF9AA0AA)
     /** The word of the open page in the top row, and the other page words. */
     val PageOpen = Color(0xFF16181C)
     val PageOther = Color(0xFF8A8F98)

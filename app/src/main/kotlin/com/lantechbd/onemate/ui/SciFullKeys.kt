@@ -344,7 +344,8 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             BasicText(
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = cornerTop(), end = cornerEnd()),
-                style = TextStyle(color = cornerInk, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                // v0.1.364: smaller and lighter in the simple light look, so it does not crowd the main label
+                style = TextStyle(color = cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -417,7 +418,7 @@ private object BoxScope2 {
 
     @Composable
     fun cornerWord(text: String) {
-        BasicText(text, maxLines = 1, style = TextStyle(color = solidAmber(UiSettings.shownDark, true), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(text, maxLines = 1, style = TextStyle(color = solidAmber(UiSettings.shownDark, true), fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 

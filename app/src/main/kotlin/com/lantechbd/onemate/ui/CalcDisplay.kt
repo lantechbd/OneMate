@@ -421,14 +421,16 @@ BasicText(
                             }
                         else Modifier.pointerInput(fullValue, tagPick) {
                             // A finished result: tap shows its full value. Nothing typed yet: tap offers Paste when the clipboard holds text
+                            // v0.1.364: a plain tap no longer offers Paste; hold the 0 for one second to get it
                             detectTapGestures(
                                 onTap = { pos ->
                                     if (tagPick) Toast.makeText(context, t("Tap a number in the line above", "উপরের লাইনের কোনো সংখ্যায় চাপ দিন"), Toast.LENGTH_SHORT).show()
                                     else if (fullValue != null) Toast.makeText(context, fullValue, Toast.LENGTH_LONG).show()
-                                    else PasteUi.open(context, true) { text -> onPasteText(text) }
                                 },
                             )
-                        },
+                        }.then(
+                            if (!tagPick && fullValue == null) Modifier.holdOneSecond { PasteUi.open(context, true) { text -> onPasteText(text) } } else Modifier,
+                        ),
                     ),
             )
 }
@@ -1400,6 +1402,25 @@ private fun CheckPanel(check: CheckState, onClose: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * v0.1.364: calls [onHold] when a finger stays on the same place for one second (no move, no lift). A shorter touch does
+ * nothing here, so a plain tap on the empty 0 never opens the Paste chip by itself.
+ */
+internal fun Modifier.holdOneSecond(onHold: () -> Unit): Modifier = pointerInput(Unit) {
+    androidx.compose.foundation.gestures.awaitEachGesture {
+        androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+        var held = true
+        withTimeoutOrNull(1000L) {
+            androidx.compose.foundation.gestures.waitForUpOrCancellation()
+            held = false
+        }
+        if (held) {
+            onHold()
+            androidx.compose.foundation.gestures.waitForUpOrCancellation()
         }
     }
 }
