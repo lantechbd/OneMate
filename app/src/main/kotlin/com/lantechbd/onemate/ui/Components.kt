@@ -130,10 +130,8 @@ fun RowScope.CircleKey(
     // A style with rectangular keys fills the whole cell; the round styles keep the circle
     val roundLook = look.classic || look.round
     // Every key is round in one-hand mode, the equals key included
-    // v0.1.363: the simple light look has square keys with slightly rounded corners (sample Q1), the equals key included
-    val squareLook = WhiteLook.on
-    val keyShape = if (squareLook) RoundedCornerShape(9.dp)
-    else if (!roundLook && !oneHandMode) RoundedCornerShape(look.radius.dp)
+    // v0.1.363.1: the number and operator keys stay round in the simple light look; only the equals key is a rounded rectangle
+    val keyShape = if (!roundLook && !oneHandMode) RoundedCornerShape(look.radius.dp)
     else if (rounded && !oneHandMode) RoundedCornerShape(18.dp) else RoundedCornerShape(50)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -159,7 +157,7 @@ fun RowScope.CircleKey(
                 if (rounded && !oneHandMode) Modifier.fillMaxWidth().height(KeyHeight * UiSettings.keyScale * LocalKeyBoost.current)
                 // One-hand mode: the cell is narrower than the key, so the circle takes the cell width (always round)
                 else if (oneHandMode) Modifier.fillMaxWidth().aspectRatio(1f)
-                else if (!roundLook || squareLook) Modifier.height(KeyHeight * UiSettings.keyScale * LocalKeyBoost.current).fillMaxWidth()
+                else if (!roundLook) Modifier.height(KeyHeight * UiSettings.keyScale * LocalKeyBoost.current).fillMaxWidth()
                 else Modifier.height(KeyHeight * UiSettings.keyScale * LocalKeyBoost.current).widthIn(max = KeyHeight * UiSettings.keyScale * LocalKeyBoost.current).fillMaxWidth()
             )
                 .graphicsLayer { scaleX = scale; scaleY = scale }
