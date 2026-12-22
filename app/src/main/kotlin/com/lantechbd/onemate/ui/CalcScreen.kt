@@ -339,6 +339,9 @@ fun CalcContent(
     var removeAsk by remember { mutableStateOf<Long?>(null) }
     // False while the keypad is folded away to read the history
     var keypadShown by rememberSaveable { mutableStateOf(true) }
+    // v0.1.394.1: a double tap brings everything back to the standard layout: keys shown again (folded away by the dot right of
+    // the 0), standard key size, no one-hand keyboard
+    val resetLayout: () -> Unit = { keypadShown = true; ConvUi.resetKeys(context) }
     var showMemory by remember { mutableStateOf(false) }
     // Scientific mode: the function panel can be folded; its arrow is drawn outside the block, so the screen needs the block's place
     var sciPanelShown by rememberSaveable { mutableStateOf(true) }
@@ -521,7 +524,7 @@ fun CalcContent(
             Box(
                 Modifier.weight(1f).fillMaxWidth().onSizeChanged { displayH = it.height / density }
                     // Double tap on any empty place of the display: back to the standard key size
-                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { ConvUi.resetKeys(context) }) },
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { resetLayout() }) },
             ) {
             // Full-screen Scientific: a smaller big number and a thin gap above the box, so the typed line stays visible
             androidx.compose.runtime.CompositionLocalProvider(LocalTagPick provides false, LocalBigFontScale provides (if (UiSettings.sci && SciUi.full) 0.72f else 1f)) {
@@ -625,7 +628,7 @@ fun CalcContent(
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { Toast.makeText(context, t("Drag this hand up to make the keys bigger. Double tap: standard size.", "কিবোর্ড বড় করতে হাতটি উপরে টানুন। দুইবার চাপ দিলে আগের মাপ।"), Toast.LENGTH_SHORT).show() },
-                            onDoubleTap = { ConvUi.resetKeys(context) },
+                            onDoubleTap = { resetLayout() },
                         )
                     },
                 contentAlignment = Alignment.Center,
@@ -675,7 +678,7 @@ fun CalcContent(
                         Box(
                             Modifier.fillMaxWidth()
                                 // Empty space around the keys takes a double tap: back to the standard layout and size.
-                                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { ConvUi.resetKeys(context) }) }
+                                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { resetLayout() }) }
                         ) {
                             Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth().wrapContentHeight(unbounded = true).keyPage()) {
                                 if (UiSettings.sci) SciKeypad(
