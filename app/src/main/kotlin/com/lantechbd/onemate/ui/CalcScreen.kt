@@ -575,11 +575,13 @@ fun CalcContent(
             }
             // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result
             // v0.1.369: simple light look: the top dashed line, 6 dp under the menu row
-            if (WhiteLook.on && UiSettings.sci && SciUi.full && !landscape && !Features.expandWordRow) {
+            // v0.1.371: the same two lines on Basic, Convert and the small Scientific keypad (sample E35)
+            if (WhiteLook.on && !landscape && (!(UiSettings.sci && SciUi.full) || !Features.expandWordRow)) {
                 ExpandDashLine(Modifier.align(Alignment.TopStart))
                 // The lower line: 6 dp above the keys, the foot of the big number 6 dp above it. (The line of v0.1.364 stood in a
                 // box without height and was never drawn; this one is drawn inside the display box.)
-                ExpandDashLine(Modifier.align(Alignment.BottomStart).offset(y = 2.dp))
+                // Basic and Convert: their keys start 2 dp under this box (the Scientific keypads 8 dp), so the line stands 4 dp inside it
+                if (keypadShown) ExpandDashLine(Modifier.align(Alignment.BottomStart).offset(y = if (UiSettings.sci) 2.dp else (-4).dp))
             }
             // v0.1.369: simple light look: the sign stands lower, its foot level with the foot of the big number
             val lowSign = WhiteLook.on && !Features.expandWordRow
@@ -587,6 +589,8 @@ fun CalcContent(
                 Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = if (lowSign) 3.6.dp else 4.dp).size(44.dp, if (lowSign) 30.dp else 44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false; SciUi.inv = false },
                 contentAlignment = if (lowSign) Alignment.BottomStart else Alignment.CenterStart,
             ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
+            // v0.1.371: simple light look: the amber edge dots are not drawn (they stood on the lower line); their touch areas still work
+            val edgeInk = if (WhiteLook.on) Color.Transparent else GColors.Amber
             // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
             // v0.1.364: the compact Scientific keyboard has no such dot any more (it folded the whole keypad away)
             // v0.1.369: nor has the expanded keyboard of the simple light look (the amber dot right of the 0)
@@ -595,7 +599,7 @@ fun CalcContent(
                     .clip(RoundedCornerShape(12.dp)).clickable { keypadShown = !keypadShown },
                 contentAlignment = Alignment.Center,
             ) {
-                EdgeDot(GColors.Amber)
+                EdgeDot(edgeInk)
             }
             // Pointing hand above the arrow: drag it up to enlarge the keys (never below the standard size). Dragging up in
             // one-hand mode first goes back to the full keyboard. Double tap resets everything.
@@ -625,7 +629,7 @@ fun CalcContent(
                 Box(
                     Modifier.size(width = 40.dp, height = 34.dp),
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(GColors.Amber) }
+                ) { EdgeDot(edgeInk) }
             }
             // Right-hand key: the keyboard moves to the right side (thumb side) and gets smaller; tap again to go back.
             if (keypadShown && !UiSettings.sci) {
@@ -635,7 +639,7 @@ fun CalcContent(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { toggleHand(HandSide.RIGHT) },
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+                ) { EdgeDot(if (WhiteLook.on) Color.Transparent else if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
             }
             // Left-hand key (left side, same size): the keyboard moves to the left side; tap again to go back.
             if (keypadShown && !UiSettings.sci) {
@@ -645,7 +649,7 @@ fun CalcContent(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { toggleHand(HandSide.LEFT) },
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+                ) { EdgeDot(if (WhiteLook.on) Color.Transparent else if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
             }
             }
             // Gap between the big result and the keys
