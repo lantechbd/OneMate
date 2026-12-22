@@ -441,7 +441,8 @@ internal fun pressSciKey(
     when {
         key.stat != null -> {
             if (long) {
-                if (key.info != null) Toast.makeText(context, key.info, Toast.LENGTH_SHORT).show()
+                // v0.1.387 (sample E108-B): the note shows in the pill with copy and close, not as a short message
+                if (key.info != null) InfoPill.show(key.info)
             } else {
                 val value = StatMemory.value(key.stat)
                 if (value != null) onAction(CalcAction.Const(value.toExpressionText()))
@@ -454,7 +455,7 @@ internal fun pressSciKey(
         key.tool != null -> if (!long) onTool(key.tool)
         variable != null && long -> {
             val v = state.vars[variable]
-            Toast.makeText(context, variable + " = " + (if (v == null) "0" else NumberFormat.format(v, true)), Toast.LENGTH_SHORT).show()
+            InfoPill.show(variable + " = " + (if (v == null) "0" else NumberFormat.format(v, true)))
         }
         useAlt && key.alt != null && key.altAction != null -> {
             onAction(key.altAction)
@@ -463,7 +464,7 @@ internal fun pressSciKey(
             }
             if (!long) clearInv()
         }
-        long && key.info != null -> Toast.makeText(context, key.info, Toast.LENGTH_SHORT).show()
+        long && key.info != null -> InfoPill.show(key.info)
         !long -> {
             onAction(key.action)
             if (variable != null && state.storeArmed) Toast.makeText(context, t("Stored in ", "জমা হলো: ") + variable, Toast.LENGTH_SHORT).show()
@@ -488,6 +489,8 @@ internal fun SciKeypad(
     // v0.1.281: the full-screen (Expand) keyboard is the one-page keyboard with two functions on every key
     // v0.1.358.1: the whole app is one text-selection area; a key that is held must not start selecting its label
     androidx.compose.foundation.text.selection.DisableSelection {
+        // v0.1.387: the value pill of a key held for 2 s (both keyboards)
+        InfoPillHost()
         if (full) SciFullKeypad(state, onAction, onMemory, tools, onTool)
         else SciSmallKeypad(state, onAction, onMemory, tools, panelShown, onPanelBounds, onTool, onMore, onPageState, onExpand, full)
     }
@@ -748,9 +751,11 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
             .then(if (k1Edge != null) Modifier.drawBehind { drawRoundRect(k1Edge, Offset(0f, 2.dp.toPx()), size, androidx.compose.ui.geometry.CornerRadius(if (k1!!.code.startsWith("B")) 9.dp.toPx() else 7.dp.toPx())) } else Modifier)
             .clip(shape)
             .background(KeyStyles.sciFill(look, on, tint))
-            .combinedClickable(
-                onClick = { keyTap(view); onKey(key, false) },
-                onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); onKey(key, true) },
+            // v0.1.387: tap = the key; held 1 s = its second function; held 2 s or more = its value in the pill (as on the expanded keyboard)
+            .holdKey(
+                onTap = { keyTap(view); onKey(key, false) },
+                onHold = if ((key.alt != null && key.altAction != null) || key.info == null) ({ onKey(key, true) }) else null,
+                onLongHold = key.info?.let { info -> { InfoPill.show(info) } },
             ),
         contentAlignment = Alignment.Center,
     ) {

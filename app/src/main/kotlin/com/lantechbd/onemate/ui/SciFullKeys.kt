@@ -274,7 +274,7 @@ private fun labelSize(label: String): TextUnit = if (label.length >= 5) 9.7.sp e
  * A hold on a key without that handler does nothing when a longer one exists, otherwise it counts as a tap. Moving the finger cancels.
  */
 @Composable
-private fun Modifier.holdKey(onTap: () -> Unit, onHold: (() -> Unit)?, onLongHold: (() -> Unit)?): Modifier {
+internal fun Modifier.holdKey(onTap: () -> Unit, onHold: (() -> Unit)?, onLongHold: (() -> Unit)?): Modifier {
     val view = LocalView.current
     val tapNow by rememberUpdatedState(onTap)
     val holdNow by rememberUpdatedState(onHold)
@@ -288,7 +288,7 @@ private fun Modifier.holdKey(onTap: () -> Unit, onHold: (() -> Unit)?, onLongHol
             var result = 0 // 1 = finger lifted, 2 = finger moved away
             while (result == 0) {
                 val usedMs = (System.nanoTime() - startNs) / 1_000_000L
-                val wait = if (!oneBuzz) 1000L - usedMs else if (!threeBuzz) 3000L - usedMs else 60_000L
+                val wait = if (!oneBuzz) 1000L - usedMs else if (!threeBuzz) 2000L - usedMs else 60_000L
                 val event = withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
                 if (event == null) {
                     if (!oneBuzz) { oneBuzz = true; if (holdNow != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
@@ -304,9 +304,10 @@ private fun Modifier.holdKey(onTap: () -> Unit, onHold: (() -> Unit)?, onLongHol
                 val long = longNow
                 val hold = holdNow
                 when {
-                    ms >= 3000L && long != null -> long()
+                    // v0.1.387: the value comes after 2 s (was 3 s)
+                    ms >= 2000L && long != null -> long()
                     ms >= 1000L && hold != null -> hold()
-                    // Held between 1 s and 3 s on a key that has only a note: nothing happens (the note needs 3 s)
+                    // Held between 1 s and 2 s on a key that has only a note: nothing happens (the note needs 2 s)
                     ms >= 1000L && long != null -> Unit
                     else -> tapNow()
                 }

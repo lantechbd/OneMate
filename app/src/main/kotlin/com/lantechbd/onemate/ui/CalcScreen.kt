@@ -790,6 +790,14 @@ fun CalcContent(
             val keysMid = with(marksDensity) { (44.5.dp.toPx() + (panelBounds.height - 8.dp.toPx())) / 2f }
             val marksH = with(marksDensity) { (14.dp + 11.dp * (sciPageCount - 1)).toPx() }
             val marksY = (panelBounds.top - rootOrigin.y + keysMid - marksH / 2f).roundToInt()
+            // v0.1.387 (sample E109-B2): the light look shows a thin track with a moving part in the soft blue of the equals key
+            val marksTotal = 14.dp + 11.dp * (sciPageCount - 1)
+            if (WhiteLook.on) Box(
+                Modifier.offset { IntOffset(marksX, marksY) }.size(width = 6.dp, height = marksTotal).clip(CircleShape).background(Color(0xFFECEEF1)),
+            ) {
+                val seg = marksTotal / sciPageCount
+                Box(Modifier.offset(y = seg * sciPage.coerceIn(0, sciPageCount - 1)).size(width = 6.dp, height = seg).clip(CircleShape).background(WhiteLook.EqSoft))
+            } else
             Column(Modifier.offset { IntOffset(marksX, marksY) }, verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 for (i in 0 until sciPageCount) {
                     Box(

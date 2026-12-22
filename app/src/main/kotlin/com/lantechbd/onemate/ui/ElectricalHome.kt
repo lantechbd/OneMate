@@ -845,7 +845,7 @@ internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            BasicText(t("Choose a page", "পেজ বেছে নিন"), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp), style = label(12, GColors.TextSecondary, FontWeight.Bold))
+            // v0.1.387 (sample E106): no "Choose a page" title; the 14 dp padding is the same on all four sides
             val icons = mapOf(
                 "basic" to listOf("M5 12h14", "M12 5v14"),
                 "sci" to listOf("M3 13l4 6 5-14h9"),
