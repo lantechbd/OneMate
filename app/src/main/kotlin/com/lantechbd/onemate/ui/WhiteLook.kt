@@ -35,7 +35,8 @@ internal object WhiteLook {
     /** SHIFT while it is on (v0.1.369). */
     val BlueDeep = Color(0xFF2F6FDB)
     /** Soft tint of the function keys of Scientific and Expand. */
-    val Fn = Color(0xFFE6E9F0)
+    // v0.1.373: white like the small keys of Basic (was the blue-grey E6E9F0; samples E39, E41)
+    val Fn = Color(0xFFFFFFFE)
     /** A function key that is switched on (Norm, Fix, ENG, STO). */
     val FnOn = Color(0xFFCBD5F3)
     /** AC, backspace (and CE on Expand). */
@@ -45,12 +46,14 @@ internal object WhiteLook {
     /** Small second-function labels in the corner of a key. */
     val CornerGrey = Color(0xFF8A8F98)
     /** v0.1.364: the thin lines of the expanded Scientific keyboard. */
-    val ExpandLine = Color(0xFF9AA0AA)
+    // v0.1.373: half as strong (was 9AA0AA; sample E38)
+    val ExpandLine = Color(0xFFC7CBD1)
     /** The word of the open page in the top row, and the other page words. */
     val PageOpen = Color(0xFF16181C)
     val PageOther = Color(0xFF8A8F98)
     /** DEG / RAD / GRAD, INV, S-D and Expand boxes of the Scientific strip. */
-    val Chip = Color(0xFFE6E9F0)
+    // v0.1.373: white (sample E40)
+    val Chip = Color(0xFFFFFFFE)
     /** The bright amber (kept for the few places that still use it). */
     val Amber = Color(0xFFFFB020)
     val Digit = Color(0xFF25272C)

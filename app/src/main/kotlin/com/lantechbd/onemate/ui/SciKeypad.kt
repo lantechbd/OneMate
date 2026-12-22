@@ -554,14 +554,16 @@ private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, 
             val selected = angle == unit
             Box(
                 modifier = Modifier.weight(1f).height(if (k1) h - 4.dp else h - 6.dp).clip(RoundedCornerShape(if (k1) 99.dp else 16.dp))
-                    .background(if (selected) (if (k1) K1.design.accent else if (WhiteLook.on) WhiteLook.Num else GColors.Amber) else Color.Transparent)
+                    // v0.1.373: simple light look: no box behind the unit that is on; its word is blue with a short blue line under it (sample E40, choice 3)
+                    .background(if (selected) (if (k1) K1.design.accent else if (WhiteLook.on) Color.Transparent else GColors.Amber) else Color.Transparent)
                     .clickable { onChange(unit) },
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
                     label, maxLines = 1,
-                    style = TextStyle(color = if (selected) (if (k1) Color.White else GColors.Ink) else (if (k1) Color(0xFF6C727C) else GColors.TextSecondary), fontSize = fs, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    style = TextStyle(color = if (selected) (if (k1) Color.White else if (WhiteLook.on) WhiteLook.Blue else GColors.Ink) else (if (k1) Color(0xFF6C727C) else GColors.TextSecondary), fontSize = fs, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                 )
+                if (selected && WhiteLook.on && !k1) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.5.dp).width((label.length * 8).dp).height(1.5.dp).clip(RoundedCornerShape(1.dp)).background(WhiteLook.Blue))
             }
         }
     }

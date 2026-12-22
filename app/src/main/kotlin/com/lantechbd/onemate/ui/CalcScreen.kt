@@ -581,7 +581,9 @@ fun CalcContent(
                 // The lower line: 6 dp above the keys, the foot of the big number 6 dp above it. (The line of v0.1.364 stood in a
                 // box without height and was never drawn; this one is drawn inside the display box.)
                 // Basic and Convert: their keys start 2 dp under this box (the Scientific keypads 8 dp), so the line stands 4 dp inside it
-                if (keypadShown) ExpandDashLine(Modifier.align(Alignment.BottomStart).offset(y = if (UiSettings.sci) 2.dp else (-4).dp))
+                // v0.1.373: on Basic, Convert and the small Scientific keypad the gap between the 0 and the keys is shared 3 : 2 (three parts above
+                // the line, two under it; sample E37): 8 dp above the keys of Basic and Convert, 9.5 dp above the Scientific strip
+                if (keypadShown) ExpandDashLine(Modifier.align(Alignment.BottomStart).offset(y = if (UiSettings.sci && SciUi.full) 2.dp else if (UiSettings.sci) (-0.5).dp else (-6).dp))
             }
             // v0.1.369: simple light look: the sign stands lower, its foot level with the foot of the big number
             val lowSign = WhiteLook.on && !Features.expandWordRow
