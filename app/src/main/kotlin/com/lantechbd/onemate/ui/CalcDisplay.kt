@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.StartOffset
@@ -1411,16 +1414,16 @@ private fun CheckPanel(check: CheckState, onClose: () -> Unit) {
  * nothing here, so a plain tap on the empty 0 never opens the Paste chip by itself.
  */
 internal fun Modifier.holdOneSecond(onHold: () -> Unit): Modifier = pointerInput(Unit) {
-    androidx.compose.foundation.gestures.awaitEachGesture {
-        androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
         var held = true
         withTimeoutOrNull(1000L) {
-            androidx.compose.foundation.gestures.waitForUpOrCancellation()
+            waitForUpOrCancellation()
             held = false
         }
         if (held) {
             onHold()
-            androidx.compose.foundation.gestures.waitForUpOrCancellation()
+            waitForUpOrCancellation()
         }
     }
 }
