@@ -344,8 +344,16 @@ private fun ConvKeyBox(
             .clickable(interactionSource = interaction, indication = null) { keyTap(view); onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) SvgIcon(icon, 24.dp, ink, 2f)
-        else BasicText(label, style = TextStyle(color = ink, fontSize = size.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        // v0.1.376 (sample E52): simple light look: thinner lines, Medium words and a small open arrow after a unit name
+        if (icon != null) SvgIcon(icon, 24.dp, ink, if (WhiteLook.on) 1.4f else 2f)
+        else if (WhiteLook.on && label.endsWith(" ▾")) BasicText(
+            buildAnnotatedString {
+                append(label.removeSuffix(" ▾"))
+                withStyle(SpanStyle(fontSize = (size * 0.5f).sp)) { append("  ▾") }
+            },
+            style = TextStyle(color = ink, fontSize = size.sp, fontWeight = FontWeight.Medium), maxLines = 1,
+        )
+        else BasicText(label, style = TextStyle(color = ink, fontSize = size.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold), maxLines = 1)
     }
 }
 
