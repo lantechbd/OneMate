@@ -24,7 +24,16 @@ private enum class Tag { NEEDED, GOOD, OPTION, NO, OLD, MOTOR }
 
 @Composable
 private fun TagChip(tag: Tag) {
-    val (text, bg, fg) = when (tag) {
+    // v0.1.382 (sample E92): soft colours in the simple light look
+    val light = WhiteLook.on
+    val (text, bg, fg) = if (light) when (tag) {
+        Tag.NEEDED -> Triple(t("NEEDED", "দরকার"), Color(0xFFEAF1FE), Color(0xFF2F6FDB))
+        Tag.GOOD -> Triple(t("GOOD CHOICE", "ভালো বিকল্প"), Color(0xFFE9F6EC), Color(0xFF1E8E3E))
+        Tag.OPTION -> Triple(t("OPTION", "ঐচ্ছিক"), Color(0xFFFFF3E0), Color(0xFFB86200))
+        Tag.NO -> Triple(t("NOT NEEDED", "লাগবে না"), Color(0xFFF1F3F6), Color(0xFF6B7079))
+        Tag.OLD -> Triple(t("OLD · AVOID", "পুরনো · এড়ান"), Color(0xFFFDECEA), Color(0xFFD93025))
+        Tag.MOTOR -> Triple(t("MOTORS ONLY", "শুধু মোটরে"), Color(0xFFFDECEA), Color(0xFFD93025))
+    } else when (tag) {
         Tag.NEEDED -> Triple(t("NEEDED", "দরকার"), Color(0xFF1F3A2A), Color(0xFF5ED08A))
         Tag.GOOD -> Triple(t("GOOD CHOICE", "ভালো বিকল্প"), Color(0xFF1F3A2A), Color(0xFF5ED08A))
         Tag.OPTION -> Triple(t("OPTION", "ঐচ্ছিক"), Color(0xFF2A2A2A), Color(0xFF9A9A9A))
@@ -32,7 +41,7 @@ private fun TagChip(tag: Tag) {
         Tag.OLD -> Triple(t("OLD · AVOID", "পুরনো · এড়ান"), Color(0xFF3A1614), Color(0xFFFF8A80))
         Tag.MOTOR -> Triple(t("MOTORS ONLY", "শুধু মোটরে"), Color(0xFF3A1614), Color(0xFFFF8A80))
     }
-    BasicText(text, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp), style = slabel(10, fg, FontWeight.SemiBold))
+    BasicText(text, maxLines = 1, softWrap = false, modifier = Modifier.clip(RoundedCornerShape(if (light) 6.dp else 8.dp)).background(bg).padding(horizontal = if (light) 6.dp else 8.dp, vertical = if (light) 3.dp else 2.dp), style = slabel(if (light) 9 else 10, fg, if (light) FontWeight.Bold else FontWeight.SemiBold))
 }
 
 @Composable

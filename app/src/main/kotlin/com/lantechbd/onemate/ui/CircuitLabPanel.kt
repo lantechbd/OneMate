@@ -123,6 +123,23 @@ internal fun SectionHead(number: String, title: String, end: (@Composable () -> 
         onDispose { sink.marks.remove(mark) }
     }
     // v0.1.279.8: on the plain Light look every heading is a full-width blue bar with a white title (design F)
+    // v0.1.382 (samples E87 to E92): the simple light look has a soft blue number and a dark title, no bar
+    if (WhiteLook.on) {
+        Row(
+            Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(start = 2.dp, top = 18.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFE3ECFD)), contentAlignment = Alignment.Center) {
+                BasicText(shown, style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+            }
+            BasicText(title, style = TextStyle(color = Color(0xFF22252B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            if (end != null) {
+                Spacer(Modifier.weight(1f))
+                end()
+            }
+        }
+        return
+    }
     val bar = GColors.PlainLightTool
     Row(
         Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(top = 16.dp, bottom = 4.dp)

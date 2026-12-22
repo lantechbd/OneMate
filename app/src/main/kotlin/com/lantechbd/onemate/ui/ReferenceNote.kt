@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -66,6 +68,24 @@ internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graph
 /** The same note as a small card below the advice steps (not foldable, so it cannot be hidden). */
 @Composable
 internal fun ReferenceNoteCard() {
+    if (WhiteLook.on) {
+        // v0.1.382 (sample E92): one short line; a tap opens the full text and a second tap folds it again
+        var open by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(horizontal = 4.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 15.dp, GColors.Amber, 2f)
+                BasicText(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFB86200), fontWeight = FontWeight.Medium)) { append(t("Reference only", "শুধু রেফারেন্সের জন্য")) }
+                        if (!open) withStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFF8A9099))) { append(t(" · general guidance, not professional advice. Tap to read.", " · সাধারণ ধারণা, পেশাদার পরামর্শ নয়। পড়তে চাপুন।")) }
+                    },
+                    style = slabel(11, Color(0xFF8A9099)),
+                )
+            }
+            if (open) BasicText(t(referenceEn(), referenceBn()), modifier = Modifier.padding(top = 4.dp), style = slabel(11, GColors.TextSecondary))
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

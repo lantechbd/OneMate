@@ -222,7 +222,42 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val tight = screenDp < 350
     val veryTight = screenDp < 310
-    if (compactRow) {
+    if (compactRow && WhiteLook.on) {
+        // v0.1.382 (samples E87 to E90): the open tool's name in a soft blue chip on the left; the warning, the export and the
+        // four squares of the tool list together in one light box on the right (no "More" word)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.widthIn(min = 72.dp, max = 210.dp).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFFE3ECFD))
+                    .clickable { onPicker(true) }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (omega) BasicText("Ω", style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                BasicText(
+                    titles.getOrElse(selected) { "" }, modifier = Modifier.weight(1f, fill = false), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            val divider: @Composable () -> Unit = { Box(Modifier.width(1.dp).height(16.dp).background(Color(0xFFE3E6EA))) }
+            Row(
+                Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFFFBFBFC)).padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RefNoteIcon(cell = true)
+                if (onExport != null) {
+                    divider()
+                    Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onExport), contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, GColors.Amber, 2f)
+                    }
+                }
+                divider()
+                Box(Modifier.size(width = 38.dp, height = 36.dp).clickable { onPicker(true) }, contentAlignment = Alignment.Center) {
+                    SvgIcon(listOf("M4 3h7v8H4z", "M13 3h7v8h-7z", "M4 13h7v8H4z", "M13 13h7v8h-7z"), 19.dp, Color(0xFF4A4F59), 1.4f)
+                }
+            }
+        }
+    } else if (compactRow) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val box = RoundedCornerShape(14.dp)
             // The name box takes the free room; a long name gets an ellipsis

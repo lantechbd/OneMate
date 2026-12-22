@@ -75,6 +75,20 @@ internal fun slabel(size: Int, color: Color, weight: FontWeight = FontWeight.Nor
 /** A red line above the page when the voltage is above 50 V. */
 @Composable
 internal fun OverVoltBanner() {
+    if (WhiteLook.on) {
+        // v0.1.382 (sample E87): a soft red card with a lightning mark
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDF1F0)).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SvgIcon(listOf("M13 2L4 14h7l-1 8 9-12h-7z"), 18.dp, Color(0xFFD93025), 1.8f)
+            BasicText(
+                t("Above 50 V. Shock danger. Switch off the supply before you touch the circuit.", "৫০ ভোল্টের উপরে। শকের ঝুঁকি আছে। সার্কিট ধরার আগে সাপ্লাই বন্ধ করুন।"),
+                modifier = Modifier.weight(1f), style = slabel(13, Color(0xFFA12A22), FontWeight.Medium),
+            )
+        }
+        return
+    }
     BasicText(
         t("Above 50 V. Shock danger. Switch off the supply before you touch the circuit.", "৫০ ভোল্টের উপরে। শকের ঝুঁকি আছে। সার্কিট ধরার আগে সাপ্লাই বন্ধ করুন।"),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (UiSettings.shownDark) Color(0xFF3A1614) else Color(0xFFFDE7E4)).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -86,9 +100,11 @@ internal fun OverVoltBanner() {
 internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     BasicText(
         text,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick)
+        // v0.1.382: soft blue when chosen in the simple light look
+        modifier = Modifier.clip(RoundedCornerShape(if (WhiteLook.on) 14.dp else 10.dp))
+            .background(if (WhiteLook.on) (if (on) Color(0xFFE3ECFD) else Color(0xFFF1F3F6)) else if (on) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
-        style = slabel(13, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold),
+        style = slabel(if (WhiteLook.on) 12 else 13, if (WhiteLook.on) (if (on) Color(0xFF2F6FDB) else Color(0xFF4A4F59)) else if (on) GColors.Ink else GColors.TextPrimary, if (WhiteLook.on && !on) FontWeight.Medium else FontWeight.SemiBold),
     )
 }
 
@@ -113,6 +129,15 @@ internal fun NumBox(value: Double, unit: String, key: String, edit: LabEdit, min
 
 @Composable
 internal fun Cell(name: String, value: String, note: String, good: Boolean, modifier: Modifier) {
+    if (WhiteLook.on) {
+        // v0.1.382 (sample E92): a white box; the value green for GOOD, dark amber for NOT BELOW
+        Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color.White).padding(horizontal = 9.dp, vertical = 6.dp)) {
+            BasicText(name, style = slabel(10, Color(0xFF8A9099)))
+            BasicText(value, maxLines = 1, style = slabel(14, if (good) Color(0xFF1E8E3E) else Color(0xFFB86200), FontWeight.SemiBold))
+            if (note.isNotEmpty()) BasicText(note, maxLines = 1, style = slabel(9, Color(0xFFA3A8B1)))
+        }
+        return
+    }
     Row(modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Surface)) {
         Box(Modifier.width(3.dp).height(46.dp).background(if (good) GoodGreen else RedText))
         Column(Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
@@ -127,7 +152,7 @@ internal fun Cell(name: String, value: String, note: String, good: Boolean, modi
 @Composable
 internal fun SubCard(title: String, key: String, safe: SafeState, content: @Composable () -> Unit) {
     val shut = safe.folded[key] == true
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (WhiteLook.on) 14.dp else 12.dp)).background(if (WhiteLook.on) Color(0xFFF3F5F9) else GColors.SurfaceHigh).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut },
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
@@ -142,6 +167,13 @@ internal fun SubCard(title: String, key: String, safe: SafeState, content: @Comp
 /** v0.1.254: the fold button of a card: a round-ended pill with a chevron (up while open, down while folded). */
 @Composable
 internal fun FoldMark(shut: Boolean) {
+    if (WhiteLook.on) {
+        // v0.1.382: a small grey chevron in the simple light look
+        Box(Modifier.padding(start = 8.dp).size(24.dp), contentAlignment = Alignment.Center) {
+            SvgIcon(listOf(if (shut) "M6 9l6 6 6-6" else "M6 15l6-6 6 6"), 14.dp, Color(0xFF8A9099), 2f)
+        }
+        return
+    }
     Box(
         Modifier.padding(start = 8.dp).size(width = 46.dp, height = 36.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface),
         contentAlignment = Alignment.Center,
@@ -153,6 +185,20 @@ internal fun FoldMark(shut: Boolean) {
 /** Two pill buttons, in the look of the home page chips, that fold away or open every card named in [keys]. */
 @Composable
 internal fun FoldBar(keys: List<String>, safe: SafeState) {
+    if (WhiteLook.on) {
+        // v0.1.382 (sample E92): two small blue words at the right instead of the two big buttons
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            listOf(true, false).forEachIndexed { i, hide ->
+                if (i == 1) BasicText(" · ", style = slabel(11, Color(0xFF8A9099)))
+                BasicText(
+                    if (hide) t("Hide all", "সব লুকান") else t("Show all", "সব দেখান"),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { keys.forEach { safe.folded[it] = hide } }.padding(horizontal = 4.dp, vertical = 4.dp),
+                    style = slabel(11, Color(0xFF2F6FDB), FontWeight.Medium),
+                )
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(true, false).forEach { hide ->
             Row(

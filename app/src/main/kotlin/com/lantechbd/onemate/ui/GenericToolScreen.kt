@@ -406,7 +406,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }))
+        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }), plainBack = WhiteLook.on)
         // v0.1.284: every medical calculator page carries the "not a medical device" note
         if (medical) MedicalNoteLine()
 
@@ -588,15 +588,16 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
                     // v0.1.250: wire, fuse, split of the power, supply size and the running cost of the Ohm page
                     if (hasResistor) {
-                        SectionHead("৭", t("Safe choices", "নিরাপদ বাছাই"))
+                        // v0.1.382: every step after the result picture is numbered in order, so a page that skips a step has no gap
+                        SectionHead(stepNo(stepAt++), t("Safe choices", "নিরাপদ বাছাই"))
                         SafeChoicesPanel(numbers[0]?.toDouble() ?: 0.0, numbers[1]?.toDouble() ?: 0.0, resWatts, resOhms, safe, labEdit)
                         ReferenceNoteCard()
-                        SectionHead("৮", t("Running cost", "চালানোর খরচ"))
+                        SectionHead(stepNo(stepAt++), t("Running cost", "চালানোর খরচ"))
                         CostPanel(resWatts, safe, labEdit)
-                        SectionHead("৯", t("Protection devices", "প্রোটেকশন ডিভাইস"))
+                        SectionHead(stepNo(stepAt++), t("Protection devices", "প্রোটেকশন ডিভাইস"))
                         ProtectionPanel(resWatts, numbers[1]?.toDouble() ?: 0.0, safe)
                         ReferenceNoteCard()
-                        SectionHead("১০", t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"))
+                        SectionHead(stepNo(stepAt++), t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"))
                         UpsPanel(resWatts, safe, labEdit)
                         ReferenceNoteCard()
                     }
