@@ -112,15 +112,15 @@ internal object KeyStyles {
     /** The colour of the equals sign. */
     fun eqInk(s: KeyStyle, pal: BarPal = BarPal.live()): Color = when {
         s.k1 != null -> s.k1.eq.ink
-        // Simple light look: a white sign on the blue key
-        charcoal(pal) -> Color.White
+        // Simple light look: a blue sign on the soft blue key (v0.1.386, sample E105)
+        charcoal(pal) -> WhiteLook.BlueDeep
         s.classic || s.eq == EqFill.RING -> pal.amber
         s.eq == EqFill.DARK -> pal.bg
         else -> pal.onAccent
     }
 
     /** Fill of the equals key as a caller should pass it to a key (for the ring look the dark key colour, as before). */
-    fun eqBase(s: KeyStyle, pal: BarPal = BarPal.live()): Color = if (charcoal(pal)) WhiteLook.Blue else if (s.classic || s.eq == EqFill.RING) pal.card else pal.amber
+    fun eqBase(s: KeyStyle, pal: BarPal = BarPal.live()): Color = if (charcoal(pal)) WhiteLook.EqSoft else if (s.classic || s.eq == EqFill.RING) pal.card else pal.amber
 
     /** True when the equals key is drawn with an amber ring. */
     fun eqRing(s: KeyStyle, pal: BarPal = BarPal.live()): Boolean = (s.classic || s.eq == EqFill.RING) && !charcoal(pal)
@@ -163,7 +163,7 @@ internal object KeyStyles {
             var w = when (role) {
                 KeyRole.DIGIT -> m.whiteSoft(shape).clip(shape).background(WhiteLook.Num)
                 KeyRole.OP -> m.clip(shape).background(WhiteLook.Op)
-                KeyRole.EQUALS -> m.blueGlow(shape).clip(shape).background(WhiteLook.Blue)
+                KeyRole.EQUALS -> m.whiteSoft(shape).clip(shape).background(WhiteLook.EqSoft)
             }
             if (pressed) w = w.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.10f)) }
             return w

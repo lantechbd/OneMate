@@ -1,6 +1,9 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -94,7 +97,7 @@ private const val BASIC_KEY_BOOST = 1.02f
 
 /** The twelve small editing keys of the Basic keypad: 3 rows of 4 rounded keys, each a button of its own. */
 @Composable
-internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools) {
+internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, state: CalcState? = null) {
     val view = androidx.compose.ui.platform.LocalView.current
     val rows = listOf(
         listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG),
@@ -111,7 +114,10 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
     val acInk = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
     val small = FaceSize(16, 25, 21, 22.dp)
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        rows.forEach { ids ->
+        // v0.1.386 (samples E99, E101-B, E103): the light look has its own first row: four squares, undo, redo,
+        // cursor left, cursor right and four squares again (the mode list), like the Convert page; no mouse key here
+        if (WhiteLook.on) BasicLightTopRow(onAction, state, shape, small)
+        (if (WhiteLook.on) rows.drop(1) else rows).forEach { ids ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ids.forEach { id ->
                     val act = fnAction(id, onAction, onMemory, tools)
@@ -147,6 +153,56 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
             }
         }
     }
+}
+
+/** Cursor arrows of the Basic light row (the same signs as the expanded Scientific keyboard). */
+private val BasicArrowLeft = listOf("M20 12H4", "M10 6l-6 6 6 6")
+private val BasicArrowRight = listOf("M4 12h16", "M14 6l6 6-6 6")
+
+/**
+ * First row of the Basic small keys in the light look. The two four-squares keys are as wide as the four-squares key
+ * of the Convert page (one seventh of the row after its four 7 dp gaps); the four keys between share the rest.
+ * Left: the page chooser; right: the mode list. The arrows move the cursor one sign; held, they keep moving.
+ */
+@Composable
+private fun BasicLightTopRow(onAction: (CalcAction) -> Unit, state: CalcState?, shape: androidx.compose.ui.graphics.Shape, small: FaceSize) {
+    val now by rememberUpdatedState(state)
+    val move: (Boolean) -> Unit = { right ->
+        now?.let { st -> onAction(CalcAction.SetCursor(com.lantechbd.onemate.engine.TextKeys.move(st.expression, st.cursor, right, false))) }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 8.dp
+        val side = (maxWidth - 7.dp * 4) / 7
+        val mid = (maxWidth - gap * 5 - side * 2) / 4
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            BasicLightKey(side, shape, onClick = { PageChooser.show() }) { SvgIcon(GridIcon, 25.dp, WhiteLook.SoftInk, 1.5f) }
+            BasicLightKey(mid, shape, onClick = { onAction(CalcAction.Undo) }) { FnFace(FnId.UNDO, small, inkColor = WhiteLook.SoftInk) }
+            BasicLightKey(mid, shape, onClick = { onAction(CalcAction.Redo) }) { FnFace(FnId.REDO, small, inkColor = WhiteLook.SoftInk) }
+            BasicLightKey(mid, shape, repeat = true, onClick = { move(false) }) { SvgIcon(BasicArrowLeft, 20.dp, WhiteLook.SoftInk, 1.4f) }
+            BasicLightKey(mid, shape, repeat = true, onClick = { move(true) }) { SvgIcon(BasicArrowRight, 20.dp, WhiteLook.SoftInk, 1.4f) }
+            BasicLightKey(side, shape, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(GridIcon, 25.dp, WhiteLook.SoftInk, 1.5f) }
+        }
+    }
+}
+
+/** One white key of [BasicLightTopRow]; with [repeat] a held key runs [onClick] again and again. */
+@Composable
+private fun BasicLightKey(width: Dp, shape: androidx.compose.ui.graphics.Shape, repeat: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val click by rememberUpdatedState(onClick)
+    LaunchedEffect(pressed) {
+        if (repeat && pressed) {
+            kotlinx.coroutines.delay(420)
+            while (true) { click(); kotlinx.coroutines.delay(70) }
+        }
+    }
+    Box(
+        Modifier.width(width).height(38.dp).whiteSoft(shape).clip(shape).background(if (pressed) WhiteLook.Op else WhiteLook.Num)
+            .clickable(interactionSource = interaction, indication = null) { keyTap(view); click() },
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 /** A row of four big keys. */

@@ -32,6 +32,8 @@ internal object WhiteLook {
     val Op = Color(0xFFE4E6EA)
     /** The equals key and every switched-on pill. */
     val Blue = Color(0xFF4D8DF7)
+    /** The equals key (v0.1.386, sample E105): the soft blue of the Next key, with a blue sign ([BlueDeep]). */
+    val EqSoft = Color(0xFFE3ECFD)
     /** SHIFT while it is on (v0.1.369). */
     val BlueDeep = Color(0xFF2F6FDB)
     /** Soft tint of the function keys of Scientific and Expand. */

@@ -304,7 +304,7 @@ internal fun FnGrid(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: (
         // v0.1.236: a move over these small keys no longer turns the page (the big keys below do that)
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth(), pageSpacing = 8.dp, userScrollEnabled = false) { p ->
             when (p % n) {
-                0 -> FnBasicPage(faces, onAction, onMemory, tools)
+                0 -> FnBasicPage(faces, onAction, onMemory, tools, state)
                 else -> ConvTop()
             }
         }
@@ -345,8 +345,9 @@ private fun ConvKeyBox(
         contentAlignment = Alignment.Center,
     ) {
         // v0.1.376 (sample E52): simple light look: thinner lines, Medium words and a small open arrow after a unit name
-        // v0.1.385 (sample E98.1): in the light look the four squares and the swap arrows match the Basic page keys
-        if (icon != null && WhiteLook.on && icon === MenuIcon) SvgIcon(LightGridIcon, 20.dp, ink, 1.5f)
+        // v0.1.385 (sample E98.1): in the light look the swap arrows match the Basic page keys
+        // v0.1.386 (sample E99): the four squares are the same as on the Scientific page (25 dp, stroke 1.5)
+        if (icon != null && WhiteLook.on && icon === MenuIcon) SvgIcon(GridIcon, 25.dp, ink, 1.5f)
         else if (icon != null && WhiteLook.on && icon === SwapIcon) SvgIcon(icon, 22.dp, ink, 1.4f)
         else if (icon != null) SvgIcon(icon, 24.dp, ink, if (WhiteLook.on) 1.4f else 2f)
         else if (WhiteLook.on && label.endsWith(" ▾")) BasicText(
@@ -465,13 +466,6 @@ private val ConvBackFill: Color get() = if (WhiteLook.on) WhiteLook.Num else Col
 private fun convRedInk(): Color = if (WhiteLook.on) WhiteLook.Red else Color.White
 
 private val MenuIcon = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
-/** The four squares of the light look: smaller squares with round corners and a wider gap, like the Basic page key (v0.1.385). */
-private val LightGridIcon = listOf(
-    "M4.2 5.2a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1z",
-    "M14.1 5.2a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1h-3.7a1 1 0 0 1-1-1z",
-    "M4.2 15.1a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1z",
-    "M14.1 15.1a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1h-3.7a1 1 0 0 1-1-1z",
-)
 
 /** A key of the Convert page whose width comes from [modifier] (a weight in a row). */
 @Composable

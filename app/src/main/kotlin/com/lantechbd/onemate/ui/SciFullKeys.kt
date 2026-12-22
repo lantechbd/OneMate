@@ -448,13 +448,13 @@ private fun RowScope.FullDigitKey(label: String, dark: Boolean, onClick: () -> U
 private fun RowScope.FullOperatorKey(symbol: Char, onClick: () -> Unit) {
     val view = LocalView.current
     Box(
-        Modifier.weight(1f).height(FULL_KEY_H).then(if (WhiteLook.on && symbol == '=') Modifier.blueGlow(RoundedCornerShape(keyR())) else Modifier).clip(RoundedCornerShape(keyR()))
+        Modifier.weight(1f).height(FULL_KEY_H).then(if (WhiteLook.on && symbol == '=') Modifier.whiteSoft(RoundedCornerShape(keyR())) else Modifier).clip(RoundedCornerShape(keyR()))
             // v0.1.362: the equals key is blue, the other operators light grey (sample M2.4)
-            .background(if (WhiteLook.on) (if (symbol == '=') WhiteLook.Blue else WhiteLook.Op) else GColors.Amber)
+            .background(if (WhiteLook.on) (if (symbol == '=') WhiteLook.EqSoft else WhiteLook.Op) else GColors.Amber)
             .combinedClickable(onClick = { keyTap(view); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(symbol.toString(), maxLines = 1, style = TextStyle(color = if (WhiteLook.on) (if (symbol == '=') Color.White else WhiteLook.NumInk) else GColors.Ink, fontSize = 19.4.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(symbol.toString(), maxLines = 1, style = TextStyle(color = if (WhiteLook.on) (if (symbol == '=') WhiteLook.BlueDeep else WhiteLook.NumInk) else GColors.Ink, fontSize = 19.4.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 
