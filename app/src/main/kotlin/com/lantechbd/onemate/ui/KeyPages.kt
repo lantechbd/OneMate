@@ -345,15 +345,19 @@ private fun ConvKeyBox(
         contentAlignment = Alignment.Center,
     ) {
         // v0.1.376 (sample E52): simple light look: thinner lines, Medium words and a small open arrow after a unit name
-        if (icon != null) SvgIcon(icon, 24.dp, ink, if (WhiteLook.on) 1.4f else 2f)
+        // v0.1.385 (sample E98.1): in the light look the four squares and the swap arrows match the Basic page keys
+        if (icon != null && WhiteLook.on && icon === MenuIcon) SvgIcon(LightGridIcon, 20.dp, ink, 1.5f)
+        else if (icon != null && WhiteLook.on && icon === SwapIcon) SvgIcon(icon, 22.dp, ink, 1.4f)
+        else if (icon != null) SvgIcon(icon, 24.dp, ink, if (WhiteLook.on) 1.4f else 2f)
         else if (WhiteLook.on && label.endsWith(" ▾")) BasicText(
             buildAnnotatedString {
                 append(label.removeSuffix(" ▾"))
                 withStyle(SpanStyle(fontSize = (size * 0.5f).sp)) { append("  ▾") }
             },
-            style = TextStyle(color = ink, fontSize = size.sp, fontWeight = FontWeight.Medium), maxLines = 1,
+            // v0.1.385: the words use the font of the Basic keys (they were drawn in the system font, which looked heavier)
+            style = TextStyle(color = ink, fontSize = size.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily), maxLines = 1,
         )
-        else BasicText(label, style = TextStyle(color = ink, fontSize = size.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold), maxLines = 1)
+        else BasicText(label, style = TextStyle(color = ink, fontSize = size.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = if (WhiteLook.on) InterFamily else null), maxLines = 1)
     }
 }
 
@@ -461,6 +465,13 @@ private val ConvBackFill: Color get() = if (WhiteLook.on) WhiteLook.Num else Col
 private fun convRedInk(): Color = if (WhiteLook.on) WhiteLook.Red else Color.White
 
 private val MenuIcon = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
+/** The four squares of the light look: smaller squares with round corners and a wider gap, like the Basic page key (v0.1.385). */
+private val LightGridIcon = listOf(
+    "M4.2 5.2a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1z",
+    "M14.1 5.2a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1h-3.7a1 1 0 0 1-1-1z",
+    "M4.2 15.1a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1z",
+    "M14.1 15.1a1 1 0 0 1 1-1h3.7a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1h-3.7a1 1 0 0 1-1-1z",
+)
 
 /** A key of the Convert page whose width comes from [modifier] (a weight in a row). */
 @Composable

@@ -9,6 +9,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import com.lantechbd.onemate.engine.MoreSearch
@@ -558,40 +559,45 @@ internal fun ModeSheet(
                 }
                 }
             }
-            // v0.1.381 (sample E84): the light look has small chips: All, Favorite, Pin, Top, and the open-all arrows
-            if (WhiteLook.on) Row(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
+            // v0.1.385 (sample E96-B): the light look has tabs like the Khata page: All, Favorite, Pin, Top with a small icon,
+            // the one that is on in blue with a blue underline, the others grey, a thin line under the row, the open-all arrows at the end
+            if (WhiteLook.on) Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val none = !favOnly && !pinOnly && !mostOn
                 listOf(
                     Triple(tApp("All", "সব"), null, none), Triple(tApp("Favorite", "ফেভারিট"), STAR_ICON, favOnly),
                     Triple(tApp("Pin", "পিন"), PIN_ICON, pinOnly), Triple(tApp("Top", "টপ"), MOST_ICON, mostOn),
                 ).forEachIndexed { i, (name, icon, on) ->
-                    val ink = if (on) Color(0xFF2F6FDB) else Color(0xFF4A4F59)
-                    Row(
-                        Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Color(0xFFE3ECFD) else Color(0xFFFBFBFC))
-                            .clickable {
-                                when (i) {
-                                    0 -> { favOnly = false; pinOnly = false; mostOn = false }
-                                    1 -> favOnly = !favOnly
-                                    2 -> pinOnly = !pinOnly
-                                    else -> mostOn = !mostOn
-                                }
-                                query = ""
+                    val ink = if (on) Color(0xFF2F6FDB) else Color(0xFF5F6368)
+                    Box(
+                        Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            when (i) {
+                                0 -> { favOnly = false; pinOnly = false; mostOn = false }
+                                1 -> favOnly = !favOnly
+                                2 -> pinOnly = !pinOnly
+                                else -> mostOn = !mostOn
                             }
-                            .height(32.dp).padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            query = ""
+                        },
                     ) {
-                        if (icon != null) SvgIcon(icon, 15.dp, ink, 1.8f, fill = on && i in 1..2)
-                        BasicText(name, maxLines = 1, softWrap = false, style = TextStyle(color = ink, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, fontFamily = InterFamily))
+                        Row(
+                            Modifier.padding(start = 9.dp, end = 9.dp, top = 10.dp, bottom = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            if (icon != null) SvgIcon(icon, 15.dp, ink, 1.8f, fill = on && i in 1..2)
+                            BasicText(name, maxLines = 1, softWrap = false, style = TextStyle(color = ink, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, fontFamily = InterFamily))
+                        }
+                        // The underline keeps the width of the tab (see the Khata tabs)
+                        if (on) Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom).padding(horizontal = 4.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4D8DF7)))
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFFBFBFC)).clickable { open.clear(); flat = !flat },
+                    Modifier.size(32.dp).clip(CircleShape).clickable { open.clear(); flat = !flat },
                     contentAlignment = Alignment.Center,
-                ) { SvgIcon(if (flat) DOUBLE_UP else DOUBLE_DOWN, 16.dp, Color(0xFF4A4F59), 2f) }
+                ) { SvgIcon(if (flat) DOUBLE_UP else DOUBLE_DOWN, 16.dp, Color(0xFF5F6368), 2f) }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE3E5E9)))
             } else
             // Filters: Favorite and Pin; the third chip shows the most used tools
             Row(
