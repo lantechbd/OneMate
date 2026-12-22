@@ -37,6 +37,7 @@ import androidx.compose.ui.window.PopupProperties
  * v0.1.387 (sample E108-B): the value of a key held for 2 s (a constant, a variable, a statistics note) in a small pill
  * near the bottom of the screen. It stays until its cross is pressed; the copy icon copies the value.
  * It takes the place of the short system message these keys showed before.
+ * v0.1.389 (sample E112-A4): no border; one soft spread shadow so the white pill stands off the white keys.
  */
 internal object InfoPill {
     var text by mutableStateOf<String?>(null)
@@ -63,7 +64,7 @@ internal fun InfoPillHost() {
     Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -lift), properties = PopupProperties(focusable = false)) {
         Row(
             Modifier.padding(horizontal = 16.dp).widthIn(min = 252.dp, max = 360.dp).height(48.dp)
-                .shadow(10.dp, shape, false, Color(0x26000000), Color(0x26000000)).clip(shape).background(bg)
+                .shadow(8.dp, shape, false, Color(0x30000000), Color(0x3D000000)).clip(shape).background(bg)
                 .padding(start = 18.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

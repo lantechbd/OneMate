@@ -332,10 +332,11 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(keyR()))
             // v0.1.369: a switched-on key (Norm, Fix, Sci ...) has the blue of the equals key in the simple light look
-            .background(if (on) (if (WhiteLook.on) WhiteLook.Blue else FULL_ON_FILL) else fill)
+            // v0.1.389 (sample E113): the soft blue of the equals key with a blue label
+            .background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else FULL_ON_FILL) else fill)
             .holdKey(
                 onTap = { keyTap(view); onKey(active, false) },
-                // 1 s: the second function of this key alone (SHIFT stays off); 3 s: the note or value of the key
+                // 1 s: the second function of this key alone (SHIFT stays off); 2 s: the note or value of the key
                 onHold = if (!showAlt && fk.alt != null) ({ fk.alt?.let { onKey(it, false) } }) else null,
                 onLongHold = { onKey(active, true) },
             ),
@@ -346,7 +347,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             // v0.1.360: the main text stands lower when a corner label is shown, so the bigger corner label never covers it
             modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 9.dp else 0.dp),
             style = TextStyle(
-                color = if (on) Color.White else if (showAlt) (if (WhiteLook.on) WhiteLook.Blue else solidAmber(dark, true)) else ink,
+                color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else Color.White) else if (showAlt) (if (WhiteLook.on) WhiteLook.Blue else solidAmber(dark, true)) else ink,
                 fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
             ),
         )
@@ -355,7 +356,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = cornerTop(), end = cornerEnd()),
                 // v0.1.364: smaller and lighter in the simple light look, so it does not crowd the main label
-                style = TextStyle(color = if (on && WhiteLook.on) Color.White.copy(alpha = 0.85f) else cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = if (on && WhiteLook.on) WhiteLook.BlueDeep.copy(alpha = 0.85f) else cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -368,7 +369,8 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).keyShadow().clip(RoundedCornerShape(keyR()))
             // v0.1.369: blue as the equals key, white sign (simple light look)
-            .background(if (WhiteLook.on) WhiteLook.Blue else kindFill('v', dark))
+            // v0.1.389 (sample E113): the soft blue of the equals key with a blue sign
+            .background(if (WhiteLook.on) WhiteLook.EqSoft else kindFill('v', dark))
             .holdKey(
                 onTap = { keyTap(view); onAction(CalcAction.Backspace) },
                 onHold = null,
@@ -376,7 +378,7 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
             ),
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(Icons.Backspace, 17.6.dp, Color.White, 1.9f)
+        SvgIcon(Icons.Backspace, 17.6.dp, if (WhiteLook.on) WhiteLook.BlueDeep else Color.White, 1.9f)
     }
 }
 
@@ -467,10 +469,11 @@ private fun RowScope.FullShiftKey(shift: Boolean, dark: Boolean) {
         Modifier.weight(1f).height(FULL_KEY_H).keyShadow().clip(RoundedCornerShape(keyR()))
             // v0.1.358: off = the violet of a switched-on Norm key (as backspace); on = amber. v0.1.362: white, and blue when on
             // v0.1.369: simple light look: always the blue of the equals key, a deeper blue while SHIFT is on
-            .background(if (WhiteLook.on) (if (shift) WhiteLook.BlueDeep else WhiteLook.Blue) else if (shift) GColors.Amber else kindFill('v', dark))
+            // v0.1.389 (sample E113): off = the soft blue of the equals key with a blue word; on = deep blue with a white word
+            .background(if (WhiteLook.on) (if (shift) WhiteLook.BlueDeep else WhiteLook.EqSoft) else if (shift) GColors.Amber else kindFill('v', dark))
             .combinedClickable(onClick = { keyTap(view); SciUi.inv = !SciUi.inv }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (WhiteLook.on) Color.White else if (shift) GColors.Ink else Color.White, fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (WhiteLook.on) (if (shift) Color.White else WhiteLook.BlueDeep) else if (shift) GColors.Ink else Color.White, fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
     }
 }
