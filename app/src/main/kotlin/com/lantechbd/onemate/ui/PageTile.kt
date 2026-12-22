@@ -37,7 +37,7 @@ internal val LocalLightTile = androidx.compose.runtime.compositionLocalOf<Pair<C
 internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     if (LocalLightTile.current != null) {
         Column(
-            modifier.clip(RoundedCornerShape(14.dp)).background(if (selected) GColors.Amber.copy(alpha = 0.14f) else Color.Transparent).clickable(onClick = onClick).padding(vertical = 4.dp, horizontal = 2.dp),
+            modifier.clip(RoundedCornerShape(14.dp)).background(if (selected) accentTint(0.14f) else Color.Transparent).clickable(onClick = onClick).padding(vertical = 4.dp, horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally, content = content,
         )
         return
@@ -45,8 +45,8 @@ internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean
     val dark = GColors.Surface.luminance() < 0.5f
     val shape = RoundedCornerShape(16.dp)
     Box(
-        modifier.clip(shape).background(if (selected) GColors.Amber.copy(alpha = 0.18f) else if (dark) Color(0xFF0F131B) else GColors.Surface)
-            .border(1.dp, if (selected) GColors.Amber else if (dark) Color.Transparent else Color.Transparent, shape)
+        modifier.clip(shape).background(if (selected) accentTint(0.18f) else if (dark) Color(0xFF0F131B) else GColors.Surface)
+            .border(1.dp, if (selected && !WhiteLook.on) GColors.Amber else if (dark) Color.Transparent else Color.Transparent, shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

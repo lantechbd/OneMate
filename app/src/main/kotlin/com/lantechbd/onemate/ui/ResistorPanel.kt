@@ -588,8 +588,8 @@ internal fun PickDialog(title: String, note: String?, count: Int, selected: Int,
                     val on = i == selected
                     val shape = RoundedCornerShape(10.dp)
                     Row(
-                        Modifier.fillMaxWidth().clip(shape).background(if (on) GColors.Amber.copy(alpha = 0.14f) else Color.Transparent)
-                            .then(if (on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                        Modifier.fillMaxWidth().clip(shape).background(if (on) accentTint(0.14f) else Color.Transparent)
+                            .then(if (on && !WhiteLook.on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
                             .clickable { onPick(i) }.padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) { row(i) }
@@ -646,8 +646,8 @@ internal fun WattDialog(
                         val on = w == chosen
                         val shape = RoundedCornerShape(12.dp)
                         Column(
-                            Modifier.weight(1f).height(70.dp).clip(shape).background(if (on) GColors.Amber.copy(alpha = 0.14f) else GColors.Background)
-                                .then(if (on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                            Modifier.weight(1f).height(70.dp).clip(shape).background(if (on) accentTint(0.14f) else GColors.Background)
+                                .then(if (on && !WhiteLook.on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
                                 .clickable { onPick(w) }.padding(vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
                         ) {

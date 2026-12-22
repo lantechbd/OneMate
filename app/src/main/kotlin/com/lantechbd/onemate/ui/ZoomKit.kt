@@ -139,8 +139,8 @@ private fun ZoomBtn(icon: List<String>, on: Boolean, onClick: () -> Unit) {
         Modifier.size(28.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(if (on) GColors.Amber.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent), contentAlignment = Alignment.Center) {
-            SvgIcon(icon, 15.dp, if (on) GColors.Amber else GColors.TextPrimary, 2f)
+        Box(Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(if (on) accentTint(0.22f) else androidx.compose.ui.graphics.Color.Transparent), contentAlignment = Alignment.Center) {
+            SvgIcon(icon, 15.dp, if (on) accentTintInk(GColors.Amber) else GColors.TextPrimary, 2f)
         }
     }
 }

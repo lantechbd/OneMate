@@ -413,11 +413,11 @@ internal fun CncDrop(
     val tone = if (open) GColors.Amber else GColors.TextSecondary
     Box(modifier) {
         Column(
-            Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(16.dp)).background(if (open) GColors.Amber.copy(alpha = 0.16f) else base)
+            Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(16.dp)).background(if (open) accentTint(0.16f) else base)
                 .clickable { onOpen(!open) }.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            BasicText(name, maxLines = 1, style = label(9, if (open) GColors.Amber else GColors.TextSecondary, FontWeight.Bold))
+            BasicText(name, maxLines = 1, style = label(9, if (open) accentTintInk(GColors.Amber) else GColors.TextSecondary, FontWeight.Bold))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(value, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
                 SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 16.dp, tone, 2.4f)
@@ -435,10 +435,10 @@ internal fun CncMenuList(items: List<String>, chosen: Int, onPick: (Int) -> Unit
     Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
         items.forEachIndexed { i, text ->
             Box(
-                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (i == chosen) GColors.Amber.copy(alpha = 0.18f) else Color.Transparent)
+                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (i == chosen) accentTint(0.18f) else Color.Transparent)
                     .clickable { onPick(i) }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
-            ) { BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(14, if (i == chosen) GColors.Amber else GColors.TextPrimary, if (i == chosen) FontWeight.SemiBold else FontWeight.Medium)) }
+            ) { BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(14, if (i == chosen) accentTintInk(GColors.Amber) else GColors.TextPrimary, if (i == chosen) FontWeight.SemiBold else FontWeight.Medium)) }
         }
     }
 }

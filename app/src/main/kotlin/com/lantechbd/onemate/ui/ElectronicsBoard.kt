@@ -1810,7 +1810,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         if (examplesFitInGrid(group)) {
                             repeat(5 - line.size - 2) { Spacer(Modifier.weight(1f)) }
                             Column(
-                                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (examplesOpen) GColors.Amber.copy(alpha = 0.22f) else GColors.SurfaceHigh).clickable { examplesOpen = !examplesOpen },
+                                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (examplesOpen) accentTint(0.22f) else GColors.SurfaceHigh).clickable { examplesOpen = !examplesOpen },
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                             ) {
                                 SvgIcon(listOf("M5 8h14", "M5 12h14", "M5 16h14"), 14.dp, GColors.Amber, 2.4f)

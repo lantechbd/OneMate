@@ -87,3 +87,9 @@ internal val AccentFill: Color get() = if (WhiteLook.on) WhiteLook.EqSoft else G
 
 /** The words and icons on an [AccentFill] button: blue in the light look, the old dark ink otherwise. */
 internal val AccentInk: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink
+
+/** v0.1.393: a chosen tile or chip that was tinted amber: soft blue in the light look, the amber tint ([alpha]) otherwise. */
+internal fun accentTint(alpha: Float): Color = if (WhiteLook.on) WhiteLook.EqSoft else GColors.Amber.copy(alpha = alpha)
+
+/** v0.1.393: the words or icon on an [accentTint] tile: blue in the light look, [old] otherwise. */
+internal fun accentTintInk(old: Color): Color = if (WhiteLook.on) WhiteLook.BlueDeep else old

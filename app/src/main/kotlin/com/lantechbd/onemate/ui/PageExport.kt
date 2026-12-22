@@ -462,7 +462,7 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                 fun Option(kind: PageKind, badge: String, badgeColor: Color, name: String, tag: String?, note: String, modifier: Modifier = Modifier.fillMaxWidth()) {
                     val on = sel == kind
                     Row(
-                        modifier.clip(RoundedCornerShape(14.dp)).background(if (on) GColors.Amber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
+                        modifier.clip(RoundedCornerShape(14.dp)).background(if (on) accentTint(0.16f) else GColors.SurfaceHigh)
                             .clickable { sel = kind }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {

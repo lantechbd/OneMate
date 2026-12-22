@@ -131,10 +131,10 @@ private val LINK_PATHS = listOf("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1
 @Composable
 private fun LinkButton(on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(36.dp).clip(CircleShape).background(if (on) GColors.Amber.copy(alpha = 0.22f) else GColors.SurfaceHigh).clickable(onClick = onClick),
+        Modifier.size(36.dp).clip(CircleShape).background(if (on) accentTint(0.22f) else GColors.SurfaceHigh).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(if (on) LINK_PATHS else LINK_PATHS + listOf("M5 5l14 14"), 18.dp, if (on) GColors.Amber else GColors.TextSecondary, 2f)
+        SvgIcon(if (on) LINK_PATHS else LINK_PATHS + listOf("M5 5l14 14"), 18.dp, if (on) accentTintInk(GColors.Amber) else GColors.TextSecondary, 2f)
     }
 }
 

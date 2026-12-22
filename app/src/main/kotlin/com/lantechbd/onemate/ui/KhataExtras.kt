@@ -89,21 +89,24 @@ internal fun StatusBadge(badge: KhataBadge) {
     }
 }
 
+/** v0.1.393: ink of the due bar: in the light look blue on soft blue, white on the deep blue of the active bar. */
+private fun dueInk(active: Boolean): Color = if (WhiteLook.on) (if (active) Color.White else WhiteLook.BlueDeep) else if (active) GColors.Ink else GColors.AmberText
+
 /** The bar above the list: how many customers are due today or overdue. Tap to show only them. */
 @Composable
 internal fun DueStrip(dueToday: Int, overdue: Int, active: Boolean, onClick: () -> Unit) {
     if (dueToday == 0 && overdue == 0) return
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (active) GColors.Amber else GColors.Amber.copy(alpha = 0.16f))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) (if (active) WhiteLook.BlueDeep else WhiteLook.EqSoft) else if (active) GColors.Amber else GColors.Amber.copy(alpha = 0.16f))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SvgIcon(KhataBellIcon, 19.dp, if (active) GColors.Ink else GColors.AmberText, 1.9f)
+        SvgIcon(KhataBellIcon, 19.dp, dueInk(active), 1.9f)
         BasicText(
             t("Due today: $dueToday · Overdue: $overdue", "আজ ফেরতের কথা: $dueToday জন · অতিক্রান্ত: $overdue জন"),
-            modifier = Modifier.weight(1f), style = label(13, if (active) GColors.Ink else GColors.AmberText, FontWeight.SemiBold),
+            modifier = Modifier.weight(1f), style = label(13, dueInk(active), FontWeight.SemiBold),
         )
-        BasicText(if (active) t("Show all", "সব দেখান") else "›", style = label(13, if (active) GColors.Ink else GColors.AmberText, FontWeight.Bold))
+        BasicText(if (active) t("Show all", "সব দেখান") else "›", style = label(13, dueInk(active), FontWeight.Bold))
     }
 }
 

@@ -203,7 +203,7 @@ private fun Finger(x: Dp, y: Dp, pressed: Boolean = false) {
 private fun ArtBox(modifier: Modifier, lit: Boolean = false, content: @Composable () -> Unit = {}) {
     val shape = RoundedCornerShape(10.dp)
     Box(
-        modifier.clip(shape).background(if (lit) GColors.Amber.copy(alpha = 0.28f) else GColors.Surface),
+        modifier.clip(shape).background(if (lit) accentTint(0.28f) else GColors.Surface),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

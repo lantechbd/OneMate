@@ -581,7 +581,7 @@ private fun HomePage(
                 val on = chosen.isNotEmpty()
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelectAction(t("Statement", "বিবরণ") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, false); endSelect() }
-                    SelectAction(t("Export", "এক্সপোর্ট") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
+                    SelectAction(t("Export", "এক্সপোর্ট") + if (on) " (${chosen.size})" else "", on, AccentFill, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
                     SelectAction(t("Delete", "ডিলিট") + if (on) " (${chosen.size})" else "", on, GColors.Give, Modifier.weight(1f)) { onDeleteMany(chosen); endSelect() }
                 }
             } else {
@@ -600,7 +600,7 @@ private fun SelectAction(text: String, enabled: Boolean, color: Color, modifier:
     Box(
         modifier.height(54.dp).clip(RoundedCornerShape(16.dp)).background(if (enabled) color else GColors.SurfaceHigh).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { BasicText(text, maxLines = 1, style = label(14, if (enabled) GColors.Ink else GColors.TextSecondary, FontWeight.Bold)) }
+    ) { BasicText(text, maxLines = 1, style = label(14, if (enabled) (if (WhiteLook.on && color == WhiteLook.EqSoft) WhiteLook.BlueDeep else GColors.Ink) else GColors.TextSecondary, FontWeight.Bold)) }
 }
 
 /**
@@ -1465,10 +1465,10 @@ private fun HomePageLight(
                 Spacer(Modifier.height(10.dp))
                 DueStrip(KhataInsights.dueTodayCount(summaries, today), KhataInsights.overdueCount(summaries, today), dueOnly) { dueOnly = !dueOnly }
                 if (pending != null) {
-                    Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(KL.FabFill).padding(14.dp)) {
+                    Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(14.dp)) {
                         BasicText(
                             t("Choose a customer to add ${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} to the khata", "${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} খাতায় রাখতে একজন কাস্টমার বেছে নিন"),
-                            style = label(14, KL.FabInk, FontWeight.Medium),
+                            style = label(14, WhiteLook.BlueDeep, FontWeight.Medium),
                         )
                     }
                 }
@@ -1537,19 +1537,19 @@ private fun HomePageLight(
                 val on = chosen.isNotEmpty()
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelectAction(t("Statement", "বিবরণ") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, false); endSelect() }
-                    SelectAction(t("Export", "এক্সপোর্ট") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
+                    SelectAction(t("Export", "এক্সপোর্ট") + if (on) " (${chosen.size})" else "", on, AccentFill, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
                     SelectAction(t("Delete", "ডিলিট") + if (on) " (${chosen.size})" else "", on, GColors.Give, Modifier.weight(1f)) { onDeleteMany(chosen); endSelect() }
                 }
             } else {
-                // New customer: a soft amber button, like the pale buttons of Drive
+                // New customer: v0.1.393 (sample E120, pinned rule): soft blue, blue sign and word, the light soft shadow of the keys
                 Row(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 16.dp).shadow(3.dp, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp)).background(KL.FabFill).clickable(onClick = onNew).padding(start = 16.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
+                    Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 16.dp).whiteSoft(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(16.dp)).background(WhiteLook.EqSoft).clickable(onClick = onNew).padding(start = 16.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SvgIcon(listOf("M12 5v14", "M5 12h14"), 18.dp, KL.FabInk, 2f)
+                    SvgIcon(listOf("M12 5v14", "M5 12h14"), 18.dp, WhiteLook.BlueDeep, 2f)
                     Spacer(Modifier.width(8.dp))
-                    BasicText(t("New customer", "নতুন কাস্টমার"), style = label(15, KL.FabInk, FontWeight.Medium))
+                    BasicText(t("New customer", "নতুন কাস্টমার"), style = label(15, WhiteLook.BlueDeep, FontWeight.Medium))
                 }
             }
             // The three-dot menu (help, how-to video, deleted customers, mark several)

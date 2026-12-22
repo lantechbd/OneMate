@@ -620,7 +620,7 @@ private fun MoreLifeBook() {
             val frac = (used / life).coerceIn(0.0, 1.0).toFloat()
             val tone = if (used >= life) MoreRed else if (used >= life * 0.8) GColors.Amber else MoreGreen
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (sel == i) GColors.Amber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (sel == i) accentTint(0.16f) else GColors.SurfaceHigh)
                     .clickable { sel = i }.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -749,7 +749,7 @@ private fun MoreJobBook(env: MoreEnv) {
         if (jobs.isEmpty()) BasicText(t("No job saved yet.", "এখনও কোনো কাজ সংরক্ষিত নেই।"), style = label(11, GColors.TextSecondary))
         jobs.forEachIndexed { i, j ->
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (sel == i) GColors.Amber.copy(alpha = 0.16f) else GColors.SurfaceHigh).clickable { sel = if (sel == i) -1 else i }.padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (sel == i) accentTint(0.16f) else GColors.SurfaceHigh).clickable { sel = if (sel == i) -1 else i }.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

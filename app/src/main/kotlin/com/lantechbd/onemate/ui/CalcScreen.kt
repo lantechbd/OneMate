@@ -1279,7 +1279,7 @@ private fun TopRow(
                 Box(
                     Modifier.weight(1f).fillMaxHeight().padding(vertical = 3.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (accountOpen) GColors.Amber.copy(alpha = 0.22f) else Color.Transparent)
+                        .background(if (accountOpen) accentTint(0.22f) else Color.Transparent)
                         .clickable(onClick = onAccount),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1329,7 +1329,7 @@ private fun TopRow(
                     Modifier.weight(1f).fillMaxHeight().clickable(onClick = onAccount),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(25.dp).clip(CircleShape).background(if (accountOpen) GColors.Amber.copy(alpha = 0.22f) else Color.Transparent), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(25.dp).clip(CircleShape).background(if (accountOpen) accentTint(0.22f) else Color.Transparent), contentAlignment = Alignment.Center) {
                         if (user != null) {
                             val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
                             PhotoAvatar(photo, initial, 21)

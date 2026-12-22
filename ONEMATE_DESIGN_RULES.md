@@ -1,6 +1,6 @@
 # OneMate design rules (pinned)
 
-## 📌 PIN 1 — Floating / action buttons in the light look (decided 2026-12-22, v0.1.388 to v0.1.392)
+## 📌 PIN 1 — THE button style of OneMate (light look) — decided by the owner 2026-12-22, final (v0.1.388 to v0.1.393)
 Every small floating or action button that used the old amber colour gets the same look as the back-to-top button and the Next key:
 
 | Part | Value |
@@ -10,9 +10,12 @@ Every small floating or action button that used the old amber colour gets the sa
 | Edge | no border, no stroke |
 | Shadow | the light soft shadow of the white keys only (`Modifier.whiteSoft(shape)`, 3 dp) |
 
-- Already done: back-to-top button (History, tool pages), equals key (Basic, Scientific, Expand), Next key of the value keypad, Expand SHIFT (off) / switched-on keys / backspace, the moving part of the Scientific side marks (twice as strong: `#C7D9FB`).
-- To follow (asked): the zoom badge ("167% ↻", sample E119).
-- Rule for new work: wherever an amber button of this kind is still in the light look, replace it with this look without asking again. Show a sample only when the button's shape or place changes.
+- **This is the only button style of the app.** No other button style (amber, pale amber, outlined, other colours) may stay in the light look.
+- **Every sample, every change and every new design uses this style at once**, without being asked again: when the owner asks for a sample, a change, a new page or a new design, and when a button that was missed is found.
+- Code: `AccentFill` / `AccentInk` (filled buttons), `accentTint(alpha)` / `accentTintInk(old)` (chosen tiles and chips), `WhiteLook.EqSoft` / `WhiteLook.BlueDeep`, shadow `Modifier.whiteSoft(shape)` (all in `WhiteLook.kt`).
+- A button that is switched on and must stand out from soft-blue neighbours (SHIFT on, the active due bar of the Khata) is deep blue `#2F6FDB` with white words.
+- Done so far: back-to-top button, equals key, Next key, Expand SHIFT / switched-on keys / backspace, side marks (`#C7D9FB`), 75 amber buttons (v0.1.392), zoom badge, Khata New customer (sample E120), Khata due bar and pick note, Khata Export, 16 chosen tiles and chips that were amber tints (v0.1.393).
+- Kept on purpose (owner may ask to change): switches and tick boxes (their white thumb or tick would not show on soft blue), thin bars and dots, colour swatches, category colours of icons (History tiles, mode tiles, tags), the design pickers (themes, home styles, key lab).
 - Dark look, themes and skins keep their own colours.
 
 ## 📌 PIN 2 — Search boxes
