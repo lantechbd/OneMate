@@ -657,7 +657,7 @@ internal fun ModeSheet(
             // The tools opened most often, shown only while the Most used chip is on
             if (mostOn) {
                 MostUsedPanel(useCounts, cols) { name -> onSelect(name); onDismiss() }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(GColors.TextSecondary.copy(alpha = 0.25f)))
+                if (!WhiteLook.on) Box(Modifier.fillMaxWidth().height(1.dp).background(GColors.TextSecondary.copy(alpha = 0.25f)))
             }
             if (filtering) {
                 // Marked tiles only: marked modes and categories first (they open like on the collapsed sheet), then marked tools
@@ -680,6 +680,54 @@ internal fun ModeSheet(
                             }
                         }
                         repeat(cols - rowTools.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            } else if (flat && WhiteLook.on) {
+                // v0.1.390 (sample E115): the open-all view in the light look: the same small tinted tiles, four in a row,
+                // in light blocks with a heading over each group (the modes, each tool category, the three lists of tools)
+                LightSectionHead(tApp("ALL MODES", "সব মোড"), GridIcon, Color(0xFF8A9099))
+                LightTileBlock {
+                    modeItems.filter { it.available }.chunked(4).forEach { rowItems ->
+                        Row(Modifier.fillMaxWidth()) {
+                            rowItems.forEach { item ->
+                                LightToolTile(
+                                    tApp(item.name, item.bn), item.icon, item.glyph, item.name,
+                                    Modifier.weight(1f).markHold("m:" + item.name, tApp(item.name, item.bn)),
+                                ) { onSelect(item.name); onDismiss() }
+                            }
+                            repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+                val groups: List<Triple<String, List<String>?, List<CatTool>>> =
+                    toolCategories.map { Triple(it.name, it.icon, it.tools) } +
+                        listOf("Engineering", "Math formulas", "Physics formulas").map { m -> Triple(m, modeItems.first { it.name == m }.icon, subToolsOf(m)) }
+                groups.forEach { (groupName, groupIcon, tools) ->
+                    val words = toolCategories.firstOrNull { it.name == groupName }?.let { tApp(it.name.uppercase(), it.bn) }
+                        ?: modeItems.first { it.name == groupName }.let { tApp(it.name.uppercase(), it.bn) }
+                    LightSectionHead(words, groupIcon, lightTileColors(groupName).second)
+                    LightTileBlock {
+                        tools.pinFirst { "t:" + it.key }.chunked(4).forEach { rowTools ->
+                            Row(Modifier.fillMaxWidth()) {
+                                rowTools.forEach { tool ->
+                                    LightToolTile(
+                                        tApp(tool.name, tool.bn), catToolIcon(tool), null, groupName,
+                                        Modifier.weight(1f).markHold("t:" + tool.key, tApp(tool.name, tool.bn)),
+                                    ) { onSelect("tool:" + tool.key); onDismiss() }
+                                }
+                                repeat(4 - rowTools.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+                // The modes that are not ready yet, faded
+                val waiting = modeItems.filter { !it.available }
+                if (waiting.isNotEmpty()) LightTileBlock {
+                    waiting.chunked(4).forEach { rowItems ->
+                        Row(Modifier.fillMaxWidth()) {
+                            rowItems.forEach { item -> LightToolTile(tApp(item.name, item.bn), item.icon, item.glyph, item.name, Modifier.weight(1f), faded = true) { onUnavailable() } }
+                            repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 }
             } else if (flat) {
@@ -889,6 +937,27 @@ private fun MostUsedPanel(useCounts: List<Pair<String, Int>>, cols: Int, onPick:
     val entries = UsageRank.top(useCounts, valid, MOST_SLOTS, minUses = 1).mapNotNull { id ->
         subTools.firstOrNull { "t:" + it.key == id }?.let { MostEntry("tool:" + it.key, it.name, it.bn, catToolIcon(it), null) }
             ?: plainModes.firstOrNull { "m:" + it.name == id }?.let { MostEntry(it.name, it.name, it.bn, it.icon, it.glyph) }
+    }
+    // v0.1.390 (sample E114-A): the light look shows the tools as the small tinted tiles of the mode page, four in a row,
+    // in one light block under a heading; the three used most carry a small blue number
+    if (WhiteLook.on) {
+        LightSectionHead(tApp("MOST USED", "সবচেয়ে বেশি ব্যবহৃত"), null, Color(0xFF8A9099))
+        if (entries.isEmpty()) BasicText(
+            tApp("The tools you open will gather here.", "আপনি যে টুল খুলবেন, সেগুলো এখানে জমা হবে।"),
+            modifier = Modifier.padding(start = 4.dp),
+            style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily),
+        ) else LightTileBlock {
+            entries.chunked(4).forEachIndexed { r, rowEntries ->
+                Row(Modifier.fillMaxWidth()) {
+                    rowEntries.forEachIndexed { c, entry ->
+                        val owner = if (entry.pick.startsWith("tool:")) toolTintOwner(entry.pick.removePrefix("tool:")) else entry.name
+                        LightToolTile(tApp(entry.name, entry.bn), entry.icon, entry.glyph, owner, Modifier.weight(1f), rank = r * 4 + c + 1) { onPick(entry.pick) }
+                    }
+                    repeat(4 - rowEntries.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        return
     }
     val line = if (GColors.Surface.luminance() < 0.5f) Color(0xFF2A3446) else GColors.TextSecondary.copy(alpha = 0.25f)
     val shape = RoundedCornerShape(14.dp)
@@ -1110,6 +1179,62 @@ private fun lightTileColors(name: String): Pair<Color, Color> = when (if (name =
     4 -> Color(0xFFF1EBFD) to Color(0xFF7C4DDB)
     9 -> Color(0xFFE4F6F3) to Color(0xFF0E9F8E)
     else -> Color(0xFFFFF3E0) to Color(0xFFE08600)
+}
+
+/** The group whose colour a tool takes: its tool category, or the mode whose list holds it (v0.1.390). */
+private fun toolTintOwner(key: String): String =
+    toolCategories.firstOrNull { c -> c.tools.any { it.key == key } }?.name
+        ?: listOf("Engineering", "Math formulas", "Physics formulas").firstOrNull { m -> subToolsOf(m).any { it.key == key } }
+        ?: "Basic"
+
+/** A heading over one light block: an optional small icon, the words and a thin line to the right edge (v0.1.390). */
+@Composable
+private fun LightSectionHead(text: String, icon: List<String>?, ink: Color) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (icon != null) SvgIcon(icon, 14.dp, ink, 1.8f)
+        BasicText(text, maxLines = 1, style = TextStyle(color = ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.4.sp))
+        Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFE3E5E9)))
+    }
+}
+
+/** One light block that holds rows of [LightToolTile] (v0.1.390). */
+@Composable
+private fun LightTileBlock(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFFBFBFC)).padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+/**
+ * One small tile of the light look (v0.1.390): a soft box in the colour of [tintOf] with the icon (or [glyph]) and the name
+ * under it. [rank] 1 to 3 puts a small blue number in the top left corner; [faded] draws a mode that is not ready yet.
+ */
+@Composable
+private fun LightToolTile(name: String, icon: List<String>?, glyph: String?, tintOf: String, modifier: Modifier, rank: Int = 0, faded: Boolean = false, onClick: () -> Unit) {
+    val (tint, ink) = lightTileColors(tintOf)
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 2.dp)
+                .graphicsLayer { alpha = if (faded) 0.5f else 1f },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(tint), contentAlignment = Alignment.Center) {
+                if (icon != null) SvgIcon(icon, 22.dp, ink, 1.8f)
+                else BasicText(glyph.orEmpty(), maxLines = 1, style = TextStyle(color = ink, fontSize = 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+            }
+            Spacer(Modifier.height(6.dp))
+            BasicText(
+                name, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = TextStyle(color = Color(0xFF22252B), fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            )
+        }
+        if (rank in 1..3) Box(
+            Modifier.align(Alignment.TopStart).padding(start = 8.dp).size(16.dp).clip(CircleShape).background(Color(0xFF2F6FDB)),
+            contentAlignment = Alignment.Center,
+        ) { BasicText(rank.toString(), style = TextStyle(color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily)) }
+    }
 }
 
 @Composable
