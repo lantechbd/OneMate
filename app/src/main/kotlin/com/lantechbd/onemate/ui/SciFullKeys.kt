@@ -211,8 +211,7 @@ internal fun SciFullKeypad(
         verticalArrangement = Arrangement.spacedBy(FULL_GAP),
     ) {
         rows.forEachIndexed { ri, row ->
-            // v0.1.374: simple light look: a little more room between the groups of keys (after rows 3, 5, 7 and 8)
-            if (WhiteLook.on && ri in FULL_GROUP_STARTS) Spacer(Modifier.height(3.dp))
+            // v0.1.383 (samples E93, E94): no extra room between the groups any more; every row has the same gap as the keys side by side
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
                 row.forEach { fk ->
                     if (fk != null) FullKeyBox(fk, state, shift, dark, onKey)
@@ -223,9 +222,9 @@ internal fun SciFullKeypad(
         }
         // v0.1.374: the number pad in the usual order (sample E45): 7 8 9 AC CE divide / 4 5 6 ( ) times / 1 2 3 right left minus /
         // SHIFT 0 . % = plus. The second functions of the arrows and brackets stay with their keys.
-        if (WhiteLook.on) Spacer(Modifier.height(3.dp))
+        // v0.1.383 (sample E94): above the number pad two thirds of the former room (13.2 dp instead of 19.8 dp)
         // v0.1.286: this block is the place where a sideways move of one finger turns the page (Basic, Convert), as on the small keyboard
-        Column(Modifier.fillMaxWidth().flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+        Column(Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.padding(top = 4.8.dp) else Modifier).flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(FULL_GAP)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
                 "789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullEditKey(shift, dark, { word("AC", 14.sp, bold = true, red = true) }, { onAction(CalcAction.AllClear) }, kind = 'a')
@@ -263,7 +262,6 @@ internal fun SciFullKeypad(
 }
 
 /** v0.1.374: rows that start a new group of keys (see buildFullRows). */
-private val FULL_GROUP_STARTS = setOf(3, 5, 7, 8)
 
 // ---- Keys ----
 
