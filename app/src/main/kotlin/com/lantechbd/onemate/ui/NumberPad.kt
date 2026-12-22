@@ -98,7 +98,7 @@ internal fun NumberPadHost(state: NumberPadState, enabled: Boolean, value: Strin
     Popup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
         // v0.1.384: the light look draws its own sheet (rounded top, grip line) around the keypad
         Box(if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
-            PadLook.Sheet(bleed = 0.dp, inner = 16.dp, bottom = 22.dp) { ToolKeypadCompact(
+            NumPadLook.Sheet(bleed = 0.dp, inner = 16.dp, bottom = 22.dp) { ToolKeypadCompact(
                 onDigit = { d -> change.value(ToolEdit.digit(text.value, d)) },
                 onDot = { if (allowDot) change.value(ToolEdit.dot(text.value)) },
                 onBack = { change.value(ToolEdit.back(text.value)) },

@@ -101,7 +101,7 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     val texts = current.take(count)
     val numbers = texts.map { parseField(it) }
     val result = if (numbers.all { it != null }) EquationSolver.solve(kind, numbers.map { it!! }) else null
-    val opBg = PadLook.opBg(Color(0xFF2A2A2A))
+    val opBg = NumPadLook.opBg(Color(0xFF2A2A2A))
 
     // The result picture: the curve of the polynomial with its real roots marked; systems get a board of the values only
     run {
@@ -217,15 +217,15 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             rows.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { k ->
-                        EqKey(k, PadLook.digitBg(), PadLook.digitInk(), 24) { if (k == ".") dot() else digit(k) }
+                        EqKey(k, NumPadLook.digitBg(), NumPadLook.digitInk(), 24) { if (k == ".") dot() else digit(k) }
                     }
                     when (r) {
                         0 -> SplitClearKey(1f, 50.dp, 12.dp, onClearAll = { for (i in current.indices) current[i] = "" }, onBack = { back() }, onClearField = { edit { "" } })
-                        1 -> EqKey("±", opBg, PadLook.signInk(), 24) { sign() }
-                        2 -> EqKey(t("Next", "পরের"), PadLook.nextBg(opBg), PadLook.nextInk(ambText), 16) { next() }
+                        1 -> EqKey("±", opBg, NumPadLook.signInk(), 24) { sign() }
+                        2 -> EqKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { next() }
                         else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { solveNow() }) {
-                            Box(Modifier.fillMaxSize().border(2.dp, PadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                KeyLabel(t("Solve", "সমাধান"), 16, FontWeight.Bold, PadLook.doneInk())
+                            Box(Modifier.fillMaxSize().border(2.dp, NumPadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                KeyLabel(t("Solve", "সমাধান"), 16, FontWeight.Bold, NumPadLook.doneInk())
                             }
                         }
                     }

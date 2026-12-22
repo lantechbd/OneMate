@@ -47,7 +47,7 @@ private fun opTitles(): List<String> = listOf(t("Convert A", "A রূপান�
 @Composable
 fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     val ambText = GColors.AmberText
-    val opBg = PadLook.opBg(Color(0xFF2A2A2A))
+    val opBg = NumPadLook.opBg(Color(0xFF2A2A2A))
     var base by remember { mutableStateOf(BaseN.DEC) }
     var textA by remember { mutableStateOf("") }
     var textB by remember { mutableStateOf("") }
@@ -161,23 +161,23 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { k ->
                             val ok = BaseN.allowed(k[0], base)
-                            ToolKey(k, if (ok) PadLook.digitBg() else PadLook.digitBg().copy(alpha = 0.35f), PadLook.digitInk().copy(alpha = if (ok) 1f else 0.4f), 24) { digit(k[0]) }
+                            ToolKey(k, if (ok) NumPadLook.digitBg() else NumPadLook.digitBg().copy(alpha = 0.35f), NumPadLook.digitInk().copy(alpha = if (ok) 1f else 0.4f), 24) { digit(k[0]) }
                         }
                         when (r) {
                             0 -> SplitClearKey(1f, 50.dp, 12.dp, onClearAll = { textA = ""; textB = "" }, onBack = { edit { it.dropLast(1) } }, onClearField = { edit { "" } })
-                            1 -> ToolKey("±", opBg, PadLook.signInk(), 24) { negate() }
-                            else -> ToolKey(t("Next", "পরের"), PadLook.nextBg(opBg), PadLook.nextInk(ambText), 16) { active = 1 - active }
+                            1 -> ToolKey("±", opBg, NumPadLook.signInk(), 24) { negate() }
+                            else -> ToolKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { active = 1 - active }
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolKey("0", PadLook.digitBg(), PadLook.digitInk(), 24) { digit('0') }
+                    ToolKey("0", NumPadLook.digitBg(), NumPadLook.digitInk(), 24) { digit('0') }
                     val zeros = BaseN.allowed('0', base)
-                    ToolKey("00", PadLook.digitBg(), PadLook.digitInk(), 24) { if (zeros) { digit('0'); digit('0') } }
+                    ToolKey("00", NumPadLook.digitBg(), NumPadLook.digitInk(), 24) { if (zeros) { digit('0'); digit('0') } }
                     // The old C key is gone (AC lives in the split key above), so the equals key spans two cells
                     Key(modifier = Modifier.weight(2f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { tab = 1 }) {
-                        Box(Modifier.fillMaxSize().border(2.dp, PadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                            KeyLabel("=", 20, FontWeight.Bold, PadLook.doneInk())
+                        Box(Modifier.fillMaxSize().border(2.dp, NumPadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                            KeyLabel("=", 20, FontWeight.Bold, NumPadLook.doneInk())
                         }
                     }
                 }

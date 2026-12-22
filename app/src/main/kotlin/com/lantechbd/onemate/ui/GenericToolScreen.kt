@@ -615,7 +615,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 
         // v0.1.259: the extra close bar above the keypad is gone (it was pressed by mistake); "close keypad" in the INPUTS row and a tap outside still close it
         // v0.1.384: in the light look the keypad sits on its own sheet that reaches the screen sides (sample E95-B)
-        if (!panelTool || keyOpen || labEdit.key != null) PadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
+        if (!panelTool || keyOpen || labEdit.key != null) NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },

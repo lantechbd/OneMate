@@ -103,7 +103,7 @@ internal object ExprEdit {
  * Colours of the number keypads of the value boxes (v0.1.384, sample E95-B). In the light look the digits are white,
  * the edit keys light grey with red signs and Next soft blue; every other look keeps its old colours.
  */
-internal object PadLook {
+internal object NumPadLook {
     val Red = Color(0xFFD93025)
     val NextSoft = Color(0xFFE3ECFD)
     private val Grip = Color(0xFFD6D9DE)
@@ -156,14 +156,14 @@ internal fun RowScope.SplitClearKey(
     weightValue: Float, height: androidx.compose.ui.unit.Dp, corner: androidx.compose.ui.unit.Dp,
     onClearAll: () -> Unit, onBack: () -> Unit, onClearField: (() -> Unit)? = null,
 ) {
-    val ambText = PadLook.clearInk()
-    val opBg = PadLook.opBg(Color(0xFF2A2A2A))
+    val ambText = NumPadLook.clearInk()
+    val opBg = NumPadLook.opBg(Color(0xFF2A2A2A))
     Row(Modifier.weight(weightValue), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = 3.dp, bottomEnd = 3.dp), height = height, onClick = onClearAll) {
             KeyLabel("AC", 15, FontWeight.Bold, ambText)
         }
         Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = corner, bottomEnd = corner), height = height, onClick = onBack, onLongClick = onClearField) {
-            KeyLabel("⌫", 18, FontWeight.Medium, if (WhiteLook.on) PadLook.Red else GColors.TextPrimary)
+            KeyLabel("⌫", 18, FontWeight.Medium, if (WhiteLook.on) NumPadLook.Red else GColors.TextPrimary)
         }
     }
 }
