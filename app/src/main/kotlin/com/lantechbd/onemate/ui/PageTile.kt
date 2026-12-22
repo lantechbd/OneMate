@@ -23,17 +23,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
- * The icon tile that every page of tiles shares (the look of the Application manual): a bluish-black tile with a thin edge
- * in the dark theme, a 30 dp amber icon and a centred 13 sp name. It is only as tall as its content, so the tiles of a row
- * stay level when the row gives them the same height.
- */
-@Composable
-/**
  * v0.1.381 (sample E85): the tint and ink of the tiles of a catalog page in the simple light look; null keeps the usual tile.
  * The tiles then have no frame of their own (the page draws one light block behind them) and a tinted icon box.
  */
 internal val LocalLightTile = androidx.compose.runtime.compositionLocalOf<Pair<Color, Color>?> { null }
 
+/**
+ * The icon tile that every page of tiles shares (the look of the Application manual): a bluish-black tile with a thin edge
+ * in the dark theme, a 30 dp amber icon and a centred 13 sp name. It is only as tall as its content, so the tiles of a row
+ * stay level when the row gives them the same height.
+ */
 @Composable
 internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     if (LocalLightTile.current != null) {
