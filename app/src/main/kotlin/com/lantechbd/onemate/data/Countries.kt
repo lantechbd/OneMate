@@ -56,7 +56,7 @@ object Countries {
     /** Value for a tel: link. */
     fun dialable(stored: String): String = stored.filter { it.isDigit() || it == '+' }
 
-    /** Money symbol for a region, for example ৳ for Bangladesh. Falls back to the currency code. */
+    /** Money symbol for a region, for example the taka sign for Bangladesh. Falls back to the currency code. */
     fun currencySymbol(region: String): String {
         when (region.uppercase()) {
             "BD" -> return "৳"; "IN" -> return "₹"; "PK" -> return "Rs"; "NP" -> return "Rs"; "LK" -> return "Rs"

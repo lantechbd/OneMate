@@ -5,7 +5,7 @@ import java.math.MathContext
 import java.math.RoundingMode
 
 /**
- * v0.1.228: reads a typed sum of measures such as "10 ft + 11 in + 10 mm + 10 1/2 in" (or "১০ ফুট যোগ ১১ ইঞ্চি")
+ * v0.1.228: reads a typed sum of measures such as "10 ft + 11 in + 10 mm + 10 1/2 in" (or the same sum written in Bangla words and digits)
  * and shows it in one chosen unit. All groups of [UnitConvert] are known, and the money of [Currency] as one more group.
  * Rules: a number without a unit takes the unit of the term before it (a leading one takes the first unit written);
  * "10 1/2" (with a space) is ten and a half, "101/2" (no space) is 101 divided by 2.

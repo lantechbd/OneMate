@@ -39,7 +39,7 @@ object ScanClean {
         return out.toString()
     }
 
-    /** Bengali digits (০-৯) written as ordinary digits, so handwriting in Bengali figures calculates too. */
+    /** Bengali digits (zero to nine) written as ordinary digits, so handwriting in Bengali figures calculates too. */
     fun bengaliDigits(text: String): String {
         val out = StringBuilder(text.length)
         for (c in text) out.append(if (c in '\u09E6'..'\u09EF') ('0' + (c - '\u09E6')) else c)

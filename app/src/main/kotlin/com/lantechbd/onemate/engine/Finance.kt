@@ -177,7 +177,8 @@ object Finance {
     /** Selling price from cost and margin or markup in percent (v = cost, percent). */
     fun margin(v: List<BigDecimal>): EqResult {
         val cost = v[0].toDouble(); val pct = v[1].toDouble()
-        if (pct >= 100.0) return fail("Margin must be below 100%")
+        // v0.1.378 audit: a markup of 100 % or more is normal; only the margin must stay below 100 %
+        if (pct >= 100.0) return EqResult(listOf(r("Price (markup)", cost * (1.0 + pct / 100.0))), "Margin must be below 100%; the markup price is shown")
         return EqResult(listOf(r("Price (margin)", cost / (1.0 - pct / 100.0)), r("Price (markup)", cost * (1.0 + pct / 100.0))), null)
     }
 }

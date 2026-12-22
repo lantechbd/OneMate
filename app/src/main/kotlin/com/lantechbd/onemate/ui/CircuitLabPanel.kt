@@ -105,14 +105,14 @@ private val LAB_DC_N = Color(0xFF8C97AD)
 /** The light blue of the Ohm name box and the More button (v0.1.249); the step heads use it too. */
 internal val OhmBlue: Color get() = if (UiSettings.shownDark) Color(0xFF7CC4FF) else Color(0xFF0F4C81)
 
-/** A section number written in the digits of the page language (2 in English, ২ in Bangla). */
+/** A section number written in the digits of the page language (2 in English, the Bangla digit two in Bangla). */
 internal fun sectionNumberShown(number: String): String =
     if (UiSettings.shownBangla) number else number.map { c -> if (c in '\u09E6'..'\u09EF') ('0' + (c - '\u09E6')) else c }.joinToString("")
 
 /** A numbered heading of a section of a component page. */
 @Composable
 internal fun SectionHead(number: String, title: String, end: (@Composable () -> Unit)? = null) {
-    // v0.1.254: the number follows the page language (2 in English, ২ in Bangla) and the badge and title use the Ohm light blue
+    // v0.1.254: the number follows the page language (2 in English, the Bangla digit two in Bangla) and the badge and title use the Ohm light blue
     val shown = sectionNumberShown(number)
     // v0.1.260: the page export lists every heading so sections can be chosen
     val sink = LocalSectionSink.current
