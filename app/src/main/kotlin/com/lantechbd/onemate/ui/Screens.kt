@@ -160,8 +160,22 @@ private fun HistoryFastScroll(state: androidx.compose.foundation.lazy.LazyListSt
     val first = state.firstVisibleItemIndex
     val progress = if (count <= 1) 0f else (first.toFloat() / (count - 1)).coerceIn(0f, 1f)
     val trackPx = (heightPx - thumbPx).coerceAtLeast(1f)
-    Box(modifier.fillMaxHeight().width(20.dp).onSizeChanged { heightPx = it.height }) {
-        Box(
+    // v0.1.396 (samples E130.1, E131-B): light look: a thin grey bar right at the screen edge, outside the cards; while the list
+    // moves (finger on the list or on the bar) it turns thicker and blue and floats over the cards without moving them
+    val light = WhiteLook.on
+    val moving = state.isScrollInProgress || dragging
+    var active by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(moving) {
+        if (moving) active = true else { kotlinx.coroutines.delay(700); active = false }
+    }
+    val barW = if (light) 14.dp else 20.dp
+    Box(modifier.fillMaxHeight().then(if (light) Modifier.offset(x = 7.dp) else Modifier).width(barW).onSizeChanged { heightPx = it.height }) {
+        if (light) Box(
+            Modifier.offset { androidx.compose.ui.unit.IntOffset(0, (progress * trackPx).toInt()) }
+                .align(Alignment.TopEnd).padding(end = 1.dp).width(if (active) 6.dp else 2.5.dp).height(56.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(if (active) WhiteLook.Blue else Color(0xFFB0B4BC)),
+        ) else Box(
             Modifier.offset { androidx.compose.ui.unit.IntOffset(0, (progress * trackPx).toInt()) }
                 .align(Alignment.TopEnd).width(if (dragging) 20.dp else 8.dp).height(56.dp)
                 .clip(RoundedCornerShape(10.dp))
@@ -169,7 +183,7 @@ private fun HistoryFastScroll(state: androidx.compose.foundation.lazy.LazyListSt
         )
         // The touch area is wider than the thumb so it is easy to grab
         Box(
-            Modifier.fillMaxHeight().width(20.dp).align(Alignment.TopEnd).mouseGrab().pointerInput(count, heightPx) {
+            Modifier.fillMaxHeight().width(barW).align(Alignment.TopEnd).mouseGrab().pointerInput(count, heightPx) {
                 detectVerticalDragGestures(
                     onDragStart = { dragging = true },
                     onDragEnd = { dragging = false },
@@ -583,7 +597,7 @@ fun HistoryScreen(
                 val groups = remember(shown, pinnedIds) { historyDayGroups(shown, pinnedIds) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 PullToRefresh(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), state = historyListState, verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on && !selectMode) 2.dp else 8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (selectMode) 90.dp else 0.dp, end = if (shown.size >= FAST_SCROLL_MIN_ITEMS) 22.dp else 0.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), state = historyListState, verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on && !selectMode) 2.dp else 8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (selectMode) 90.dp else 0.dp, end = if (shown.size >= FAST_SCROLL_MIN_ITEMS && !WhiteLook.on) 22.dp else 0.dp)) {
                     if (WhiteLook.on && !selectMode) {
                         groups.forEachIndexed { gi, g ->
                             // v0.1.388 (sample E111): no "TODAY" heading (the first lines are today's); the sync state moved to the tabs

@@ -168,9 +168,12 @@ private fun HistoryDateBox(range: HistoryRange) {
 @Composable
 internal fun HistoryLightTabs(range: HistoryRange, trailing: (@Composable () -> Unit)? = null) {
     val words = listOf(
-        0 to t("All", "সব"), 7 to t("7 days", "৭ দিন"), 15 to t("15 days", "১৫ দিন"), 30 to t("30 days", "৩০ দিন"),
+        // v0.1.396 (sample E130): no "7 days"; Custom moves left, the sync state stays at the right end
+        0 to t("All", "সব"), 15 to t("15 days", "১৫ দিন"), 30 to t("30 days", "৩০ দিন"),
         -1 to (if (range.mode == -1) range.customLabel() else t("Custom", "কাস্টম")),
     )
+    // A range of 7 days chosen before v0.1.396 goes back to All, so no hidden filter stays on
+    androidx.compose.runtime.SideEffect { if (range.mode == 7) range.mode = 0 }
     val hang = with(LocalDensity.current) { 44.dp.roundToPx() }
     Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(
