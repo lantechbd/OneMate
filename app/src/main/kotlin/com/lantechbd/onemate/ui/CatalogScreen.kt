@@ -211,13 +211,23 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
     )
     val open: (CatalogItem) -> Unit = { item -> if (item.target.isEmpty()) onSoon() else onTool(item.target) }
 
+    // v0.1.381 (sample E85): the simple light look shows the tiles in one light block with tinted icon boxes in the colour of the mode
+    val light = WhiteLook.on
+    var showSearch by remember { mutableStateOf(false) }
+    val lightTint: Pair<Color, Color>? = if (!light) null else when (modeKey) {
+        "prog" -> Color(0xFFF1EBFD) to Color(0xFF7C4DDB)
+        "med" -> Color(0xFFFDECEA) to Color(0xFFD93025)
+        "agri" -> Color(0xFFE4F6F3) to Color(0xFF0E9F8E)
+        else -> Color(0xFFE9F6EC) to Color(0xFF1E8E3E)
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalLightTile provides lightTint) {
     Column(
         modifier = Modifier.fillMaxSize().background(GColors.Background)
             .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = if (light) 12.dp else 16.dp, end = if (light) 12.dp else 16.dp, top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (light) 4.dp else 8.dp),
     ) {
-        ToolHeader(title, onBack, help)
+        ToolHeader(title, onBack, help, onSearch = if (light) ({ showSearch = !showSearch }) else null, plainBack = light)
         if (parent != null) BasicText(parent, style = catText(12, GColors.TextSecondary))
         val searching = query.isNotBlank()
         val tabs: @Composable (Modifier) -> Unit = { m ->
@@ -234,13 +244,16 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
                 if (!searching) tabs(Modifier.width(320.dp))
             }
         } else {
-            CatalogSearch(query, ::setQuery, Modifier.fillMaxWidth())
+            if (!light || showSearch || searching) CatalogSearch(query, ::setQuery, Modifier.fillMaxWidth(), lightPill = light)
             if (!searching) tabs(Modifier.fillMaxWidth())
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().then(
+                if (light) Modifier.clip(RoundedCornerShape(topStart = if (basicList != null && !searching) 4.dp else 18.dp, topEnd = if (basicList != null && !searching) 4.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(Color(0xFFFBFBFC)) else Modifier,
+            ),
+            contentPadding = if (light) androidx.compose.foundation.layout.PaddingValues(start = 6.dp, end = 6.dp, top = 10.dp) else androidx.compose.foundation.layout.PaddingValues(0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (light) 12.dp else 8.dp),
         ) {
             if (modeKey == "med") item(key = "note") { CatalogNote() }
             if (searching) {
@@ -287,6 +300,7 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
             }
             item(key = "end") { Spacer(Modifier.height(24.dp)) }
         }
+    }
     }
 }
 
@@ -442,10 +456,12 @@ internal fun CatalogSearch(
     hint: String = t("Search by name or number", "নাম বা নম্বর দিয়ে খুঁজুন"), height: androidx.compose.ui.unit.Dp = 44.dp,
     // The home looks pass their own style here: a fully round box in the card colour of that look
     homeLook: HomeStyle? = null,
+    // v0.1.381: a round grey field (the simple light look, samples E81 and E84)
+    lightPill: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
-    val shape = if (homeLook != null) RoundedCornerShape(height / 2) else RoundedCornerShape(14.dp)
-    val boxBg = if (homeLook != null) HomeStyles.cardBg(homeLook) else CatTileBg
+    val shape = if (homeLook != null || lightPill) RoundedCornerShape(height / 2) else RoundedCornerShape(14.dp)
+    val boxBg = if (lightPill) Color(0xFFEBEDF0) else if (homeLook != null) HomeStyles.cardBg(homeLook) else CatTileBg
     val boxEdge = if (homeLook != null) HomeStyles.edge(homeLook) else CatTileEdge
     BasicTextField(
         value = query, onValueChange = { onChange(it.take(60)) }, singleLine = true,
@@ -455,7 +471,7 @@ internal fun CatalogSearch(
         cursorBrush = SolidColor(GColors.Amber),
         modifier = modifier.height(height).clip(shape).background(boxBg),
         decorationBox = { inner ->
-            Row(Modifier.fillMaxSize().padding(start = if (homeLook != null) 18.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxSize().padding(start = if (homeLook != null || lightPill) 16.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SvgIcon(Icons.Search, 18.dp, GColors.TextSecondary, 1.8f)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) BasicText(hint, maxLines = 1, style = catText(14, GColors.TextSecondary))
@@ -472,6 +488,26 @@ internal fun CatalogSearch(
 /** Basic | Advanced, side by side, each with the number of calculators in it. */
 @Composable
 private fun CatalogTabs(selected: Int, basic: Int, all: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
+    if (WhiteLook.on) {
+        // v0.1.381 (sample E85): two tabs in a light block; the chosen one blue with a blue line, the count small beside the name
+        Row(
+            modifier.height(46.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).background(Color(0xFFFBFBFC)).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(t("Basic", "বেসিক") to basic, t("Advanced", "অ্যাডভান্স") to all).forEachIndexed { i, (name, n) ->
+                val on = i == selected
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).clickable { onSelect(i) }, contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(name, maxLines = 1, style = catText(14, if (on) Color(0xFF2F6FDB) else Color(0xFF6B7079), if (on) FontWeight.SemiBold else FontWeight.Medium))
+                        Spacer(Modifier.width(5.dp))
+                        BasicText(n.toString(), maxLines = 1, style = catText(12, if (on) Color(0xFF8FB0EE) else Color(0xFFA3A8B1)))
+                    }
+                    if (on) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).width(56.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4D8DF7)))
+                }
+            }
+        }
+        return
+    }
     val shape = RoundedCornerShape(14.dp)
     Row(modifier.height(44.dp).clip(shape).background(CatTileBg).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         listOf(t("Basic", "বেসিক") + "  ($basic)", t("Advanced", "অ্যাডভান্স") + "  ($all)").forEachIndexed { i, name ->

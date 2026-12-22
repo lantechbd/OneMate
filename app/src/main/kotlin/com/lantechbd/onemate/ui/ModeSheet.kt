@@ -540,7 +540,7 @@ internal fun ModeSheet(
         ) {
             // The search box, the button that opens or closes everything at once, and Close; this row stays in place while the tiles scroll
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CatalogSearch(query, { query = it }, Modifier.weight(1f), hint = tApp("Search modes and tools", "মোড ও টুল খুঁজুন"), height = if (homeStyle.classic) 38.dp else if (sampleTop) 52.dp else 48.dp, homeLook = if (homeStyle.classic) null else homeStyle)
+                CatalogSearch(query, { query = it }, Modifier.weight(1f), hint = tApp("Search modes and tools", "মোড ও টুল খুঁজুন"), height = if (WhiteLook.on) 44.dp else if (homeStyle.classic) 38.dp else if (sampleTop) 52.dp else 48.dp, homeLook = if (homeStyle.classic) null else homeStyle, lightPill = WhiteLook.on)
                 if (!sampleTop) {
                 Spacer(Modifier.width(8.dp))
                 Box(
@@ -558,6 +558,41 @@ internal fun ModeSheet(
                 }
                 }
             }
+            // v0.1.381 (sample E84): the light look has small chips: All, Favorite, Pin, Top, and the open-all arrows
+            if (WhiteLook.on) Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val none = !favOnly && !pinOnly && !mostOn
+                listOf(
+                    Triple(tApp("All", "সব"), null, none), Triple(tApp("Favorite", "ফেভারিট"), STAR_ICON, favOnly),
+                    Triple(tApp("Pin", "পিন"), PIN_ICON, pinOnly), Triple(tApp("Top", "টপ"), MOST_ICON, mostOn),
+                ).forEachIndexed { i, (name, icon, on) ->
+                    val ink = if (on) Color(0xFF2F6FDB) else Color(0xFF4A4F59)
+                    Row(
+                        Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Color(0xFFE3ECFD) else Color(0xFFFBFBFC))
+                            .clickable {
+                                when (i) {
+                                    0 -> { favOnly = false; pinOnly = false; mostOn = false }
+                                    1 -> favOnly = !favOnly
+                                    2 -> pinOnly = !pinOnly
+                                    else -> mostOn = !mostOn
+                                }
+                                query = ""
+                            }
+                            .height(32.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (icon != null) SvgIcon(icon, 15.dp, ink, 1.8f, fill = on && i in 1..2)
+                        BasicText(name, maxLines = 1, softWrap = false, style = TextStyle(color = ink, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, fontFamily = InterFamily))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFFBFBFC)).clickable { open.clear(); flat = !flat },
+                    contentAlignment = Alignment.Center,
+                ) { SvgIcon(if (flat) DOUBLE_UP else DOUBLE_DOWN, 16.dp, Color(0xFF4A4F59), 2f) }
+            } else
             // Filters: Favorite and Pin; the third chip shows the most used tools
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
@@ -700,6 +735,9 @@ internal fun ModeSheet(
                         repeat(cols - rowItems.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+            } else if (WhiteLook.on) {
+                // v0.1.381 (sample E84): the modes in four named groups, each group one light block of small tinted tiles
+                LightModeGroups(modeEntries.pinFirst { "m:" + it.item.name }, open, openPanel, entryClick, entryToggle)
             } else {
                 val all = modeEntries.pinFirst { "m:" + it.item.name }
                 if (!homeStyle.classic && homeStyle.layout != 0) HomeLayouts(
@@ -1046,6 +1084,93 @@ private fun ModeTile(item: ModeItem, selected: Boolean, modifier: Modifier, onAr
                 style = TextStyle(color = GColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp).graphicsLayer { alpha = 0.7f },
             )
+        }
+    }
+}
+
+/** The four groups of the light Home page (sample E84); a mode not named here goes by its design group. */
+private val LIGHT_GROUPS: List<Pair<Words, List<String>>> = listOf(
+    Words("EVERYDAY", "প্রতিদিনের") to listOf("Basic", "Scientific", "Khata", "Programmer", "Measure"),
+    Words("ENGINEERING", "ইঞ্জিনিয়ারিং") to listOf("Electrical", "Electronics", "Mechanical", "Civil", "Engineering", "CNC"),
+    Words("SCIENCE & FORMULAS", "বিজ্ঞান ও সূত্র") to listOf("Math formulas", "Physics formulas", "Mathematics"),
+    Words("LIFE & WORK", "জীবন ও কাজ") to listOf("Medical", "Agriculture", "Manual"),
+)
+
+/** Light tint and ink of a mode tile, by its colour group (amber, blue, green, red, violet). */
+private fun lightTileColors(name: String): Pair<Color, Color> = when (if (name == "Agriculture") 9 else homeColorOf(name)) {
+    1 -> Color(0xFFEAF1FE) to Color(0xFF2F6FDB)
+    2 -> Color(0xFFE9F6EC) to Color(0xFF1E8E3E)
+    3 -> Color(0xFFFDECEA) to Color(0xFFD93025)
+    4 -> Color(0xFFF1EBFD) to Color(0xFF7C4DDB)
+    9 -> Color(0xFFE4F6F3) to Color(0xFF0E9F8E)
+    else -> Color(0xFFFFF3E0) to Color(0xFFE08600)
+}
+
+@Composable
+private fun LightModeGroups(
+    all: List<ModeEntry>, open: List<String>, panel: @Composable (ModeEntry, Int) -> Unit,
+    click: (ModeEntry) -> Unit, toggle: (ModeEntry) -> Unit,
+) {
+    val cols = 4
+    // A mode in none of the four lists joins the group that fits its design group
+    fun groupOf(name: String): Int {
+        val i = LIGHT_GROUPS.indexOfFirst { name in it.second }
+        if (i >= 0) return i
+        return when (homeGroupOf(name)) { 0 -> 0; 1 -> 2; 2 -> 1; else -> 3 }
+    }
+    LIGHT_GROUPS.forEachIndexed { g, (head, _) ->
+        val part = all.filter { groupOf(it.item.name) == g }
+        if (part.isEmpty()) return@forEachIndexed
+        BasicText(
+            head.text, modifier = Modifier.padding(start = 4.dp, top = if (g == 0) 2.dp else 8.dp),
+            style = TextStyle(color = Color(0xFF8A9099), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.4.sp),
+        )
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFFBFBFC)).padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            part.chunked(cols).forEach { rowEntries ->
+                Row(Modifier.fillMaxWidth()) {
+                    rowEntries.forEach { e ->
+                        val isOpen = e.item.name in open
+                        val (tint, ink) = lightTileColors(e.item.name)
+                        Box(
+                            Modifier.weight(1f).then(
+                                if (e.item.available) Modifier.markHold("m:" + e.item.name, tApp(e.item.name, e.item.bn), e.subs.isNotEmpty(), isOpen) { toggle(e) } else Modifier,
+                            ),
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { click(e) }.padding(vertical = 2.dp)
+                                    .graphicsLayer { alpha = if (e.item.available) 1f else 0.5f },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(if (isOpen) ink.copy(alpha = 0.22f) else tint),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    val icon = e.item.icon
+                                    if (icon != null) SvgIcon(icon, 22.dp, ink, 1.8f)
+                                    else BasicText(e.item.glyph.orEmpty(), maxLines = 1, style = TextStyle(color = ink, fontSize = 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                BasicText(
+                                    tApp(e.item.name, e.item.bn), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    style = TextStyle(color = Color(0xFF22252B), fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                                )
+                            }
+                            // The small star or pin of a marked tile
+                            val fav = ("m:" + e.item.name) in ModeMarks.favs
+                            val pin = ("m:" + e.item.name) in ModeMarks.pins
+                            if (fav || pin) Box(
+                                Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(16.dp).clip(CircleShape).background(Color.White),
+                                contentAlignment = Alignment.Center,
+                            ) { SvgIcon(if (fav) STAR_ICON else PIN_ICON, 10.dp, GColors.Amber, 2.2f, fill = true) }
+                        }
+                    }
+                    repeat(cols - rowEntries.size) { Spacer(Modifier.weight(1f)) }
+                }
+                rowEntries.filter { it.item.name in open }.forEach { e -> panel(e, -1) }
+            }
         }
     }
 }

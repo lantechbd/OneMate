@@ -1356,13 +1356,14 @@ private fun TopRow(
                 // The name on the left and a round Account button on the right
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     nameLabel(Modifier.weight(1f))
+                    // v0.1.381 (sample E84): the light look shows the bare round picture, without the white ring
                     Box(
-                        Modifier.size(44.dp).clip(CircleShape).background(HomeStyles.cardBg()).clickable(onClick = onAccount),
+                        Modifier.size(44.dp).clip(CircleShape).background(if (WhiteLook.on) Color.Transparent else HomeStyles.cardBg()).clickable(onClick = onAccount),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (user != null) {
                             val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
-                            PhotoAvatar(photo, initial, 34)
+                            PhotoAvatar(photo, initial, if (WhiteLook.on) 36 else 34)
                         } else SvgIcon(Icons.User, 22.dp, GColors.TextPrimary, 1.8f)
                     }
                 }

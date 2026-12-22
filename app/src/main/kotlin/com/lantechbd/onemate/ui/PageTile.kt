@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -27,7 +28,21 @@ import androidx.compose.ui.unit.dp
  * stay level when the row gives them the same height.
  */
 @Composable
+/**
+ * v0.1.381 (sample E85): the tint and ink of the tiles of a catalog page in the simple light look; null keeps the usual tile.
+ * The tiles then have no frame of their own (the page draws one light block behind them) and a tinted icon box.
+ */
+internal val LocalLightTile = androidx.compose.runtime.compositionLocalOf<Pair<Color, Color>?> { null }
+
+@Composable
 internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    if (LocalLightTile.current != null) {
+        Column(
+            modifier.clip(RoundedCornerShape(14.dp)).background(if (selected) GColors.Amber.copy(alpha = 0.14f) else Color.Transparent).clickable(onClick = onClick).padding(vertical = 4.dp, horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, content = content,
+        )
+        return
+    }
     val dark = GColors.Surface.luminance() < 0.5f
     val shape = RoundedCornerShape(16.dp)
     Box(
@@ -43,6 +58,13 @@ internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean
 /** The icon of a [PageTile]; a dimmed one marks something that is not ready. */
 @Composable
 internal fun PageTileIcon(paths: List<String>, dim: Boolean = false) {
+    val light = LocalLightTile.current
+    if (light != null) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(light.first).then(if (dim) Modifier.alpha(0.6f) else Modifier), contentAlignment = Alignment.Center) {
+            SvgIcon(paths, 24.dp, light.second, 1.8f)
+        }
+        return
+    }
     SvgIcon(paths, 30.dp, GColors.AmberText, 1.7f, if (dim) Modifier.alpha(0.6f) else Modifier)
 }
 
@@ -51,8 +73,8 @@ internal fun PageTileIcon(paths: List<String>, dim: Boolean = false) {
 internal fun PageTileName(name: String, maxLines: Int = 2) {
     BasicText(
         name, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        style = label(13, GColors.TextPrimary, FontWeight.SemiBold).copy(textAlign = TextAlign.Center),
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        style = (if (LocalLightTile.current != null) label(12, GColors.TextPrimary, FontWeight.Medium) else label(13, GColors.TextPrimary, FontWeight.SemiBold)).copy(textAlign = TextAlign.Center),
+        modifier = Modifier.fillMaxWidth().padding(top = if (LocalLightTile.current != null) 6.dp else 4.dp),
     )
 }
 
