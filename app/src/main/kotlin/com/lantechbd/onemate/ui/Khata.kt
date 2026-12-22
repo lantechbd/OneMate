@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1586,7 +1587,8 @@ private fun LightTab(name: String, count: Int, on: Boolean, onClick: () -> Unit)
             Spacer(Modifier.width(4.dp))
             BasicText(count.toString(), maxLines = 1, style = label(12, if (on) KL.Blue.copy(alpha = 0.6f) else KL.Mute))
         }
-        if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 4.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(KL.BlueLine))
+        // v0.1.378.1: the underline keeps the width of the tab; fillMaxWidth made the first tab take the whole row
+        if (on) Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom).padding(horizontal = 4.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(KL.BlueLine))
     }
 }
 
