@@ -68,7 +68,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                 if (!c.pressed) {
                                     // A tap that touched no number box: the keypad closes (a button still does its own work)
                                     if (!moved && com.lantechbd.onemate.ui.KeypadGuard.stamp == before) {
-                                        focusManager.clearFocus()
+                                        // v0.1.396.1: only a number box loses its focus here; a text box keeps the cursor and keyboard
+                                        if (com.lantechbd.onemate.ui.KeypadGuard.anyPadFocused()) focusManager.clearFocus()
                                         com.lantechbd.onemate.ui.KeypadGuard.closeAll()
                                     }
                                     break

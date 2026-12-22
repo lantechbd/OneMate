@@ -74,6 +74,16 @@ internal object KeypadGuard {
     var stamp = 0
         private set
     fun touched() { stamp++ }
+
+    /**
+     * v0.1.396.1: the number boxes on the screen. The root drops the focus only while one of them is being typed in; before,
+     * it dropped it after every tap, so a text box (every search box, names, notes) lost the cursor and the keyboard the
+     * moment it was tapped.
+     */
+    private val pads = HashSet<NumberPadState>()
+    fun addPad(state: NumberPadState) { pads.add(state) }
+    fun removePad(state: NumberPadState) { pads.remove(state) }
+    fun anyPadFocused(): Boolean = pads.any { it.focused }
 }
 
 /** The keypad sits on the bottom edge of the window, as wide as the window. */
@@ -90,6 +100,10 @@ internal object BottomEdgePosition : PopupPositionProvider {
 internal fun NumberPadHost(state: NumberPadState, enabled: Boolean, value: String, onChange: (String) -> Unit, allowDot: Boolean, signed: Boolean = false) {
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(state.focused) { if (state.focused) keyboard?.hide() }
+    androidx.compose.runtime.DisposableEffect(state) {
+        KeypadGuard.addPad(state)
+        onDispose { KeypadGuard.removePad(state) }
+    }
     if (!enabled || !state.focused) return
     val focus = LocalFocusManager.current
     val text = rememberUpdatedState(value)
