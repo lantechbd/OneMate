@@ -473,8 +473,9 @@ fun CalcContent(
                 .fillMaxSize()
                 .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = if (landscape) 8.dp else 16.dp),
         ) {
-            // Full-screen Scientific keyboard: the menu row is replaced by the mode words and Menu
-            if (!(UiSettings.sci && SciUi.full && !landscape)) TopRow(
+            // v0.1.366: the OneMate menu row now stands on every page, the expanded Scientific keyboard included (it was hidden there);
+            // the row stays still and at its own size while the app is zoomed (fixedInZoom inside TopRow)
+            TopRow(
                 user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = onKhata, onHistory = onHistory, onAccount = onAccount, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome,
                 showSwap = landscape,
                 onSwap = { if (UiSettings.sci) UiSettings.setLandSwap(context, !UiSettings.landSwap) else UiSettings.setLandSwapBasic(context, !UiSettings.landSwapBasic) },
