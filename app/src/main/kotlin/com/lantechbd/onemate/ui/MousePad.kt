@@ -346,8 +346,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPointer(tip: Of
     }
     val shadow = Path().apply { addPath(arrow, Offset(0f, 2.dp.toPx())) }
     drawPath(shadow, Color.Black.copy(alpha = 0.55f))
+    // v0.1.368: fill only, no outline round the pointer
     drawPath(arrow, Color(0xFFFFB020))
-    drawPath(arrow, Color(0xFF0A0A0A), style = Stroke(width = 0.8.dp.toPx(), join = StrokeJoin.Round))
 }
 
 private fun selectedText(s: MouseSel): String =
@@ -1535,7 +1535,7 @@ private fun MouseLayer(shownPart: Float, baseLayer: Boolean) {
         st.ring = scope.launch { delay(700L); ring = null }
     }
 
-    /** A short tap on the dotted pad: the second quick one is Enter. */
+    /** A short tap on the dotted pad: the second quick one does what the L button does (v0.1.368; it was the Enter key). */
     fun dotsTap(at: Offset) {
         val now = SystemClock.uptimeMillis()
         val window = minOf(MouseTuning.doubleClickMs(UiSettings.mouseDouble).toLong(), 400L)
@@ -1544,9 +1544,9 @@ private fun MouseLayer(shownPart: Float, baseLayer: Boolean) {
             st.tapClick?.cancel()
             st.lastTap = 0L
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            say("Enter ↵")
+            say("L")
             ripple()
-            press(heldKey(null))
+            primaryClick()
             modsUsed()
         } else {
             st.lastTap = now

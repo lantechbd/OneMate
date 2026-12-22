@@ -245,7 +245,7 @@ private fun PadKeyView(key: PadKeyAt, look: PadLook) {
         PadKind.DOTS -> {
             val shape = RoundedCornerShape(14.dp)
             Box(
-                Modifier.at(r).clip(shape).background(c.area).border(1.dp, if (look.touched) PadAmber.copy(alpha = 0.6f) else c.line, shape),
+                Modifier.at(r).clip(shape).background(c.area).border(1.dp, if (look.touched && UiSettings.padStroke) PadAmber.copy(alpha = 0.6f) else c.line, shape),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -332,7 +332,9 @@ internal fun WheelBody(style: Int, turn: Float, direction: Int, modifier: Modifi
         val u = 1.dp.toPx()
         val outer = CornerRadius(size.width / 2f)
         drawRoundRect(Color(0xFF08080A), cornerRadius = outer)
-        drawRoundRect(if (direction != 0) PadAmber.copy(alpha = 0.55f) else Color(0xFF55555E), cornerRadius = outer, style = Stroke(width = u))
+        // v0.1.368: the grey outline of the wheel belongs to the outlines switch; the amber glow while it turns stays
+        if (direction != 0) drawRoundRect(PadAmber.copy(alpha = 0.55f), cornerRadius = outer, style = Stroke(width = u))
+        else if (UiSettings.padStroke) drawRoundRect(Color(0xFF55555E), cornerRadius = outer, style = Stroke(width = u))
         val inset = 3f * u
         val inner = Size(size.width - 2f * inset, size.height - 2f * inset)
         val barrel = Path().apply { addRoundRect(RoundRect(Rect(Offset(inset, inset), inner), CornerRadius(inner.width / 2.6f))) }

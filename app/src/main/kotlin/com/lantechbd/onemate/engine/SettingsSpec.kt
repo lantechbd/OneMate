@@ -73,7 +73,7 @@ object SettingsSpec {
         Item("padColor", MOUSE, Kind.INT, "1", 0.0, PAD_COLOR_MAX.toDouble()),
         // The mouse sign of the mouse key, with or without stroke, and the pad with or without outlines
         Item("mouseIcon", MOUSE, Kind.INT, "0", 0.0, MOUSE_ICON_MAX.toDouble()),
-        flag("mouseIconSolid", false), flag("padStroke", true),
+        flag("mouseIconSolid", false), flag("padStroke", false),
     )
 
     /** Writes several settings as one text: "name:value,name:value". */

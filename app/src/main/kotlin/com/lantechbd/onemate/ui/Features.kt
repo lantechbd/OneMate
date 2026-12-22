@@ -8,6 +8,7 @@ import com.lantechbd.onemate.BuildConfig
  *  2. Draw / handwriting pad                      : Lite build only, gradle.properties onemate.draw=false
  *  3. Page-word row under the header (Basic, Scientific, Convert, Electrical, Electronics, CNC) on Basic, Scientific,
  *     Convert and Expand : Features.pageWordsRow = false (v0.1.365)
+ *  4. Outlines (strokes) of the mouse pad and its wheel: UiSettings.padStroke = false by default (v0.1.368), switch in the mouse settings
  * Keep this list up to date whenever something is switched off.
  */
 

@@ -286,7 +286,7 @@ object UiSettings {
     /** The mouse sign without stroke: a filled body instead of lines. */
     var mouseIconSolid by mutableStateOf(false)
     /** The touch pad with its outlines (frames of the pad, area and buttons); off = no outlines. */
-    var padStroke by mutableStateOf(true)
+    var padStroke by mutableStateOf(false)
 
     /** Text size of the big result, 0..100 % (50 = standard). */
     var resultSize by mutableStateOf(50f)
@@ -362,8 +362,15 @@ object UiSettings {
         mouseBlink = p.getInt("mouseBlink", 0).coerceIn(0, SettingsSpec.MOUSE_BLINK_MAX)
         mouseIcon = p.getInt("mouseIcon", 0).coerceIn(0, MouseIcons.all.size - 1)
         mouseIconSolid = p.getBoolean("mouseIconSolid", false)
-        padStroke = p.getBoolean("padStroke", true)
+        padStroke = p.getBoolean("padStroke", false)
         padColor = p.getInt("padColor", 1).coerceIn(0, SettingsSpec.PAD_COLOR_MAX)
+        // v0.1.368: the graphite pad without outlines is the standard look, the same in the light and the dark theme: switch to it once,
+        // then the choice is the user's again
+        if (!p.getBoolean("padLookSeen368", false)) {
+            padStroke = false
+            padColor = 1
+            p.edit().putBoolean("padStroke", false).putInt("padColor", 1).putBoolean("padLookSeen368", true).apply()
+        }
     }
 
     /** The pad goes back to its standard size and place. */
