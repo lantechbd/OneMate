@@ -669,7 +669,7 @@ fun CalcContent(
                     if (side != HandSide.OFF) {
                         // The one-hand keyboard sits 8 dp lower, in the bottom padding
                         Box(Modifier.offset(y = 8.dp).keyPage()) {
-                            OneHandKeypad(side = side, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools, convert = ConvUi.oneHand || ConvUi.wantConvert)
+                            OneHandKeypad(side = side, onAction = keyAction, onMemory = { showMemory = true }, tools = keyTools, convert = ConvUi.oneHand || ConvUi.wantConvert, state = state)
                         }
                     } else {
                         Box(
@@ -791,12 +791,13 @@ fun CalcContent(
             val marksH = with(marksDensity) { (14.dp + 11.dp * (sciPageCount - 1)).toPx() }
             val marksY = (panelBounds.top - rootOrigin.y + keysMid - marksH / 2f).roundToInt()
             // v0.1.387 (sample E109-B2): the light look shows a thin track with a moving part in the soft blue of the equals key
+            // v0.1.391: both colours twice as strong (moving part C7D9FB, track E3E6EB), asked by the owner
             val marksTotal = 14.dp + 11.dp * (sciPageCount - 1)
             if (WhiteLook.on) Box(
-                Modifier.offset { IntOffset(marksX, marksY) }.size(width = 6.dp, height = marksTotal).clip(CircleShape).background(Color(0xFFECEEF1)),
+                Modifier.offset { IntOffset(marksX, marksY) }.size(width = 6.dp, height = marksTotal).clip(CircleShape).background(Color(0xFFE3E6EB)),
             ) {
                 val seg = marksTotal / sciPageCount
-                Box(Modifier.offset(y = seg * sciPage.coerceIn(0, sciPageCount - 1)).size(width = 6.dp, height = seg).clip(CircleShape).background(WhiteLook.EqSoft))
+                Box(Modifier.offset(y = seg * sciPage.coerceIn(0, sciPageCount - 1)).size(width = 6.dp, height = seg).clip(CircleShape).background(Color(0xFFC7D9FB)))
             } else
             Column(Modifier.offset { IntOffset(marksX, marksY) }, verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 for (i in 0 until sciPageCount) {

@@ -97,9 +97,17 @@ private const val BASIC_KEY_BOOST = 1.02f
 
 /** The twelve small editing keys of the Basic keypad: 3 rows of 4 rounded keys, each a button of its own. */
 @Composable
-internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, state: CalcState? = null) {
+internal fun FnBasicPage(
+    faces: FaceSize, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, state: CalcState? = null,
+    // v0.1.391 (sample E116): the one-hand keyboard draws these keys smaller ([scale]) and, for the left hand, rows 2 and 3 mirrored
+    scale: Float = 1f, mirror: Boolean = false,
+) {
     val view = androidx.compose.ui.platform.LocalView.current
-    val rows = listOf(
+    val rows = if (mirror) listOf(
+        listOf(FnId.TAG, FnId.UNDO, FnId.REDO, FnId.SWITCH),
+        listOf(FnId.OPEN, FnId.CLOSE, FnId.PERCENT, FnId.SIGN),
+        listOf(FnId.BACK, FnId.CE, FnId.MEM, FnId.AC),
+    ) else listOf(
         listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG),
         listOf(FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT),
         listOf(FnId.AC, FnId.MEM, FnId.CE, FnId.BACK),
@@ -112,13 +120,13 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
     val fill = KeyStyles.pillFill(KeyStyles.basic)
     val amberInk = GColors.AmberText
     val acInk = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
-    val small = FaceSize(16, 25, 21, 22.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    val small = FaceSize((16 * scale).toInt(), (25 * scale).toInt(), (21 * scale).toInt(), 22.dp * scale)
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp * scale)) {
         // v0.1.386 (samples E99, E101-B, E103): the light look has its own first row: four squares, undo, redo,
         // cursor left, cursor right and four squares again (the mode list), like the Convert page; no mouse key here
-        if (WhiteLook.on) BasicLightTopRow(onAction, state, shape, small)
+        if (WhiteLook.on) BasicLightTopRow(onAction, state, shape, small, scale)
         (if (WhiteLook.on) rows.drop(1) else rows).forEach { ids ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp * scale)) {
                 ids.forEach { id ->
                     val act = fnAction(id, onAction, onMemory, tools)
                     val interaction = remember { MutableInteractionSource() }
@@ -141,7 +149,7 @@ internal fun FnBasicPage(faces: FaceSize, onAction: (CalcAction) -> Unit, onMemo
                         else -> Color(0xFF3D5A80)
                     }
                     Box(
-                        Modifier.weight(1f).height(38.dp).then(if (wl) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (pressed) (if (wl) WhiteLook.Op else tone.copy(alpha = 0.7f)) else tone)
+                        Modifier.weight(1f).height(38.dp * scale).then(if (wl) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (pressed) (if (wl) WhiteLook.Op else tone.copy(alpha = 0.7f)) else tone)
                             .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -165,29 +173,30 @@ private val BasicArrowRight = listOf("M4 12h16", "M14 6l6 6-6 6")
  * Left: the page chooser; right: the mode list. The arrows move the cursor one sign; held, they keep moving.
  */
 @Composable
-private fun BasicLightTopRow(onAction: (CalcAction) -> Unit, state: CalcState?, shape: androidx.compose.ui.graphics.Shape, small: FaceSize) {
+private fun BasicLightTopRow(onAction: (CalcAction) -> Unit, state: CalcState?, shape: androidx.compose.ui.graphics.Shape, small: FaceSize, scale: Float = 1f) {
     val now by rememberUpdatedState(state)
     val move: (Boolean) -> Unit = { right ->
         now?.let { st -> onAction(CalcAction.SetCursor(com.lantechbd.onemate.engine.TextKeys.move(st.expression, st.cursor, right, false))) }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = 8.dp
-        val side = (maxWidth - 7.dp * 4) / 7
+        val gap = 8.dp * scale
+        val side = (maxWidth - 7.dp * scale * 4) / 7
         val mid = (maxWidth - gap * 5 - side * 2) / 4
+        val h = 38.dp * scale
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-            BasicLightKey(side, shape, onClick = { PageChooser.show() }) { SvgIcon(GridIcon, 25.dp, WhiteLook.SoftInk, 1.5f) }
-            BasicLightKey(mid, shape, onClick = { onAction(CalcAction.Undo) }) { FnFace(FnId.UNDO, small, inkColor = WhiteLook.SoftInk) }
-            BasicLightKey(mid, shape, onClick = { onAction(CalcAction.Redo) }) { FnFace(FnId.REDO, small, inkColor = WhiteLook.SoftInk) }
-            BasicLightKey(mid, shape, repeat = true, onClick = { move(false) }) { SvgIcon(BasicArrowLeft, 20.dp, WhiteLook.SoftInk, 1.4f) }
-            BasicLightKey(mid, shape, repeat = true, onClick = { move(true) }) { SvgIcon(BasicArrowRight, 20.dp, WhiteLook.SoftInk, 1.4f) }
-            BasicLightKey(side, shape, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(GridIcon, 25.dp, WhiteLook.SoftInk, 1.5f) }
+            BasicLightKey(side, shape, h, onClick = { PageChooser.show() }) { SvgIcon(GridIcon, 25.dp * scale, WhiteLook.SoftInk, 1.5f) }
+            BasicLightKey(mid, shape, h, onClick = { onAction(CalcAction.Undo) }) { FnFace(FnId.UNDO, small, inkColor = WhiteLook.SoftInk) }
+            BasicLightKey(mid, shape, h, onClick = { onAction(CalcAction.Redo) }) { FnFace(FnId.REDO, small, inkColor = WhiteLook.SoftInk) }
+            BasicLightKey(mid, shape, h, repeat = true, onClick = { move(false) }) { SvgIcon(BasicArrowLeft, 20.dp * scale, WhiteLook.SoftInk, 1.4f) }
+            BasicLightKey(mid, shape, h, repeat = true, onClick = { move(true) }) { SvgIcon(BasicArrowRight, 20.dp * scale, WhiteLook.SoftInk, 1.4f) }
+            BasicLightKey(side, shape, h, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(GridIcon, 25.dp * scale, WhiteLook.SoftInk, 1.5f) }
         }
     }
 }
 
 /** One white key of [BasicLightTopRow]; with [repeat] a held key runs [onClick] again and again. */
 @Composable
-private fun BasicLightKey(width: Dp, shape: androidx.compose.ui.graphics.Shape, repeat: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun BasicLightKey(width: Dp, shape: androidx.compose.ui.graphics.Shape, height: Dp = 38.dp, repeat: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
     val view = androidx.compose.ui.platform.LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -199,7 +208,7 @@ private fun BasicLightKey(width: Dp, shape: androidx.compose.ui.graphics.Shape, 
         }
     }
     Box(
-        Modifier.width(width).height(38.dp).whiteSoft(shape).clip(shape).background(if (pressed) WhiteLook.Op else WhiteLook.Num)
+        Modifier.width(width).height(height).whiteSoft(shape).clip(shape).background(if (pressed) WhiteLook.Op else WhiteLook.Num)
             .clickable(interactionSource = interaction, indication = null) { keyTap(view); click() },
         contentAlignment = Alignment.Center,
     ) { content() }

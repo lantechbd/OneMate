@@ -400,7 +400,7 @@ private val ONE_HAND_PILL_H = 44.dp
 
 /** Smaller keyboard on one side of the screen: three rows of editing keys over the round number keys. */
 @Composable
-internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, convert: Boolean = false) {
+internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools, convert: Boolean = false, state: com.lantechbd.onemate.calc.CalcState? = null) {
     val context = LocalContext.current
     // v0.1.241: the Convert page on this keyboard. Its number keys write into the Convert line, and the page is marked
     // as the shown one while it is open. A wish for the Convert page from Scientific opens it here.
@@ -438,7 +438,11 @@ internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMem
                 .pointerInput(Unit) { detectTapGestures { } },
             horizontalAlignment = edge,
         ) {
-            if (convert) ConvTop(rowH = 34.dp, mirror = left) else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            // v0.1.391 (sample E116): the light look uses the small keys of the full Basic keyboard (four squares, undo, redo,
+            // cursor arrows, four squares; no mouse key), drawn at the ratio of this narrower keyboard
+            if (convert) ConvTop(rowH = 34.dp, mirror = left)
+            else if (WhiteLook.on) FnBasicPage(faces, onAction, onMemory, tools, state, scale = ONE_HAND_PILL_W / 340.dp, mirror = left)
+            else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 // The backspace arrow points left in both one-hand keyboards (right hand as it always was; left hand no longer mirrored)
                 pills.forEach { ids -> PillRow(ids, ONE_HAND_PILL_H, faces, onAction, onMemory, tools, Modifier.width(ONE_HAND_PILL_W), mirrorBack = false) }
             }
