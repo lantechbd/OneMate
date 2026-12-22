@@ -194,9 +194,9 @@ internal fun TiltMeasure(onUse: (String) -> Unit) {
         steps.forEachIndexed { i, s ->
             val on = i == stepNow
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh).padding(vertical = 7.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) AccentFill else GColors.SurfaceHigh).padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
-            ) { BasicText("${i + 1} $s", style = label(11, if (on) GColors.Ink else if (i < stepNow) GColors.TextPrimary else GColors.TextSecondary, FontWeight.SemiBold)) }
+            ) { BasicText("${i + 1} $s", style = label(11, if (on) AccentInk else if (i < stepNow) GColors.TextPrimary else GColors.TextSecondary, FontWeight.SemiBold)) }
         }
     }
 

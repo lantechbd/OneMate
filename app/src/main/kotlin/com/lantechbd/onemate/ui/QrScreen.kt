@@ -142,12 +142,12 @@ private fun LinkButton(on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun CornerKindChip(path: String, name: String, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 6.dp),
+        modifier.height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        SvgIcon(listOf(path), 18.dp, if (chosen) GColors.Ink else GColors.TextPrimary, 2.2f)
+        SvgIcon(listOf(path), 18.dp, if (chosen) AccentInk else GColors.TextPrimary, 2.2f)
         Box(Modifier.width(5.dp))
-        BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) GColors.Ink else GColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) AccentInk else GColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 

@@ -69,10 +69,10 @@ internal val KhataChartIcon = listOf("M4 20V10M10 20V4M16 20v-8M22 20H2")
 @Composable
 internal fun KChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) GColors.Amber else GColors.SurfaceHigh)
+        modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) AccentFill else GColors.SurfaceHigh)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
-    ) { BasicText(text, maxLines = 1, softWrap = false, style = label(13, if (selected) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+    ) { BasicText(text, maxLines = 1, softWrap = false, style = label(13, if (selected) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 }
 
 /** The tag on a customer row: overdue, due today or owing for a long time. */
@@ -287,10 +287,10 @@ internal fun ShopDialog(onDismiss: () -> Unit) {
                     BasicText(t("Cancel", "বাতিল"), style = label(15, GColors.TextPrimary, FontWeight.Medium))
                 }
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber)
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill)
                         .clickable { KhataShop.save(context, KhataShop.Info(name, phone, address)); onDismiss() },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(t("Save", "সংরক্ষণ"), style = label(15, GColors.Ink, FontWeight.Bold)) }
+                ) { BasicText(t("Save", "সংরক্ষণ"), style = label(15, AccentInk, FontWeight.Bold)) }
             }
         }
     }
@@ -410,8 +410,8 @@ internal fun BackupDialog(customers: Int, entries: Int, onSave: () -> Unit, onRe
         ) {
             BasicText(t("Khata backup", "খাতার ব্যাকআপ"), style = label(19, GColors.TextPrimary, FontWeight.SemiBold))
             BasicText(t("$customers customers, $entries entries.", "$customers জন কাস্টমার, $entries টি লেনদেন।"), style = label(13))
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable(onClick = onSave).padding(15.dp), contentAlignment = Alignment.Center) {
-                BasicText(t("Save a backup file", "ব্যাকআপ ফাইল সেভ করুন"), style = label(15, GColors.Ink, FontWeight.Bold))
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable(onClick = onSave).padding(15.dp), contentAlignment = Alignment.Center) {
+                BasicText(t("Save a backup file", "ব্যাকআপ ফাইল সেভ করুন"), style = label(15, AccentInk, FontWeight.Bold))
             }
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onRestore).padding(15.dp), contentAlignment = Alignment.Center) {
                 BasicText(t("Restore from a backup file", "ব্যাকআপ ফাইল থেকে ফেরান"), style = label(15, GColors.TextPrimary, FontWeight.SemiBold))

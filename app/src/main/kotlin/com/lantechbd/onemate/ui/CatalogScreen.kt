@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -463,15 +464,17 @@ internal fun CatalogSearch(
     val shape = if (homeLook != null || lightPill) RoundedCornerShape(height / 2) else RoundedCornerShape(14.dp)
     val boxBg = if (lightPill) Color(0xFFEBEDF0) else if (homeLook != null) HomeStyles.cardBg(homeLook) else CatTileBg
     val boxEdge = if (homeLook != null) HomeStyles.edge(homeLook) else CatTileEdge
+    val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     BasicTextField(
         value = query, onValueChange = { onChange(it.take(60)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         textStyle = catText(15, GColors.TextPrimary),
         cursorBrush = SolidColor(GColors.Amber),
-        modifier = modifier.height(height).clip(shape).background(boxBg),
+        modifier = modifier.height(height).clip(shape).background(boxBg).focusRequester(req),
         decorationBox = { inner ->
-            Row(Modifier.fillMaxSize().padding(start = if (homeLook != null || lightPill) 16.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // v0.1.392: the whole box answers a tap (the right end under the account picture did not)
+            Row(Modifier.fillMaxSize().focusOnTap(req).padding(start = if (homeLook != null || lightPill) 16.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SvgIcon(Icons.Search, 18.dp, GColors.TextSecondary, 1.8f)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) BasicText(hint, maxLines = 1, style = catText(14, GColors.TextSecondary))
@@ -514,7 +517,7 @@ private fun CatalogTabs(selected: Int, basic: Int, all: Int, modifier: Modifier,
             val on = i == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp))
-                    .background(if (on) GColors.Amber else Color.Transparent).clickable { onSelect(i) },
+                    .background(if (on) AccentFill else Color.Transparent).clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) { BasicText(name, maxLines = 1, style = catText(14, if (on) GColors.Ink else GColors.TabText, FontWeight.SemiBold)) }
         }

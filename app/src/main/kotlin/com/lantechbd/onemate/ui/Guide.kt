@@ -166,10 +166,10 @@ private fun guideText(size: Int, color: Color, weight: FontWeight = FontWeight.N
 private fun GuideButton(label: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Box(
-        modifier.height(44.dp).clip(shape).background(if (filled) GColors.Amber else GColors.Surface)
-            .border(1.dp, if (filled) GColors.Amber else Color.Transparent, shape).clickable(onClick = onClick),
+        modifier.height(44.dp).clip(shape).background(if (filled) AccentFill else GColors.Surface)
+            .border(1.dp, if (filled) AccentFill else Color.Transparent, shape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { BasicText(label, maxLines = 1, style = guideText(15, if (filled) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+    ) { BasicText(label, maxLines = 1, style = guideText(15, if (filled) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -67,15 +68,17 @@ internal fun HistoryFilterBar(query: Query, onQuery: (Query) -> Unit, count: Int
                     style = TextStyle(color = GColors.AmberText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                 )
             } else {
+                // v0.1.392: a tap anywhere on the box opens the field
+                val req = remember { androidx.compose.ui.focus.FocusRequester() }
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(shape).background(GColors.SurfaceHigh).padding(horizontal = 12.dp),
+                    Modifier.weight(1f).height(44.dp).clip(shape).background(GColors.SurfaceHigh).focusOnTap(req).padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     BasicTextField(
                         value = query.text, onValueChange = { onQuery(query.copy(text = it)) }, singleLine = true,
                         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontFamily = InterFamily),
                         cursorBrush = SolidColor(GColors.Amber),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().focusRequester(req),
                         decorationBox = { inner ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
@@ -98,13 +101,13 @@ internal fun HistoryFilterBar(query: Query, onQuery: (Query) -> Unit, count: Int
                 }
                 val others = query.copy(text = "").active
                 Box(
-                    Modifier.size(44.dp).clip(shape).background(if (open) GColors.Amber else GColors.Surface)
+                    Modifier.size(44.dp).clip(shape).background(if (open) AccentFill else GColors.Surface)
                         .then(if (open) Modifier else Modifier.border(1.5.dp, if (others) GColors.Amber else Color.Transparent, shape))
                         .clickable { open = !open },
                     contentAlignment = Alignment.Center,
                 ) {
                     // Funnel icon
-                    SvgIcon(listOf("M4 5h16l-6 8v6l-4-2v-4z"), 22.dp, if (open) GColors.Ink else GColors.AmberText, 2f)
+                    SvgIcon(listOf("M4 5h16l-6 8v6l-4-2v-4z"), 22.dp, if (open) AccentInk else GColors.AmberText, 2f)
                 }
             }
         }

@@ -369,10 +369,10 @@ fun PcbPanel(parts: List<BoardPart>, pieces: List<BoardWire>, onClose: () -> Uni
 
 @Composable
 private fun PcbButton(text: String, lit: Boolean = false, onClick: () -> Unit) = Box(
-    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) GColors.Amber else GColors.Surface)
+    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) AccentFill else GColors.Surface)
         .clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
-) { BasicText(text, maxLines = 1, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+) { BasicText(text, maxLines = 1, style = label(12, if (lit) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 
 /** Saves the SVG in Downloads/OneMate, or opens the share sheet on an old phone or when the save fails. */
 @android.annotation.SuppressLint("NewApi")

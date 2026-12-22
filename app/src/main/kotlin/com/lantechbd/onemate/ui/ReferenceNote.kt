@@ -57,9 +57,9 @@ internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graph
                 }
                 BasicText(t(referenceEn(), referenceBn()), style = slabel(13, GColors.TextPrimary))
                 Box(
-                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable { open = false },
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { open = false },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(t("Got it", "বুঝেছি"), style = slabel(15, GColors.Ink, FontWeight.Bold)) }
+                ) { BasicText(t("Got it", "বুঝেছি"), style = slabel(15, AccentInk, FontWeight.Bold)) }
             }
         }
     }

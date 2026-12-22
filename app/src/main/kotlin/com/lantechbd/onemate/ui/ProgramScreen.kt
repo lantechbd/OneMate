@@ -121,7 +121,7 @@ internal fun ProgramScreen(angle: Int, ans: BigDecimal?, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(12.dp).verticalScroll(rememberScrollState()),
         )
         Box(
-            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber)
+            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill)
                 .clickable { result = Program(angle == 0, angle == 2, ans, inputs.split(",", ";", " ").mapNotNull { parseToolNumber(it.trim()) }).run(source) },
             contentAlignment = Alignment.Center,
         ) { BasicText(t("Run", "চালান"), style = TextStyle(color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily)) }

@@ -350,11 +350,11 @@ internal fun ToolChoice(label: String, on: Boolean, onClick: () -> Unit) {
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     val shape = RoundedCornerShape(14.dp)
     Box(
-        Modifier.height(30.dp).clip(shape).background(if (on) GColors.Amber else GColors.Surface)
+        Modifier.height(30.dp).clip(shape).background(if (on) AccentFill else GColors.Surface)
             .then(if (on) Modifier else Modifier)
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(label, maxLines = 1, style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(label, maxLines = 1, style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }

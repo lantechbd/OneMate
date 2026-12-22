@@ -473,8 +473,8 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 BasicText(name, style = exStyle(14, GColors.TextPrimary, FontWeight.SemiBold))
                                 if (tag != null) {
-                                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.Amber).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                        BasicText(tag, style = exStyle(10, GColors.Ink, FontWeight.Bold))
+                                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(AccentFill).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                                        BasicText(tag, style = exStyle(10, AccentInk, FontWeight.Bold))
                                     }
                                 }
                             }
@@ -504,7 +504,7 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                             rowCells.forEach { key ->
                                 val on = if (key.isEmpty()) picked == null else (picked != null && key in picked)
                                 Box(
-                                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) AccentFill else GColors.SurfaceHigh)
                                         .clickable {
                                             if (key.isEmpty()) sink.picked = null
                                             else {
@@ -515,7 +515,7 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                                         },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    BasicText(if (key.isEmpty()) t("All", "সব") else sectionNumberShown(key), maxLines = 1, style = exStyle(13, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.Bold))
+                                    BasicText(if (key.isEmpty()) t("All", "সব") else sectionNumberShown(key), maxLines = 1, style = exStyle(13, if (on) AccentInk else GColors.TextPrimary, FontWeight.Bold))
                                 }
                             }
                             repeat(6 - rowCells.size) { Spacer(Modifier.weight(1f)) }
@@ -543,9 +543,9 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                         contentAlignment = Alignment.Center,
                     ) { BasicText(t("Save", "সেভ"), style = exStyle(15, GColors.TextPrimary, FontWeight.Bold)) }
                     Box(
-                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable { onGo(sel, expand && canExpand, big, true) },
+                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { onGo(sel, expand && canExpand, big, true) },
                         contentAlignment = Alignment.Center,
-                    ) { BasicText(t("Share", "শেয়ার"), style = exStyle(15, GColors.Ink, FontWeight.Bold)) }
+                    ) { BasicText(t("Share", "শেয়ার"), style = exStyle(15, AccentInk, FontWeight.Bold)) }
                 }
                 Spacer(Modifier.height(4.dp))
             }

@@ -420,9 +420,9 @@ private fun LiveCircuitCard(onValues: (LiveVals) -> Unit) {
             breakers.forEachIndexed { i, a ->
                 val chosen = i == breaker
                 Box(
-                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable { breaker = i },
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh).clickable { breaker = i },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(elecFmt(a, 0) + " A", maxLines = 1, style = label(12, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                ) { BasicText(elecFmt(a, 0) + " A", maxLines = 1, style = label(12, if (chosen) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
             }
         }
         // The current against the chosen breaker; the white mark is the rating
@@ -553,9 +553,9 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                     kindOrder.forEach { k ->
                         val chosen = item.kind == k
                         Box(
-                            Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable { change(i, item.copy(kind = k)) }.padding(horizontal = 10.dp),
+                            Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh).clickable { change(i, item.copy(kind = k)) }.padding(horizontal = 10.dp),
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(kindNames[k], maxLines = 1, style = label(11, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                        ) { BasicText(kindNames[k], maxLines = 1, style = label(11, if (chosen) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
                     }
                 }
                 // v0.1.348: an air conditioner by tons: the ton sets the watts of the row; the kind says how many watts one ton takes
@@ -565,17 +565,17 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                         acTons.forEach { ton ->
                             val chosen = Math.abs(elecNum(item.watts) - ton * acPerTon[acClass]) < 1.0
                             Box(
-                                Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh)
+                                Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh)
                                     .clickable { change(i, item.copy(watts = elecFmt(ton * acPerTon[acClass], 0).replace(",", ""))) }.padding(horizontal = 10.dp),
                                 contentAlignment = Alignment.Center,
-                            ) { BasicText(if (ton == Math.floor(ton)) ton.toInt().toString() else ton.toString(), maxLines = 1, style = label(11, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                            ) { BasicText(if (ton == Math.floor(ton)) ton.toInt().toString() else ton.toString(), maxLines = 1, style = label(11, if (chosen) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
                         }
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         acClassNames.forEachIndexed { c, name ->
                             val chosen = acClass == c
                             Box(
-                                Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh).clickable {
+                                Modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh).clickable {
                                     // The rows that sit exactly on a ton keep their ton when the kind changes
                                     val old = acClass
                                     acClass = c
@@ -621,9 +621,9 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(0 to "USA (NEC)", 1 to "UK", 2 to t("Australia", "অস্ট্রেলিয়া"), 3 to t("Own %", "নিজের %")).forEach { (m, name) ->
                 Box(
-                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (method == m) GColors.Amber else GColors.SurfaceHigh).clickable { method = m },
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (method == m) AccentFill else GColors.SurfaceHigh).clickable { method = m },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(name, maxLines = 1, style = label(12, if (method == m) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                ) { BasicText(name, maxLines = 1, style = label(12, if (method == m) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
             }
         }
         if (method == 3) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -667,9 +667,9 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(false to t("One price", "একই দাম"), true to t("By slabs", "স্ল্যাব অনুযায়ী")).forEach { (on, name) ->
                 Box(
-                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (slabOn == on) GColors.Amber else GColors.SurfaceHigh).clickable { slabOn = on; saveSlabs() },
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (slabOn == on) AccentFill else GColors.SurfaceHigh).clickable { slabOn = on; saveSlabs() },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(name, maxLines = 1, style = label(12, if (slabOn == on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                ) { BasicText(name, maxLines = 1, style = label(12, if (slabOn == on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
             }
         }
         if (!slabOn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -862,13 +862,13 @@ internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null)
                     pair.forEach { word ->
                         val open = word.first == here
                         Column(
-                            Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp)).background(if (open) GColors.Amber else GColors.SurfaceHigh)
+                            Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp)).background(if (open) AccentFill else GColors.SurfaceHigh)
                                 .clickable { PageChooser.open = false; if (!open) onPick(word.first) },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
-                            SvgIcon(icons[word.first] ?: emptyList(), 28.dp, if (open) GColors.Ink else GColors.Amber, 2f)
+                            SvgIcon(icons[word.first] ?: emptyList(), 28.dp, if (open) AccentInk else GColors.Amber, 2f)
                             Spacer(Modifier.height(8.dp))
-                            BasicText(word.second, maxLines = 1, style = label(14, if (open) GColors.Ink else GColors.TextPrimary, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                            BasicText(word.second, maxLines = 1, style = label(14, if (open) AccentInk else GColors.TextPrimary, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
                         }
                     }
                 }

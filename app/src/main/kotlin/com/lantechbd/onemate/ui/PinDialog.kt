@@ -104,10 +104,10 @@ fun PinDialog(
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Cancel", "বাতিল"), style = pinLabel(15, GColors.TextPrimary, FontWeight.Medium)) }
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber)
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill)
                         .clickable { onSubmit(pin, confirm) },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(submitLabel, style = pinLabel(15, GColors.Ink, FontWeight.SemiBold)) }
+                ) { BasicText(submitLabel, style = pinLabel(15, AccentInk, FontWeight.SemiBold)) }
             }
         }
     }

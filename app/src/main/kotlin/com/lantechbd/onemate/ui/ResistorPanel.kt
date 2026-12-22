@@ -803,9 +803,9 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
                     listOf(minW, goodW).distinct().forEach { w ->
                         BasicText(
                             wattText(w),
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (w == goodW) GColors.Amber else GColors.SurfaceHigh)
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (w == goodW) AccentFill else GColors.SurfaceHigh)
                                 .clickable { state.watt = w }.padding(horizontal = 12.dp, vertical = 7.dp),
-                            style = TextStyle(color = if (w == goodW) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                            style = TextStyle(color = if (w == goodW) AccentInk else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                         )
                     }
                 }

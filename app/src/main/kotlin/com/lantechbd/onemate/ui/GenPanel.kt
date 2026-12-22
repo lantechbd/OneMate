@@ -750,7 +750,7 @@ internal fun GenPicture(id: String, v: List<Double>) {
                         BasicText(item.first, style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         item.second.forEach { (pin, use) ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(Modifier.size(width = 56.dp, height = 26.dp).clip(RoundedCornerShape(13.dp)).background(GColors.Amber), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(width = 56.dp, height = 26.dp).clip(RoundedCornerShape(13.dp)).background(AccentFill), contentAlignment = Alignment.Center) {
                                     BasicText(pin, maxLines = 1, style = TextStyle(color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                                 }
                                 // A wire swatch when the use is a colour name such as "white/orange" or "blue"

@@ -234,14 +234,16 @@ internal fun AppZoomHost(content: @Composable () -> Unit) {
         ) { content() }
         if (scale > 1.01f) {
             Box(
+                // v0.1.392 (sample E119): soft blue with a blue word and a light soft shadow in the light look
                 Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 96.dp)
-                    .background(GColors.Amber, RoundedCornerShape(50))
+                    .then(if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(50)) else Modifier)
+                    .background(AccentFill, RoundedCornerShape(50))
                     .clickable { scale = 1f; offX = 0f; offY = 0f }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 BasicText(
                     (scale * 100f).toInt().toString() + "% ↺",
-                    style = TextStyle(color = GColors.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                    style = TextStyle(color = AccentInk, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
                 )
             }
         }

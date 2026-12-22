@@ -244,9 +244,9 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
                     for (f in PcbFormat.values()) {
                         val on = format == f
                         Box(
-                            Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) GColors.Amber else GColors.Surface).clickable { format = f }
+                            Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) AccentFill else GColors.Surface).clickable { format = f }
                                 .padding(horizontal = 12.dp, vertical = 7.dp),
-                        ) { BasicText(f.label, maxLines = 1, style = label(12, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.Bold)) }
+                        ) { BasicText(f.label, maxLines = 1, style = label(12, if (on) AccentInk else GColors.TextPrimary, FontWeight.Bold)) }
                     }
                 }
                 BasicText(t("Sections", "সেকশন"), style = label(12, GColors.Amber, FontWeight.ExtraBold))
@@ -278,9 +278,9 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
                 if (busy) BasicText(t("Working...", "তৈরি হচ্ছে..."), modifier = Modifier.padding(bottom = 8.dp), style = label(12, GColors.Amber, FontWeight.Bold))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(if (ready) GColors.Amber else GColors.Background).clickable(enabled = ready) { run(false) },
+                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(if (ready) AccentFill else GColors.Background).clickable(enabled = ready) { run(false) },
                         contentAlignment = Alignment.Center,
-                    ) { BasicText(t("Save (${picked.size})", "সেভ (${picked.size})"), style = label(15, if (ready) GColors.Ink else GColors.TextSecondary, FontWeight.ExtraBold)) }
+                    ) { BasicText(t("Save (${picked.size})", "সেভ (${picked.size})"), style = label(15, if (ready) AccentInk else GColors.TextSecondary, FontWeight.ExtraBold)) }
                     Box(
                         Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(GColors.Background).clickable(enabled = ready) { run(true) },
                         contentAlignment = Alignment.Center,

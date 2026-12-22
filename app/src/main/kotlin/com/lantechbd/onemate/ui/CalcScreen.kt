@@ -1368,11 +1368,12 @@ private fun TopRow(
                     // v0.1.381 (sample E84): the light look shows the bare round picture, without the white ring
                     Box(
                         Modifier.size(44.dp).clip(CircleShape).background(if (WhiteLook.on) Color.Transparent else HomeStyles.cardBg()).clickable(onClick = onAccount),
-                        contentAlignment = Alignment.Center,
+                        // v0.1.392 (sample E118-A): one size smaller in the light look (36 to 31 dp), kept at the right edge
+                        contentAlignment = if (WhiteLook.on) Alignment.CenterEnd else Alignment.Center,
                     ) {
                         if (user != null) {
                             val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
-                            PhotoAvatar(photo, initial, if (WhiteLook.on) 36 else 34)
+                            PhotoAvatar(photo, initial, if (WhiteLook.on) 31 else 34)
                         } else SvgIcon(Icons.User, 22.dp, GColors.TextPrimary, 1.8f)
                     }
                 }
@@ -1463,9 +1464,9 @@ private fun LineMenu(line: HistoryLine, initial: String, onSaveName: (String) ->
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Add to khata", "খাতায় যোগ"), style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily)) }
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable { onSaveName(name) },
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { onSaveName(name) },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(t("Save name", "নাম সেভ"), style = TextStyle(color = GColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
+                ) { BasicText(t("Save name", "নাম সেভ"), style = TextStyle(color = AccentInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
             }
         }
     }

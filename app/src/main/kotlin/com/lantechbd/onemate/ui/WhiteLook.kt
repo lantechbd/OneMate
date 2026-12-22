@@ -1,5 +1,6 @@
 package com.lantechbd.onemate.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -66,3 +67,23 @@ internal fun Modifier.whiteSoft(shape: Shape): Modifier = this.shadow(3.dp, shap
 
 /** The blue "=" key's shadow. */
 internal fun Modifier.blueGlow(shape: Shape): Modifier = this.shadow(6.dp, shape, false, Color(0x473C78F0), Color(0x473C78F0))
+
+/**
+ * v0.1.392: a tap anywhere on a search box (not only on its words) puts the cursor in the field and opens the keyboard.
+ * Put it on the box that holds the field; give the field itself `.focusRequester(req)`.
+ */
+@androidx.compose.runtime.Composable
+internal fun Modifier.focusOnTap(req: androidx.compose.ui.focus.FocusRequester): Modifier {
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    return this.then(Modifier.clickable(interactionSource = source, indication = null) { req.requestFocus(); keyboard?.show() })
+}
+
+/**
+ * v0.1.392 (pinned rule, ONEMATE_DESIGN_RULES.md): a button that was filled amber is soft blue in the light look, with blue
+ * words and icons ([AccentInk]); every other look keeps the amber fill and its old ink.
+ */
+internal val AccentFill: Color get() = if (WhiteLook.on) WhiteLook.EqSoft else GColors.Amber
+
+/** The words and icons on an [AccentFill] button: blue in the light look, the old dark ink otherwise. */
+internal val AccentInk: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink

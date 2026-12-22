@@ -882,9 +882,9 @@ private fun FeedbackCard(text: String, onText: (String) -> Unit, busy: Boolean, 
             },
         )
         Box(
-            Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (ok) GColors.Amber else GColors.SurfaceHigh).clickable(enabled = ok, onClick = onSend),
+            Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (ok) AccentFill else GColors.SurfaceHigh).clickable(enabled = ok, onClick = onSend),
             contentAlignment = Alignment.Center,
-        ) { BasicText(if (busy) t("Sending\u2026", "পাঠানো হচ্ছে\u2026") else t("Send to the developer", "ডেভেলপারকে পাঠান"), style = label(15, if (ok) GColors.Ink else GColors.TextSecondary, FontWeight.SemiBold)) }
+        ) { BasicText(if (busy) t("Sending\u2026", "পাঠানো হচ্ছে\u2026") else t("Send to the developer", "ডেভেলপারকে পাঠান"), style = label(15, if (ok) AccentInk else GColors.TextSecondary, FontWeight.SemiBold)) }
         BasicText(
             if (com.lantechbd.onemate.data.FeedbackSender.configured)
                 t("After two quick checks, the message is sent from the app. The app version is added, and your account e-mail if you are signed in, so the developer can reply.", "দুটি ছোট যাচাইয়ের পর মেসেজ অ্যাপ থেকেই চলে যাবে। অ্যাপের ভার্সন যোগ হবে, আর লগইন থাকলে আপনার অ্যাকাউন্টের ইমেইলও, যাতে ডেভেলপার উত্তর দিতে পারে।")
@@ -997,10 +997,10 @@ private fun SyncCard(
             modes.forEach { m ->
                 val on = m == mode
                 Box(
-                    Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                    Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(if (on) AccentFill else GColors.SurfaceHigh)
                         .clickable { onMode(m) }.padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
-                ) { BasicText(name(m), maxLines = 1, style = label(13, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                ) { BasicText(name(m), maxLines = 1, style = label(13, if (on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
             }
             // Reset: puts the sync settings back to the default
             Box(
@@ -1102,13 +1102,13 @@ private fun ProblemLogPage(onBack: () -> Unit) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable {
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("OneMate problem log", text))
                         ExportKit.saidCopied(context)
                     },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(t("Copy", "কপি করুন"), style = label(15, GColors.Ink, FontWeight.Bold)) }
+                ) { BasicText(t("Copy", "কপি করুন"), style = label(15, AccentInk, FontWeight.Bold)) }
                 Box(
                     Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable {
                         com.lantechbd.onemate.data.ProblemLog.clear(context)
@@ -1239,7 +1239,7 @@ private fun ProfileCard(profile: Profile, signedIn: Boolean, creating: Boolean, 
                 ) { BasicText(t("Cancel", "বাতিল"), style = label(15, GColors.TextPrimary, FontWeight.Medium)) }
             }
         Box(
-            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable {
+            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable {
                 val e = email.trim()
                 if (e.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) {
                     Toast.makeText(context, t("This email address looks wrong.", "ইমেইল ঠিকানাটি ঠিক মনে হচ্ছে না।"), Toast.LENGTH_SHORT).show()
@@ -1368,8 +1368,8 @@ internal fun TextPromptDialog(title: String, subtitle: String, initial: String, 
                 Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
                     BasicText(t("Cancel", "বাতিল"), style = label(14, GColors.TextPrimary, FontWeight.Medium))
                 }
-                Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable { onSave(text) }, contentAlignment = Alignment.Center) {
-                    BasicText(t("Save", "সেভ"), style = label(15, GColors.Ink, FontWeight.SemiBold))
+                Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { onSave(text) }, contentAlignment = Alignment.Center) {
+                    BasicText(t("Save", "সেভ"), style = label(15, AccentInk, FontWeight.SemiBold))
                 }
             }
         }

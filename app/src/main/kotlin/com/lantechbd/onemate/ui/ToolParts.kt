@@ -162,10 +162,10 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 if (hasHelp) {
                     if (hasSearch || hasVideo) Box(Modifier.width(1.dp).height(18.dp).background(line))
                     Box(
-                        Modifier.size(width = 32.dp, height = 36.dp).background(if (open) GColors.Amber else Color.Transparent).clickable { open = !open },
+                        Modifier.size(width = 32.dp, height = 36.dp).background(if (open) AccentFill else Color.Transparent).clickable { open = !open },
                         contentAlignment = Alignment.Center,
                     ) {
-                        BasicText("?", style = TextStyle(color = if (open) GColors.Ink else iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        BasicText("?", style = TextStyle(color = if (open) AccentInk else iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                     }
                 }
                 if (hasSearch || hasVideo || hasHelp) Box(Modifier.width(1.dp).height(18.dp).background(line))
@@ -305,7 +305,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                     val on = idx == selected
                     val shape = RoundedCornerShape(11.dp)
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (on) GColors.Amber else Color.Transparent)
+                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (on) AccentFill else Color.Transparent)
                             .clickable { onSelect(idx) }
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
@@ -313,7 +313,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                         BasicText(
                             titles[idx], maxLines = 2,
                             style = TextStyle(
-                                color = if (on) GColors.Ink else GColors.TextPrimary.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 13.sp,
+                                color = if (on) AccentInk else GColors.TextPrimary.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 13.sp,
                                 fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, textAlign = TextAlign.Center,
                             ),
                         )

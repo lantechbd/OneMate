@@ -109,12 +109,12 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 val on = b == base
                 val shape = RoundedCornerShape(16.dp)
                 Box(
-                    Modifier.weight(1f).height(32.dp).clip(shape).background(if (on) GColors.Amber else GColors.Surface)
+                    Modifier.weight(1f).height(32.dp).clip(shape).background(if (on) AccentFill else GColors.Surface)
                         .then(if (on) Modifier else Modifier)
                         .clickable { switchBase(b) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(BaseN.name(b), maxLines = 1, style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    BasicText(BaseN.name(b), maxLines = 1, style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 }
             }
         }

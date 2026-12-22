@@ -82,7 +82,7 @@ internal fun TapCountScreen(onBack: () -> Unit, help: String? = null) {
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(168.dp).clip(CircleShape).background(GColors.Amber).clickable {
+                Modifier.size(168.dp).clip(CircleShape).background(AccentFill).clickable {
                     val now = android.os.SystemClock.elapsedRealtime()
                     // A long pause means a new count
                     if (taps == 0 || now - last > 10000L) { taps = 1; first = now } else taps += 1
@@ -90,7 +90,7 @@ internal fun TapCountScreen(onBack: () -> Unit, help: String? = null) {
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(t("TAP", "চাপুন"), style = TextStyle(color = GColors.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                BasicText(t("TAP", "চাপুন"), style = TextStyle(color = AccentInk, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
             }
         }
         Box(

@@ -73,10 +73,10 @@ internal fun UnitMenuChip(names: List<String>, at: Int, textColor: Color, onPick
                     names.forEachIndexed { i, name ->
                         val on = i == at
                         Box(
-                            Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else Color.Transparent)
+                            Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) AccentFill else Color.Transparent)
                                 .clickable { open = false; onPick(i) }.padding(horizontal = 14.dp, vertical = 9.dp),
                         ) {
-                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         }
                     }
                 }
@@ -110,10 +110,10 @@ internal fun NameMenu(shown: String, names: List<String>, at: Int, textColor: Co
                     names.forEachIndexed { i, name ->
                         val on = i == at
                         Box(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else Color.Transparent)
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) AccentFill else Color.Transparent)
                                 .clickable { open = false; onPick(i) }.padding(horizontal = 14.dp, vertical = 9.dp),
                         ) {
-                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         }
                     }
                 }

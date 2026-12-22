@@ -60,19 +60,19 @@ internal fun RefField(
 @Composable
 internal fun RefChip(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (chosen) GColors.Amber else GColors.Surface).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (chosen) AccentFill else GColors.Surface).clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { BasicText(text, maxLines = 1, style = label(14, if (chosen) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+    ) { BasicText(text, maxLines = 1, style = label(14, if (chosen) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 }
 
 /** A wide button: filled with the accent colour, or quiet when [filled] is false or it is not [enabled]. */
 @Composable
 internal fun RefButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, filled: Boolean = true) {
     Box(
-        modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (enabled && filled) GColors.Amber else GColors.SurfaceHigh)
+        modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(if (enabled && filled) AccentFill else GColors.SurfaceHigh)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { BasicText(text, maxLines = 1, style = label(15, if (enabled && filled) GColors.Ink else if (enabled) GColors.TextPrimary else GColors.TextSecondary, FontWeight.SemiBold)) }
+    ) { BasicText(text, maxLines = 1, style = label(15, if (enabled && filled) AccentInk else if (enabled) GColors.TextPrimary else GColors.TextSecondary, FontWeight.SemiBold)) }
 }
 
 /** A rounded card that holds a block of a result. */

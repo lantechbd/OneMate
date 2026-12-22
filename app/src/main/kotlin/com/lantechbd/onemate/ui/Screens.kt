@@ -952,8 +952,8 @@ private fun HistoryChoiceDialog(entry: HistoryEntry, onView: () -> Unit, onImpor
             Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onView), contentAlignment = Alignment.Center) {
                 BasicText(t("View", "দেখুন"), style = label(16, GColors.TextPrimary, FontWeight.SemiBold))
             }
-            Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable(onClick = onImport), contentAlignment = Alignment.Center) {
-                BasicText(t("Import to calculator", "ক্যালকুলেটরে নিন"), style = label(16, GColors.Ink, FontWeight.Bold))
+            Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable(onClick = onImport), contentAlignment = Alignment.Center) {
+                BasicText(t("Import to calculator", "ক্যালকুলেটরে নিন"), style = label(16, AccentInk, FontWeight.Bold))
             }
             Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onAdd), contentAlignment = Alignment.Center) {
                 BasicText(t("Add result to calculator", "ফলাফল যোগ করুন"), style = label(16, GColors.TextPrimary, FontWeight.SemiBold))
@@ -1020,7 +1020,7 @@ fun InstantToastHost() {
         ) {
             androidx.compose.foundation.layout.Box(
                 androidx.compose.ui.Modifier.padding(bottom = 96.dp, start = 24.dp, end = 24.dp)
-                    .clip(RoundedCornerShape(22.dp)).background(GColors.Amber).padding(horizontal = 20.dp, vertical = 11.dp),
+                    .clip(RoundedCornerShape(22.dp)).background(AccentFill).padding(horizontal = 20.dp, vertical = 11.dp),
             ) {
                 BasicText(message, maxLines = 1, style = label(15, GColors.Ink, FontWeight.SemiBold))
             }

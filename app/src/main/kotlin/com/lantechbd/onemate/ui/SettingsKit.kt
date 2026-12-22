@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -171,7 +172,7 @@ internal fun Segmented(options: List<String>, chosen: Int, onSelect: (Int) -> Un
             val here = i == chosen
             Box(
                 Modifier.weight(text.length.coerceAtLeast(6).toFloat()).height(34.dp).clip(RoundedCornerShape(9.dp))
-                    .background(if (here) GColors.Amber else Color.Transparent).clickable { onSelect(i) }.padding(horizontal = 2.dp),
+                    .background(if (here) AccentFill else Color.Transparent).clickable { onSelect(i) }.padding(horizontal = 2.dp),
                 contentAlignment = Alignment.Center,
             ) { BasicText(text, maxLines = 1, style = label(13, if (here) GColors.Ink else GColors.TextSecondary, FontWeight.SemiBold)) }
         }
@@ -185,10 +186,10 @@ internal fun ChoiceList(options: List<String>, chosen: Int, onSelect: (Int) -> U
         options.forEachIndexed { i, text ->
             val here = i == chosen
             Row(
-                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (here) GColors.Amber else GColors.SurfaceHigh)
+                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (here) AccentFill else GColors.SurfaceHigh)
                     .clickable { onSelect(i) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-            ) { BasicText(text, maxLines = 1, style = label(14, if (here) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+            ) { BasicText(text, maxLines = 1, style = label(14, if (here) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
         }
     }
 }
@@ -326,8 +327,10 @@ private fun SectionRows(section: SetSection, look: RowLook) {
 /** The search box at the top of the Settings page. */
 @Composable
 internal fun SettingsSearchBox(value: String, onChange: (String) -> Unit) {
+    // v0.1.392: a tap anywhere on the box opens the field
+    val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     Row(
-        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(horizontal = 14.dp),
+        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).focusOnTap(req).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SvgIcon(Icons.Search, 18.dp, GColors.TextSecondary, 1.8f)
@@ -335,7 +338,7 @@ internal fun SettingsSearchBox(value: String, onChange: (String) -> Unit) {
             value = value, onValueChange = onChange, singleLine = true,
             textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
             cursorBrush = SolidColor(GColors.Amber),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).focusRequester(req),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) BasicText(t("Search a setting", "সেটিং খুঁজুন"), style = label(15, GColors.TextSecondary))

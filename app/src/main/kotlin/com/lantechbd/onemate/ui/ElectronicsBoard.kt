@@ -1179,10 +1179,10 @@ private fun TruthPanel(n: Int, outs: BooleanArray, expression: String, canMake: 
 @Composable
 private fun BdMenuWord(text: String, lit: Boolean, open: Boolean = false, onClick: () -> Unit, onDismiss: () -> Unit = {}, popup: (@Composable () -> Unit)? = null) {
     Box(
-        Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (lit || open) GColors.Amber else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 11.dp),
+        Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (lit || open) AccentFill else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, maxLines = 1, style = label(13, if (lit || open) GColors.Ink else GColors.TextPrimary, FontWeight.Bold))
+        BasicText(text, maxLines = 1, style = label(13, if (lit || open) AccentInk else GColors.TextPrimary, FontWeight.Bold))
         if (open && popup != null) androidx.compose.ui.window.Popup(
             alignment = Alignment.BottomStart, onDismissRequest = onDismiss, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
@@ -1202,9 +1202,9 @@ private fun BdMenuItem(text: String, lit: Boolean = false, enabled: Boolean = tr
 
 @Composable
 private fun BdSmallButton(text: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) = Box(
-    modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) AccentFill else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
-) { BasicText(text, maxLines = 1, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+) { BasicText(text, maxLines = 1, style = label(12, if (lit) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 
 /** Why the picked part shows these numbers: the rule behind them, with the numbers of this board. */
 private fun bdWhy(p: BoardPart, s: PartState): List<String> {
@@ -1818,9 +1818,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             }
                         }
                         Box(
-                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(GColors.Amber).clickable { groupMenu = !groupMenu },
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(AccentFill).clickable { groupMenu = !groupMenu },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(groupShort(group) + " ▾", maxLines = 1, style = label(11, GColors.Ink, FontWeight.Bold)) }
+                        ) { BasicText(groupShort(group) + " ▾", maxLines = 1, style = label(11, AccentInk, FontWeight.Bold)) }
                         if (!examplesFitInGrid(group)) repeat(5 - line.size - 1) { Spacer(Modifier.weight(1f)) }
                     } else {
                         repeat(5 - line.size) { Spacer(Modifier.weight(1f)) }

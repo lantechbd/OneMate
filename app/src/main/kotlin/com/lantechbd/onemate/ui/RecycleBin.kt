@@ -121,9 +121,9 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
                 tabs.forEachIndexed { i, (name, count) ->
                     val on = filter == i
                     Box(
-                        Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) GColors.Amber else GColors.Surface)
+                        Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) AccentFill else GColors.Surface)
                             .clickable { filter = i }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) { BasicText("$name · $count", maxLines = 1, style = label(12, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                    ) { BasicText("$name · $count", maxLines = 1, style = label(12, if (on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -168,13 +168,13 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val ready = pickedShown.isNotEmpty()
                         Box(
-                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (ready) GColors.Amber else GColors.Background)
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (ready) AccentFill else GColors.Background)
                                 .clickable(enabled = ready) {
                                     if (pickedShown.any { it.kind == TrashKind.CUSTOMER || it.kind == TrashKind.ACCOUNT }) restoreAsk = pickedShown
                                     else doRestoreMany(pickedShown)
                                 },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(t("Restore (${pickedShown.size})", "ফিরিয়ে আনুন (${pickedShown.size})"), style = label(14, if (ready) GColors.Ink else GColors.TextSecondary, FontWeight.Bold)) }
+                        ) { BasicText(t("Restore (${pickedShown.size})", "ফিরিয়ে আনুন (${pickedShown.size})"), style = label(14, if (ready) AccentInk else GColors.TextSecondary, FontWeight.Bold)) }
                         Box(
                             Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (ready) Color(0xFF3A1D1B) else GColors.Background)
                                 .clickable(enabled = ready) { forever = pickedShown },
@@ -249,9 +249,9 @@ private fun BinRow(item: TrashItem, selecting: Boolean, on: Boolean, onToggle: (
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
             Box(
-                Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).background(GColors.Amber).clickable(onClick = onRestore),
+                Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).background(AccentFill).clickable(onClick = onRestore),
                 contentAlignment = Alignment.Center,
-            ) { BasicText(t("Restore", "ফিরিয়ে আনুন"), style = label(14, GColors.Ink, FontWeight.SemiBold)) }
+            ) { BasicText(t("Restore", "ফিরিয়ে আনুন"), style = label(14, AccentInk, FontWeight.SemiBold)) }
             Box(
                 Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, DangerRed, RoundedCornerShape(12.dp)).clickable(onClick = onForever),
                 contentAlignment = Alignment.Center,

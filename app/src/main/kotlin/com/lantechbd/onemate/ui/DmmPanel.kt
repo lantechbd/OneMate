@@ -75,9 +75,9 @@ private fun noteText(code: Int): String = when (code) {
 
 @Composable
 private fun DmmChip(text: String, lit: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
-    modifier.height(34.dp).clip(RoundedCornerShape(10.dp)).background(if (lit) GColors.Amber else GColors.SurfaceHigh).clickable { onClick() }.padding(horizontal = 4.dp),
+    modifier.height(34.dp).clip(RoundedCornerShape(10.dp)).background(if (lit) AccentFill else GColors.SurfaceHigh).clickable { onClick() }.padding(horizontal = 4.dp),
     contentAlignment = Alignment.Center,
-) { BasicText(text, maxLines = 1, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+) { BasicText(text, maxLines = 1, style = label(12, if (lit) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 
 /**
  * The multimeter. [red] and [black] are the grid points of the probes. [live] changes whenever the board is solved

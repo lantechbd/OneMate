@@ -105,12 +105,12 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     listOf(1 to "English", 2 to "বাংলা").forEachIndexed { k, (code, name) ->
                         if (k == 1) Box(Modifier.width(1.dp).height(22.dp).background(GColors.TextSecondary.copy(alpha = 0.5f)))
                         Box(
-                            Modifier.weight(1f).height(36.dp).background(if (inkChoice == code) GColors.Amber else GColors.Surface).clickable {
+                            Modifier.weight(1f).height(36.dp).background(if (inkChoice == code) AccentFill else GColors.Surface).clickable {
                                 inkChoice = code
                                 scanContext.getSharedPreferences("onemate_scan", android.content.Context.MODE_PRIVATE).edit().putInt("inkLang", code).apply()
                             },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(name, maxLines = 1, style = label(14, if (inkChoice == code) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                        ) { BasicText(name, maxLines = 1, style = label(14, if (inkChoice == code) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
                     }
                 }
             }

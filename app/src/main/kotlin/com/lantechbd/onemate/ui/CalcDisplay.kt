@@ -1083,7 +1083,7 @@ private fun PasteChipStage() {
                     val y = (PasteUi.bottomY(30.dp.toPx()).toInt() - 4.dp.roundToPx() - p.height).coerceAtLeast(0)
                     layout(c.maxWidth, c.maxHeight) { p.place(x, y) }
                 }
-                .clip(RoundedCornerShape(14.dp)).background(GColors.Amber)
+                .clip(RoundedCornerShape(14.dp)).background(AccentFill)
                 .clickable { PasteUi.stage = 2 }.padding(horizontal = 20.dp, vertical = 11.dp),
         ) {
             BasicText(t("Paste", "পেস্ট"), style = TextStyle(color = GColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
@@ -1139,17 +1139,17 @@ internal fun PasteOverlay() {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { text ->
                             Row(
-                                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(GColors.Amber),
+                                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(AccentFill),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(Modifier.weight(1f).clickable { PasteUi.pick(context, text) }.padding(start = 14.dp, top = 13.dp, bottom = 13.dp, end = 4.dp)) {
                                     BasicText(
                                         text.replace('\n', ' '), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        style = TextStyle(color = GColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                                        style = TextStyle(color = AccentInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                                     )
                                 }
                                 Box(Modifier.clickable { PasteUi.remove(context, text) }.padding(horizontal = 11.dp, vertical = 13.dp)) {
-                                    SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, GColors.Ink, 2.6f)
+                                    SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, AccentInk, 2.6f)
                                 }
                             }
                         }
@@ -1189,8 +1189,8 @@ private fun PickBar(number: String, whole: String, at: IntOffset, onSave: (() ->
 private fun TipPopup(text: String, at: IntOffset, onDismiss: () -> Unit) {
     androidx.compose.ui.window.Popup(alignment = Alignment.TopStart, offset = at, onDismissRequest = onDismiss) {
         MousePopupTarget(onDismiss)
-        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            BasicText(text, style = TextStyle(color = GColors.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(AccentFill).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            BasicText(text, style = TextStyle(color = AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
         }
     }
 }
@@ -1237,9 +1237,9 @@ internal fun LabelDialog(token: String, expression: String, existing: String, on
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Cancel", "বাতিল"), style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily)) }
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable { onSave(text) },
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { onSave(text) },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(if (text.isBlank() && existing.isNotEmpty()) t("Remove", "মুছুন") else t("Save", "সেভ"), style = TextStyle(color = GColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
+                ) { BasicText(if (text.isBlank() && existing.isNotEmpty()) t("Remove", "মুছুন") else t("Save", "সেভ"), style = TextStyle(color = AccentInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
             }
         }
     }

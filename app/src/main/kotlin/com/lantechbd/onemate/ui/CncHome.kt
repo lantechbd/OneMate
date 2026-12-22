@@ -376,7 +376,7 @@ private fun RowScope.CncShelfChip(text: String, chosen: Boolean, onPick: () -> U
     val carry = rememberUpdatedState(onCarry)
     val drop = rememberUpdatedState(onDrop)
     Box(
-        Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(12.dp)).background(if (chosen) GColors.Amber else GColors.SurfaceHigh)
+        Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(12.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .clickable(onClick = onPick)
             .pointerInput(text) {

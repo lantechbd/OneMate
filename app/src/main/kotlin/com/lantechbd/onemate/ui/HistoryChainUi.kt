@@ -38,10 +38,10 @@ internal fun BoxScope.HistoryChainChip() {
         if (fresh) t("✓ New card", "✓ নতুন হিসাব") else t("✂ New card", "✂ নতুন হিসাব"),
         modifier = Modifier.align(Alignment.BottomStart).padding(start = 2.dp, bottom = 6.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (fresh) GColors.Amber else GColors.SurfaceHigh)
+            .background(if (fresh) AccentFill else GColors.SurfaceHigh)
             .clickable { HistoryChainUi.toggle() }
             .padding(horizontal = 10.dp, vertical = 5.dp),
         maxLines = 1,
-        style = TextStyle(color = if (fresh) GColors.Ink else GColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+        style = TextStyle(color = if (fresh) AccentInk else GColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
     )
 }

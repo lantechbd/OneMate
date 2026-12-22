@@ -471,9 +471,9 @@ private fun HomePage(
         action = {
             // The ? button shows or hides the help text of the khata
             if (!selectMode) Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (helpOpen) GColors.Amber else Color.Transparent).clickable { helpOpen = !helpOpen },
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (helpOpen) AccentFill else Color.Transparent).clickable { helpOpen = !helpOpen },
                 contentAlignment = Alignment.Center,
-            ) { BasicText("?", style = label(18, if (helpOpen) GColors.Ink else GColors.AmberText, FontWeight.Bold)) }
+            ) { BasicText("?", style = label(18, if (helpOpen) AccentInk else GColors.AmberText, FontWeight.Bold)) }
             // The how-to video of the khata (drawn in code)
             if (!selectMode) Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { howOpen = true }, contentAlignment = Alignment.Center) {
                 SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 20.dp, GColors.AmberText, 1.8f)
@@ -521,7 +521,7 @@ private fun HomePage(
                 DueStrip(KhataInsights.dueTodayCount(summaries, today), KhataInsights.overdueCount(summaries, today), dueOnly) { dueOnly = !dueOnly }
                 if (pending != null) {
                     Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Amber).padding(14.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AccentFill).padding(14.dp),
                     ) {
                         BasicText(
                             t("Choose a customer to add ${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} to the khata", "${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} খাতায় রাখতে একজন কাস্টমার বেছে নিন"),
@@ -587,7 +587,7 @@ private fun HomePage(
             } else {
                 Box(
                     Modifier.align(Alignment.BottomEnd).padding(bottom = 16.dp)
-                        .clip(RoundedCornerShape(28.dp)).background(GColors.Amber).clickable(onClick = onNew)
+                        .clip(RoundedCornerShape(28.dp)).background(AccentFill).clickable(onClick = onNew)
                         .padding(horizontal = 22.dp, vertical = 17.dp),
                 ) { BasicText(t("+ New customer", "+ নতুন কাস্টমার"), style = label(14, GColors.Ink, FontWeight.Bold)) }
             }
@@ -649,11 +649,11 @@ internal fun ShareDownloadDialog(
                     rowFormats.forEach { f ->
                         val on = f in marked
                         Box(
-                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) AccentFill else GColors.SurfaceHigh)
                                 .then(if (on) Modifier else Modifier)
                                 .clickable { marked = if (on) marked - f else marked + f },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(f.label, maxLines = 1, style = label(13, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+                        ) { BasicText(f.label, maxLines = 1, style = label(13, if (on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
                     }
                     repeat(4 - rowFormats.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -663,7 +663,7 @@ internal fun ShareDownloadDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (ready) GColors.Amber else GColors.SurfaceHigh)
+                        .background(if (ready) AccentFill else GColors.SurfaceHigh)
                         .clickable(enabled = ready) { onDownload(chosen) },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
@@ -1233,8 +1233,8 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (index == 0) {
-                            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Amber).padding(horizontal = 12.dp, vertical = 7.dp)) {
-                                BasicText(t("★ Default", "★ ডিফল্ট"), style = label(12, GColors.Ink, FontWeight.Bold))
+                            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(AccentFill).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                                BasicText(t("★ Default", "★ ডিফল্ট"), style = label(12, AccentInk, FontWeight.Bold))
                             }
                         } else {
                             Box(
@@ -1265,12 +1265,12 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Cancel", "বাতিল"), style = label(15, GColors.TextPrimary, FontWeight.Medium)) }
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Amber).clickable {
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable {
                         if (name.isBlank()) Toast.makeText(context, t("Enter a name.", "নাম লিখুন।"), Toast.LENGTH_SHORT).show()
                         else onSave(name.trim(), phones.map { Countries.build(it.region, it.national) }.filter { it.isNotEmpty() }.joinToString("\n").take(300), photo)
                     },
                     contentAlignment = Alignment.Center,
-                ) { BasicText(t("Save", "সেভ"), style = label(15, GColors.Ink, FontWeight.SemiBold)) }
+                ) { BasicText(t("Save", "সেভ"), style = label(15, AccentInk, FontWeight.SemiBold)) }
             }
         }
         if (pickerFor >= 0) {

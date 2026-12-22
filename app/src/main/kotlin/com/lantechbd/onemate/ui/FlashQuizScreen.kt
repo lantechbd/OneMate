@@ -107,9 +107,9 @@ internal fun FlashQuizScreen(onBack: () -> Unit, help: String? = null) {
                 contentAlignment = Alignment.Center,
             ) { BasicText(t("Shuffle", "নতুন করে সাজান"), style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily)) }
             Box(
-                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(12.dp)).background(GColors.Amber).clickable { next() },
+                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(12.dp)).background(AccentFill).clickable { next() },
                 contentAlignment = Alignment.Center,
-            ) { BasicText(t("Next", "পরের"), style = TextStyle(color = GColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
+            ) { BasicText(t("Next", "পরের"), style = TextStyle(color = AccentInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
         }
         BasicText(
             t("Usual adult ranges; laboratories differ. For revision only, not a diagnosis.", "প্রাপ্তবয়স্কের সাধারণ মান; ল্যাবভেদে আলাদা হতে পারে। শুধু রিভিশনের জন্য, রোগ নির্ণয় নয়।"),

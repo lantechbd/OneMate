@@ -377,10 +377,10 @@ private fun TabsLayout(place: SettingsPlace, groups: List<SetGroup>, onBack: () 
     val group = groups.firstOrNull { it.id == place.group } ?: groups.first()
     val search: @Composable () -> Unit = {
         Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (place.searching) GColors.Amber else GColors.Surface)
+            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (place.searching) AccentFill else GColors.Surface)
                 .clickable { if (place.searching) place.endSearch() else { place.searching = true; place.open = null } },
             contentAlignment = Alignment.Center,
-        ) { SvgIcon(Icons.Search, 20.dp, if (place.searching) GColors.Ink else GColors.TextPrimary, 1.8f) }
+        ) { SvgIcon(Icons.Search, 20.dp, if (place.searching) AccentInk else GColors.TextPrimary, 1.8f) }
     }
     Page(title = t("Settings", "সেটিংস"), onBack = { if (place.searching) place.endSearch() else onBack() }, action = search) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -423,12 +423,12 @@ private fun TabChips(groups: List<SetGroup>, chosen: String, onChoose: (String) 
             val here = g.id == chosen
             Box(Modifier.onGloballyPositioned { places[g.id] = it.positionInParent().x }) {
                 Row(
-                    Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(if (here) GColors.Amber else GColors.Surface)
+                    Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(if (here) AccentFill else GColors.Surface)
                         .clickable { onChoose(g.id) }.padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    SvgIcon(g.icon, 15.dp, if (here) GColors.Ink else g.color, 1.9f)
-                    BasicText(tabName(g), maxLines = 1, style = label(13, if (here) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold))
+                    SvgIcon(g.icon, 15.dp, if (here) AccentInk else g.color, 1.9f)
+                    BasicText(tabName(g), maxLines = 1, style = label(13, if (here) AccentInk else GColors.TextPrimary, FontWeight.SemiBold))
                 }
             }
         }

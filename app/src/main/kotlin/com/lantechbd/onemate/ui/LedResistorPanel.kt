@@ -69,7 +69,7 @@ internal fun e24Neighbours(ohms: Double): Triple<Double, Double, Double> {
 private fun QuickChip(text: String, lit: Boolean, dot: Color? = null, onClick: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (lit) GColors.Amber else GColors.SurfaceHigh)
+            .background(if (lit) AccentFill else GColors.SurfaceHigh)
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -245,11 +245,11 @@ internal fun WarnLine(wrong: String, need: String) {
 @Composable
 internal fun PowerSwitch(on: Boolean, onToggle: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) GColors.Amber else GColors.Background).clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 7.dp),
+        Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) AccentFill else GColors.Background).clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(if (on) GColors.Ink else GColors.TextSecondary))
-        BasicText(if (on) t("ON", "অন") else t("OFF", "অফ"), style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText(if (on) t("ON", "অন") else t("OFF", "অফ"), style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
     }
 }
 

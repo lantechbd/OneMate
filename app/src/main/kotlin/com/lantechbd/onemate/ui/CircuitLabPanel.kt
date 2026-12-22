@@ -357,9 +357,9 @@ private fun LabEditor(target: LabTarget, current: Double, edit: LabEdit, onPrese
                     val on = target.key == k
                     BasicText(
                         name,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) AccentFill else GColors.SurfaceHigh)
                             .clickable { onLampSwitch(k) }.padding(horizontal = 14.dp, vertical = 6.dp),
-                        style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                        style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                     )
                 }
             }
@@ -387,9 +387,9 @@ private fun LabEditor(target: LabTarget, current: Double, edit: LabEdit, onPrese
                 val on = Math.abs(p - current) < 1e-9
                 BasicText(
                     fm(p),
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) AccentFill else GColors.SurfaceHigh)
                         .clickable { edit.text = ""; onPreset(p) }.padding(horizontal = 12.dp, vertical = 7.dp),
-                    style = TextStyle(color = if (on) GColors.Ink else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    style = TextStyle(color = if (on) AccentInk else GColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                 )
             }
         }

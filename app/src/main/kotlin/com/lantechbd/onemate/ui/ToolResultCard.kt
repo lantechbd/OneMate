@@ -74,8 +74,8 @@ internal fun ToolResultCard(
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.clip(RoundedCornerShape(6.dp)).background(GColors.Amber).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                BasicText(t("RESULT", "ফলাফল"), style = TextStyle(color = GColors.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontFamily = InterFamily))
+            Box(Modifier.clip(RoundedCornerShape(6.dp)).background(AccentFill).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                BasicText(t("RESULT", "ফলাফল"), style = TextStyle(color = AccentInk, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontFamily = InterFamily))
             }
             BasicText(
                 parts.first.uppercase(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
