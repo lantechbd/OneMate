@@ -79,21 +79,23 @@ private fun fkSi(label: String): SciKey = siKeysByLabel[label] ?: fkDead(label)
 private fun fkStat(label: String): SciKey = statKey(label)
 
 /** The 13 rows of the keyboard. Colour letters: b trig, g hyperbolic, t powers, v logs, r counting, o constants and variables, m angles and complex, s statistics, c SI letters, p functions and solver. */
+// v0.1.374: keys sorted into groups (sample E45): trigonometry and powers (rows 1-3), logs and number tools (4-5), memory,
+// functions, solve and complex numbers (6-7), statistics (8), constants with Norm, Sci and backspace (9-13)
 private fun buildFullRows(): List<List<FullKey?>> = listOf(
     listOf(fkDual(fkP("sin"), 'b'), fkDual(fkP("cos"), 'b'), fkDual(fkP("tan"), 'b'), fkDual(fkP("sec"), 'b'), fkDual(fkP("csc"), 'b'), fkDual(fkP("cot"), 'b')),
     listOf(fkDual(fkP("sinh"), 'g'), fkDual(fkP("cosh"), 'g'), fkDual(fkP("tanh"), 'g'), fkPair(fkP("π"), fkP("e"), 'o'), fkPair(fkP("Ans"), fkP("PreAns"), 'o'), fkPair(fkP("°"), fkP("′"), 'm')),
     listOf(fkPair(fkP("DMS"), fkP("″"), 'm'), fkDual(fkP("Pol r"), 'm'), fkDual(fkP("Rec x"), 'm'), fkDual(fkP("√"), 't'), fkPair(fkP("x²"), fkP("x³"), 't'), fkDual(fkP("xʸ"), 't')),
     listOf(fkDual(fkP("ln"), 'v'), fkDual(fkP("log"), 'v'), fkPair(fkP("EXP"), fkP("2ˣ"), 'v'), fkPair(fkP("logb"), fkP("ENG"), 'p'), fkPair(fkP("n!"), fkP("1/x"), 'r'), fkPair(fkP("nPr"), fkP("nCr"), 'r')),
-    listOf(fkPair(fkP("mod"), fkP("|x|"), 'r'), fkPair(fkP("⌊x⌋"), fkP("⌈x⌉"), 'p'), fkPair(fkP("GCD"), fkP("LCM"), 'p'), fkPair(fkP("RanInt"), fkP("Rand"), 'p'), fkDual(fkP("a b/c"), 'p'), fkDual(fkP("Re"), 'm')),
+    listOf(fkPair(fkP("mod"), fkP("|x|"), 'r'), fkPair(fkP("⌊x⌋"), fkP("⌈x⌉"), 'p'), fkPair(fkP("GCD"), fkP("LCM"), 'p'), fkPair(fkP("RanInt"), fkP("Rand"), 'p'), fkDual(fkP("a b/c"), 'p'), fkPair(fkP("÷R"), fkP("="), 'p')),
     listOf(fkPair(fkP("STO"), fkP("Clr"), 'o'), fkPair(fkP("A"), fkP("B"), 'o'), fkPair(fkP("D"), fkP("F"), 'o'), fkPair(fkP("X"), fkP("Y"), 'o'), fkPair(fkP("ƒ1"), fkP("ƒ2"), 'p'), fkPair(fkP("ƒ3"), fkP("ƒ4"), 'p')),
-    listOf(fkPair(fkP("ƒ5"), fkP("ƒ6"), 'p'), fkPair(fkP("ƒ7"), fkConst("Mu"), 'p'), fkPair(fkP("÷R"), fkP("="), 'p'), fkPair(fkP("CALC"), fkP("SOLVE"), 'p'), fkPair(fkP("i"), fkP("∠"), 'm'), fkPair(fkP("conj"), fkP("arg"), 'm')),
-    listOf(fkPair(fkP("Norm"), fkP("Fix"), 'p'), fkPair(fkP("Sci"), fkP("SI out"), 'p'), fkPair(fkStat("n"), fkStat("Σx"), 's'), fkPair(fkStat("Σx²"), fkStat("x̄"), 's'), fkPair(fkStat("σx"), fkStat("sx"), 's'), fkPair(fkStat("minX"), fkStat("maxX"), 's')),
-    listOf(fkPair(fkStat("Σy"), fkStat("Σy²"), 's'), fkPair(fkStat("Σxy"), fkStat("ȳ"), 's'), fkPair(fkSi("k"), fkSi("M"), 'c'), fkPair(fkSi("G"), fkSi("T"), 'c'), fkPair(fkSi("m"), fkSi("µ"), 'c'), fkPair(fkSi("n"), fkSi("p"), 'c')),
-    listOf(fkPair(fkSi("f"), fkP("Rec."), 'c'), fkDual(fkConst("g"), 's'), fkDual(fkConst("c"), 'b'), fkDual(fkConst("h"), 'v'), fkDual(fkConst("G"), 's'), fkDual(fkConst("q"), 'm')),
-    listOf(fkDual(fkConst("NA"), 't'), fkDual(fkConst("kB"), 'r'), fkDual(fkConst("R"), 'r'), fkDual(fkConst("ε₀"), 'b'), fkDual(fkConst("μ₀"), 'b'), fkDual(fkConst("me"), 'g')),
-    listOf(fkDual(fkConst("mp"), 'g'), fkDual(fkConst("σ"), 'v'), fkDual(fkConst("atm"), 't'), fkDual(fkConst("T₀"), 'r'), fkDual(fkConst("λc"), 'm'), fkDual(fkConst("λcn"), 'c')),
+    listOf(fkPair(fkP("ƒ5"), fkP("ƒ6"), 'p'), fkPair(fkP("ƒ7"), fkConst("Mu"), 'p'), fkPair(fkP("CALC"), fkP("SOLVE"), 'p'), fkDual(fkP("Re"), 'm'), fkPair(fkP("i"), fkP("∠"), 'm'), fkPair(fkP("conj"), fkP("arg"), 'm')),
+    listOf(fkPair(fkStat("n"), fkStat("Σx"), 's'), fkPair(fkStat("Σx²"), fkStat("x̄"), 's'), fkPair(fkStat("σx"), fkStat("sx"), 's'), fkPair(fkStat("minX"), fkStat("maxX"), 's'), fkPair(fkStat("Σy"), fkStat("Σy²"), 's'), fkPair(fkStat("Σxy"), fkStat("ȳ"), 's')),
+    listOf(fkPair(fkSi("k"), fkSi("M"), 'c'), fkPair(fkSi("G"), fkSi("T"), 'c'), fkPair(fkSi("m"), fkSi("µ"), 'c'), fkPair(fkSi("n"), fkSi("p"), 'c'), fkPair(fkSi("f"), fkP("Rec."), 'c'), fkDual(fkConst("g"), 's')),
+    listOf(fkDual(fkConst("c"), 'b'), fkDual(fkConst("h"), 'v'), fkDual(fkConst("G"), 's'), fkDual(fkConst("q"), 'm'), fkDual(fkConst("NA"), 't'), fkDual(fkConst("kB"), 'r')),
+    listOf(fkDual(fkConst("R"), 'r'), fkDual(fkConst("ε₀"), 'b'), fkDual(fkConst("μ₀"), 'b'), fkDual(fkConst("me"), 'g'), fkDual(fkConst("mp"), 'g'), fkDual(fkConst("σ"), 'v')),
+    listOf(fkDual(fkConst("atm"), 't'), fkDual(fkConst("T₀"), 'r'), fkDual(fkConst("λc"), 'm'), fkDual(fkConst("λcn"), 'c'), fkDual(fkConst("μp"), 'g'), fkDual(fkConst("μn"), 'p')),
     // The sixth cell of the last row is the backspace key
-    listOf(fkDual(fkConst("μp"), 'g'), fkDual(fkConst("μn"), 'p'), fkDual(fkConst("c₁"), 'b'), fkDual(fkConst("ke"), 'v'), fkDual(fkConst("Rk"), 'm'), null),
+    listOf(fkDual(fkConst("c₁"), 'b'), fkDual(fkConst("ke"), 'v'), fkDual(fkConst("Rk"), 'm'), fkPair(fkP("Norm"), fkP("Fix"), 'p'), fkPair(fkP("Sci"), fkP("SI out"), 'p'), null),
 )
 
 // ---- Look ----
@@ -209,6 +211,8 @@ internal fun SciFullKeypad(
         verticalArrangement = Arrangement.spacedBy(FULL_GAP),
     ) {
         rows.forEachIndexed { ri, row ->
+            // v0.1.374: simple light look: a little more room between the groups of keys (after rows 3, 5, 7 and 8)
+            if (WhiteLook.on && ri in FULL_GROUP_STARTS) Spacer(Modifier.height(3.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
                 row.forEach { fk ->
                     if (fk != null) FullKeyBox(fk, state, shift, dark, onKey)
@@ -217,45 +221,49 @@ internal fun SciFullKeypad(
                 }
             }
         }
-        // Editing row: cursor arrows, brackets, CE and divide. SHIFT turns the arrows and brackets into More, +/-, undo, redo and the mouse.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-            FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
-                // v0.1.369: SHIFT + this key opens the list of pages (Basic, Scientific, Convert, Electrical, Electronics, CNC); it was the More page (tools.onMore())
-                shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { PageChooser.show() }, cornerFace = { cornerIcon(GridIcon) })
-            FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
-                shiftFace = { word("M", 15.sp, bold = true, amber = true) }, shiftTap = { onMemory() }, cornerFace = { cornerWord("M") })
-            FullEditKey(shift, dark, { word("(", 19.4.sp) }, { onAction(CalcAction.OpenBracket) },
-                shiftFace = { icon(UndoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Undo) }, cornerFace = { cornerIcon(UndoIcon) })
-            FullEditKey(shift, dark, { word(")", 19.4.sp) }, { onAction(CalcAction.CloseBracket) },
-                shiftFace = { icon(RedoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Redo) }, cornerFace = { cornerIcon(RedoIcon) })
-            // v0.1.362: CE has no second function any more (the mouse sign is gone from this keyboard)
-            FullEditKey(shift, dark, { word("CE", 14.sp, bold = true, red = true) }, { onAction(CalcAction.ClearEntry) })
-            FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
-        }
-        // Number pad, in the layout of the sample: AC / 6 7 8 9 / times, then % / 2 3 4 5 / minus, then SHIFT / 1 0 . / equals / plus
+        // v0.1.374: the number pad in the usual order (sample E45): 7 8 9 AC CE divide / 4 5 6 ( ) times / 1 2 3 right left minus /
+        // SHIFT 0 . % = plus. The second functions of the arrows and brackets stay with their keys.
+        if (WhiteLook.on) Spacer(Modifier.height(3.dp))
         // v0.1.286: this block is the place where a sideways move of one finger turns the page (Basic, Convert), as on the small keyboard
         Column(Modifier.fillMaxWidth().flipZone(sci = true), verticalArrangement = Arrangement.spacedBy(FULL_GAP)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+                "789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullEditKey(shift, dark, { word("AC", 14.sp, bold = true, red = true) }, { onAction(CalcAction.AllClear) }, kind = 'a')
-                "6789".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+                // v0.1.362: CE has no second function any more (the mouse sign is gone from this keyboard)
+                FullEditKey(shift, dark, { word("CE", 14.sp, bold = true, red = true) }, { onAction(CalcAction.ClearEntry) })
+                FullOperatorKey(CalcReducer.DIVIDE) { onAction(CalcAction.Operator(CalcReducer.DIVIDE)) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
+                "456".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+                FullEditKey(shift, dark, { word("(", 19.4.sp) }, { onAction(CalcAction.OpenBracket) },
+                    shiftFace = { icon(UndoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Undo) }, cornerFace = { cornerIcon(UndoIcon) })
+                FullEditKey(shift, dark, { word(")", 19.4.sp) }, { onAction(CalcAction.CloseBracket) },
+                    shiftFace = { icon(RedoIcon, amber = true) }, shiftTap = { onAction(CalcAction.Redo) }, cornerFace = { cornerIcon(RedoIcon) })
                 FullOperatorKey(CalcReducer.TIMES) { onAction(CalcAction.Operator(CalcReducer.TIMES)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
-                FullEditKey(shift, dark, { word("%", 17.6.sp) }, { onAction(CalcAction.Percent) }, kind = 'p')
-                "2345".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+                "123".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
+                FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
+                    // v0.1.369: SHIFT + this key opens the list of pages (Basic, Scientific, Convert, Electrical, Electronics, CNC)
+                    shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { PageChooser.show() }, cornerFace = { cornerIcon(GridIcon) })
+                FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
+                    shiftFace = { word("M", 15.sp, bold = true, amber = true) }, shiftTap = { onMemory() }, cornerFace = { cornerWord("M") })
                 FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
                 FullShiftKey(shift, dark)
-                FullDigitKey("1", dark) { onAction(CalcAction.Digit('1')) }
                 FullDigitKey("0", dark) { onAction(CalcAction.Digit('0')) }
                 FullDigitKey(".", dark) { onAction(CalcAction.Dot) }
+                FullEditKey(shift, dark, { word("%", 17.6.sp) }, { onAction(CalcAction.Percent) }, kind = 'p')
                 FullOperatorKey('=') { onAction(CalcAction.Equals) }
                 FullOperatorKey(CalcReducer.PLUS) { onAction(CalcAction.Operator(CalcReducer.PLUS)) }
             }
         }
     }
 }
+
+/** v0.1.374: rows that start a new group of keys (see buildFullRows). */
+private val FULL_GROUP_STARTS = setOf(3, 5, 7, 8)
 
 // ---- Keys ----
 
