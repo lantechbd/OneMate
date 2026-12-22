@@ -691,7 +691,8 @@ internal fun ConvertDisplay(
         }
     }
     // The save icon in the top right corner of the box: grey, amber when the line has a name or its result asks to be saved
-    Box(
+    // v0.1.372: shown only when something is written (an empty box has nothing to save)
+    if (text.isNotBlank()) Box(
         Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { saveNow() },
         contentAlignment = Alignment.Center,
     ) {
