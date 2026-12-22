@@ -393,7 +393,16 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
     } else Column(Modifier.fillMaxSize().background(GColors.Background).windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp)) {
         // No title row and no back arrow: the phone's back button (and the OneMate name above) leave the page
         BackHandler { if (query.isNotEmpty()) query = "" else if (expanded.isNotEmpty()) expanded = emptySet() else onBack() }
-        Spacer(Modifier.height(4.dp))
+        if (WhiteLook.on) {
+            // v0.1.380 (sample E81): a back arrow and the page name, as on the other light pages
+            Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                    SvgIcon(listOf("M15 5l-7 7 7 7"), 22.dp, GColors.TextPrimary, 1.8f)
+                }
+                Spacer(Modifier.width(6.dp))
+                BasicText(t("Settings", "সেটিংস"), style = label(21, GColors.TextPrimary, FontWeight.Medium))
+            }
+        } else Spacer(Modifier.height(4.dp))
         AccountSearchBar(query, onGear = { showThemes = true }) { query = it }
         Spacer(Modifier.height(10.dp))
         PullToRefresh(Modifier.weight(1f).fillMaxWidth()) {
@@ -434,6 +443,14 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
                         "pin" to if (hasPin) t("On", "চালু") else t("Off", "বন্ধ"),
                     ),
                     signedIn = u != null, hasPin = hasPin, hasProfile = hasProfile,
+                    name = profile.name.ifBlank { u?.name.orEmpty() },
+                    photo = profile.photo,
+                    status = when {
+                        u != null && !syncError -> t("Synced with Google", "Google-এ সিঙ্ক হয়েছে")
+                        u != null -> t("Not synced", "সিঙ্ক হয়নি")
+                        hasProfile -> t("On this phone only", "শুধু এই ফোনে")
+                        else -> t("Sign in to sync", "সিঙ্কের জন্য লগইন")
+                    },
                 )
                 SettingsThemeBody(
                     theme = UiSettings.setTheme,
@@ -689,9 +706,11 @@ private val SettingsSliders = listOf(
 /** The search bar of the Settings page (design sheet size): the amber gear after a thin line at the right end opens the Settings themes. */
 @Composable
 private fun AccountSearchBar(value: String, onGear: () -> Unit, onChange: (String) -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+    // v0.1.380 (sample E81): a round grey field in the simple light look
+    val light = WhiteLook.on
+    val shape = RoundedCornerShape(if (light) 22.dp else 28.dp)
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(shape).background(SetColors.card).padding(start = 18.dp, end = 18.dp),
+        Modifier.fillMaxWidth().height(if (light) 44.dp else 56.dp).clip(shape).background(if (light) Color(0xFFEBEDF0) else SetColors.card).padding(start = if (light) 16.dp else 18.dp, end = if (light) 10.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SvgIcon(Icons.Search, 22.dp, SetColors.sub, 1.8f)
@@ -702,7 +721,7 @@ private fun AccountSearchBar(value: String, onGear: () -> Unit, onChange: (Strin
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) BasicText(t("Search settings", "সেটিং খুঁজুন"), maxLines = 1, style = label(16, SetColors.sub))
+                    if (value.isEmpty()) BasicText(t("Search settings", "সেটিং খুঁজুন"), maxLines = 1, style = label(if (light) 14 else 16, SetColors.sub))
                     inner()
                 }
             },
@@ -714,9 +733,11 @@ private fun AccountSearchBar(value: String, onGear: () -> Unit, onChange: (Strin
         }
         // The sliders mark of the design sheet: a thin line, 14 dp, then the icon in the soft text colour; opens the Settings themes
         Row(Modifier.clickable(onClick = onGear), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(1.dp).height(24.dp).background(SetColors.line))
-            Spacer(Modifier.width(14.dp))
-            SvgIcon(SettingsSliders, 24.dp, SetColors.sub, 2f)
+            if (!light) {
+                Box(Modifier.width(1.dp).height(24.dp).background(SetColors.line))
+                Spacer(Modifier.width(14.dp))
+            }
+            SvgIcon(SettingsSliders, if (light) 20.dp else 24.dp, SetColors.sub, if (light) 1.8f else 2f)
         }
     }
 }

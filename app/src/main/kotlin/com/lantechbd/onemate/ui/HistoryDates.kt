@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -160,5 +161,38 @@ private fun HistoryDateBox(range: HistoryRange) {
             }
         }
         BasicText(t("Tap the first day, then the last day", "প্রথম দিন, তারপর শেষ দিন ট্যাপ করুন"), style = label(10, GColors.TextSecondary).copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** v0.1.380 (sample E80): the date filters of the light look as tabs in one block; the chosen one is blue with a blue line. */
+@Composable
+internal fun HistoryLightTabs(range: HistoryRange) {
+    val words = listOf(
+        0 to t("All", "সব"), 7 to t("7 days", "৭ দিন"), 15 to t("15 days", "১৫ দিন"), 30 to t("30 days", "৩০ দিন"),
+        -1 to (if (range.mode == -1) range.customLabel() else t("Custom", "কাস্টম")),
+    )
+    val hang = with(LocalDensity.current) { 44.dp.roundToPx() }
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                .background(HistLight.Block).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            words.forEach { (mode, text) ->
+                val on = range.mode == mode
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable { if (mode == -1) range.calOpen = true else { range.mode = mode; range.calOpen = false } }) {
+                    BasicText(
+                        text, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                        style = label(13, if (on) HistLight.Blue else HistLight.Soft, if (on) FontWeight.SemiBold else FontWeight.Medium),
+                    )
+                    if (on) Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom).padding(start = 6.dp, end = 6.dp, bottom = 4.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(HistLight.Line))
+                }
+            }
+        }
+        if (range.calOpen) Popup(
+            alignment = Alignment.TopEnd, offset = IntOffset(0, hang),
+            onDismissRequest = { range.calOpen = false },
+            properties = PopupProperties(focusable = true),
+        ) { HistoryDateBox(range) }
     }
 }

@@ -55,10 +55,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -332,8 +334,10 @@ private fun SnapDialog(shot: Bitmap, crop: Boolean = true, onClose: () -> Unit) 
     val line = Color.White.copy(alpha = 0.14f)
     fun closeAll() { open = false; panel = 0 }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(GColors.Background)) {
-            if (crop) CropCanvas(shownBmp, frame, { frame = it }, perspective, quad, { quad = it }, Modifier.fillMaxSize())
+        // v0.1.380 (sample E74-A): the simple light look shows the picture on a dark backdrop so it stands apart from the app
+        val lightSnap = WhiteLook.on
+        Box(Modifier.fillMaxSize().background(if (lightSnap) Color(0xFF1F2125) else GColors.Background)) {
+            if (crop) CropCanvas(shownBmp, frame, { frame = it }, perspective, quad, { quad = it }, if (lightSnap) Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 36.dp) else Modifier.fillMaxSize())
             else androidx.compose.foundation.Image(
                 bitmap = shot.asImageBitmap(), contentDescription = null,
                 modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
@@ -363,7 +367,126 @@ private fun SnapDialog(shot: Bitmap, crop: Boolean = true, onClose: () -> Unit) 
                     }
                 }
             }
-            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+            if (lightSnap) Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                // v0.1.380: white panels and a white button column with words (samples E75-B, E76, E77)
+                val card = RoundedCornerShape(20.dp)
+                val cardMod = Modifier.padding(end = 8.dp).shadow(12.dp, card).clip(card).background(WhiteLook.Num).padding(12.dp)
+                if (open && panel == 1) {
+                    Column(cardMod.width(212.dp)) {
+                        BasicText(t("File type", "ফাইলের ধরন"), style = TextStyle(color = SnapLight.Soft, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                        Spacer(Modifier.height(7.dp))
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SnapLight.Seg).padding(3.dp)) {
+                            listOf(ExportFormat.PNG, ExportFormat.JPG, ExportFormat.SVG, ExportFormat.PDF).forEach { f ->
+                                val on = format == f
+                                Box(
+                                    Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(9.dp)).background(if (on) WhiteLook.Num else Color.Transparent).clickable { format = f },
+                                    contentAlignment = Alignment.Center,
+                                ) { BasicText(f.label, maxLines = 1, style = TextStyle(color = if (on) SnapLight.Blue else SnapLight.Ink2, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        val rows = listOf(
+                            Triple(SnapLight.Download, t("Save", "সেভ") to t("Downloads/OneMate", "Downloads/OneMate"), SnapLight.Blue),
+                            Triple(ICON_SHARE, t("Share file", "ফাইল শেয়ার") to t("WhatsApp, email…", "হোয়াটসঅ্যাপ, ইমেইল…"), SnapLight.Ink),
+                            Triple(SnapLight.TextIcon, t("Read text", "লেখা পড়ো") to t("Copy the words", "লেখা কপি করুন"), SnapLight.Ink),
+                            Triple(SnapLight.Sparkle, t("Ask AI", "এআই ব্যাখ্যা") to t("Explain step by step", "ধাপে ধাপে ব্যাখ্যা"), GColors.Amber),
+                            Triple(SnapLight.Send, t("Send to AI", "এআই-তে পাঠান") to t("Open in an AI app", "এআই অ্যাপে খুলুন"), SnapLight.Ink),
+                        )
+                        val acts = listOf({ saveFile() }, { shareFile() }, { readText() }, { askAi() }, { share() })
+                        rows.forEachIndexed { k, (icon, words, tint) ->
+                            if (k > 0) Box(Modifier.padding(start = 48.dp).fillMaxWidth().height(1.dp).background(SnapLight.Line))
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { acts[k](); closeAll() }.padding(horizontal = 4.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(SnapLight.Tile), contentAlignment = Alignment.Center) { SvgIcon(icon, 19.dp, tint, 1.8f) }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(words.first, maxLines = 1, style = TextStyle(color = SnapLight.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                    BasicText(words.second, maxLines = 1, style = TextStyle(color = SnapLight.Mute, fontSize = 10.5.sp, fontFamily = InterFamily))
+                                }
+                                SvgIcon(listOf("M9 6l6 6-6 6"), 14.dp, SnapLight.Chevron, 2f)
+                            }
+                        }
+                    }
+                }
+                if (open && panel == 2 && crop) {
+                    Column(cardMod.width(200.dp)) {
+                        BasicText(t("Edit the picture", "ছবি এডিট"), style = TextStyle(color = SnapLight.Soft, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                        Spacer(Modifier.height(8.dp))
+                        @Composable
+                        fun Tile(icon: List<String>, word: String, on: Boolean, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+                            val ink = if (on) SnapLight.Blue else SnapLight.Ink
+                            Column(
+                                modifier.clip(RoundedCornerShape(14.dp)).background(if (on) SnapLight.BlueSoft else SnapLight.Tile)
+                                    .clickable(enabled = enabled, onClick = onClick).padding(top = 10.dp, bottom = 8.dp)
+                                    .graphicsLayer { alpha = if (enabled) 1f else 0.4f },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                SvgIcon(icon, 21.dp, ink, 1.8f)
+                                Spacer(Modifier.height(5.dp))
+                                BasicText(word, maxLines = 1, style = TextStyle(color = if (on) SnapLight.Blue else SnapLight.Ink2, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Tile(ICON_ROT_LEFT, t("Turn left", "বামে ঘোরান"), false, Modifier.weight(1f)) { turn(android.graphics.Matrix().apply { postRotate(-90f) }) }
+                            Tile(ICON_ROT_RIGHT, t("Turn right", "ডানে ঘোরান"), false, Modifier.weight(1f)) { turn(android.graphics.Matrix().apply { postRotate(90f) }) }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Tile(ICON_FLIP_H, t("Flip side", "পাশে উল্টান"), false, Modifier.weight(1f)) { turn(android.graphics.Matrix().apply { postScale(-1f, 1f) }) }
+                            Tile(ICON_FLIP_V, t("Flip up", "ওপরে উল্টান"), false, Modifier.weight(1f)) { turn(android.graphics.Matrix().apply { postScale(1f, -1f) }) }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Tile(ICON_PERSPECTIVE, t("Perspective", "পার্সপেক্টিভ"), perspective, Modifier.weight(1f)) { togglePerspective() }
+                            Tile(ICON_CONTRAST, t("Contrast", "কনট্রাস্ট"), enhanced, Modifier.weight(1f)) { remember5(); enhanced = !enhanced }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Tile(ICON_UNDO, t("Undo", "আনডু"), false, Modifier.weight(1f), enabled = undo.isNotEmpty()) { undoStep() }
+                            Tile(ICON_RESET, t("Reset", "রিসেট"), false, Modifier.weight(1f)) { resetAll() }
+                        }
+                    }
+                }
+                // The white handle: points left while closed, right while open
+                val tabShape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
+                Box(
+                    Modifier.size(width = 22.dp, height = 52.dp).shadow(8.dp, tabShape).clip(tabShape).background(WhiteLook.Num)
+                        .clickable { if (open) closeAll() else open = true },
+                    contentAlignment = Alignment.Center,
+                ) { SvgIcon(listOf(if (open) "M9 6l6 6-6 6" else "M15 6l-6 6 6 6"), 16.dp, SnapLight.Soft, 2.2f) }
+                if (open) {
+                    val capShape = RoundedCornerShape(22.dp)
+                    Column(
+                        Modifier.padding(end = 6.dp).width(58.dp).shadow(12.dp, capShape).clip(capShape).background(WhiteLook.Num).padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        @Composable
+                        fun Item(icon: List<String>, word: String, tint: Color, on: Boolean, onClick: () -> Unit) {
+                            Column(
+                                Modifier.width(52.dp).height(58.dp).clip(RoundedCornerShape(18.dp)).background(if (on) SnapLight.BlueSoft else Color.Transparent).clickable(onClick = onClick),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                val ink = if (on) SnapLight.Blue else tint
+                                SvgIcon(icon, 22.dp, ink, 1.8f)
+                                Spacer(Modifier.height(3.dp))
+                                BasicText(word, maxLines = 1, style = TextStyle(color = ink, fontSize = 9.5.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                            }
+                        }
+                        val sep: @Composable () -> Unit = { Box(Modifier.width(30.dp).height(1.dp).background(SnapLight.Line)) }
+                        Item(ICON_SHARE, t("Share", "শেয়ার"), SnapLight.Blue, panel == 1) { panel = if (panel == 1) 0 else 1 }
+                        sep()
+                        if (crop) {
+                            Item(ICON_EDIT, t("Edit", "এডিট"), SnapLight.Ink, panel == 2) { panel = if (panel == 2) 0 else 2 }
+                            sep()
+                        }
+                        Item(listOf("M9 9h10v10H9z", "M5 15V5h10"), t("Copy", "কপি"), SnapLight.Ink, false) { copyImage() }
+                        sep()
+                        Item(Icons.Close, t("Close", "বন্ধ"), SnapLight.Red, false) { onClose() }
+                    }
+                }
+            } else Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
                 val panelShape = RoundedCornerShape(18.dp)
                 val panelMod = Modifier.padding(end = 6.dp)
                     .snapShadow(panelShape).clip(panelShape).background(dark)
@@ -564,7 +687,8 @@ private fun CropCanvas(
     val current by rememberUpdatedState(frame)
     val currentQuad by rememberUpdatedState(quad)
     // The crop frame, its grid and its corner dots are white (was amber)
-    val amber = Color.White
+    // v0.1.380: blue in the simple light look (sample E74-A)
+    val amber = if (WhiteLook.on) Color(0xFF4D8DF7) else Color.White
     // A small empty margin around the picture keeps a corner on its very edge easy to grab
     val margin = 24f
     // Where the picture sits inside the box
@@ -636,8 +760,45 @@ private fun CropCanvas(
             drawRect(dim, Offset(ox, bottom), Size(dw, oy + dh - bottom))
             drawRect(dim, Offset(ox, top), Size(left - ox, bottom - top))
             drawRect(dim, Offset(right, top), Size(ox + dw - right, bottom - top))
-            drawRect(amber, Offset(left, top), Size(right - left, bottom - top), style = Stroke(width = 3f))
-            listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom)).forEach { drawCircle(amber, radius = 14f, center = it) }
+            if (WhiteLook.on) {
+                // v0.1.380 (sample E74-A): thin blue frame, a faint grid of thirds and thick blue corner brackets
+                val grid = Color.White.copy(alpha = 0.55f)
+                for (i in 1..2) {
+                    val fx = left + (right - left) * i / 3f
+                    val fy = top + (bottom - top) * i / 3f
+                    drawLine(grid, Offset(fx, top), Offset(fx, bottom), strokeWidth = 1.dp.toPx())
+                    drawLine(grid, Offset(left, fy), Offset(right, fy), strokeWidth = 1.dp.toPx())
+                }
+                drawRect(amber, Offset(left, top), Size(right - left, bottom - top), style = Stroke(width = 2.dp.toPx()))
+                val arm = minOf(20.dp.toPx(), (right - left) / 3f, (bottom - top) / 3f)
+                val w = 4.dp.toPx()
+                listOf(Triple(left, top, Offset(1f, 1f)), Triple(right, top, Offset(-1f, 1f)), Triple(left, bottom, Offset(1f, -1f)), Triple(right, bottom, Offset(-1f, -1f))).forEach { (x, y, d) ->
+                    drawLine(amber, Offset(x, y), Offset(x + d.x * arm, y), strokeWidth = w, cap = StrokeCap.Round)
+                    drawLine(amber, Offset(x, y), Offset(x, y + d.y * arm), strokeWidth = w, cap = StrokeCap.Round)
+                }
+            } else {
+                drawRect(amber, Offset(left, top), Size(right - left, bottom - top), style = Stroke(width = 3f))
+                listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom)).forEach { drawCircle(amber, radius = 14f, center = it) }
+            }
         }
     }
+}
+
+/** Colours and icons of the crop screen in the simple light look (v0.1.380, samples E74-A to E77). */
+private object SnapLight {
+    val Blue = Color(0xFF2F6FDB)
+    val BlueSoft = Color(0xFFE3ECFD)
+    val Ink = Color(0xFF22252B)
+    val Ink2 = Color(0xFF4A4F59)
+    val Soft = Color(0xFF6B7079)
+    val Mute = Color(0xFF8A9099)
+    val Chevron = Color(0xFFB5BAC2)
+    val Tile = Color(0xFFF3F5F9)
+    val Seg = Color(0xFFF1F3F6)
+    val Line = Color(0xFFEEF0F3)
+    val Red = Color(0xFFD93025)
+    val Download = listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14")
+    val TextIcon = listOf("M4 7V5h16v2", "M12 5v14", "M9 19h6")
+    val Sparkle = listOf("M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z", "M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z")
+    val Send = listOf("M3 11l18-8-8 18-2-8z")
 }

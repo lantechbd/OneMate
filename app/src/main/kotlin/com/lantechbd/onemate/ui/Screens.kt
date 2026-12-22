@@ -67,6 +67,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.graphicsLayer
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.combinedClickable
 import java.util.Locale
 
 // ---- Small helpers ----
@@ -348,12 +351,38 @@ fun HistoryScreen(
         val hasLocked = entries.any { it.id in exportIds() && it.locked }
         if (hasLocked) { pinError = null; pinStep = PinStep.Export(formats, share) } else export(formats, share)
     }
+    var histMenu by remember { mutableStateOf(false) }
     Page(
         title = t("History", "হিস্টোরি"),
         onBack = onBack,
         gap = 0.dp,
+        plain = WhiteLook.on,
         action = {
-            if (selectMode) {
+            if (WhiteLook.on && !selectMode) {
+                // v0.1.380 (sample E80): search, star and a three-dot menu with Select, Clear all and the deleted lines
+                if (entries.isNotEmpty()) Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                        if (showFilter) filterQuery = com.lantechbd.onemate.engine.HistoryFilter.Query()
+                        showFilter = !showFilter
+                    },
+                    contentAlignment = Alignment.Center,
+                ) { SvgIcon(listOf("M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0", "M15.5 15.5L20 20"), 20.dp, if (showFilter) HistLight.Blue else HistLight.Ink, 1.7f) }
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { showStarred = !showStarred }, contentAlignment = Alignment.Center) {
+                    SvgIcon(Icons.Star, 20.dp, if (showStarred) GColors.Amber else HistLight.Ink, 1.7f)
+                }
+                Box {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { histMenu = true }, contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M12 5h.01", "M12 12h.01", "M12 19h.01"), 20.dp, HistLight.Ink, 2.6f)
+                    }
+                    if (histMenu) HistLightMenu(
+                        buildList<Pair<Triple<List<String>, String, Boolean>, () -> Unit>> {
+                            if (entries.isNotEmpty()) add(Triple(listOf("M5 12.5l4.5 4.5L19 7.5"), t("Select", "বাছাই"), false) to { selectMode = true })
+                            add(Triple(Icons.Trash, t("Deleted lines", "মুছে ফেলা লাইন"), false) to { showBin = true })
+                            if (entries.any { !it.locked }) add(Triple(Icons.Close, t("Clear all", "সব মুছুন"), true) to { confirmClear = true })
+                        },
+                    ) { histMenu = false }
+                }
+            } else if (selectMode) {
                 val allSelected = shown.isNotEmpty() && selected.size == shown.size
                 BasicText(
                     if (allSelected) t("Clear all marks", "মার্ক তুলুন") else t("Select all", "সব বাছাই"),
@@ -393,14 +422,10 @@ fun HistoryScreen(
     ) {
         BackHandler(enabled = selectMode) { endSelect() }
         Box(Modifier.fillMaxSize()) {
-        Column {
-            // One small row under the title: the sync state on the left, "Clear all" on the right (a hint while lines are being marked)
-            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (selectMode) {
-                    BasicText(t("Tap lines to mark them", "লাইন ট্যাপ করে মার্ক করুন"), style = label(12, GColors.TabText))
-                } else {
+        // The sync state (tap to sync now), used by the old row and by the first day line of the light look
+        val syncChip: @Composable () -> Unit = {
                     val synced = user != null && !syncError
-                    val tint = if (synced) GColors.Amber else GColors.TextSecondary
+                    val tint = if (synced) (if (WhiteLook.on) HistLight.Green else GColors.Amber) else GColors.TextSecondary
                     Row(
                         Modifier.clip(RoundedCornerShape(8.dp)).clickable {
                             if (user == null && vm.configured) { onOpenAccount(); return@clickable }
@@ -433,6 +458,18 @@ fun HistoryScreen(
                             style = label(12, tint),
                         )
                     }
+        }
+        Column {
+            if (WhiteLook.on && !selectMode) {
+                // v0.1.380 (sample E80): the date filters as tabs in a light block
+                HistoryLightTabs(dateRange)
+            } else {
+            // One small row under the title: the sync state on the left, "Clear all" on the right (a hint while lines are being marked)
+            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (selectMode) {
+                    BasicText(t("Tap lines to mark them", "লাইন ট্যাপ করে মার্ক করুন"), style = label(12, GColors.TabText))
+                } else {
+                    syncChip()
                     Spacer(Modifier.weight(1f))
                     // v0.1.319: All, 7, 15, 30 days and Custom stand in the gap, small words without frames
                     HistoryDateWords(dateRange)
@@ -443,6 +480,7 @@ fun HistoryScreen(
                         style = label(13, GColors.Amber, FontWeight.SemiBold),
                     )
                 }
+            }
             }
             // The filter bar is at the top so the keyboard never covers it
             if (!selectMode && entries.isNotEmpty() && showFilter) {
@@ -465,12 +503,9 @@ fun HistoryScreen(
                     )
                 }
             } else {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                PullToRefresh(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), state = historyListState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (selectMode) 90.dp else 0.dp, end = if (shown.size >= FAST_SCROLL_MIN_ITEMS) 22.dp else 0.dp)) {
-                    items(shown, key = { it.id }) { e ->
+                val rowFor: @Composable (HistoryEntry, Boolean, Boolean) -> Unit = { e, first, last ->
                         HistoryRow(
-                            e,
+                            e, first = first, last = last,
                             selectMode = selectMode,
                             marked = e.id in selected,
                             onUse = {
@@ -526,7 +561,23 @@ fun HistoryScreen(
                                 }
                             },
                         )
-                    }
+                }
+                // v0.1.380: the light look groups the lines by day (pinned lines first, under their own heading)
+                val groups = remember(shown, pinnedIds) { historyDayGroups(shown, pinnedIds) }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                PullToRefresh(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), state = historyListState, verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on && !selectMode) 2.dp else 8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (selectMode) 90.dp else 0.dp, end = if (shown.size >= FAST_SCROLL_MIN_ITEMS) 22.dp else 0.dp)) {
+                    if (WhiteLook.on && !selectMode) {
+                        groups.forEachIndexed { gi, g ->
+                            item(key = "day_" + gi + "_" + g.first) {
+                                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = if (gi == 0) 10.dp else 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    BasicText(g.first, modifier = Modifier.weight(1f), style = label(11, HistLight.Mute, FontWeight.SemiBold).copy(letterSpacing = 0.3.sp))
+                                    if (gi == 0) syncChip()
+                                }
+                            }
+                            items(g.second, key = { it.id }) { e -> rowFor(e, e.id == g.second.first().id, e.id == g.second.last().id) }
+                        }
+                    } else items(shown, key = { it.id }) { e -> rowFor(e, true, true) }
                 }
                 }
                 // A long list gets a draggable fast-scroll bar and a one-tap "back to the top" button
@@ -755,7 +806,12 @@ private fun HistoryRow(
     e: HistoryEntry, selectMode: Boolean, marked: Boolean,
     onUse: () -> Unit, onView: () -> Unit, onImport: () -> Unit, onAdd: () -> Unit, onCopyResult: () -> Unit, onTogglePin: () -> Unit, onToggleStar: () -> Unit, onExport: () -> Unit, onLongPress: () -> Unit, onRename: () -> Unit, onEditNote: (String) -> Unit, onToKhata: () -> Unit, onToggleLock: () -> Unit, onDelete: () -> Unit,
     onSplit: (Int) -> Unit = {},
+    first: Boolean = true, last: Boolean = true,
 ) {
+    if (WhiteLook.on && !selectMode) {
+        LightHistoryRow(e, first, last, onUse, onView, onImport, onAdd, onCopyResult, onTogglePin, onToggleStar, onExport, onLongPress, onRename, onEditNote, onToKhata, onToggleLock, onDelete, onSplit)
+        return
+    }
     val time = remember(e.createdAt) { SimpleDateFormat("d MMM, h:mm a", Locale.getDefault()).format(Date(e.createdAt)) }
     // The list of number labels is folded by default; tap the "Details" line to open or close it
     var expanded by remember(e.id) { mutableStateOf(false) }
@@ -968,3 +1024,183 @@ fun InstantToastHost() {
     }
 }
 
+
+/** Colours of the History page in the simple light look (v0.1.380, sample E80). */
+internal object HistLight {
+    val Block = Color(0xFFFBFBFC)
+    val Ink = Color(0xFF22252B)
+    val Ink2 = Color(0xFF4A4F59)
+    val Soft = Color(0xFF6B7079)
+    val Mute = Color(0xFF8A9099)
+    val Faint = Color(0xFFA3A8B1)
+    val Chevron = Color(0xFFB5BAC2)
+    val Blue = Color(0xFF2F6FDB)
+    val Line = Color(0xFF4D8DF7)
+    val BlueSoft = Color(0xFFE3ECFD)
+    val Green = Color(0xFF1E8E3E)
+    val Red = Color(0xFFD93025)
+    val Divider = Color(0xFFEEF0F3)
+}
+
+/**
+ * Runs of lines under one heading: the pinned lines first under "PINNED", then one run per day (Today, Yesterday, or the date).
+ * The list is already in its shown order, so only neighbours are joined.
+ */
+internal fun historyDayGroups(shown: List<HistoryEntry>, pinned: Set<String>): List<Pair<String, List<HistoryEntry>>> {
+    val cal = Calendar.getInstance()
+    fun dayStart(ms: Long): Long = cal.apply {
+        timeInMillis = ms; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val today = dayStart(System.currentTimeMillis())
+    val yesterday = today - 24L * 3600L * 1000L
+    val dateFmt = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+    fun head(e: HistoryEntry): String {
+        if (e.id in pinned) return t("PINNED", "পিন করা")
+        val d = dayStart(e.createdAt)
+        return when {
+            d == today -> t("TODAY", "আজ")
+            d == yesterday -> t("YESTERDAY", "গতকাল")
+            else -> dateFmt.format(Date(e.createdAt)).uppercase()
+        }
+    }
+    val out = ArrayList<Pair<String, MutableList<HistoryEntry>>>()
+    for (e in shown) {
+        val h = head(e)
+        if (out.isNotEmpty() && out.last().first == h) out.last().second += e else out += h to mutableListOf(e)
+    }
+    return out
+}
+
+/** Small white menu under a three-dot button; each item is (icon, words, red) to its action. */
+@Composable
+internal fun HistLightMenu(items: List<Pair<Triple<List<String>, String, Boolean>, () -> Unit>>, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }),
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+    ) {
+        val shape = RoundedCornerShape(16.dp)
+        Column(Modifier.padding(4.dp).width(196.dp).shadow(12.dp, shape).clip(shape).background(WhiteLook.Num).padding(6.dp)) {
+            items.forEachIndexed { k, (spec, act) ->
+                val (icon, words, red) = spec
+                // The red item (remove) stands apart under a thin line
+                if (red && k > 0) Box(Modifier.padding(horizontal = 8.dp, vertical = 3.dp).fillMaxWidth().height(1.dp).background(HistLight.Divider))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onDismiss(); act() }.padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SvgIcon(icon, 18.dp, if (red) HistLight.Red else HistLight.Ink, 1.8f)
+                    Spacer(Modifier.width(12.dp))
+                    BasicText(words, maxLines = 1, style = label(13, if (red) HistLight.Red else HistLight.Ink))
+                }
+            }
+        }
+    }
+}
+
+/** One line of the History page in the simple light look (sample E80): page tile, name, calculation, result, time, star, copy and a three-dot menu. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun LightHistoryRow(
+    e: HistoryEntry, first: Boolean, last: Boolean,
+    onUse: () -> Unit, onView: () -> Unit, onImport: () -> Unit, onAdd: () -> Unit, onCopyResult: () -> Unit, onTogglePin: () -> Unit, onToggleStar: () -> Unit, onExport: () -> Unit, onLongPress: () -> Unit, onRename: () -> Unit, onEditNote: (String) -> Unit, onToKhata: () -> Unit, onToggleLock: () -> Unit, onDelete: () -> Unit,
+    onSplit: (Int) -> Unit,
+) {
+    val time = remember(e.createdAt) { SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(e.createdAt)) }
+    var expanded by remember(e.id) { mutableStateOf(false) }
+    var menu by remember(e.id) { mutableStateOf(false) }
+    val noteLines = remember(e.notes) { e.notes.lines().filter { it.contains('\t') } }
+    val stepList = remember(e.steps, e.expression, e.result) { com.lantechbd.onemate.data.HistoryChain.steps(e) }
+    val chained = stepList.size > 1
+    val longContent = e.expression.length > 26 || e.result.length > 14 || shortDecimals(e.result) != e.result
+    val pinned = e.id in com.lantechbd.onemate.data.HistoryFlags.pinned
+    val starred = e.id in com.lantechbd.onemate.data.HistoryFlags.starred
+    // The tile tells which kind of page the line came from: a tool (Convert and the others), a scientific sum, or a plain sum
+    val tool = e.expression.startsWith(com.lantechbd.onemate.data.TOOL_MARK)
+    val sci = !tool && Regex("sin|cos|tan|log|ln|√|π|\\^|[a-zA-Z]").containsMatchIn(e.expression)
+    val (tileBg, tileInk, tileIcon) = when {
+        tool -> Triple(Color(0xFFFFF3E0), GColors.Amber, listOf("M4 8h13l-3-3", "M20 16H7l3 3"))
+        sci -> Triple(Color(0xFFE9F6EC), HistLight.Green, listOf("M5 19L12 5l7 14", "M8 13h8"))
+        else -> Triple(Color(0xFFEAF1FE), HistLight.Blue, listOf("M8 3h8a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z", "M8 7h8", "M8.5 12h.01", "M12 12h.01", "M15.5 12h.01", "M8.5 16h.01", "M12 16h.01", "M15.5 16h.01"))
+    }
+    val big = 16.dp; val small = 4.dp
+    val shape = RoundedCornerShape(topStart = if (first) big else small, topEnd = if (first) big else small, bottomStart = if (last) big else small, bottomEnd = if (last) big else small)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(HistLight.Block).combinedClickable(onClick = onUse, onLongClick = onLongPress)
+            .padding(start = 12.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(tileBg), contentAlignment = Alignment.Center) { SvgIcon(tileIcon, 19.dp, tileInk, 1.7f) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            if (e.name.isNotBlank()) BasicText(e.name, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.clickable(onClick = onRename), style = label(11, GColors.Amber, FontWeight.SemiBold))
+            else BasicText(t("+ name", "+ নাম"), modifier = Modifier.clickable(onClick = onRename), style = label(11, HistLight.Faint, FontWeight.Medium))
+            val folded = longContent && !expanded
+            BasicText(e.expression, maxLines = if (folded) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = label(13, HistLight.Soft))
+            BasicText(
+                "= ${if (folded) shortDecimals(e.result) else e.result}",
+                maxLines = if (folded) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = label(18, HistLight.Ink, FontWeight.Medium),
+            )
+            if (noteLines.isNotEmpty() || longContent || chained) {
+                BasicText(
+                    (if (expanded) "\u25BE " else "\u25B8 ") + if (chained) t("Steps (${stepList.size})", "ধাপ (${stepList.size})") else if (noteLines.isNotEmpty()) t("Details (${noteLines.size})", "বিস্তারিত (${noteLines.size})") else t("Details", "বিস্তারিত"),
+                    modifier = Modifier.clickable { expanded = !expanded }.padding(top = 3.dp),
+                    style = label(11, HistLight.Blue, FontWeight.Medium),
+                )
+                if (expanded && chained) stepList.forEachIndexed { i, st ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(st.text + "  =  " + st.result, modifier = Modifier.weight(1f), style = label(12, HistLight.Ink2))
+                        if (i < stepList.size - 1) BasicText(
+                            t("\u2702 Split here", "\u2702 এখানে আলাদা"),
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSplit(i) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                            maxLines = 1, style = label(11, HistLight.Blue, FontWeight.Medium),
+                        )
+                    }
+                }
+                if (expanded) noteLines.forEach { n ->
+                    val token = n.substringBefore('\t')
+                    BasicText(
+                        com.lantechbd.onemate.calc.numberKeyTitle(token, e.expression) + "  \u2192  " + n.substringAfter('\t'),
+                        modifier = Modifier.clickable { onEditNote(token) }.padding(vertical = 2.dp),
+                        style = label(12, HistLight.Ink2),
+                    )
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (pinned) SvgIcon(Icons.Pin, 12.dp, GColors.Amber, 2f)
+                if (e.locked) SvgIcon(Icons.Lock, 12.dp, GColors.Amber, 2f)
+                Spacer(Modifier.width(4.dp))
+                BasicText(time, maxLines = 1, modifier = Modifier.padding(end = 8.dp), style = label(10, HistLight.Faint))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onToggleStar), contentAlignment = Alignment.Center) {
+                    SvgIcon(Icons.Star, 17.dp, if (starred) GColors.Amber else HistLight.Chevron, if (starred) 2.2f else 1.7f)
+                }
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onCopyResult), contentAlignment = Alignment.Center) {
+                    SvgIcon(Icons.Copy, 16.dp, HistLight.Soft, 1.8f)
+                }
+                Box {
+                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (menu) HistLight.BlueSoft else Color.Transparent).clickable { menu = true }, contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M12 5h.01", "M12 12h.01", "M12 19h.01"), 18.dp, HistLight.Ink2, 2.6f)
+                    }
+                    if (menu) HistLightMenu(
+                        listOf(
+                            Triple(Icons.Pin, if (pinned) t("Unpin", "পিন সরান") else t("Pin", "পিন"), false) to onTogglePin,
+                            Triple(if (e.locked) Icons.LockOpen else Icons.Lock, if (e.locked) t("Unlock", "আনলক") else t("Lock", "লক"), false) to onToggleLock,
+                            Triple(Icons.Notebook, t("Add to Khata", "খাতায় নিন"), false) to onToKhata,
+                            Triple(Icons.Eye, t("View", "ভিউ"), false) to onView,
+                            Triple(Icons.Add, t("Add to the sum", "হিসাবে যোগ"), false) to onAdd,
+                            Triple(Icons.Import, t("Import", "ইম্পোর্ট"), false) to onImport,
+                            Triple(Icons.Export, t("Export", "এক্সপোর্ট"), false) to onExport,
+                            Triple(Icons.Close, t("Remove", "রিমুভ"), true) to onDelete,
+                        ),
+                    ) { menu = false }
+                }
+            }
+        }
+    }
+}

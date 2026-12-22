@@ -82,6 +82,10 @@ internal class SetThemeState(
     val signedIn: Boolean,
     val hasPin: Boolean,
     val hasProfile: Boolean,
+    // v0.1.380: who is signed in, for the profile card of the light look
+    val name: String = "",
+    val photo: String = "",
+    val status: String = "",
 )
 
 /** The colours of the design sheet: card, line and the three tints; text and accent follow the app. */
@@ -290,6 +294,11 @@ internal fun SettingsThemeBody(
     val arrow = SET_ARROW
 
     fun value(id: String): String = state.values[id]?.let { "$it $arrow" } ?: arrow
+
+    if (WhiteLook.on) {
+        with(ctx) { LightSettings(state) }
+        return
+    }
 
     with(ctx) { when (theme.coerceIn(0, SettingsThemes.COUNT - 1)) {
         // 1. Profile hub
@@ -629,4 +638,67 @@ internal object SetColors {
     val card: Color get() = SetPal(UiSettings.shownDark).card
     val line: Color get() = SetPal(UiSettings.shownDark).line
     val sub: Color get() = SetPal(UiSettings.shownDark).sub
+}
+
+/**
+ * v0.1.380 (sample E81): the Settings page of the simple light look. A profile card on top (opens Account), then the groups,
+ * each one block of rows with thin lines between them; soft-tinted icon tiles, grey headings and grey values.
+ */
+@Composable
+private fun SetCtx.LightSettings(state: SetThemeState) {
+    val block = Color(0xFFFBFBFC)
+    val ink = Color(0xFF22252B)
+    val soft = Color(0xFF6B7079)
+    val mute = Color(0xFF8A9099)
+    val chevron = Color(0xFFB5BAC2)
+    val divider = Color(0xFFEEF0F3)
+    Column(Modifier.fillMaxWidth()) {
+        // Profile card
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(block).clickable { onTap("account") }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val name = state.name.ifBlank { t("My account", "আমার অ্যাকাউন্ট") }
+            PhotoAvatar(state.photo, (state.name.firstOrNull() ?: 'G').uppercaseChar().toString(), 52)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                if (state.status.isNotEmpty()) BasicText(state.status, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = soft, fontSize = 12.sp, fontFamily = InterFamily))
+            }
+            Spacer(Modifier.width(8.dp))
+            BasicText(
+                t("Manage", "ম্যানেজ"), maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFE3ECFD)).padding(horizontal = 12.dp, vertical = 7.dp),
+                style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+            )
+        }
+        if ("account" in openIds) { Spacer(Modifier.height(8.dp)); panel("account") }
+        SET_GROUPS.forEach { (head, ids) ->
+            val list = ids.filter { it != "account" && byId[it] != null }
+            if (list.isEmpty()) return@forEach
+            BasicText(head.text, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp), style = TextStyle(color = mute, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.4.sp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(block)) {
+                list.forEachIndexed { k, id ->
+                    val tile = byId.getValue(id)
+                    if (k > 0) Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(divider))
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onTap(id) }.padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(tile.to).copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+                            SvgIcon(tile.icon, 19.dp, Color(tile.to), 1.8f)
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        BasicText(tile.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = ink, fontSize = 15.sp, fontFamily = InterFamily))
+                        // The theme name is shown short ("Clean" for "V1 · Clean (standard)")
+                        val v = state.values[id]?.let { if (id == "theme") it.substringAfterLast("· ").substringBefore(" (") else it }.orEmpty()
+                        if (v.isNotEmpty()) BasicText(v, maxLines = 1, modifier = Modifier.padding(start = 8.dp), style = TextStyle(color = mute, fontSize = 13.sp, fontFamily = InterFamily))
+                        Spacer(Modifier.width(6.dp))
+                        SvgIcon(listOf(if (id in openIds) "M6 9l6 6 6-6" else "M9 6l6 6-6 6"), 16.dp, chevron, 2f)
+                    }
+                    if (id in openIds) Box(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) { panel(id) }
+                }
+            }
+        }
+    }
 }
