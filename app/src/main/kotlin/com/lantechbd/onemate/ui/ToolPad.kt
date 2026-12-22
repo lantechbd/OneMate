@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +100,54 @@ internal object ExprEdit {
 }
 
 /**
+ * Colours of the number keypads of the value boxes (v0.1.384, sample E95-B). In the light look the digits are white,
+ * the edit keys light grey with red signs and Next soft blue; every other look keeps its old colours.
+ */
+internal object PadLook {
+    val Red = Color(0xFFD93025)
+    val NextSoft = Color(0xFFE3ECFD)
+    private val Grip = Color(0xFFD6D9DE)
+
+    fun digitBg(): Color = if (WhiteLook.on) WhiteLook.Num else GColors.KeyDigit
+    fun digitInk(): Color = if (WhiteLook.on) WhiteLook.NumInk else GColors.Ink
+    /** Grey of the edit keys; [dark] is the old colour of the dark look. */
+    fun opBg(dark: Color): Color = if (WhiteLook.on) WhiteLook.Op else if (UiSettings.shownDark) dark else GColors.KeyOperator
+    /** Sign of AC, CE and the delete key. */
+    fun clearInk(): Color = if (WhiteLook.on) Red else GColors.AmberText
+    /** Sign of the plus/minus key. */
+    fun signInk(): Color = if (WhiteLook.on) WhiteLook.NumInk else GColors.TextPrimary
+    /** Background and sign of the Next key; [oldBg] and [oldInk] are kept outside the light look. */
+    fun nextBg(oldBg: Color): Color = if (WhiteLook.on) NextSoft else oldBg
+    fun nextInk(oldInk: Color): Color = if (WhiteLook.on) WhiteLook.BlueDeep else oldInk
+    /** Ring and sign of the last key (Solve, = and the like). */
+    fun doneRing(): Color = if (WhiteLook.on) WhiteLook.Blue else GColors.Amber
+    fun doneInk(): Color = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText
+
+    /**
+     * In the light look the keypad sits on a light sheet with round top corners, a soft shadow and a small grip line.
+     * [bleed] widens the sheet past the page padding on both sides; [inner] is the side padding inside it.
+     * Outside the light look only [content] is drawn.
+     */
+    @Composable
+    fun Sheet(bleed: androidx.compose.ui.unit.Dp, inner: androidx.compose.ui.unit.Dp, bottom: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+        if (!WhiteLook.on) { content(); return }
+        val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.requiredWidth(maxWidth + bleed * 2)
+                    .shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
+                    .clip(shape).background(WhiteLook.Page)
+                    .padding(start = inner, end = inner, top = 6.dp, bottom = bottom),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.padding(top = 2.dp, bottom = 8.dp).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Grip))
+                content()
+            }
+        }
+    }
+}
+
+/**
  * One key in two halves: AC on the left, backspace on the right. Holding backspace clears the whole box.
  * [weightValue] is the width in key cells; [height] the key height.
  */
@@ -105,14 +156,14 @@ internal fun RowScope.SplitClearKey(
     weightValue: Float, height: androidx.compose.ui.unit.Dp, corner: androidx.compose.ui.unit.Dp,
     onClearAll: () -> Unit, onBack: () -> Unit, onClearField: (() -> Unit)? = null,
 ) {
-    val ambText = GColors.AmberText
-    val opBg = if (UiSettings.shownDark) Color(0xFF2A2A2A) else GColors.KeyOperator
+    val ambText = PadLook.clearInk()
+    val opBg = PadLook.opBg(Color(0xFF2A2A2A))
     Row(Modifier.weight(weightValue), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = 3.dp, bottomEnd = 3.dp), height = height, onClick = onClearAll) {
             KeyLabel("AC", 15, FontWeight.Bold, ambText)
         }
         Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = corner, bottomEnd = corner), height = height, onClick = onBack, onLongClick = onClearField) {
-            KeyLabel("⌫", 18, FontWeight.Medium, GColors.TextPrimary)
+            KeyLabel("⌫", 18, FontWeight.Medium, if (WhiteLook.on) PadLook.Red else GColors.TextPrimary)
         }
     }
 }

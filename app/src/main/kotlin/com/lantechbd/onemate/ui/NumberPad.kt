@@ -96,8 +96,9 @@ internal fun NumberPadHost(state: NumberPadState, enabled: Boolean, value: Strin
     val change = rememberUpdatedState(onChange)
     BackHandler(true) { focus.clearFocus() }
     Popup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
-        Box(Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
-            ToolKeypadCompact(
+        // v0.1.384: the light look draws its own sheet (rounded top, grip line) around the keypad
+        Box(if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
+            PadLook.Sheet(bleed = 0.dp, inner = 16.dp, bottom = 22.dp) { ToolKeypadCompact(
                 onDigit = { d -> change.value(ToolEdit.digit(text.value, d)) },
                 onDot = { if (allowDot) change.value(ToolEdit.dot(text.value)) },
                 onBack = { change.value(ToolEdit.back(text.value)) },
@@ -105,7 +106,7 @@ internal fun NumberPadHost(state: NumberPadState, enabled: Boolean, value: Strin
                 onClearAll = { change.value("") },
                 onClearField = { change.value("") },
                 onSign = if (signed) ({ change.value(ToolEdit.sign(text.value)) }) else null,
-            )
+            ) }
         }
     }
 }

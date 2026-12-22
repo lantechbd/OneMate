@@ -386,29 +386,29 @@ internal fun ToolKeypad(
     lastLabel: String, onLast: () -> Unit,
     onClearAll: (() -> Unit)? = null, onClearField: (() -> Unit)? = null,
 ) {
-    val ambText = GColors.AmberText
-    val opBg = if (UiSettings.shownDark) Color(0xFF2A2A2A) else GColors.KeyOperator
+    val ambText = PadLook.clearInk()
+    val opBg = PadLook.opBg(Color(0xFF2A2A2A))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val rows = listOf(listOf("7", "8", "9"), listOf("4", "5", "6"), listOf("1", "2", "3"), listOf("0", ".", "00"))
         rows.forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { k -> ToolKey(k, GColors.KeyDigit, GColors.Ink, 24) { if (k == ".") onDot() else onDigit(k) } }
+                row.forEach { k -> ToolKey(k, PadLook.digitBg(), PadLook.digitInk(), 24) { if (k == ".") onDot() else onDigit(k) } }
                 when (r) {
-                    0 -> if (onClearAll == null) ToolKey("⌫", opBg, GColors.TextPrimary, 20, onBack) else
+                    0 -> if (onClearAll == null) ToolKey("⌫", opBg, if (WhiteLook.on) PadLook.Red else GColors.TextPrimary, 20, onBack) else
                         // One key in two halves: AC clears every box, the backspace half deletes one sign (held: the whole box)
                         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 3.dp, bottomEnd = 3.dp), height = 50.dp, onClick = onClearAll) {
                                 KeyLabel("AC", 15, FontWeight.Bold, ambText)
                             }
                             Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 12.dp, bottomEnd = 12.dp), height = 50.dp, onClick = onBack, onLongClick = onClearField) {
-                                KeyLabel("⌫", 18, FontWeight.Medium, GColors.TextPrimary)
+                                KeyLabel("⌫", 18, FontWeight.Medium, if (WhiteLook.on) PadLook.Red else GColors.TextPrimary)
                             }
                         }
-                    1 -> ToolKey("±", opBg, GColors.TextPrimary, 24, onSign)
-                    2 -> ToolKey(t("Next", "পরের"), opBg, ambText, 16, onNext)
-                    else -> Key(modifier = Modifier.weight(1f), container = GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = onLast) {
-                        Box(Modifier.fillMaxSize().border(2.dp, GColors.Amber, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                            KeyLabel(lastLabel, 16, FontWeight.Bold, ambText)
+                    1 -> ToolKey("±", opBg, PadLook.signInk(), 24, onSign)
+                    2 -> ToolKey(t("Next", "পরের"), PadLook.nextBg(opBg), PadLook.nextInk(GColors.AmberText), 16, onNext)
+                    else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = onLast) {
+                        Box(Modifier.fillMaxSize().border(2.dp, PadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                            KeyLabel(lastLabel, 16, FontWeight.Bold, PadLook.doneInk())
                         }
                     }
                 }
@@ -427,11 +427,13 @@ internal fun ToolKeypadCompact(
     onDigit: (String) -> Unit, onDot: () -> Unit, onBack: () -> Unit, onNext: () -> Unit,
     onClearAll: () -> Unit, onClearField: () -> Unit, onSign: (() -> Unit)? = null,
 ) {
-    val ambText = GColors.AmberText
-    val opBg = if (UiSettings.shownDark) Color(0xFF1E1E1E) else GColors.KeyOperator
+    val light = WhiteLook.on
+    val ambText = PadLook.clearInk()
+    val opBg = PadLook.opBg(Color(0xFF1E1E1E))
     val keyHeight = 46.dp
     val gap = 8.dp
-    val shape = RoundedCornerShape(12.dp)
+    // v0.1.384: rounder keys in the light look (sample E95-B)
+    val shape = RoundedCornerShape(if (light) 14.dp else 12.dp)
     // v0.1.259: no 00 key; AC sits at the bottom of the third digit column, CE under the delete key, and the page has no extra close bar
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
         listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", "."), listOf("9", "6", "3", "AC")).forEach { column ->
@@ -442,8 +444,8 @@ internal fun ToolKeypadCompact(
                             KeyLabel("AC", 15, FontWeight.Bold, ambText)
                         }
                     } else {
-                        Key(modifier = Modifier.fillMaxWidth(), container = GColors.KeyDigit, shape = shape, height = keyHeight, onClick = { if (key == ".") onDot() else onDigit(key) }) {
-                            KeyLabel(key, 22, FontWeight.Medium, GColors.Ink)
+                        Key(modifier = Modifier.fillMaxWidth(), container = PadLook.digitBg(), shape = shape, height = keyHeight, onClick = { if (key == ".") onDot() else onDigit(key) }) {
+                            KeyLabel(key, 22, if (light) FontWeight.Normal else FontWeight.Medium, PadLook.digitInk())
                         }
                     }
                 }
@@ -452,7 +454,8 @@ internal fun ToolKeypadCompact(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
             // Delete one sign; held: the whole box
             Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onBack, onLongClick = onClearField) {
-                KeyLabel("⌫", 18, FontWeight.Medium, ambText)
+                if (light) SvgIcon(listOf("M21 5H9l-6 7 6 7h12z", "M17 9l-6 6", "M11 9l6 6"), 22.dp, PadLook.Red, 1.8f)
+                else KeyLabel("⌫", 18, FontWeight.Medium, ambText)
             }
             // CE clears the box that is being typed in; AC (bottom of the digits) clears every box
             if (onSign == null) {
@@ -465,13 +468,16 @@ internal fun ToolKeypadCompact(
                         KeyLabel("CE", 14, FontWeight.Bold, ambText)
                     }
                     Key(modifier = Modifier.weight(1f), container = opBg, shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 12.dp, bottomEnd = 12.dp), height = keyHeight, onClick = onSign) {
-                        KeyLabel("±", 20, FontWeight.Medium, GColors.TextPrimary)
+                        KeyLabel("±", 20, FontWeight.Medium, PadLook.signInk())
                     }
                 }
             }
             // Next: as tall as two keys and the gap between them
-            Key(modifier = Modifier.fillMaxWidth(), container = GColors.Amber, shape = shape, height = keyHeight * 2 + gap, onClick = onNext) {
-                KeyLabel(t("Next", "পরের"), 16, FontWeight.Bold, GColors.Ink)
+            Key(modifier = Modifier.fillMaxWidth(), container = if (light) PadLook.NextSoft else GColors.Amber, shape = shape, height = keyHeight * 2 + gap, onClick = onNext) {
+                if (light) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    KeyLabel(t("Next", "পরের"), 16, FontWeight.SemiBold, WhiteLook.BlueDeep)
+                    SvgIcon(listOf("M5 12h14", "M13 6l6 6-6 6"), 16.dp, WhiteLook.BlueDeep, 2f)
+                } else KeyLabel(t("Next", "পরের"), 16, FontWeight.Bold, GColors.Ink)
             }
         }
     }
