@@ -173,10 +173,12 @@ private fun HistoryFastScroll(state: androidx.compose.foundation.lazy.LazyListSt
     if (first > 3) {
         Box(Modifier.fillMaxSize()) {
             Box(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).size(44.dp).clip(CircleShape)
-                    .background(GColors.Amber).clickable { scope.launch { state.animateScrollToItem(0) } },
+                // v0.1.388 (sample E110): at the bottom right corner; in the light look soft blue with a blue arrow (the Next key colours)
+                Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp).size(44.dp)
+                    .then(if (WhiteLook.on) Modifier.whiteSoft(CircleShape) else Modifier).clip(CircleShape)
+                    .background(if (WhiteLook.on) WhiteLook.EqSoft else GColors.Amber).clickable { scope.launch { state.animateScrollToItem(0) } },
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(Icons.ChevronUp, 22.dp, GColors.Ink, 2.4f) }
+            ) { SvgIcon(Icons.ChevronUp, 22.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink, 2.4f) }
         }
     }
 }
@@ -401,8 +403,9 @@ fun HistoryScreen(
                     style = label(14, GColors.Amber, FontWeight.SemiBold),
                 )
             }
+            // v0.1.388: the light look has its own search and star above, so these two are drawn only in the other looks
             if (!selectMode) {
-                if (entries.isNotEmpty()) Box(
+                if (!WhiteLook.on && entries.isNotEmpty()) Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable {
                         if (showFilter) filterQuery = com.lantechbd.onemate.engine.HistoryFilter.Query()
                         showFilter = !showFilter
@@ -411,7 +414,7 @@ fun HistoryScreen(
                 ) {
                     SvgIcon(listOf("M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0", "M21 21l-6-6"), 22.dp, if (showFilter) GColors.Amber else GColors.TextSecondary, if (showFilter) 2.4f else 1.8f)
                 }
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { showStarred = !showStarred }, contentAlignment = Alignment.Center) {
+                if (!WhiteLook.on) Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { showStarred = !showStarred }, contentAlignment = Alignment.Center) {
                     SvgIcon(Icons.Star, 22.dp, if (showStarred) GColors.Amber else GColors.TextSecondary, if (showStarred) 2.4f else 1.8f)
                 }
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { showBin = true }, contentAlignment = Alignment.Center) {
@@ -462,7 +465,8 @@ fun HistoryScreen(
         Column {
             if (WhiteLook.on && !selectMode) {
                 // v0.1.380 (sample E80): the date filters as tabs in a light block
-                HistoryLightTabs(dateRange)
+                // v0.1.388 (sample E111): the sync state sits at the right end of the tabs
+                HistoryLightTabs(dateRange, trailing = syncChip)
             } else {
             // One small row under the title: the sync state on the left, "Clear all" on the right (a hint while lines are being marked)
             Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -569,12 +573,12 @@ fun HistoryScreen(
                 LazyColumn(Modifier.fillMaxSize(), state = historyListState, verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on && !selectMode) 2.dp else 8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (selectMode) 90.dp else 0.dp, end = if (shown.size >= FAST_SCROLL_MIN_ITEMS) 22.dp else 0.dp)) {
                     if (WhiteLook.on && !selectMode) {
                         groups.forEachIndexed { gi, g ->
-                            item(key = "day_" + gi + "_" + g.first) {
+                            // v0.1.388 (sample E111): no "TODAY" heading (the first lines are today's); the sync state moved to the tabs
+                            if (g.first != t("TODAY", "আজ")) item(key = "day_" + gi + "_" + g.first) {
                                 Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = if (gi == 0) 10.dp else 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     BasicText(g.first, modifier = Modifier.weight(1f), style = label(11, HistLight.Mute, FontWeight.SemiBold).copy(letterSpacing = 0.3.sp))
-                                    if (gi == 0) syncChip()
                                 }
-                            }
+                            } else if (gi == 0) item(key = "day_top") { Spacer(Modifier.height(6.dp)) }
                             items(g.second, key = { it.id }) { e -> rowFor(e, e.id == g.second.first().id, e.id == g.second.last().id) }
                         }
                     } else items(shown, key = { it.id }) { e -> rowFor(e, true, true) }

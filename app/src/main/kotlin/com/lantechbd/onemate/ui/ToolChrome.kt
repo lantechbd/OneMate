@@ -172,8 +172,10 @@ internal fun PageScrollBar(c: PageCollapse) {
         // Hidden at the very end of the page so it never sits on the last row of buttons; at the right edge otherwise
         if (pos > trackPx * 1.5f && state.maxValue - state.value > 48) {
             Box(
-                Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp).size(40.dp).clip(CircleShape)
-                    .background(GColors.Amber)
+                // v0.1.388 (sample E110): in the light look soft blue with a blue arrow (the Next key colours)
+                Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp).size(40.dp)
+                    .then(if (WhiteLook.on) Modifier.whiteSoft(CircleShape) else Modifier).clip(CircleShape)
+                    .background(if (WhiteLook.on) WhiteLook.EqSoft else GColors.Amber)
                     .clickable {
                         scope.launch {
                             state.animateScrollTo(0)
@@ -181,7 +183,7 @@ internal fun PageScrollBar(c: PageCollapse) {
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(Icons.ChevronUp, 22.dp, GColors.Ink, 2.4f) }
+            ) { SvgIcon(Icons.ChevronUp, 22.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink, 2.4f) }
         }
     }
 }

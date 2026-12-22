@@ -166,7 +166,7 @@ private fun HistoryDateBox(range: HistoryRange) {
 
 /** v0.1.380 (sample E80): the date filters of the light look as tabs in one block; the chosen one is blue with a blue line. */
 @Composable
-internal fun HistoryLightTabs(range: HistoryRange) {
+internal fun HistoryLightTabs(range: HistoryRange, trailing: (@Composable () -> Unit)? = null) {
     val words = listOf(
         0 to t("All", "সব"), 7 to t("7 days", "৭ দিন"), 15 to t("15 days", "১৫ দিন"), 30 to t("30 days", "৩০ দিন"),
         -1 to (if (range.mode == -1) range.customLabel() else t("Custom", "কাস্টম")),
@@ -187,6 +187,11 @@ internal fun HistoryLightTabs(range: HistoryRange) {
                     )
                     if (on) Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom).padding(start = 6.dp, end = 6.dp, bottom = 4.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(HistLight.Line))
                 }
+            }
+            // v0.1.388: what the caller puts at the right end of the row (the sync state of the History page)
+            if (trailing != null) {
+                Spacer(Modifier.weight(1f))
+                trailing()
             }
         }
         if (range.calOpen) Popup(
