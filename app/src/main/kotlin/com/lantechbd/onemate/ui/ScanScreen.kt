@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -184,14 +185,21 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, light: Boolean = fals
     val scope = rememberCoroutineScope()
     var captureUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var picture by remember { mutableStateOf<Bitmap?>(null) }
+    // v0.1.395: the picture as taken or cropped (Brighten works from it, so it never brightens twice), and the raw lines read
+    var source by remember { mutableStateOf<Bitmap?>(null) }
+    var rawLines by remember { mutableStateOf<List<String>>(emptyList()) }
+    var cropOpen by remember { mutableStateOf(false) }
+    var linesOpen by remember { mutableStateOf(false) }
 
-    fun read(bitmap: Bitmap) {
+    fun read(bitmap: Bitmap, keepSource: Boolean = false) {
         picture = bitmap
+        if (!keepSource) source = bitmap
         onStatus(t("Reading…", "পড়া হচ্ছে…"))
         scope.launch {
             try {
                 val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 val result = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+                rawLines = result.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
                 onFound(ScanClean.lines(result.text))
             } catch (ex: Exception) {
                 onStatus(t("The picture could not be read.", "ছবিটি পড়া যায়নি।"))
@@ -226,7 +234,27 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, light: Boolean = fals
     val pickGallery: () -> Unit = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     if (light) {
         ScanLightHero(picture, takePhoto, pickGallery)
-        ScanLightTips()
+        // v0.1.395: the three tip cards work: Good light brightens the picture and reads it again, Crop close lets the user
+        // frame the sum, One sum at a time lists the lines read so one can be picked
+        val needPicture = { Toast.makeText(context, t("Take a photo or choose one from the gallery first.", "আগে ছবি তুলুন বা গ্যালারি থেকে নিন।"), Toast.LENGTH_SHORT).show() }
+        ScanLightTips(
+            onLight = { source?.let { read(scanBrighten(it), keepSource = true) } ?: needPicture() },
+            onCrop = { if (source != null) cropOpen = true else needPicture() },
+            onLines = {
+                when {
+                    source == null -> needPicture()
+                    rawLines.isEmpty() -> Toast.makeText(context, t("No line was read. Try Good light or Crop close.", "কোনো লাইন পড়া যায়নি। ভালো আলো বা কাছ থেকে চেষ্টা করুন।"), Toast.LENGTH_SHORT).show()
+                    else -> linesOpen = true
+                }
+            },
+        )
+        val src = source
+        if (cropOpen && src != null) ScanCropDialog(src, onDone = { cropOpen = false; read(it) }, onDismiss = { cropOpen = false })
+        if (linesOpen) ScanLinesDialog(rawLines, onPick = { line ->
+            linesOpen = false
+            val clean = ScanClean.lines(line)
+            onFound(if (clean.isEmpty()) listOf(line) else clean)
+        }, onDismiss = { linesOpen = false })
         return
     }
     RefButton(t("Take a photo", "ছবি তুলুন"), takePhoto)
@@ -261,8 +289,9 @@ private object ScanLight {
 
 /** Blue scan-frame corners, like a camera viewfinder. */
 private fun DrawScope.scanCorners(color: Color) {
-    val w = 2.5.dp.toPx(); val inset = 10.dp.toPx(); val len = 22.dp.toPx(); val r = 8.dp.toPx()
-    val l = inset; val t = inset; val rt = size.width - inset; val b = size.height - inset
+    // v0.1.395 (sample E127-A): the corners stand 12 dp further in at the sides and 9 dp at the top and bottom
+    val w = 2.5.dp.toPx(); val insetX = 22.dp.toPx(); val insetY = 19.dp.toPx(); val len = 22.dp.toPx(); val r = 8.dp.toPx()
+    val l = insetX; val t = insetY; val rt = size.width - insetX; val b = size.height - insetY
     val st = DrawStroke(width = w, cap = StrokeCap.Round)
     // One corner: two straight strokes and a quarter circle; (sx, sy) point inwards
     fun corner(cx: Float, cy: Float, sx: Float, sy: Float, start: Float) {
@@ -281,22 +310,14 @@ private fun ScanLightHero(picture: Bitmap?, onPhoto: () -> Unit, onGallery: () -
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp)).background(ScanLight.Frame).drawBehind {
-                if (picture == null) {
-                    // The scan line under the example sum
-                    val y = size.height * 0.69f
-                    drawLine(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, ScanLight.Line, Color.Transparent)),
-                        Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), 2.dp.toPx(),
-                    )
-                }
-            },
+            // v0.1.395 (sample E126): no scan line under the example sum
+            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp)).background(ScanLight.Frame),
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
                 androidx.compose.foundation.Image(
                     picture.asImageBitmap(), contentDescription = null,
-                    modifier = Modifier.fillMaxSize().padding(14.dp).clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 23.dp).clip(RoundedCornerShape(8.dp)),
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 )
             } else {
@@ -333,21 +354,151 @@ private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Co
 
 /** Three small tip cards under the top card. */
 @Composable
-private fun ScanLightTips() {
+private fun ScanLightTips(onLight: () -> Unit, onCrop: () -> Unit, onLines: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            Triple(ScanLight.SunIcon, GColors.Amber, t("Good light", "ভালো আলো")),
-            Triple(ScanLight.CropIcon, ScanLight.Line, t("Crop close", "কাছ থেকে")),
-            Triple(ScanLight.LinesIcon, Color(0xFF1E8E3E), t("One sum at a time", "একবারে একটি অঙ্ক")),
-        ).forEach { (icon, tint, word) ->
+            Triple(ScanLight.SunIcon, GColors.Amber, t("Good light", "ভালো আলো")) to onLight,
+            Triple(ScanLight.CropIcon, ScanLight.Line, t("Crop close", "কাছ থেকে")) to onCrop,
+            Triple(ScanLight.LinesIcon, Color(0xFF1E8E3E), t("One sum at a time", "একবারে একটি অঙ্ক")) to onLines,
+        ).forEach { (tip, action) ->
+            val (icon, tint, word) = tip
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(WhiteLook.Num).padding(horizontal = 6.dp, vertical = 10.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(WhiteLook.Num).clickable(onClick = action).padding(horizontal = 6.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 SvgIcon(icon, 20.dp, tint, 1.6f)
                 Spacer(Modifier.height(5.dp))
                 BasicText(word, maxLines = 2, style = label(11, Color(0xFF4A4F59)).copy(textAlign = TextAlign.Center))
             }
+        }
+    }
+}
+
+
+/** v0.1.395: a grey, stronger-contrast copy of the picture, so faint or dark writing reads better. */
+private fun scanBrighten(src: Bitmap): Bitmap {
+    val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    val matrix = android.graphics.ColorMatrix().apply { setSaturation(0f) }
+    val k = 1.6f
+    val off = -55f
+    matrix.postConcat(android.graphics.ColorMatrix(floatArrayOf(k, 0f, 0f, 0f, off, 0f, k, 0f, 0f, off, 0f, 0f, k, 0f, off, 0f, 0f, 0f, 1f, 0f)))
+    val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply { colorFilter = android.graphics.ColorMatrixColorFilter(matrix) }
+    canvas.drawBitmap(src, 0f, 0f, paint)
+    return out
+}
+
+/** v0.1.395: frame the sum on the picture: drag a corner to resize, drag inside to move; Read crops and reads again. */
+@Composable
+private fun ScanCropDialog(picture: Bitmap, onDone: (Bitmap) -> Unit, onDismiss: () -> Unit) {
+    var fl by remember { mutableStateOf(0.08f) }
+    var ft by remember { mutableStateOf(0.3f) }
+    var fr by remember { mutableStateOf(0.92f) }
+    var fb by remember { mutableStateOf(0.7f) }
+    // Which part the finger holds: 0 = top left, 1 = top right, 2 = bottom left, 3 = bottom right, 4 = the whole frame
+    var grip by remember { mutableStateOf(-1) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WhiteLook.Num).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(t("Drag the corners around the sum", "অঙ্কের চারপাশে কোণাগুলো টেনে আনুন"), style = label(15, ScanLight.Ink, FontWeight.SemiBold))
+            Box(
+                Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(12.dp)).background(ScanLight.Frame),
+            ) {
+                androidx.compose.foundation.Image(
+                    picture.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                )
+                val pw = picture.width.toFloat(); val ph = picture.height.toFloat()
+                Canvas(
+                    Modifier.fillMaxSize().pointerInput(picture) {
+                        fun area(): FloatArray {
+                            val sc = minOf(size.width / pw, size.height / ph)
+                            val iw = pw * sc; val ih = ph * sc
+                            return floatArrayOf((size.width - iw) / 2f, (size.height - ih) / 2f, iw, ih)
+                        }
+                        detectDragGestures(
+                            onDragStart = { pos ->
+                                val a = area()
+                                val pts = listOf(fl to ft, fr to ft, fl to fb, fr to fb).map { (x, y) -> Offset(a[0] + x * a[2], a[1] + y * a[3]) }
+                                val near = pts.withIndex().minByOrNull { (it.value - pos).getDistance() }
+                                val reach = 36.dp.toPx()
+                                grip = if (near != null && (near.value - pos).getDistance() < reach) near.index else 4
+                            },
+                            onDragEnd = { grip = -1 },
+                            onDragCancel = { grip = -1 },
+                        ) { change, d ->
+                            change.consume()
+                            val a = area()
+                            val dx = d.x / a[2]; val dy = d.y / a[3]
+                            val min = 0.06f
+                            when (grip) {
+                                0 -> { fl = (fl + dx).coerceIn(0f, fr - min); ft = (ft + dy).coerceIn(0f, fb - min) }
+                                1 -> { fr = (fr + dx).coerceIn(fl + min, 1f); ft = (ft + dy).coerceIn(0f, fb - min) }
+                                2 -> { fl = (fl + dx).coerceIn(0f, fr - min); fb = (fb + dy).coerceIn(ft + min, 1f) }
+                                3 -> { fr = (fr + dx).coerceIn(fl + min, 1f); fb = (fb + dy).coerceIn(ft + min, 1f) }
+                                4 -> {
+                                    val mx = dx.coerceIn(-fl, 1f - fr); val my = dy.coerceIn(-ft, 1f - fb)
+                                    fl += mx; fr += mx; ft += my; fb += my
+                                }
+                            }
+                        }
+                    },
+                ) {
+                    val sc = minOf(size.width / pw, size.height / ph)
+                    val iw = pw * sc; val ih = ph * sc
+                    val ox = (size.width - iw) / 2f; val oy = (size.height - ih) / 2f
+                    val l = ox + fl * iw; val tp = oy + ft * ih; val r = ox + fr * iw; val b = oy + fb * ih
+                    val shade = Color.Black.copy(alpha = 0.45f)
+                    drawRect(shade, Offset(ox, oy), Size(iw, tp - oy))
+                    drawRect(shade, Offset(ox, b), Size(iw, oy + ih - b))
+                    drawRect(shade, Offset(ox, tp), Size(l - ox, b - tp))
+                    drawRect(shade, Offset(r, tp), Size(ox + iw - r, b - tp))
+                    drawRect(ScanLight.Line, Offset(l, tp), Size(r - l, b - tp), style = DrawStroke(width = 2.dp.toPx()))
+                    listOf(Offset(l, tp), Offset(r, tp), Offset(l, b), Offset(r, b)).forEach { c ->
+                        drawCircle(Color.White, 9.dp.toPx(), c)
+                        drawCircle(ScanLight.Line, 9.dp.toPx(), c, style = DrawStroke(width = 2.5.dp.toPx()))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ScanLightButton(t("Cancel", "বাতিল"), listOf("M6 6l12 12", "M18 6L6 18"), ScanLight.Grey, ScanLight.Ink, Modifier.weight(1f), onDismiss)
+                ScanLightButton(t("Read", "পড়ুন"), ScanLight.CropIcon, ScanLight.BlueSoft, ScanLight.Blue, Modifier.weight(1f)) {
+                    val x = (fl * picture.width).toInt().coerceIn(0, picture.width - 1)
+                    val y = (ft * picture.height).toInt().coerceIn(0, picture.height - 1)
+                    val w = ((fr - fl) * picture.width).toInt().coerceIn(1, picture.width - x)
+                    val h = ((fb - ft) * picture.height).toInt().coerceIn(1, picture.height - y)
+                    onDone(Bitmap.createBitmap(picture, x, y, w, h))
+                }
+            }
+        }
+    }
+}
+
+/** v0.1.395: the lines read from the picture; a tap puts that one line in the Expression box. */
+@Composable
+private fun ScanLinesDialog(lines: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WhiteLook.Num).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText(t("Pick one line", "একটি লাইন বাছুন"), style = label(15, ScanLight.Ink, FontWeight.SemiBold))
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                lines.forEach { line ->
+                    BasicText(
+                        line, maxLines = 2,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ScanLight.Frame).clickable { onPick(line) }.padding(horizontal = 12.dp, vertical = 10.dp),
+                        style = label(14, ScanLight.Ink),
+                    )
+                }
+            }
+            BasicText(
+                t("Cancel", "বাতিল"),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onDismiss).padding(8.dp),
+                style = label(14, ScanLight.Soft, FontWeight.Medium).copy(textAlign = TextAlign.Center),
+            )
         }
     }
 }

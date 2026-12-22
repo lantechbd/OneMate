@@ -1399,7 +1399,8 @@ private object KL {
     val Soft = Color(0xFF5F6368)
     val Mute = Color(0xFF9AA0AA)
     val Get = Color(0xFF188038)
-    val Give = Color(0xFFC5221F)
+    // v0.1.395 (sample E129): "You will give" in the blue of New customer, not red
+    val Give = Color(0xFF2F6FDB)
     val Blue = Color(0xFF2F6FDB)
     val BlueLine = Color(0xFF4D8DF7)
     val BlueSoft = Color(0xFFE8EFFD)
