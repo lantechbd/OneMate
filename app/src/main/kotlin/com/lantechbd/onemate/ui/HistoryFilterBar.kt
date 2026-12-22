@@ -68,19 +68,18 @@ internal fun HistoryFilterBar(query: Query, onQuery: (Query) -> Unit, count: Int
                     style = TextStyle(color = GColors.AmberText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                 )
             } else {
-                // v0.1.392: a tap anywhere on the box opens the field
-                val req = remember { androidx.compose.ui.focus.FocusRequester() }
+                // v0.1.396: the text field is the whole box, so any tap on it opens the keyboard (no click handler over it)
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(shape).background(GColors.SurfaceHigh).focusOnTap(req).padding(horizontal = 12.dp),
+                    Modifier.weight(1f).height(44.dp).clip(shape).background(GColors.SurfaceHigh),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     BasicTextField(
                         value = query.text, onValueChange = { onQuery(query.copy(text = it)) }, singleLine = true,
                         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontFamily = InterFamily),
                         cursorBrush = SolidColor(GColors.Amber),
-                        modifier = Modifier.fillMaxWidth().focusRequester(req),
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
                         decorationBox = { inner ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
                                     if (query.text.isEmpty()) {
                                         BasicText(

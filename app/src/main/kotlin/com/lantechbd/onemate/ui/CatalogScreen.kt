@@ -473,8 +473,8 @@ internal fun CatalogSearch(
         cursorBrush = SolidColor(GColors.Amber),
         modifier = modifier.height(height).clip(shape).background(boxBg).focusRequester(req),
         decorationBox = { inner ->
-            // v0.1.392: the whole box answers a tap (the right end under the account picture did not)
-            Row(Modifier.fillMaxSize().focusOnTap(req).padding(start = if (homeLook != null || lightPill) 16.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // v0.1.396: no click handler over the field: the field fills the whole box, so any tap on it is the field's own tap
+            Row(Modifier.fillMaxSize().padding(start = if (homeLook != null || lightPill) 16.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SvgIcon(Icons.Search, 18.dp, GColors.TextSecondary, 1.8f)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) BasicText(hint, maxLines = 1, style = catText(14, GColors.TextSecondary))

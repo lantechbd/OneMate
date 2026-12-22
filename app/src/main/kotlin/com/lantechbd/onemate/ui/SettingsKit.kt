@@ -327,29 +327,11 @@ private fun SectionRows(section: SetSection, look: RowLook) {
 /** The search box at the top of the Settings page. */
 @Composable
 internal fun SettingsSearchBox(value: String, onChange: (String) -> Unit) {
-    // v0.1.392: a tap anywhere on the box opens the field
-    val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-    Row(
-        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).focusOnTap(req).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        SvgIcon(Icons.Search, 18.dp, GColors.TextSecondary, 1.8f)
-        BasicTextField(
-            value = value, onValueChange = onChange, singleLine = true,
-            textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
-            cursorBrush = SolidColor(GColors.Amber),
-            modifier = Modifier.weight(1f).focusRequester(req),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) BasicText(t("Search a setting", "সেটিং খুঁজুন"), style = label(15, GColors.TextSecondary))
-                    inner()
-                }
-            },
-        )
-        if (value.isNotEmpty()) {
-            Box(Modifier.size(28.dp).clip(CircleShape).clickable { onChange("") }, contentAlignment = Alignment.Center) {
-                SvgIcon(Icons.Close, 14.dp, GColors.TextSecondary, 2.2f)
-            }
-        }
-    }
+    // v0.1.396: the text field is the whole box (SearchBoxField), so any tap on it opens the keyboard
+    SearchBoxField(
+        value, onChange, t("Search a setting", "সেটিং খুঁজুন"),
+        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface),
+        textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
+        hintStyle = label(15, GColors.TextSecondary), iconTint = GColors.TextSecondary,
+    )
 }

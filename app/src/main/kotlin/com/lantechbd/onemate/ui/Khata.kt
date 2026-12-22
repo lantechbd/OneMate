@@ -1375,10 +1375,10 @@ internal fun KhataInput(
         textStyle = TextStyle(color = if (big) GColors.Amber else GColors.TextPrimary, fontSize = if (big) 24.sp else 15.sp, fontWeight = if (big) FontWeight.Bold else FontWeight.Normal, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         modifier = modifier.numberPadFocus(pad, padOn).clip(RoundedCornerShape(14.dp)).background(background)
-            .then(if (highlight) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(14.dp)) else Modifier)
-            .padding(horizontal = 14.dp, vertical = if (big) 14.dp else 14.dp),
+            .then(if (highlight) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(14.dp)) else Modifier),
         decorationBox = { inner ->
-            Box {
+            // v0.1.396: the inner space is part of the field, so a tap anywhere on the box opens it
+            Box(Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
                 if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = label(15, GColors.TextSecondary))
                 inner()
             }
@@ -1499,18 +1499,13 @@ private fun HomePageLight(
                 }
                 // Search: a round grey field with a magnifier
                 // v0.1.382.1: a tap anywhere on the round field (the magnifier too) puts the cursor in it and opens the keyboard
-                val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-                val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-                val searchNoRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(KL.Search)
-                        .clickable(interactionSource = searchNoRipple, indication = null) { searchFocus.requestFocus(); searchKeyboard?.show() }
-                        .padding(start = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SvgIcon(Icons.Search, 18.dp, KL.Soft, 1.8f)
-                    KhataInput(value = query, onChange = { query = it }, hint = t("Search customer", "কাস্টমার খুঁজুন"), modifier = Modifier.weight(1f).focusRequester(searchFocus), background = Color.Transparent)
-                }
+                // v0.1.396: the text field is the whole round field (SearchBoxField), so any tap on it opens the keyboard
+                SearchBoxField(
+                    query, { query = it }, t("Search customer", "কাস্টমার খুঁজুন"),
+                    Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(KL.Search),
+                    textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
+                    hintStyle = label(15, GColors.TextSecondary), iconTint = KL.Soft,
+                )
                 if (summaries.isEmpty()) {
                     Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
                         BasicText(

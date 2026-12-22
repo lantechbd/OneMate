@@ -710,35 +710,15 @@ private fun AccountSearchBar(value: String, onGear: () -> Unit, onChange: (Strin
     // v0.1.380 (sample E81): a round grey field in the simple light look
     val light = WhiteLook.on
     val shape = RoundedCornerShape(if (light) 22.dp else 28.dp)
-    // v0.1.382.1: a tap anywhere on the bar (not only on the words) puts the cursor in the field and opens the keyboard
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val noRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Row(
-        Modifier.fillMaxWidth().height(if (light) 44.dp else 56.dp).clip(shape).background(if (light) Color(0xFFEBEDF0) else SetColors.card)
-            .clickable(interactionSource = noRipple, indication = null) { focus.requestFocus(); keyboard?.show() }
-            .padding(start = if (light) 16.dp else 18.dp, end = if (light) 10.dp else 18.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // v0.1.396: the text field is the whole bar (SearchBoxField), so any tap on it opens the keyboard; the sliders mark at the
+    // right end keeps its own tap (it opens the Settings themes)
+    SearchBoxField(
+        value, onChange, t("Search settings", "সেটিং খুঁজুন"),
+        Modifier.fillMaxWidth().height(if (light) 44.dp else 56.dp).clip(shape).background(if (light) Color(0xFFEBEDF0) else SetColors.card),
+        textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
+        hintStyle = label(if (light) 14 else 16, SetColors.sub), iconTint = SetColors.sub, iconSize = 22.dp,
+        startPad = if (light) 16.dp else 18.dp, endPad = if (light) 10.dp else 18.dp, gap = 12.dp,
     ) {
-        SvgIcon(Icons.Search, 22.dp, SetColors.sub, 1.8f)
-        androidx.compose.foundation.text.BasicTextField(
-            value = value, onValueChange = onChange, singleLine = true,
-            textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(GColors.Amber),
-            // The field fills the whole height of the bar, so a tap above or below the words reaches it too
-            modifier = Modifier.weight(1f).fillMaxHeight().focusRequester(focus),
-            decorationBox = { inner ->
-                Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) BasicText(t("Search settings", "সেটিং খুঁজুন"), maxLines = 1, style = label(if (light) 14 else 16, SetColors.sub))
-                    inner()
-                }
-            },
-        )
-        if (value.isNotEmpty()) {
-            Box(Modifier.size(28.dp).clip(CircleShape).clickable { onChange("") }, contentAlignment = Alignment.Center) {
-                SvgIcon(Icons.Close, 14.dp, GColors.TextSecondary, 2.2f)
-            }
-        }
         // The sliders mark of the design sheet: a thin line, 14 dp, then the icon in the soft text colour; opens the Settings themes
         Row(Modifier.clickable(onClick = onGear), verticalAlignment = Alignment.CenterVertically) {
             if (!light) {

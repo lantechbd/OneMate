@@ -207,9 +207,10 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             value = query, onValueChange = { query = it.take(40) }, singleLine = true,
             textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
             cursorBrush = SolidColor(GColors.Amber),
-            modifier = Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(horizontal = 14.dp),
+            // v0.1.396: the side space is inside the field, so a tap there opens the keyboard too
+            modifier = Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh),
             decorationBox = { inner ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) BasicText(t("Search a group or a unit", "গ্রুপ বা একক খুঁজুন"), style = label(15, GColors.TextSecondary))
                     inner()
                 }

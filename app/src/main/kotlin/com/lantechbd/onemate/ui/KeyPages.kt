@@ -804,23 +804,21 @@ private fun UnitPickDialog(feetInch: Boolean, current: UnitExpr.Sel, onPick: (St
         Column(
             Modifier.fillMaxWidth(0.92f).heightIn(max = 520.dp).clip(RoundedCornerShape(22.dp)).background(GColors.Surface).padding(12.dp),
         ) {
-            Box(
-                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(50)).background(GColors.SurfaceHigh).padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp),
-                    cursorBrush = SolidColor(GColors.Amber),
-                    modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
+            // v0.1.396: the text field is the whole round box, so any tap on it opens the keyboard
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp),
+                cursorBrush = SolidColor(GColors.Amber),
+                modifier = Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(50)).background(GColors.SurfaceHigh),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) BasicText(t("Search unit…", "একক খুঁজুন…"), style = TextStyle(color = GColors.TextSecondary, fontSize = 16.sp))
                         inner()
-                    },
-                )
-            }
+                    }
+                },
+            )
             Spacer(Modifier.height(8.dp))
             LazyColumn {
                 items(rows) { row ->
