@@ -791,10 +791,10 @@ fun CalcContent(
             val marksH = with(marksDensity) { (14.dp + 11.dp * (sciPageCount - 1)).toPx() }
             val marksY = (panelBounds.top - rootOrigin.y + keysMid - marksH / 2f).roundToInt()
             // v0.1.387 (sample E109-B2): the light look shows a thin track with a moving part in the soft blue of the equals key
-            // v0.1.391: both colours twice as strong (moving part C7D9FB, track E3E6EB), asked by the owner
+            // v0.1.391: the moving part twice as strong (C7D9FB); v0.1.391.1: the track back to ECEEF1 (only the moving part was asked)
             val marksTotal = 14.dp + 11.dp * (sciPageCount - 1)
             if (WhiteLook.on) Box(
-                Modifier.offset { IntOffset(marksX, marksY) }.size(width = 6.dp, height = marksTotal).clip(CircleShape).background(Color(0xFFE3E6EB)),
+                Modifier.offset { IntOffset(marksX, marksY) }.size(width = 6.dp, height = marksTotal).clip(CircleShape).background(Color(0xFFECEEF1)),
             ) {
                 val seg = marksTotal / sciPageCount
                 Box(Modifier.offset(y = seg * sciPage.coerceIn(0, sciPageCount - 1)).size(width = 6.dp, height = seg).clip(CircleShape).background(Color(0xFFC7D9FB)))
