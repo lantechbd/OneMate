@@ -219,7 +219,8 @@ internal fun SciFullKeypad(
         // Editing row: cursor arrows, brackets, CE and divide. SHIFT turns the arrows and brackets into More, +/-, undo, redo and the mouse.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FULL_GAP)) {
             FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
-                shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { tools.onMore() }, cornerFace = { cornerIcon(GridIcon) })
+                // v0.1.369: SHIFT + this key opens the list of pages (Basic, Scientific, Convert, Electrical, Electronics, CNC); it was the More page (tools.onMore())
+                shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { PageChooser.show() }, cornerFace = { cornerIcon(GridIcon) })
             FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
                 shiftFace = { word("M", 15.sp, bold = true, amber = true) }, shiftTap = { onMemory() }, cornerFace = { cornerWord("M") })
             FullEditKey(shift, dark, { word("(", 19.4.sp) }, { onAction(CalcAction.OpenBracket) },
@@ -322,7 +323,8 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
     val shownLabel = if (showAlt && altLabel != null) altLabel else mainLabel
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).clip(RoundedCornerShape(keyR()))
-            .background(if (on) (if (WhiteLook.on) WhiteLook.FnOn else FULL_ON_FILL) else fill)
+            // v0.1.369: a switched-on key (Norm, Fix, Sci ...) has the blue of the equals key in the simple light look
+            .background(if (on) (if (WhiteLook.on) WhiteLook.Blue else FULL_ON_FILL) else fill)
             .holdKey(
                 onTap = { keyTap(view); onKey(active, false) },
                 // 1 s: the second function of this key alone (SHIFT stays off); 3 s: the note or value of the key
@@ -336,7 +338,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             // v0.1.360: the main text stands lower when a corner label is shown, so the bigger corner label never covers it
             modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 9.dp else 0.dp),
             style = TextStyle(
-                color = if (on) (if (WhiteLook.on) WhiteLook.NumInk else Color.White) else if (showAlt) (if (WhiteLook.on) WhiteLook.Blue else solidAmber(dark, true)) else ink,
+                color = if (on) Color.White else if (showAlt) (if (WhiteLook.on) WhiteLook.Blue else solidAmber(dark, true)) else ink,
                 fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
             ),
         )
@@ -345,7 +347,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = cornerTop(), end = cornerEnd()),
                 // v0.1.364: smaller and lighter in the simple light look, so it does not crowd the main label
-                style = TextStyle(color = cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = if (on && WhiteLook.on) Color.White.copy(alpha = 0.85f) else cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -357,7 +359,8 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
     val view = LocalView.current
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).keyShadow().clip(RoundedCornerShape(keyR()))
-            .background(kindFill('v', dark))
+            // v0.1.369: blue as the equals key, white sign (simple light look)
+            .background(if (WhiteLook.on) WhiteLook.Blue else kindFill('v', dark))
             .holdKey(
                 onTap = { keyTap(view); onAction(CalcAction.Backspace) },
                 onHold = null,
@@ -365,7 +368,7 @@ private fun RowScope.FullBackspaceKey(shift: Boolean, dark: Boolean, onAction: (
             ),
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(Icons.Backspace, 17.6.dp, if (WhiteLook.on) WhiteLook.Red else Color.White, 1.9f)
+        SvgIcon(Icons.Backspace, 17.6.dp, Color.White, 1.9f)
     }
 }
 
@@ -455,10 +458,11 @@ private fun RowScope.FullShiftKey(shift: Boolean, dark: Boolean) {
     Box(
         Modifier.weight(1f).height(FULL_KEY_H).keyShadow().clip(RoundedCornerShape(keyR()))
             // v0.1.358: off = the violet of a switched-on Norm key (as backspace); on = amber. v0.1.362: white, and blue when on
-            .background(if (shift) (if (WhiteLook.on) WhiteLook.Blue else GColors.Amber) else kindFill('v', dark))
+            // v0.1.369: simple light look: always the blue of the equals key, a deeper blue while SHIFT is on
+            .background(if (WhiteLook.on) (if (shift) WhiteLook.BlueDeep else WhiteLook.Blue) else if (shift) GColors.Amber else kindFill('v', dark))
             .combinedClickable(onClick = { keyTap(view); SciUi.inv = !SciUi.inv }),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (WhiteLook.on) (if (shift) Color.White else WhiteLook.NumInk) else if (shift) GColors.Ink else Color.White, fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        BasicText("SHIFT", maxLines = 1, style = TextStyle(color = if (WhiteLook.on) Color.White else if (shift) GColors.Ink else Color.White, fontSize = 10.6.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
     }
 }

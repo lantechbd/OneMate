@@ -229,7 +229,11 @@ internal fun DisplayArea(
             Spacer(Modifier.height(above))
             // One row only: the result shrinks while it gets longer, and past the smallest size it scrolls left.
             // v0.1.367: light look: the number stands as high as the 0 of the Convert page (28 dp above the bottom edge)
-            Box(Modifier.padding(horizontal = if (splitBox) 14.dp else 0.dp).padding(bottom = if (WhiteLook.on && LocalBigFontScale.current >= 0.7f) 24.dp else 0.dp)) {
+            // v0.1.369: the gap under the number is halved: Basic 5 dp (was 24), Scientific 2.5 dp; on the expanded keyboard the number
+            // stands 6 dp above the lower dashed line (the text line itself is moved 4.6 dp down)
+            val whiteFull = WhiteLook.on && UiSettings.sci && SciUi.full
+            val whiteGap = if (!(WhiteLook.on && LocalBigFontScale.current >= 0.7f) || whiteFull) 0.dp else if (UiSettings.sci) 2.5.dp else 5.dp
+            Box(Modifier.padding(horizontal = if (splitBox) 14.dp else 0.dp).padding(bottom = whiteGap).offset(y = if (whiteFull && LocalBigFontScale.current >= 0.7f) 4.6.dp else 0.dp)) {
             BigResult(
                 onBottom = { numberBottom = it },
                 rawText = state.bigText,
@@ -325,9 +329,11 @@ private fun BigResult(onBottom: (Float) -> Unit = {}, rawText: String, editable:
         // v0.1.367: in the simple light look the big number of Basic, Scientific and the expanded Scientific keyboard is the same as the 0 of
         // the Convert page: 44 sp, line 50 sp, normal weight, the system font (not on the sideways screens, which show it at half size)
         val whiteBig = WhiteLook.on && fontScale >= 0.7f
-        val normalSp = if (whiteBig) 44f * userScale else BIG_FONT_SP * 0.70f * BIG_SHRINK * fontScale * userScale
+        // v0.1.369: three quarters of that size on the expanded Scientific keyboard
+        val whiteSp = if (UiSettings.sci && SciUi.full) 33f else 44f
+        val normalSp = if (whiteBig) whiteSp * userScale else BIG_FONT_SP * 0.70f * BIG_SHRINK * fontScale * userScale
         // One step smaller: used when the text does not fit
-        val smallSp = if (whiteBig) 44f * userScale * (0.60f / 0.70f) else BIG_FONT_SP * 0.60f * BIG_SHRINK * fontScale * userScale
+        val smallSp = if (whiteBig) whiteSp * userScale * (0.60f / 0.70f) else BIG_FONT_SP * 0.60f * BIG_SHRINK * fontScale * userScale
         // A wide screen shows more decimals than the "Shown digits" minimum; the whole-number part is always complete
         // The phone's own font size makes every sign wider, so it counts when digits are added
         val phoneFont = androidx.compose.ui.platform.LocalDensity.current.fontScale

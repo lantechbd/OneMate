@@ -9,6 +9,8 @@ import com.lantechbd.onemate.BuildConfig
  *  3. Page-word row under the header (Basic, Scientific, Convert, Electrical, Electronics, CNC) on Basic, Scientific,
  *     Convert and Expand : Features.pageWordsRow = false (v0.1.365)
  *  4. Outlines (strokes) of the mouse pad and its wheel: UiSettings.padStroke = false by default (v0.1.368), switch in the mouse settings
+ *  5. Word row of the expanded Scientific keyboard (INV, DEG, RAD, GRAD, S-D and the three-dot menu), simple light look:
+ *     Features.expandWordRow = false (v0.1.369)
  * Keep this list up to date whenever something is switched off.
  */
 
@@ -28,4 +30,11 @@ internal object Features {
      * are reached with the four-squares key and the menu. Set to true to bring the row back.
      */
     const val pageWordsRow: Boolean = false
+
+    /**
+     * v0.1.369: the word row above the result of the expanded Scientific keyboard (INV, DEG, RAD, GRAD, S-D and the amber
+     * three-dot menu) in the simple light look. Off: two dashed lines frame the result instead. The other looks keep the row.
+     * Set to true to bring it back.
+     */
+    const val expandWordRow: Boolean = false
 }

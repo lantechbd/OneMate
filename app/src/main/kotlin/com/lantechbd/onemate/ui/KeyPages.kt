@@ -614,7 +614,7 @@ internal fun ConvertDisplay(
             .clickable(interactionSource = still, indication = null) { },
     ) {
     // v0.1.364: in the simple light look the box reaches the bottom of the calculator's display, so the Basic 0 behind it cannot peek out
-    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (WhiteLook.on) 28.dp else 12.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (WhiteLook.on) 9.dp else 12.dp)) {
         // Room for the three floating words
         Spacer(Modifier.height(22.dp))
         ConvUi.problem?.let {

@@ -557,7 +557,8 @@ fun CalcContent(
                 ) { FlipUi.turnNow(context, convScope) }
             }
             // Full-screen Scientific keyboard: INV, DEG, RAD, GRAD, S-D and Menu stand in the row above the result box
-            if (UiSettings.sci && SciUi.full && !landscape) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 0.dp)) {
+            // v0.1.369: switched off in the simple light look (Features.expandWordRow); a dashed line stands at the top instead
+            if (UiSettings.sci && SciUi.full && !landscape && (Features.expandWordRow || !WhiteLook.on)) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 0.dp, end = 0.dp, top = 0.dp)) {
                 SciFullBar(
                     state, onAction, onMenu = { SciUi.menu = !SciUi.menu },
                     menuSlot = if (WhiteLook.on) ({
@@ -570,13 +571,23 @@ fun CalcContent(
                 )
             }
             // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result
+            // v0.1.369: simple light look: the top dashed line, 6 dp under the menu row
+            if (WhiteLook.on && UiSettings.sci && SciUi.full && !landscape && !Features.expandWordRow) {
+                ExpandDashLine(Modifier.align(Alignment.TopStart))
+                // The lower line: 6 dp above the keys, the foot of the big number 6 dp above it. (The line of v0.1.364 stood in a
+                // box without height and was never drawn; this one is drawn inside the display box.)
+                ExpandDashLine(Modifier.align(Alignment.BottomStart).offset(y = 2.dp))
+            }
+            // v0.1.369: simple light look: the sign stands lower, its foot level with the foot of the big number
+            val lowSign = WhiteLook.on && !Features.expandWordRow
             if (UiSettings.sci && SciUi.full) Box(
-                Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = 4.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false; SciUi.inv = false },
-                contentAlignment = Alignment.CenterStart,
+                Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = if (lowSign) 3.6.dp else 4.dp).size(44.dp, if (lowSign) 30.dp else 44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false; SciUi.inv = false },
+                contentAlignment = if (lowSign) Alignment.BottomStart else Alignment.CenterStart,
             ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
             // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
             // v0.1.364: the compact Scientific keyboard has no such dot any more (it folded the whole keypad away)
-            if (!(UiSettings.sci && !SciUi.full)) Box(
+            // v0.1.369: nor has the expanded keyboard of the simple light look (the amber dot right of the 0)
+            if (!(UiSettings.sci && !SciUi.full) && !(WhiteLook.on && UiSettings.sci && SciUi.full)) Box(
                 Modifier.align(Alignment.BottomEnd).offset(x = 25.dp, y = (-24).dp).size(width = 40.dp, height = 40.dp)
                     .clip(RoundedCornerShape(12.dp)).clickable { keypadShown = !keypadShown },
                 contentAlignment = Alignment.Center,
@@ -633,10 +644,6 @@ fun CalcContent(
                     contentAlignment = Alignment.Center,
                 ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
             }
-            }
-            // v0.1.364: expanded Scientific keyboard, simple light look: a thin grey line half-way down the gap between the 0 and the keys
-            if (WhiteLook.on && UiSettings.sci && SciUi.full) Box(Modifier.fillMaxWidth().height(0.dp)) {
-                Box(Modifier.offset(y = (-11).dp).fillMaxWidth().padding(horizontal = 15.dp).height(1.2.dp).background(WhiteLook.ExpandLine))
             }
             // Gap between the big result and the keys
             Spacer(Modifier.height(2.dp))
@@ -1102,6 +1109,22 @@ private fun maxKeyScale(displayHDp: Float, scale: Float): Float {
 /** Label size factor: labels grow with the keys but stop growing at 1.5 so they stay inside the key. */
 internal fun labelScale(): Float = UiSettings.keyScale.coerceAtMost(1.5f)
 
+/**
+ * v0.1.369: thin dashed grey line of the expanded Scientific keyboard (simple light look). It runs from the left edge of the first
+ * key to the right edge of the last key of a row, a little outside the display column.
+ */
+@Composable
+private fun ExpandDashLine(modifier: Modifier) {
+    // The line is drawn on the top edge of this box, so it also shows inside a parent that has no height
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(0.6.dp)) {
+        val y = 0.3.dp.toPx()
+        drawLine(
+            WhiteLook.ExpandLine, Offset(-1.5.dp.toPx(), y), Offset(size.width + 1.dp.toPx(), y), strokeWidth = 0.6.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.5.dp.toPx(), 4.5.dp.toPx())),
+        )
+    }
+}
+
 /** Top row of the calculator. It starts at the very top of the content area, right under the status bar. */
 @Composable
 private fun TopRow(
@@ -1217,7 +1240,8 @@ private fun TopRow(
                 ) {
                     if (user != null) {
                         val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
-                        PhotoAvatar(photo, initial, 26)
+                        // v0.1.369: simple light look: a smaller picture, as tall as the tallest icon of the row
+                        PhotoAvatar(photo, initial, if (WhiteLook.on) 20 else 26)
                     } else SvgIcon(Icons.User, 19.dp, GColors.TextPrimary, 1.8f)
                 }
                 }
