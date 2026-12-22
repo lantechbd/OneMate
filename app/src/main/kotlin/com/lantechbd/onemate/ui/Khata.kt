@@ -1,5 +1,6 @@
 package com.lantechbd.onemate.ui
 
+import androidx.compose.ui.focus.focusRequester
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -1472,12 +1473,18 @@ private fun HomePageLight(
                     }
                 }
                 // Search: a round grey field with a magnifier
+                // v0.1.382.1: a tap anywhere on the round field (the magnifier too) puts the cursor in it and opens the keyboard
+                val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                val searchNoRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(KL.Search).padding(start = 14.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(KL.Search)
+                        .clickable(interactionSource = searchNoRipple, indication = null) { searchFocus.requestFocus(); searchKeyboard?.show() }
+                        .padding(start = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SvgIcon(Icons.Search, 18.dp, KL.Soft, 1.8f)
-                    KhataInput(value = query, onChange = { query = it }, hint = t("Search customer", "কাস্টমার খুঁজুন"), modifier = Modifier.weight(1f), background = Color.Transparent)
+                    KhataInput(value = query, onChange = { query = it }, hint = t("Search customer", "কাস্টমার খুঁজুন"), modifier = Modifier.weight(1f).focusRequester(searchFocus), background = Color.Transparent)
                 }
                 if (summaries.isEmpty()) {
                     Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
