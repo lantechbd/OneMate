@@ -582,7 +582,9 @@ private fun SciPill(label: String, on: Boolean, ring: Color, modifier: Modifier 
     ) {
         BasicText(
             label, maxLines = 1,
-            style = TextStyle(color = if (on) (if (k1 || WhiteLook.on) Color.White else GColors.Ink) else if (k1) Color(0xFF2B3038) else if (WhiteLook.on) WhiteLook.NumInk else GColors.TextPrimary, fontSize = fs, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+            style = TextStyle(color = if (on) (if (k1 || WhiteLook.on) Color.White else GColors.Ink) else if (k1) Color(0xFF2B3038) else if (WhiteLook.on) WhiteLook.NumInk else GColors.TextPrimary, fontSize = fs,
+                // v0.1.377 (sample E55): INV and S-D in the normal weight in the simple light look
+                fontWeight = if (WhiteLook.on) FontWeight.Normal else FontWeight.SemiBold, fontFamily = InterFamily),
         )
     }
 }

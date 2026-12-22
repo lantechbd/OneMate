@@ -576,7 +576,8 @@ fun CalcContent(
             // Full-screen Scientific keyboard: the way back to the small keyboard, at the lower left of the result
             // v0.1.369: simple light look: the top dashed line, 6 dp under the menu row
             // v0.1.371: the same two lines on Basic, Convert and the small Scientific keypad (sample E35)
-            if (WhiteLook.on && !landscape && (!(UiSettings.sci && SciUi.full) || !Features.expandWordRow)) {
+            // v0.1.377: only on the pages with a result box (Basic, Scientific, Convert), never under a tool page
+            if (WhiteLook.on && !landscape && toolOpen == null && (!(UiSettings.sci && SciUi.full) || !Features.expandWordRow)) {
                 ExpandDashLine(Modifier.align(Alignment.TopStart))
                 // The lower line: 6 dp above the keys, the foot of the big number 6 dp above it. (The line of v0.1.364 stood in a
                 // box without height and was never drawn; this one is drawn inside the display box.)

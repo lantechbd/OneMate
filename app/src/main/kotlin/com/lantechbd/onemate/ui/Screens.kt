@@ -93,25 +93,30 @@ internal fun label(size: Int, color: Color = GColors.TextSecondary, weight: Font
 
 /** Full-screen page with a back arrow and title. */
 @Composable
-internal fun Page(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null, gap: androidx.compose.ui.unit.Dp = 8.dp, content: @Composable () -> Unit) {
+internal fun Page(
+    title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null, gap: androidx.compose.ui.unit.Dp = 8.dp,
+    // v0.1.377: plain = a bare back arrow, a lighter title and narrower side margins (the light Khata page)
+    plain: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     BackHandler(onBack = onBack)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(GColors.Background)
             .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = if (plain) 8.dp else 16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onBack),
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (plain) Color.Transparent else GColors.Surface).clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(Icons.Back, 22.dp, GColors.TextPrimary, 2f) }
-            Spacer(Modifier.size(14.dp))
-            BasicText(title, modifier = Modifier.weight(1f), style = label(20, GColors.TextPrimary, FontWeight.SemiBold))
+            ) { SvgIcon(Icons.Back, 22.dp, GColors.TextPrimary, if (plain) 1.8f else 2f) }
+            Spacer(Modifier.size(if (plain) 4.dp else 14.dp))
+            BasicText(title, modifier = Modifier.weight(1f), style = label(20, GColors.TextPrimary, if (plain) FontWeight.Medium else FontWeight.SemiBold))
             action?.invoke()
         }
         Spacer(Modifier.height(gap))

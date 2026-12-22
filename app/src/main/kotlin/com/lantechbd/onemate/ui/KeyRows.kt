@@ -128,15 +128,18 @@ internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack
     val ink = inkColor ?: GColors.TextPrimary
     // v0.1.375 (samples E49, E51): Basic page, simple light look: thinner lines and lighter words; the four squares and the mouse a little bigger
     val thin = WhiteLook.on && !UiSettings.sci
-    val wordWeight = if (thin) FontWeight.Medium else FontWeight.SemiBold
+    // v0.1.377 (sample E55): the small keys of the Scientific page, simple light look: one even, lighter line for all signs
+    val sciThin = WhiteLook.on && UiSettings.sci
+    val wordWeight = if (thin || sciThin) FontWeight.Medium else FontWeight.SemiBold
+    val signWeight = if (sciThin) FontWeight.Normal else FontWeight.Medium
     when (id) {
-        FnId.SWITCH -> if (thin) BlinkingGrid(size.icon * 1.34f, 1.15f) else BlinkingGrid(size.icon)
-        FnId.UNDO -> SvgIcon(UndoIcon, size.icon, ink, if (thin) 1.4f else 2f)
-        FnId.REDO -> SvgIcon(RedoIcon, size.icon, ink, if (thin) 1.4f else 2f)
+        FnId.SWITCH -> if (thin) BlinkingGrid(size.icon * 1.34f, 1.15f) else if (sciThin) BlinkingGrid(size.icon, 1.5f) else BlinkingGrid(size.icon)
+        FnId.UNDO -> SvgIcon(UndoIcon, size.icon, ink, if (thin) 1.4f else if (sciThin) 1.5f else 2f)
+        FnId.REDO -> SvgIcon(RedoIcon, size.icon, ink, if (thin) 1.4f else if (sciThin) 1.5f else 2f)
         // Sized like the other signs of each keypad; while the mouse is out a small red cross shows that this key closes it
         FnId.TAG -> Box(contentAlignment = Alignment.Center) {
             // While the mouse is away this key blinks now and then, in turn with the More button
-            if (tagOn) MouseGlyph(size.icon * 0.9f, ink, 2.2f) else if (thin) BlinkingMouse(size.icon * 1.06f, ink, 1.5f) else BlinkingMouse(size.icon, ink)
+            if (tagOn) MouseGlyph(size.icon * 0.9f, ink, 2.2f) else if (thin) BlinkingMouse(size.icon * 1.06f, ink, 1.5f) else if (sciThin) BlinkingMouse(size.icon, ink, 1.65f) else BlinkingMouse(size.icon, ink)
             if (tagOn) {
                 val badge = size.icon * 0.56f
                 Box(
@@ -146,11 +149,11 @@ internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack
                 ) { SvgIcon(CrossIcon, badge * 0.62f, Color.White, 3.6f) }
             }
         }
-        FnId.BACK -> Box(Modifier.graphicsLayer { scaleX = if (mirrorBack) -1f else 1f }) { SvgIcon(Icons.Backspace, size.icon, ink, if (thin) 1.4f else 1.9f) }
-        FnId.OPEN -> KeyLabel("(", size.symbol, FontWeight.Medium, ink)
-        FnId.CLOSE -> KeyLabel(")", size.symbol, FontWeight.Medium, ink)
-        FnId.PERCENT -> KeyLabel("%", size.symbol, FontWeight.Medium, ink)
-        FnId.SIGN -> KeyLabel("±", size.sign, FontWeight.Medium, ink)
+        FnId.BACK -> Box(Modifier.graphicsLayer { scaleX = if (mirrorBack) -1f else 1f }) { SvgIcon(Icons.Backspace, size.icon, ink, if (thin) 1.4f else if (sciThin) 1.25f else 1.9f) }
+        FnId.OPEN -> KeyLabel("(", size.symbol, signWeight, ink)
+        FnId.CLOSE -> KeyLabel(")", size.symbol, signWeight, ink)
+        FnId.PERCENT -> KeyLabel("%", size.symbol, signWeight, ink)
+        FnId.SIGN -> KeyLabel("±", size.sign, signWeight, ink)
         FnId.MEM -> KeyLabel("M", size.word, wordWeight, ink)
         FnId.AC -> KeyLabel("AC", size.word, wordWeight, ink)
         FnId.CE -> KeyLabel("CE", size.word, wordWeight, ink)
