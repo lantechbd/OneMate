@@ -547,7 +547,8 @@ fun CalcContent(
             // (not over the expanded Scientific keyboard, whose own word row is there). The turn to the other keypad is
             // started from here, because this place stays while the keypad changes.
             val convScope = androidx.compose.runtime.rememberCoroutineScope()
-            if (!(UiSettings.sci && SciUi.full)) {
+            // v0.1.365: the page-word row is switched off (Features.pageWordsRow); the gap above the box stays as it was
+            if (Features.pageWordsRow && !(UiSettings.sci && SciUi.full)) {
                 ModeWords(
                     Modifier.align(Alignment.TopStart).padding(start = 1.dp),
                     // v0.1.287 / v0.1.288: Electrical and Electronics have pages of their own

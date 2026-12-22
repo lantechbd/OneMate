@@ -3,6 +3,15 @@ package com.lantechbd.onemate.ui
 import com.lantechbd.onemate.BuildConfig
 
 /**
+ * SWITCHED OFF (kept in the source, turn on by changing one value):
+ *  1. Measure tools (camera, walk, photo, tilt)  : Lite build only, gradle.properties onemate.measure=false
+ *  2. Draw / handwriting pad                      : Lite build only, gradle.properties onemate.draw=false
+ *  3. Page-word row under the header (Basic, Scientific, Convert, Electrical, Electronics, CNC) on Basic, Scientific,
+ *     Convert and Expand : Features.pageWordsRow = false (v0.1.365)
+ * Keep this list up to date whenever something is switched off.
+ */
+
+/**
  * Build switches, set in gradle.properties (onemate.measure, onemate.draw, onemate.fonts). A switched-off part stays in
  * the source (src/measureOn, src/drawOn, src/fontsOn) but is not compiled, so it adds nothing to the app size.
  */
@@ -12,4 +21,10 @@ internal object Features {
 
     /** The handwriting pad of Scan / Draw. */
     val draw: Boolean get() = BuildConfig.FEATURE_DRAW
+
+    /**
+     * v0.1.365: the row of page words under the header of Basic, Scientific and Convert (Expand has none). Off: the pages
+     * are reached with the four-squares key and the menu. Set to true to bring the row back.
+     */
+    const val pageWordsRow: Boolean = false
 }
