@@ -82,7 +82,7 @@ internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: B
  * With [onSearch] a small box with only a search icon sits before the capture/help/language box, on the title line.
  */
 @Composable
-internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false) {
+internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false, plainBack: Boolean = false) {
     val ambText = GColors.AmberText
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     var open by remember { mutableStateOf(false) }
@@ -97,12 +97,17 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             // v0.1.222: the back arrow and the icons of the box use the text colour (white on the dark theme)
             val iconInk = GColors.TextPrimary
             // v0.1.309: the three pages with the row of page words have no arrow; the title stands at the left
-            if (showBack) ToolArrowButton("M15 6l-6 6 6 6", iconInk, ring, true, onBack)
+            // v0.1.379: [plainBack] (Scan page, simple light look, sample E72): a bare arrow and a Medium title
+            if (showBack && plainBack) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                    SvgIcon(listOf("M15 5l-7 7 7 7"), 22.dp, iconInk, 1.8f)
+                }
+            } else if (showBack) ToolArrowButton("M15 6l-6 6 6 6", iconInk, ring, true, onBack)
             // The title always stays on one line: a long name gets smaller letters, then an ellipsis
             val titleSize = if (title.length <= 12) 20 else if (title.length <= 16) 18 else 16
             BasicText(
                 title, modifier = Modifier.weight(1f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(color = GColors.TextPrimary, fontSize = titleSize.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                style = TextStyle(color = GColors.TextPrimary, fontSize = (if (plainBack) 21 else titleSize).sp, fontWeight = if (plainBack) FontWeight.Medium else FontWeight.Bold, fontFamily = InterFamily),
             )
             // Optional extra control (for example the language switch) just before the icon box
             extra?.invoke()

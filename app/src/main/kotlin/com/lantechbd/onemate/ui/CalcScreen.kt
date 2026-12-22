@@ -1153,7 +1153,8 @@ internal object HeaderIcons {
 }
 
 /** v0.1.375: size and line of a top-row icon: 18 dp and a thin line in the simple light look, the given values elsewhere. */
-internal fun hdSize(normal: Dp): Dp = if (WhiteLook.on) 18.dp else normal
+// v0.1.379: one size bigger in the simple light look (sample E64)
+internal fun hdSize(normal: Dp): Dp = if (WhiteLook.on) 21.dp else normal
 internal fun hdLine(normal: Float): Float = if (WhiteLook.on) 1.6f else normal
 
 /** Top row of the calculator. It starts at the very top of the content area, right under the status bar. */
@@ -1192,9 +1193,33 @@ private fun TopRow(
                     },
                     maxLines = 1,
                     // The name keeps its size when a page has larger or smaller text
-                    style = TextStyle(fontSize = (22f / UiSettings.textFactor).sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = (-0.4).sp),
+                    style = TextStyle(fontSize = ((if (WhiteLook.on) 25.3f else 22f) / UiSettings.textFactor).sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = (-0.4).sp),
                 )
             }
+        }
+        // The auto-rotate icon with its hint pulse (shared by the old chip and the light pill)
+        val rotateFace: @Composable () -> Unit = {
+                    val on = UiSettings.autoRotate
+                    // Hint: the icon swells once now and then
+                    val pulse = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        kotlinx.coroutines.delay(6000L)
+                        while (true) {
+                            // One blink at a time. Never used: again every 3 minutes. Used: it rests, then blinks once every 90 minutes
+                            val used = UiSettings.rotateTaps > 0
+                            val rest = if (used) UiSettings.rotateLastTap + HINT_REST_MS - System.currentTimeMillis() else 0L
+                            if (rest > 0L) { kotlinx.coroutines.delay(rest + 1000L); continue }
+                            pulse.animateTo(1f, androidx.compose.animation.core.tween(450))
+                            pulse.animateTo(0f, androidx.compose.animation.core.tween(450))
+                            kotlinx.coroutines.delay(if (used) HINT_REST_MS else 180_000L)
+                        }
+                    }
+                    Box(Modifier.size(34.dp).drawBehind {
+                        if (pulse.value > 0f) drawCircle(GColors.Amber.copy(alpha = 0.35f * (1f - pulse.value * 0.4f)), radius = size.minDimension / 2f * (0.6f + 0.4f * pulse.value))
+                    }, contentAlignment = Alignment.Center) {
+                        SvgIcon(RotateIconPaths, hdSize(22.dp), if (on) GColors.Amber else GColors.TextSecondary, hdLine(1.8f))
+                        if (!on) SvgIcon(listOf("M4 4l16 16"), hdSize(22.dp), GColors.Give, hdLine(2.2f))
+                    }
         }
         val iconChip: @Composable (Modifier) -> Unit = { m ->
         // One chip, seven parts (eight with the page gear) with thin lines between them
@@ -1218,27 +1243,7 @@ private fun TopRow(
                 }
                 // Auto-rotate switch (left of the page capture): Amber like "Mate" in the logo while the calculator turns with the phone, grey with a slash when it is switched off
                 Box(Modifier.weight(1f).fillMaxHeight().clickable { UiSettings.noteRotateUsed(rotateContext); UiSettings.setAutoRotate(rotateContext, !UiSettings.autoRotate) }, contentAlignment = Alignment.Center) {
-                    val on = UiSettings.autoRotate
-                    // Hint: the icon swells once now and then
-                    val pulse = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(Unit) {
-                        kotlinx.coroutines.delay(6000L)
-                        while (true) {
-                            // One blink at a time. Never used: again every 3 minutes. Used: it rests, then blinks once every 90 minutes
-                            val used = UiSettings.rotateTaps > 0
-                            val rest = if (used) UiSettings.rotateLastTap + HINT_REST_MS - System.currentTimeMillis() else 0L
-                            if (rest > 0L) { kotlinx.coroutines.delay(rest + 1000L); continue }
-                            pulse.animateTo(1f, androidx.compose.animation.core.tween(450))
-                            pulse.animateTo(0f, androidx.compose.animation.core.tween(450))
-                            kotlinx.coroutines.delay(if (used) HINT_REST_MS else 180_000L)
-                        }
-                    }
-                    Box(Modifier.size(34.dp).drawBehind {
-                        if (pulse.value > 0f) drawCircle(GColors.Amber.copy(alpha = 0.35f * (1f - pulse.value * 0.4f)), radius = size.minDimension / 2f * (0.6f + 0.4f * pulse.value))
-                    }, contentAlignment = Alignment.Center) {
-                        SvgIcon(RotateIconPaths, hdSize(22.dp), if (on) GColors.Amber else GColors.TextSecondary, hdLine(1.8f))
-                        if (!on) SvgIcon(listOf("M4 4l16 16"), hdSize(22.dp), GColors.Give, hdLine(2.2f))
-                    }
+                    rotateFace()
                 }
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
                 // Page capture: takes a picture of the screen and opens the crop screen
@@ -1279,6 +1284,51 @@ private fun TopRow(
             }
         }
         }
+        // v0.1.379: simple light look, upright (samples E64, E65, E69, E71): the grid key beside the name, all other icons in one
+        // white pill in the order Khata, camera, (ruler), history, rotate, page capture, (page gear), account
+        val lightPill: @Composable (Modifier) -> Unit = { m ->
+            val split = Color(0xFFD6D9DE)
+            val divider: @Composable () -> Unit = { Box(Modifier.width(1.dp).height(14.dp).background(split)) }
+            Row(m.height(26.dp).clip(RoundedCornerShape(13.dp)).background(WhiteLook.Num), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onKhata), contentAlignment = Alignment.Center) { SvgIcon(Icons.LedgerFlat, hdSize(22.dp), GColors.TextPrimary, hdLine(1.8f)) }
+                divider()
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onScan), contentAlignment = Alignment.Center) { SvgIcon(HeaderIcons.Camera, hdSize(19.dp), GColors.TextPrimary, hdLine(1.7f)) }
+                divider()
+                if (Features.measure) {
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onMeasure), contentAlignment = Alignment.Center) { SvgIcon(Icons.Ruler, hdSize(19.dp), GColors.TextPrimary, hdLine(1.7f)) }
+                    divider()
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(HeaderIcons.History, hdSize(20.dp), GColors.TextPrimary, hdLine(1.8f)) }
+                divider()
+                Box(Modifier.weight(1f).fillMaxHeight().clickable { UiSettings.noteRotateUsed(rotateContext); UiSettings.setAutoRotate(rotateContext, !UiSettings.autoRotate) }, contentAlignment = Alignment.Center) { rotateFace() }
+                divider()
+                SnapSlot(Modifier.weight(1f).fillMaxHeight())
+                divider()
+                if (UiSettings.pageGear) {
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clickable {
+                            if (UiSettings.allSettingsOpen) {
+                                Toast.makeText(rotateContext, t("These are the settings of all pages. Go back to a page to change only that page.", "এগুলো সব পাতার সেটিং। শুধু একটি পাতা বদলাতে সেই পাতায় ফিরে যান।"), Toast.LENGTH_LONG).show()
+                            } else UiSettings.pageSheet = UiSettings.pageId
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { SvgIcon(Icons.Gear, hdSize(19.dp), if (UiSettings.here.isEmpty) GColors.TextPrimary else GColors.Amber, hdLine(1.8f)) }
+                    divider()
+                }
+                val accountOpen = UiSettings.nav?.screen == Screen.Account
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clickable(onClick = onAccount),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(25.dp).clip(CircleShape).background(if (accountOpen) GColors.Amber.copy(alpha = 0.22f) else Color.Transparent), contentAlignment = Alignment.Center) {
+                        if (user != null) {
+                            val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
+                            PhotoAvatar(photo, initial, 21)
+                        } else SvgIcon(Icons.User, hdSize(19.dp), GColors.TextPrimary, hdLine(1.8f))
+                    }
+                }
+            }
+        }
         // Sideways screens: one button swaps the display side and the key side
         val swapButton: @Composable () -> Unit = {
             Box(
@@ -1318,6 +1368,17 @@ private fun TopRow(
                 }
             } else if (part == 2) {
                 iconChip(Modifier.fillMaxWidth())
+            } else if (WhiteLook.on) {
+                // v0.1.379: name, grid key, free room, the white icon pill (it narrows on small phones)
+                val items = 6 + (if (Features.measure) 1 else 0) + (if (UiSettings.pageGear) 1 else 0)
+                val pillW = minOf(32.5.dp * items, (rowW - 170.dp).coerceAtLeast(120.dp))
+                Row(Modifier.fillMaxWidth().height(chipH), verticalAlignment = Alignment.CenterVertically) {
+                    nameLabel(Modifier)
+                    Spacer(Modifier.width(10.dp))
+                    MoreSlot(Modifier.size(minOf(36.dp, chipH)), onClick = onModes)
+                    Spacer(Modifier.weight(1f))
+                    lightPill(Modifier.width(pillW))
+                }
             } else Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Bottom,

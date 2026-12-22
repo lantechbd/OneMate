@@ -31,6 +31,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -80,7 +87,7 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ },
     ) {
-        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { ToolHeader(if (Features.draw) t("Scan / Draw", "স্ক্যান / হাতে লেখা") else t("Scan", "স্ক্যান"), onBack, toolHelp("scan")) }
+        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { ToolHeader(if (Features.draw) t("Scan / Draw", "স্ক্যান / হাতে লেখা") else t("Scan", "স্ক্যান"), onBack, toolHelp("scan"), plainBack = WhiteLook.on) }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -113,7 +120,7 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 text = list.firstOrNull().orEmpty()
                 status = if (list.isEmpty()) t("Nothing readable was found. Try a clearer picture.", "পড়ার মতো কিছু পাওয়া যায়নি। আরও পরিষ্কার ছবি দিন।") else ""
             }
-            if (tab == 0 || !Features.draw) ScanPhotoPart(found) { status = it } else DrawPart(inkChoice, found) { status = it }
+            if (tab == 0 || !Features.draw) ScanPhotoPart(found, light = WhiteLook.on) { status = it } else DrawPart(inkChoice, found) { status = it }
 
             if (status.isNotEmpty()) BasicText(status, style = label(13, GColors.TextSecondary))
             if (candidates.size > 1) {
@@ -122,6 +129,40 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     candidates.take(3).forEach { c -> RefChip(c, text == c) { text = c } }
                 }
             }
+            if (WhiteLook.on) {
+                // v0.1.379: simple light look (sample E72): the expression, the answer and the Use button in one white card
+                val value = previewOf(text)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WhiteLook.Num).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(t("Expression", "অঙ্ক"), modifier = Modifier.weight(1f), style = label(12, ScanLight.Soft, FontWeight.Medium))
+                        BasicText(t("You can correct it", "ভুল থাকলে ঠিক করুন"), style = label(12, ScanLight.Mute))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    RefField(text, { text = it }, t("The scanned sum appears here", "স্ক্যান করা অঙ্ক এখানে আসবে"))
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(t("Answer", "উত্তর"), modifier = Modifier.weight(1f), style = label(13, ScanLight.Mute))
+                        BasicText(
+                            if (text.isBlank()) "= —" else if (value != null) "= $value" else t("Cannot be calculated yet", "এখনো হিসাব করা যাচ্ছে না"),
+                            maxLines = 1,
+                            style = label(if (value != null) 18 else 13, if (value != null) GColors.AmberText else ScanLight.Mute, if (value != null) FontWeight.Medium else FontWeight.Normal),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    val ready = text.isNotBlank()
+                    Row(
+                        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
+                            .background(if (ready) ScanLight.BlueSoft else ScanLight.Grey)
+                            .then(if (ready) Modifier.clickable { onUse(text) } else Modifier),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                    ) {
+                        val ink = if (ready) ScanLight.Blue else ScanLight.Mute
+                        SvgIcon(ScanLight.CalcIcon, 18.dp, ink, 1.7f)
+                        Spacer(Modifier.width(8.dp))
+                        BasicText(t("Use in the calculator", "ক্যালকুলেটরে নিন"), style = label(15, ink, FontWeight.Medium))
+                    }
+                }
+            } else {
             RefField(text, { text = it }, t("The expression appears here (you can correct it)", "এখানে অঙ্কটি আসবে (ভুল থাকলে ঠিক করুন)"))
             val value = previewOf(text)
             if (text.isNotBlank()) {
@@ -131,13 +172,14 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 )
             }
             RefButton(t("Use in the calculator", "ক্যালকুলেটরে নিন"), { onUse(text) }, enabled = text.isNotBlank())
+            }
         }
     }
 }
 
 /** Take or choose a picture and read the text in it. */
 @Composable
-private fun ScanPhotoPart(onFound: (List<String>) -> Unit, onStatus: (String) -> Unit) {
+private fun ScanPhotoPart(onFound: (List<String>) -> Unit, light: Boolean = false, onStatus: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var captureUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -170,7 +212,7 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, onStatus: (String) ->
                 ?: Toast.makeText(context, t("Could not read the picture.", "ছবিটি পড়া যায়নি।"), Toast.LENGTH_SHORT).show()
         }
     }
-    RefButton(t("Take a photo", "ছবি তুলুন"), {
+    val takePhoto: () -> Unit = {
         try {
             val dir = java.io.File(context.cacheDir, "photos").apply { mkdirs() }
             val file = java.io.File(dir, "scan.jpg")
@@ -180,10 +222,15 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, onStatus: (String) ->
         } catch (ex: Exception) {
             Toast.makeText(context, t("No camera app found.", "ক্যামেরা অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
         }
-    })
-    RefButton(t("Choose from the gallery", "গ্যালারি থেকে নিন"), {
-        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    }, filled = false)
+    }
+    val pickGallery: () -> Unit = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    if (light) {
+        ScanLightHero(picture, takePhoto, pickGallery)
+        ScanLightTips()
+        return
+    }
+    RefButton(t("Take a photo", "ছবি তুলুন"), takePhoto)
+    RefButton(t("Choose from the gallery", "গ্যালারি থেকে নিন"), pickGallery, filled = false)
     picture?.let { b ->
         androidx.compose.foundation.Image(
             b.asImageBitmap(), contentDescription = null,
@@ -192,4 +239,115 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, onStatus: (String) ->
         )
     }
     BasicText(t("Tip: crop close to the expression, with good light.", "পরামর্শ: অঙ্কটির কাছাকাছি, ভালো আলোয় ছবি তুলুন।"), style = label(12, GColors.TextSecondary))
+}
+
+/** Colours and icons of the Scan page in the simple light look (v0.1.379, samples E72 and E73-C). */
+private object ScanLight {
+    val Frame = Color(0xFFF3F5F9)
+    val Blue = Color(0xFF2F6FDB)
+    val Line = Color(0xFF4D8DF7)
+    val BlueSoft = Color(0xFFE3ECFD)
+    val Grey = Color(0xFFEEF0F3)
+    val Soft = Color(0xFF6B7079)
+    val Mute = Color(0xFFA3A8B1)
+    val Ink = Color(0xFF22252B)
+    val CameraIcon = listOf("M4 8h3l2-2.5h6L17 8h3v11H4z", "M15.3 13a3.3 3.3 0 1 1-6.6 0a3.3 3.3 0 1 1 6.6 0")
+    val GalleryIcon = listOf("M6.5 4.5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z", "M10.6 10a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0", "M4 17l5-4.5 4 3.5 3-2.5 4 3.5")
+    val CalcIcon = listOf("M8 3h8a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z", "M8 7h8", "M8.5 12h.01", "M12 12h.01", "M15.5 12h.01", "M8.5 16h.01", "M12 16h.01", "M15.5 16h.01")
+    val SunIcon = listOf("M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0", "M12 2.5v2.5", "M12 19v2.5", "M2.5 12H5", "M19 12h2.5", "M5.2 5.2l1.8 1.8", "M17 17l1.8 1.8", "M5.2 18.8L7 17", "M17 7l1.8-1.8")
+    val CropIcon = listOf("M7 3v14h14", "M3 7h14v14")
+    val LinesIcon = listOf("M5 8h14", "M5 12h9", "M5 16h6")
+}
+
+/** Blue scan-frame corners, like a camera viewfinder. */
+private fun DrawScope.scanCorners(color: Color) {
+    val w = 2.5.dp.toPx(); val inset = 10.dp.toPx(); val len = 22.dp.toPx(); val r = 8.dp.toPx()
+    val l = inset; val t = inset; val rt = size.width - inset; val b = size.height - inset
+    val st = DrawStroke(width = w, cap = StrokeCap.Round)
+    // One corner: two straight strokes and a quarter circle; (sx, sy) point inwards
+    fun corner(cx: Float, cy: Float, sx: Float, sy: Float, start: Float) {
+        drawLine(color, Offset(cx + sx * r, cy), Offset(cx + sx * len, cy), w, StrokeCap.Round)
+        drawLine(color, Offset(cx, cy + sy * r), Offset(cx, cy + sy * len), w, StrokeCap.Round)
+        drawArc(color, start, 90f, false, topLeft = Offset(if (sx > 0f) cx else cx - 2 * r, if (sy > 0f) cy else cy - 2 * r), size = Size(2 * r, 2 * r), style = st)
+    }
+    corner(l, t, 1f, 1f, 180f); corner(rt, t, -1f, 1f, 270f); corner(l, b, 1f, -1f, 90f); corner(rt, b, -1f, -1f, 0f)
+}
+
+/** The white top card of the light Scan page: viewfinder (or the picture), title, line, and the two buttons. */
+@Composable
+private fun ScanLightHero(picture: Bitmap?, onPhoto: () -> Unit, onGallery: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WhiteLook.Num).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp)).background(ScanLight.Frame).drawBehind {
+                if (picture == null) {
+                    // The scan line under the example sum
+                    val y = size.height * 0.69f
+                    drawLine(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, ScanLight.Line, Color.Transparent)),
+                        Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), 2.dp.toPx(),
+                    )
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picture != null) {
+                androidx.compose.foundation.Image(
+                    picture.asImageBitmap(), contentDescription = null,
+                    modifier = Modifier.fillMaxSize().padding(14.dp).clip(RoundedCornerShape(8.dp)),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                )
+            } else {
+                BasicText("12 × 8 + 45", style = label(28, ScanLight.Soft, FontWeight.Light))
+            }
+            Box(Modifier.fillMaxSize().drawBehind { scanCorners(ScanLight.Line) })
+        }
+        Spacer(Modifier.height(14.dp))
+        BasicText(t("Scan a written sum", "লেখা অঙ্ক স্ক্যান করুন"), style = label(16, ScanLight.Ink, FontWeight.SemiBold))
+        Spacer(Modifier.height(4.dp))
+        BasicText(
+            t("Printed or handwritten — it becomes a sum you can edit", "ছাপা বা হাতে লেখা — এটি ঠিক করা যায় এমন অঙ্ক হয়ে যাবে"),
+            style = label(13, ScanLight.Soft).copy(textAlign = TextAlign.Center),
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ScanLightButton(t("Take a photo", "ছবি তুলুন"), ScanLight.CameraIcon, ScanLight.BlueSoft, ScanLight.Blue, Modifier.weight(1f), onPhoto)
+            ScanLightButton(t("Gallery", "গ্যালারি"), ScanLight.GalleryIcon, ScanLight.Grey, ScanLight.Ink, Modifier.weight(1f), onGallery)
+        }
+    }
+}
+
+@Composable
+private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(46.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        SvgIcon(icon, 19.dp, ink, 1.7f)
+        Spacer(Modifier.width(8.dp))
+        BasicText(text, maxLines = 1, style = label(15, ink, FontWeight.Medium))
+    }
+}
+
+/** Three small tip cards under the top card. */
+@Composable
+private fun ScanLightTips() {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(ScanLight.SunIcon, GColors.Amber, t("Good light", "ভালো আলো")),
+            Triple(ScanLight.CropIcon, ScanLight.Line, t("Crop close", "কাছ থেকে")),
+            Triple(ScanLight.LinesIcon, Color(0xFF1E8E3E), t("One sum at a time", "একবারে একটি অঙ্ক")),
+        ).forEach { (icon, tint, word) ->
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(WhiteLook.Num).padding(horizontal = 6.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SvgIcon(icon, 20.dp, tint, 1.6f)
+                Spacer(Modifier.height(5.dp))
+                BasicText(word, maxLines = 2, style = label(11, Color(0xFF4A4F59)).copy(textAlign = TextAlign.Center))
+            }
+        }
+    }
 }
