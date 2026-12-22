@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -689,7 +690,8 @@ private fun FunctionPanel(
             // Tiny round dots (like a decimal point), one per page, centred in the gap between the last key row and the bottom edge
             // of the block (8 dp high: a 3 dp dot with 2.5 dp above and below). Only the shown page is coloured; the others are faint.
             Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 2.5.dp),
+                // v0.1.370: simple light look: the dots stand in the middle between the last key row and the small keys under the block (3 dp lower)
+                Modifier.align(Alignment.BottomCenter).padding(bottom = if (WhiteLook.on) 0.dp else 2.5.dp).offset(y = if (WhiteLook.on) 0.5.dp else 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 for (i in 0 until pages.size) {

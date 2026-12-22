@@ -371,6 +371,9 @@ fun CalcContent(
             "elec", "elechome" -> { onLeaveMode(); nav.go(tool = "elechome") }
             "elcn", "elcnboard" -> { onLeaveMode(); nav.go(tool = "elcnboard") }
             "cnc", "cnchome" -> { onLeaveMode(); nav.go(tool = "cnchome") }
+            // v0.1.370: the two extra tiles of the page list: the Khata, and the switch between the light and the dark theme
+            "khata" -> onKhata()
+            "theme" -> UiSettings.setDark(context, !UiSettings.dark)
             else -> {
                 val wantSci = page == "sci"
                 val atHome = nav.screen == Screen.Calc && !nav.modes && nav.tool == null
@@ -1119,7 +1122,7 @@ private fun ExpandDashLine(modifier: Modifier) {
     androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(0.6.dp)) {
         val y = 0.3.dp.toPx()
         drawLine(
-            WhiteLook.ExpandLine, Offset(-1.5.dp.toPx(), y), Offset(size.width + 1.dp.toPx(), y), strokeWidth = 0.6.dp.toPx(),
+            WhiteLook.ExpandLine, Offset(-1.5.dp.toPx(), y), Offset(size.width + 0.5.dp.toPx(), y), strokeWidth = 0.6.dp.toPx(),
             pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.5.dp.toPx(), 4.5.dp.toPx())),
         )
     }

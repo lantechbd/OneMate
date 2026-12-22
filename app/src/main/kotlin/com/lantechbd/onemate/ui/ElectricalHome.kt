@@ -830,6 +830,8 @@ internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null)
     val words = listOf(
         "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
         "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC",
+        // v0.1.370: a fourth row: the Khata on the left, the theme switch on the right (it names the theme a tap changes to)
+        "khata" to t("Khata", "খাতা"), "theme" to if (UiSettings.dark) t("Light", "লাইট") else t("Dark", "ডার্ক"),
     )
     Box(
         Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = 0.55f))
@@ -850,6 +852,9 @@ internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null)
                 "conv" to listOf("M4 8h14", "M14 4l4 4-4 4", "M20 16H6", "M10 12l-4 4 4 4"),
                 "elec" to listOf("M13 2L5 14h7l-1 8 8-12h-7z"),
                 "elcn" to listOf("M8 8h8v8H8z", "M10 4v4", "M14 4v4", "M10 16v4", "M14 16v4", "M4 10h4", "M4 14h4", "M16 10h4", "M16 14h4"),
+                "khata" to Icons.LedgerFlat,
+                "theme" to if (UiSettings.dark) listOf("M12 8a4 4 0 1 0 0.01 0", "M12 2v2.5", "M12 19.5V22", "M2 12h2.5", "M19.5 12H22", "M4.9 4.9l1.8 1.8", "M17.3 17.3l1.8 1.8", "M4.9 19.1l1.8-1.8", "M17.3 6.7l1.8-1.8")
+                else listOf("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"),
                 "cnc" to listOf("M12 9a3 3 0 1 0 0.01 0", "M12 3v3", "M12 18v3", "M3 12h3", "M18 12h3", "M5.6 5.6l2.1 2.1", "M16.3 16.3l2.1 2.1", "M5.6 18.4l2.1-2.1", "M16.3 7.7l2.1-2.1"),
             )
             words.chunked(2).forEach { pair ->

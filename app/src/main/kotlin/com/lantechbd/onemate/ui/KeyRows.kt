@@ -287,7 +287,8 @@ internal fun PillRow(
     // v0.1.358: the editing keys of the upright Scientific keypad have their own colours (as in the Expand keyboard), whatever key style is chosen
     if (sci) {
         val dark = UiSettings.shownDark
-        Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        // v0.1.370: simple light look: the gap beside a key equals the gap between the two rows (6 dp, was 2 dp; sample E31)
+        Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(if (WhiteLook.on) 6.dp else 2.dp)) {
             ids.forEach { id ->
                 val act = fnAction(id, onAction, onMemory, tools)
                 val interaction = remember { MutableInteractionSource() }
