@@ -592,7 +592,8 @@ fun CalcContent(
                 contentAlignment = if (lowSign) Alignment.BottomStart else Alignment.CenterStart,
             ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
             // v0.1.371: simple light look: the amber edge dots are not drawn (they stood on the lower line); their touch areas still work
-            val edgeInk = if (WhiteLook.on) Color.Transparent else GColors.Amber
+            // v0.1.375: the edge dots are shown again on Basic and Convert (they were hidden in v0.1.371 by mistake)
+            val edgeInk = GColors.Amber
             // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
             // v0.1.364: the compact Scientific keyboard has no such dot any more (it folded the whole keypad away)
             // v0.1.369: nor has the expanded keyboard of the simple light look (the amber dot right of the 0)
@@ -641,7 +642,7 @@ fun CalcContent(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { toggleHand(HandSide.RIGHT) },
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(if (WhiteLook.on) Color.Transparent else if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
             }
             // Left-hand key (left side, same size): the keyboard moves to the left side; tap again to go back.
             if (keypadShown && !UiSettings.sci) {
@@ -651,7 +652,7 @@ fun CalcContent(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { toggleHand(HandSide.LEFT) },
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(if (WhiteLook.on) Color.Transparent else if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
             }
             }
             // Gap between the big result and the keys
@@ -1134,6 +1135,26 @@ private fun ExpandDashLine(modifier: Modifier) {
     }
 }
 
+/**
+ * v0.1.375 (sample E50 A): the icons of the top row in the simple light look: one size and one thin line for all of them,
+ * with rounded corners. The other looks keep their sizes.
+ */
+internal object HeaderIcons {
+    val Grid = listOf(
+        "M4.5 6a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 4.5 9z",
+        "M13.5 6a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5z",
+        "M4.5 15a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5z",
+        "M13.5 15a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5z",
+    )
+    val Camera = listOf("M4 9a2 2 0 0 1 2-2h1.5l1.5-2h6l1.5 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M12 9.5a3.5 3.5 0 1 0 0.01 0")
+    val Crop = listOf("M6 2.5v13.5a2 2 0 0 0 2 2h13.5", "M18 21.5V8a2 2 0 0 0-2-2H2.5")
+    val History = listOf("M3.5 12a8.5 8.5 0 1 0 2.5-6", "M3.5 4v4.5H8", "M12 7.5V12l3 2")
+}
+
+/** v0.1.375: size and line of a top-row icon: 18 dp and a thin line in the simple light look, the given values elsewhere. */
+internal fun hdSize(normal: Dp): Dp = if (WhiteLook.on) 18.dp else normal
+internal fun hdLine(normal: Float): Float = if (WhiteLook.on) 1.6f else normal
+
 /** Top row of the calculator. It starts at the very top of the content area, right under the status bar. */
 @Composable
 private fun TopRow(
@@ -1186,12 +1207,12 @@ private fun TopRow(
         ) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 val line = if (WhiteLook.on) Color.Transparent else GColors.TextSecondary.copy(alpha = 0.45f)
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onKhata), contentAlignment = Alignment.Center) { SvgIcon(Icons.LedgerFlat, 22.dp, GColors.TextPrimary, 1.8f) }
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onKhata), contentAlignment = Alignment.Center) { SvgIcon(Icons.LedgerFlat, hdSize(22.dp), GColors.TextPrimary, hdLine(1.8f)) }
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onScan), contentAlignment = Alignment.Center) { SvgIcon(Icons.Camera, 19.dp, GColors.TextPrimary, 1.7f) }
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onScan), contentAlignment = Alignment.Center) { SvgIcon(if (WhiteLook.on) HeaderIcons.Camera else Icons.Camera, hdSize(19.dp), GColors.TextPrimary, hdLine(1.7f)) }
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
                 if (Features.measure) {
-                    Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onMeasure), contentAlignment = Alignment.Center) { SvgIcon(Icons.Ruler, 19.dp, GColors.TextPrimary, 1.7f) }
+                    Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onMeasure), contentAlignment = Alignment.Center) { SvgIcon(Icons.Ruler, hdSize(19.dp), GColors.TextPrimary, hdLine(1.7f)) }
                     Box(Modifier.width(1.dp).height(24.dp).background(line))
                 }
                 // Auto-rotate switch (left of the page capture): Amber like "Mate" in the logo while the calculator turns with the phone, grey with a slash when it is switched off
@@ -1214,8 +1235,8 @@ private fun TopRow(
                     Box(Modifier.size(34.dp).drawBehind {
                         if (pulse.value > 0f) drawCircle(GColors.Amber.copy(alpha = 0.35f * (1f - pulse.value * 0.4f)), radius = size.minDimension / 2f * (0.6f + 0.4f * pulse.value))
                     }, contentAlignment = Alignment.Center) {
-                        SvgIcon(RotateIconPaths, 22.dp, if (on) GColors.Amber else GColors.TextSecondary, 1.8f)
-                        if (!on) SvgIcon(listOf("M4 4l16 16"), 22.dp, GColors.Give, 2.2f)
+                        SvgIcon(RotateIconPaths, hdSize(22.dp), if (on) GColors.Amber else GColors.TextSecondary, hdLine(1.8f))
+                        if (!on) SvgIcon(listOf("M4 4l16 16"), hdSize(22.dp), GColors.Give, hdLine(2.2f))
                     }
                 }
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
@@ -1232,10 +1253,10 @@ private fun TopRow(
                             } else UiSettings.pageSheet = UiSettings.pageId
                         },
                         contentAlignment = Alignment.Center,
-                    ) { SvgIcon(Icons.Gear, 19.dp, if (UiSettings.here.isEmpty) GColors.TextPrimary else GColors.Amber, 1.8f) }
+                    ) { SvgIcon(Icons.Gear, hdSize(19.dp), if (UiSettings.here.isEmpty) GColors.TextPrimary else GColors.Amber, hdLine(1.8f)) }
                     Box(Modifier.width(1.dp).height(24.dp).background(line))
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(Icons.History, 20.dp, GColors.TextPrimary, 1.8f) }
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(if (WhiteLook.on) HeaderIcons.History else Icons.History, hdSize(20.dp), GColors.TextPrimary, hdLine(1.8f)) }
                 if (part != 2) {
                 Box(Modifier.width(1.dp).height(24.dp).background(line))
                 // Account: the picture of a signed-in user, or a person icon
@@ -1251,7 +1272,7 @@ private fun TopRow(
                         val initial = (user.name.firstOrNull() ?: user.email.firstOrNull() ?: 'G').uppercaseChar().toString()
                         // v0.1.369: simple light look: a smaller picture, as tall as the tallest icon of the row
                         PhotoAvatar(photo, initial, if (WhiteLook.on) 20 else 26)
-                    } else SvgIcon(Icons.User, 19.dp, GColors.TextPrimary, 1.8f)
+                    } else SvgIcon(Icons.User, hdSize(19.dp), GColors.TextPrimary, hdLine(1.8f))
                 }
                 }
             }

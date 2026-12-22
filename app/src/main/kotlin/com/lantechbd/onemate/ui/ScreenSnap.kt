@@ -132,7 +132,7 @@ internal fun SnapSlot(modifier: Modifier) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(listOf("M6 2v14a2 2 0 0 0 2 2h14", "M18 22V8a2 2 0 0 0-2-2H2"), 19.dp, GColors.TextPrimary, 2f)
+        SvgIcon(if (WhiteLook.on) HeaderIcons.Crop else listOf("M6 2v14a2 2 0 0 0 2 2h14", "M18 22V8a2 2 0 0 0-2-2H2"), hdSize(19.dp), GColors.TextPrimary, hdLine(2f))
     }
     shot?.let { SnapDialog(it) { shot = null } }
 }

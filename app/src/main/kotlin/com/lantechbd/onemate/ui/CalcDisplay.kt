@@ -1320,7 +1320,7 @@ private fun MoreChip(modifier: Modifier, onClick: () -> Unit, onLongClick: () ->
             Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = onLongClick),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.offset(y = nudge.dp)) { SvgIcon(GridIcon, 24.dp, GColors.Amber, 1.7f) }
+            Box(Modifier.offset(y = nudge.dp)) { if (WhiteLook.on) SvgIcon(HeaderIcons.Grid, 18.dp, GColors.Amber, 1.6f) else SvgIcon(GridIcon, 24.dp, GColors.Amber, 1.7f) }
         }
         if (tipAlpha > 0f) Box(
             Modifier.align(Alignment.BottomCenter).offset(y = 30.dp).wrapContentWidth(unbounded = true).graphicsLayer { alpha = tipAlpha }

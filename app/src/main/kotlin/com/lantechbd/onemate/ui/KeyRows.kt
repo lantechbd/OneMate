@@ -126,14 +126,17 @@ internal class FaceSize(val word: Int, val sign: Int, val symbol: Int, val icon:
 @Composable
 internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack: Boolean = false, inkColor: Color? = null) {
     val ink = inkColor ?: GColors.TextPrimary
+    // v0.1.375 (samples E49, E51): Basic page, simple light look: thinner lines and lighter words; the four squares and the mouse a little bigger
+    val thin = WhiteLook.on && !UiSettings.sci
+    val wordWeight = if (thin) FontWeight.Medium else FontWeight.SemiBold
     when (id) {
-        FnId.SWITCH -> BlinkingGrid(size.icon)
-        FnId.UNDO -> SvgIcon(UndoIcon, size.icon, ink, 2f)
-        FnId.REDO -> SvgIcon(RedoIcon, size.icon, ink, 2f)
+        FnId.SWITCH -> if (thin) BlinkingGrid(size.icon * 1.34f, 1.15f) else BlinkingGrid(size.icon)
+        FnId.UNDO -> SvgIcon(UndoIcon, size.icon, ink, if (thin) 1.4f else 2f)
+        FnId.REDO -> SvgIcon(RedoIcon, size.icon, ink, if (thin) 1.4f else 2f)
         // Sized like the other signs of each keypad; while the mouse is out a small red cross shows that this key closes it
         FnId.TAG -> Box(contentAlignment = Alignment.Center) {
             // While the mouse is away this key blinks now and then, in turn with the More button
-            if (tagOn) MouseGlyph(size.icon * 0.9f, ink, 2.2f) else BlinkingMouse(size.icon, ink)
+            if (tagOn) MouseGlyph(size.icon * 0.9f, ink, 2.2f) else if (thin) BlinkingMouse(size.icon * 1.06f, ink, 1.5f) else BlinkingMouse(size.icon, ink)
             if (tagOn) {
                 val badge = size.icon * 0.56f
                 Box(
@@ -143,14 +146,14 @@ internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack
                 ) { SvgIcon(CrossIcon, badge * 0.62f, Color.White, 3.6f) }
             }
         }
-        FnId.BACK -> Box(Modifier.graphicsLayer { scaleX = if (mirrorBack) -1f else 1f }) { SvgIcon(Icons.Backspace, size.icon, ink, 1.9f) }
+        FnId.BACK -> Box(Modifier.graphicsLayer { scaleX = if (mirrorBack) -1f else 1f }) { SvgIcon(Icons.Backspace, size.icon, ink, if (thin) 1.4f else 1.9f) }
         FnId.OPEN -> KeyLabel("(", size.symbol, FontWeight.Medium, ink)
         FnId.CLOSE -> KeyLabel(")", size.symbol, FontWeight.Medium, ink)
         FnId.PERCENT -> KeyLabel("%", size.symbol, FontWeight.Medium, ink)
         FnId.SIGN -> KeyLabel("±", size.sign, FontWeight.Medium, ink)
-        FnId.MEM -> KeyLabel("M", size.word, FontWeight.SemiBold, ink)
-        FnId.AC -> KeyLabel("AC", size.word, FontWeight.SemiBold, ink)
-        FnId.CE -> KeyLabel("CE", size.word, FontWeight.SemiBold, ink)
+        FnId.MEM -> KeyLabel("M", size.word, wordWeight, ink)
+        FnId.AC -> KeyLabel("AC", size.word, wordWeight, ink)
+        FnId.CE -> KeyLabel("CE", size.word, wordWeight, ink)
     }
 }
 
@@ -160,7 +163,7 @@ internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack
  * out twice.
  */
 @Composable
-private fun BlinkingMouse(icon: Dp, ink: Color) {
+private fun BlinkingMouse(icon: Dp, ink: Color, stroke: Float = 2.2f) {
     val context = LocalContext.current
     val pulse = remember { Animatable(0f) }
     LaunchedEffect(UiSettings.blink) {
@@ -192,7 +195,7 @@ private fun BlinkingMouse(icon: Dp, ink: Color) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.offset(y = (-nudge).dp)) { MouseGlyph(icon * 0.9f, if (purple && shown > 0.5f) Color.White else ink, 2.2f) }
+        Box(Modifier.offset(y = (-nudge).dp)) { MouseGlyph(icon * 0.9f, if (purple && shown > 0.5f) Color.White else ink, stroke) }
     }
     val tip = if (UiSettings.mouseOpens >= 2) 0f else when {
         p < 0.25f -> 0f
@@ -214,7 +217,7 @@ private fun BlinkingMouse(icon: Dp, ink: Color) {
 
 /** The grid key (More modes): the same attention blink as the mouse key (a ring and a small nudge), at its own point of the two-minute cycle. */
 @Composable
-private fun BlinkingGrid(icon: Dp) {
+private fun BlinkingGrid(icon: Dp, stroke: Float = 1.7f) {
     val pulse = remember { Animatable(0f) }
     LaunchedEffect(UiSettings.blink) {
         if (!UiSettings.blink) return@LaunchedEffect
@@ -237,7 +240,7 @@ private fun BlinkingGrid(icon: Dp) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.offset(y = (-nudge).dp)) { SvgIcon(GridIcon, icon, if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, 1.7f) }
+        Box(Modifier.offset(y = (-nudge).dp)) { SvgIcon(GridIcon, icon, if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, stroke) }
     }
 }
 
