@@ -100,6 +100,9 @@ internal fun Page(
     title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null, gap: androidx.compose.ui.unit.Dp = 8.dp,
     // v0.1.377: plain = a bare back arrow, a lighter title and narrower side margins (the light Khata page)
     plain: Boolean = false,
+    // v0.1.394: a small line under the title and a close mark in place of the back arrow (Khata mark mode)
+    subtitle: String? = null,
+    close: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -117,9 +120,19 @@ internal fun Page(
             Box(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (plain) Color.Transparent else GColors.Surface).clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(Icons.Back, 22.dp, GColors.TextPrimary, if (plain) 1.8f else 2f) }
+            ) {
+                if (close) SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 20.dp, GColors.TextPrimary, 2f)
+                else SvgIcon(Icons.Back, 22.dp, GColors.TextPrimary, if (plain) 1.8f else 2f)
+            }
             Spacer(Modifier.size(if (plain) 4.dp else 14.dp))
-            BasicText(title, modifier = Modifier.weight(1f), style = label(20, GColors.TextPrimary, if (plain) FontWeight.Medium else FontWeight.SemiBold))
+            if (subtitle == null) {
+                BasicText(title, modifier = Modifier.weight(1f), style = label(20, GColors.TextPrimary, if (plain) FontWeight.Medium else FontWeight.SemiBold))
+            } else {
+                Column(Modifier.weight(1f)) {
+                    BasicText(title, maxLines = 1, style = label(19, GColors.TextPrimary, FontWeight.SemiBold))
+                    BasicText(subtitle, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = label(12, GColors.TextSecondary))
+                }
+            }
             action?.invoke()
         }
         Spacer(Modifier.height(gap))

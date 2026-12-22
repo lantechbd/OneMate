@@ -1294,11 +1294,14 @@ private fun TopRow(
         }
         }
         // v0.1.379: simple light look, upright (samples E64, E65, E69, E71): the grid key beside the name, all other icons in one
-        // white pill in the order Khata, camera, (ruler), history, rotate, page capture, (page gear), account
+        // white pill in the order history, Khata, camera, (ruler), rotate, page capture, (page gear), account
         val lightPill: @Composable (Modifier) -> Unit = { m ->
             val split = Color(0xFFD6D9DE)
             val divider: @Composable () -> Unit = { Box(Modifier.width(1.dp).height(14.dp).background(split)) }
             Row(m.height(26.dp).clip(RoundedCornerShape(13.dp)).background(WhiteLook.Num), verticalAlignment = Alignment.CenterVertically) {
+                // v0.1.394 (sample E125): History first, then Khata and camera
+                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(HeaderIcons.History, hdSize(20.dp), GColors.TextPrimary, hdLine(1.8f)) }
+                divider()
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onKhata), contentAlignment = Alignment.Center) { SvgIcon(Icons.LedgerFlat, hdSize(22.dp), GColors.TextPrimary, hdLine(1.8f)) }
                 divider()
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onScan), contentAlignment = Alignment.Center) { SvgIcon(HeaderIcons.Camera, hdSize(19.dp), GColors.TextPrimary, hdLine(1.7f)) }
@@ -1307,8 +1310,6 @@ private fun TopRow(
                     Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onMeasure), contentAlignment = Alignment.Center) { SvgIcon(Icons.Ruler, hdSize(19.dp), GColors.TextPrimary, hdLine(1.7f)) }
                     divider()
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(HeaderIcons.History, hdSize(20.dp), GColors.TextPrimary, hdLine(1.8f)) }
-                divider()
                 Box(Modifier.weight(1f).fillMaxHeight().clickable { UiSettings.noteRotateUsed(rotateContext); UiSettings.setAutoRotate(rotateContext, !UiSettings.autoRotate) }, contentAlignment = Alignment.Center) { rotateFace() }
                 divider()
                 SnapSlot(Modifier.weight(1f).fillMaxHeight())

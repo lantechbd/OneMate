@@ -635,7 +635,7 @@ internal fun ShareDownloadDialog(
                 BasicText(
                     t("Mark all", "সব মার্ক"),
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { marked = all.toSet() }.padding(horizontal = 8.dp, vertical = 6.dp),
-                    style = label(13, GColors.Amber, FontWeight.SemiBold),
+                    style = label(13, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, FontWeight.SemiBold),
                 )
                 BasicText(
                     t("Clear", "মুছুন"),
@@ -653,7 +653,13 @@ internal fun ShareDownloadDialog(
                                 .then(if (on) Modifier else Modifier)
                                 .clickable { marked = if (on) marked - f else marked + f },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(f.label, maxLines = 1, style = label(13, if (on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
+                        ) {
+                            // v0.1.394 (sample E123): a small tick on a marked format in the light look
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (on && WhiteLook.on) { SvgIcon(listOf("M5 12.5l4.5 4.5L19 7.5"), 13.dp, AccentInk, 2.6f); Spacer(Modifier.width(3.dp)) }
+                                BasicText(f.label, maxLines = 1, style = label(13, if (on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold))
+                            }
+                        }
                     }
                     repeat(4 - rowFormats.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -661,32 +667,38 @@ internal fun ShareDownloadDialog(
             val many = chosen.size > 1
             // Download and Share side by side: same height, filled amber vs outlined
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // v0.1.394 (sample E123): in the light look both are the pinned soft blue button, no border
+                val wl = WhiteLook.on
+                val shp = RoundedCornerShape(14.dp)
                 Row(
-                    Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
+                    Modifier.weight(1f).height(52.dp).then(if (wl && ready) Modifier.whiteSoft(shp) else Modifier).clip(shp)
                         .background(if (ready) AccentFill else GColors.SurfaceHigh)
                         .clickable(enabled = ready) { onDownload(chosen) },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SvgIcon(Icons.Download, 18.dp, if (ready) GColors.Ink else GColors.TextSecondary, 2.2f)
+                    SvgIcon(Icons.Download, 18.dp, if (ready) AccentInk else GColors.TextSecondary, 2.2f)
                     Spacer(Modifier.width(6.dp))
                     BasicText(
                         if (many) t("Download (${chosen.size})", "ডাউনলোড (${chosen.size})") else t("Download", "ডাউনলোড"),
-                        maxLines = 1, style = label(15, if (ready) GColors.Ink else GColors.TextSecondary, FontWeight.Bold),
+                        maxLines = 1, style = label(15, if (ready) AccentInk else GColors.TextSecondary, FontWeight.Bold),
                     )
                 }
                 Row(
-                    Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                        .border(1.5.dp, if (ready) GColors.Amber else Color.Transparent, RoundedCornerShape(14.dp))
+                    Modifier.weight(1f).height(52.dp).then(if (wl && ready) Modifier.whiteSoft(shp) else Modifier).clip(shp)
+                        .then(if (wl) Modifier.background(if (ready) AccentFill else GColors.SurfaceHigh) else Modifier.border(1.5.dp, if (ready) GColors.Amber else Color.Transparent, shp))
                         .clickable(enabled = ready) { onShare(chosen) },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SvgIcon(Icons.Share, 18.dp, if (ready) GColors.Amber else GColors.TextSecondary, 2f)
+                    SvgIcon(
+                        if (wl) listOf("M16 6l-4-4-4 4", "M12 2v13", "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7") else Icons.Share,
+                        18.dp, if (!ready) GColors.TextSecondary else if (wl) AccentInk else GColors.Amber, 2f,
+                    )
                     Spacer(Modifier.width(6.dp))
                     BasicText(
                         if (many) t("Share (${chosen.size})", "শেয়ার (${chosen.size})") else t("Share", "শেয়ার"),
-                        maxLines = 1, style = label(15, if (ready) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Bold),
+                        maxLines = 1, style = label(15, if (!ready) GColors.TextSecondary else if (wl) AccentInk else GColors.TextPrimary, FontWeight.Bold),
                     )
                 }
             }
@@ -1424,13 +1436,25 @@ private fun HomePageLight(
         KhataSort.RECENT to t("Recent", "সাম্প্রতিক লেনদেন"),
     )
 
+    // v0.1.394 (sample E124): a visible Mark button; mark mode shows the count, a hint line, a close mark and Mark all
+    val allIds = shown.map { it.customer.id }.toSet()
+    val allMarked = allIds.isNotEmpty() && selected.containsAll(allIds)
     Page(
-        title = t("Khata", "খাতা"), onBack = onBack, plain = true,
+        title = if (selectMode) t("${selected.size} marked", "${selected.size}টি মার্ক") else t("Khata", "খাতা"),
+        onBack = if (selectMode) ({ endSelect() }) else onBack, plain = true,
+        subtitle = if (selectMode) t("Tap a customer to mark or unmark", "মার্ক বা আনমার্ক করতে কাস্টমারে চাপুন") else null,
+        close = selectMode,
         action = {
             if (selectMode) {
-                BasicText(t("All", "সব"), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { selected = shown.map { it.customer.id }.toSet() }.padding(10.dp), style = label(14, KL.Blue, FontWeight.Medium))
-                BasicText(t("Cancel", "বাতিল"), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { endSelect() }.padding(10.dp), style = label(14, KL.Blue, FontWeight.Medium))
+                KhataPill(
+                    if (allMarked) t("Unmark all", "সব আনমার্ক") else t("Mark all", "সব মার্ক"),
+                    listOf("M3 12l4 4 8-8", "M11 16l8-8"),
+                ) { selected = if (allMarked) selected - allIds else selected + allIds }
             } else {
+                if (summaries.isNotEmpty()) {
+                    KhataPill(t("Mark", "মার্ক"), KhataMarkIcon) { selectMode = true }
+                    Spacer(Modifier.width(6.dp))
+                }
                 Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onReports), contentAlignment = Alignment.Center) {
                     SvgIcon(KhataChartIcon, 20.dp, KL.Soft, 1.6f)
                 }
@@ -1535,10 +1559,19 @@ private fun HomePageLight(
             if (selectMode) {
                 val chosen = summaries.filter { it.customer.id in selected }.map { it.customer }
                 val on = chosen.isNotEmpty()
-                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelectAction(t("Statement", "বিবরণ") + if (on) " (${chosen.size})" else "", on, GColors.Amber, Modifier.weight(1f)) { onReportMany(chosen, false); endSelect() }
-                    SelectAction(t("Export", "এক্সপোর্ট") + if (on) " (${chosen.size})" else "", on, AccentFill, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
-                    SelectAction(t("Delete", "ডিলিট") + if (on) " (${chosen.size})" else "", on, GColors.Give, Modifier.weight(1f)) { onDeleteMany(chosen); endSelect() }
+                // v0.1.394 (sample E124): a white panel with three icon buttons; Delete in soft red
+                val n = if (on) " (${chosen.size})" else ""
+                Row(
+                    Modifier.align(Alignment.BottomCenter).padding(horizontal = 0.dp).fillMaxWidth()
+                        .shadow(10.dp, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), false, Color(0x14000000), Color(0x1F000000))
+                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(WhiteLook.Num)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
+                        .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    MarkAction(t("Statement", "বিবরণ") + n, KhataDocIcon, on, false, Modifier.weight(1f)) { onReportMany(chosen, false); endSelect() }
+                    MarkAction(t("Export", "এক্সপোর্ট") + n, Icons.Download, on, false, Modifier.weight(1f)) { onReportMany(chosen, true); endSelect() }
+                    MarkAction(t("Delete", "ডিলিট") + n, KhataBinIcon, on, true, Modifier.weight(1f)) { onDeleteMany(chosen); endSelect() }
                 }
             } else {
                 // New customer: v0.1.393 (sample E120, pinned rule): soft blue, blue sign and word, the light soft shadow of the keys
@@ -1559,7 +1592,7 @@ private fun HomePageLight(
                     t("Help", "সাহায্য") to { helpOpen = !helpOpen },
                     t("How to use (video)", "কীভাবে ব্যবহার করবেন (ভিডিও)") to { howOpen = true },
                     t("Deleted customers", "মুছে ফেলা কাস্টমার") to onBin,
-                ) + (if (summaries.isNotEmpty()) listOf(t("Select", "বাছাই") to { selectMode = true }) else emptyList()),
+                ),
                 null, top = 0.dp,
             ) { moreOpen = false }
             // The sort menu, under the sort button
@@ -1569,6 +1602,41 @@ private fun HomePageLight(
                 sortNames.indexOfFirst { it.first == sortBy }, top = 222.dp,
             ) { sortOpen = false }
         }
+    }
+}
+
+private val KhataMarkIcon = listOf("M4 5h4v4H4z", "M4.9 7.2l.9.9 1.4-1.6", "M11 7h9", "M4 15h4v4H4z", "M11 17h9")
+private val KhataDocIcon = listOf("M7 3h7l5 5v13H7z", "M14 3v5h5", "M10 13h6", "M10 17h6")
+private val KhataBinIcon = listOf("M5 7h14", "M10 7V4h4v3", "M7 7l1 13h8l1-13")
+private val KhataRedSoft = Color(0xFFFDECEA)
+private val KhataRedInk = Color(0xFFD93025)
+
+/** A small soft blue pill with an icon and a word (pinned button style): Mark, Mark all. */
+@Composable
+private fun KhataPill(text: String, icon: List<String>, onClick: () -> Unit) {
+    Row(
+        Modifier.height(34.dp).whiteSoft(RoundedCornerShape(17.dp)).clip(RoundedCornerShape(17.dp)).background(WhiteLook.EqSoft)
+            .clickable(onClick = onClick).padding(start = 10.dp, end = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SvgIcon(icon, 17.dp, WhiteLook.BlueDeep, 2f)
+        Spacer(Modifier.width(6.dp))
+        BasicText(text, maxLines = 1, style = label(14, WhiteLook.BlueDeep, FontWeight.SemiBold))
+    }
+}
+
+/** One button of the mark-mode panel: icon over the word. [danger] gives the soft red Delete look. */
+@Composable
+private fun MarkAction(text: String, icon: List<String>, enabled: Boolean, danger: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val bg = when { !enabled -> KL.Gap; danger -> KhataRedSoft; else -> WhiteLook.EqSoft }
+    val ink = when { !enabled -> KL.Mute; danger -> KhataRedInk; else -> WhiteLook.BlueDeep }
+    Column(
+        modifier.height(60.dp).clip(RoundedCornerShape(16.dp)).background(bg).clickable(enabled = enabled, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        SvgIcon(icon, 20.dp, ink, 1.9f)
+        Spacer(Modifier.height(3.dp))
+        BasicText(text, maxLines = 1, style = label(12, ink, FontWeight.SemiBold))
     }
 }
 
