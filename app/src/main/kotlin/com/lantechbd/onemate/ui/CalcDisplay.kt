@@ -228,7 +228,8 @@ internal fun DisplayArea(
             val above = if (UiSettings.sci && SciUi.full) 0.dp else if (splitBox) 16.dp else if (UiSettings.sci && state.lines.isNotEmpty()) (gapBelowDp - 9.dp).coerceIn(8.dp, 36.dp) else 8.dp
             Spacer(Modifier.height(above))
             // One row only: the result shrinks while it gets longer, and past the smallest size it scrolls left.
-            Box(Modifier.padding(horizontal = if (splitBox) 14.dp else 0.dp)) {
+            // v0.1.367: light look: the number stands as high as the 0 of the Convert page (28 dp above the bottom edge)
+            Box(Modifier.padding(horizontal = if (splitBox) 14.dp else 0.dp).padding(bottom = if (WhiteLook.on && LocalBigFontScale.current >= 0.7f) 24.dp else 0.dp)) {
             BigResult(
                 onBottom = { numberBottom = it },
                 rawText = state.bigText,
@@ -321,9 +322,12 @@ private fun BigResult(onBottom: (Float) -> Unit = {}, rawText: String, editable:
         // The "Result text size" bar of the settings page (50 % = standard)
         val userScale = DisplayTuning.resultSizeFactor(UiSettings.resultSize)
         // Normal size: Basic 0.775, Scientific (the expression stands above, on its own line) 0.70 of the old size
-        val normalSp = BIG_FONT_SP * 0.70f * BIG_SHRINK * fontScale * userScale
+        // v0.1.367: in the simple light look the big number of Basic, Scientific and the expanded Scientific keyboard is the same as the 0 of
+        // the Convert page: 44 sp, line 50 sp, normal weight, the system font (not on the sideways screens, which show it at half size)
+        val whiteBig = WhiteLook.on && fontScale >= 0.7f
+        val normalSp = if (whiteBig) 44f * userScale else BIG_FONT_SP * 0.70f * BIG_SHRINK * fontScale * userScale
         // One step smaller: used when the text does not fit
-        val smallSp = BIG_FONT_SP * 0.60f * BIG_SHRINK * fontScale * userScale
+        val smallSp = if (whiteBig) 44f * userScale * (0.60f / 0.70f) else BIG_FONT_SP * 0.60f * BIG_SHRINK * fontScale * userScale
         // A wide screen shows more decimals than the "Shown digits" minimum; the whole-number part is always complete
         // The phone's own font size makes every sign wider, so it counts when digits are added
         val phoneFont = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -386,11 +390,12 @@ BasicText(
                 style = TextStyle(
                     color = if (K1.active) K1.design.lcdInk else if (WhiteLook.on) WhiteLook.LcdInk else GColors.TextPrimary,
                     fontSize = size.sp,
-                    fontFamily = MonoFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontFamily = if (whiteBig) androidx.compose.ui.text.font.FontFamily.Default else MonoFamily,
+                    fontWeight = if (whiteBig) FontWeight.Normal else FontWeight.Medium,
                     textAlign = TextAlign.End,
-                    letterSpacing = (-1).sp,
-                    fontFeatureSettings = TABULAR,
+                    letterSpacing = if (whiteBig) 0.sp else (-1).sp,
+                    fontFeatureSettings = if (whiteBig) null else TABULAR,
+                    lineHeight = if (whiteBig) (size * 50f / 44f).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
                 ),
                 onTextLayout = { layout = it; mouse.layout = it },
                 modifier = Modifier.widthIn(min = fullWidth).padding(end = if (UiSettings.sci && SciUi.full) 6.dp else 8.dp).mouseText(mouse)
