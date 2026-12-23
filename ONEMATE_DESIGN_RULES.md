@@ -20,3 +20,7 @@ Every small floating or action button that used the old amber colour gets the sa
 
 ## 📌 PIN 2 — Search boxes
 A tap anywhere on a search box (not only on the words) puts the cursor in the field and opens the keyboard (`Modifier.focusOnTap(req)` on the box, `.focusRequester(req)` on the field).
+
+## PIN 3 (v0.1.397): the accent of the calculator pages in the light look
+- "Mate" in the logo, the four-squares key, the auto-rotate mark, the side dots, the expand / collapse arrows, the page dots, and the coloured signs on the small white keys (± ( ) %, the Convert units, the swap sign) use the blue of the "=" sign: `WhiteLook.Accent` / `WhiteLook.SignInk` = #2F6FDB. No amber on the Basic, Scientific, Expand and Convert pages.
+- Second-function labels in the key corners of the Expand keyboard: #598CE2 (`WhiteLook.CornerBlue`). The words of the Scientific function keys: `WhiteLook.SoftInk`, normal weight, 92% size.

@@ -347,8 +347,9 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
             // v0.1.360: the main text stands lower when a corner label is shown, so the bigger corner label never covers it
             modifier = Modifier.padding(top = if (altLabel != null && !showAlt) 9.dp else 0.dp),
             style = TextStyle(
-                color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else Color.White) else if (showAlt) (if (WhiteLook.on) WhiteLook.Blue else solidAmber(dark, true)) else ink,
-                fontSize = labelSize(shownLabel), fontWeight = FontWeight.Medium, fontFamily = InterFamily,
+                // v0.1.397 (sample E134-A): light look: softer ink, normal weight, a little smaller
+                color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else Color.White) else if (showAlt) (if (WhiteLook.on) WhiteLook.Blue else solidAmber(dark, true)) else if (WhiteLook.on) WhiteLook.SoftInk else ink,
+                fontSize = labelSize(shownLabel) * (if (WhiteLook.on) WhiteLook.FnWordScale else 1f), fontWeight = if (WhiteLook.on && !on) FontWeight.Normal else FontWeight.Medium, fontFamily = InterFamily,
             ),
         )
         if (altLabel != null && !showAlt) {
@@ -356,7 +357,7 @@ private fun RowScope.FullKeyBox(fk: FullKey, state: CalcState, shift: Boolean, d
                 altLabel, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = cornerTop(), end = cornerEnd()),
                 // v0.1.364: smaller and lighter in the simple light look, so it does not crowd the main label
-                style = TextStyle(color = if (on && WhiteLook.on) WhiteLook.BlueDeep.copy(alpha = 0.85f) else cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
+                style = TextStyle(color = if (on && WhiteLook.on) WhiteLook.BlueDeep.copy(alpha = 0.85f) else if (WhiteLook.on) WhiteLook.CornerBlue else cornerInk, fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
     }
@@ -426,12 +427,12 @@ private object BoxScope2 {
 
     @Composable
     fun cornerIcon(paths: List<String>) {
-        SvgIcon(paths, 11.dp, solidAmber(UiSettings.shownDark, true), 2.6f)
+        SvgIcon(paths, 11.dp, if (WhiteLook.on) WhiteLook.CornerBlue else solidAmber(UiSettings.shownDark, true), 2.6f)
     }
 
     @Composable
     fun cornerWord(text: String) {
-        BasicText(text, maxLines = 1, style = TextStyle(color = solidAmber(UiSettings.shownDark, true), fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily))
+        BasicText(text, maxLines = 1, style = TextStyle(color = if (WhiteLook.on) WhiteLook.CornerBlue else solidAmber(UiSettings.shownDark, true), fontSize = if (WhiteLook.on) 7.8.sp else 10.sp, fontWeight = if (WhiteLook.on) FontWeight.Medium else FontWeight.SemiBold, fontFamily = InterFamily))
     }
 }
 

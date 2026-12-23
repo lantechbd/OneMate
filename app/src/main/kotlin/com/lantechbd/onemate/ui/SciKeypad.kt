@@ -673,7 +673,7 @@ private fun FunctionPanel(
                 Box(
                     Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(if (WhiteLook.on) 6.dp else 18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh)).clickable(onClick = onExpand),
                     contentAlignment = Alignment.Center,
-                ) { SvgIcon(ExpandPaths, 16.dp, GColors.Amber, 2f) }
+                ) { SvgIcon(ExpandPaths, 16.dp, WhiteLook.Accent, 2f) }
                 // The purple More box is hidden until the user adds it in Settings (the four-square key opens More too)
                 if (UiSettings.sciMore) {
                     // Extra room before the box, so it stands apart from the pills on its left
@@ -777,15 +777,16 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
                 label, maxLines = 1,
                 modifier = Modifier.padding(top = if (alt != null && !inv) (if (compact) 6.dp else 7.dp) else 0.dp),
                 style = TextStyle(
-                    color = if (on) GColors.Ink else if (showAlt) amb else plainInk,
+                    // v0.1.397 (sample E134-A): light look: softer ink, normal weight, a little smaller
+                    color = if (on) GColors.Ink else if (showAlt) amb else if (WhiteLook.on) WhiteLook.SoftInk else plainInk,
                     // Longer labels (RanInt, Pol r, a b/c) get a smaller size so they fit the key
                     fontSize = (if (compact) {
                         if (fill && !smallText) (if (key.tool != null) 13.sp else if (label.length >= 5) 14.sp else if (label.length >= 3) 17.sp else 20.sp)
                         else if (key.tool != null) 11.sp else if (label.length >= 5) 11.sp else if (label.length >= 3) 13.sp else 15.sp
                     } else {
                         if (key.tool != null) 12.sp else if (label.length >= 5) 13.sp else if (label.length == 4) 15.sp else 17.sp
-                    }) * textScale,
-                    fontWeight = FontWeight.Medium, fontFamily = InterFamily,
+                    }) * textScale * (if (WhiteLook.on) WhiteLook.FnWordScale else 1f),
+                    fontWeight = if (WhiteLook.on && !on) FontWeight.Normal else FontWeight.Medium, fontFamily = InterFamily,
                 ),
             )
         }

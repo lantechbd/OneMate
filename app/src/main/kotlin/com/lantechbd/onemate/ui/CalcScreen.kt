@@ -594,10 +594,10 @@ fun CalcContent(
             if (UiSettings.sci && SciUi.full) Box(
                 Modifier.align(Alignment.BottomStart).padding(start = 0.dp, bottom = if (lowSign) 3.6.dp else 4.dp).size(44.dp, if (lowSign) 30.dp else 44.dp).clip(RoundedCornerShape(12.dp)).clickable { SciUi.full = false; SciUi.menu = false; SciUi.inv = false },
                 contentAlignment = if (lowSign) Alignment.BottomStart else Alignment.CenterStart,
-            ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, GColors.Amber, 1.4f) } }
+            ) { Box(Modifier.padding(start = 4.dp)) { SvgIcon(CollapsePaths, 22.dp, WhiteLook.Accent, 1.4f) } }
             // v0.1.371: simple light look: the amber edge dots are not drawn (they stood on the lower line); their touch areas still work
             // v0.1.375: the edge dots are shown again on Basic and Convert (they were hidden in v0.1.371 by mistake)
-            val edgeInk = GColors.Amber
+            val edgeInk = WhiteLook.Accent
             // Arrow button (original size and place): tap folds the keys away, so the history gets the whole screen.
             // v0.1.364: the compact Scientific keyboard has no such dot any more (it folded the whole keypad away)
             // v0.1.369: nor has the expanded keyboard of the simple light look (the amber dot right of the 0)
@@ -646,7 +646,7 @@ fun CalcContent(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { toggleHand(HandSide.RIGHT) },
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+                ) { EdgeDot(if (on) WhiteLook.Accent else WhiteLook.Accent.copy(alpha = 0.7f)) }
             }
             // Left-hand key (left side, same size): the keyboard moves to the left side; tap again to go back.
             if (keypadShown && !UiSettings.sci) {
@@ -656,7 +656,7 @@ fun CalcContent(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { toggleHand(HandSide.LEFT) },
                     contentAlignment = Alignment.Center,
-                ) { EdgeDot(if (on) GColors.Amber else GColors.Amber.copy(alpha = 0.7f)) }
+                ) { EdgeDot(if (on) WhiteLook.Accent else WhiteLook.Accent.copy(alpha = 0.7f)) }
             }
             }
             // Gap between the big result and the keys
@@ -781,7 +781,7 @@ fun CalcContent(
                 contentAlignment = Alignment.Center,
             ) {
                 // Panel open: the arrow points down (a press folds it away); folded: it points up
-                EdgeDot(GColors.Amber)
+                EdgeDot(WhiteLook.Accent)
             }
         }
 
@@ -806,7 +806,7 @@ fun CalcContent(
                 for (i in 0 until sciPageCount) {
                     Box(
                         Modifier.size(width = 6.dp, height = if (i == sciPage) 14.dp else 6.dp).clip(CircleShape)
-                            .background(if (i == sciPage) GColors.Amber else GColors.TextSecondary.copy(alpha = 0.5f)),
+                            .background(if (i == sciPage) WhiteLook.Accent else GColors.TextSecondary.copy(alpha = 0.5f)),
                     )
                 }
             }
@@ -1201,7 +1201,7 @@ private fun TopRow(
                 BasicText(
                     androidx.compose.ui.text.buildAnnotatedString {
                         withStyle(androidx.compose.ui.text.SpanStyle(color = GColors.TextPrimary)) { append("One") }
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = GColors.Amber)) { append("Mate") }
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = WhiteLook.Accent)) { append("Mate") }
                     },
                     maxLines = 1,
                     // The name keeps its size when a page has larger or smaller text
@@ -1227,9 +1227,9 @@ private fun TopRow(
                         }
                     }
                     Box(Modifier.size(34.dp).drawBehind {
-                        if (pulse.value > 0f) drawCircle(GColors.Amber.copy(alpha = 0.35f * (1f - pulse.value * 0.4f)), radius = size.minDimension / 2f * (0.6f + 0.4f * pulse.value))
+                        if (pulse.value > 0f) drawCircle(WhiteLook.Accent.copy(alpha = 0.35f * (1f - pulse.value * 0.4f)), radius = size.minDimension / 2f * (0.6f + 0.4f * pulse.value))
                     }, contentAlignment = Alignment.Center) {
-                        SvgIcon(RotateIconPaths, hdSize(22.dp), if (on) GColors.Amber else GColors.TextSecondary, hdLine(1.8f))
+                        SvgIcon(RotateIconPaths, hdSize(22.dp), if (on) WhiteLook.Accent else GColors.TextSecondary, hdLine(1.8f))
                         if (!on) SvgIcon(listOf("M4 4l16 16"), hdSize(22.dp), GColors.Give, hdLine(2.2f))
                     }
         }
@@ -1271,7 +1271,7 @@ private fun TopRow(
                             } else UiSettings.pageSheet = UiSettings.pageId
                         },
                         contentAlignment = Alignment.Center,
-                    ) { SvgIcon(Icons.Gear, hdSize(19.dp), if (UiSettings.here.isEmpty) GColors.TextPrimary else GColors.Amber, hdLine(1.8f)) }
+                    ) { SvgIcon(Icons.Gear, hdSize(19.dp), if (UiSettings.here.isEmpty) GColors.TextPrimary else WhiteLook.Accent, hdLine(1.8f)) }
                     Box(Modifier.width(1.dp).height(24.dp).background(line))
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onHistory), contentAlignment = Alignment.Center) { SvgIcon(if (WhiteLook.on) HeaderIcons.History else Icons.History, hdSize(20.dp), GColors.TextPrimary, hdLine(1.8f)) }
@@ -1325,7 +1325,7 @@ private fun TopRow(
                             } else UiSettings.pageSheet = UiSettings.pageId
                         },
                         contentAlignment = Alignment.Center,
-                    ) { SvgIcon(Icons.Gear, hdSize(19.dp), if (UiSettings.here.isEmpty) GColors.TextPrimary else GColors.Amber, hdLine(1.8f)) }
+                    ) { SvgIcon(Icons.Gear, hdSize(19.dp), if (UiSettings.here.isEmpty) GColors.TextPrimary else WhiteLook.Accent, hdLine(1.8f)) }
                     divider()
                 }
                 val accountOpen = UiSettings.nav?.screen == Screen.Account

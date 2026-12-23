@@ -122,6 +122,9 @@ internal fun SideHand(pointsRight: Boolean, size: Dp, color: Color, stroke: Floa
 /** Text and icon sizes of the editing keys for one kind of keyboard. */
 internal class FaceSize(val word: Int, val sign: Int, val symbol: Int, val icon: Dp)
 
+/** v0.1.397: the backspace sign of the Convert page, shared with the Basic page in the light look. */
+private val ConvertBackIcon = listOf("M9 5h11v14H9l-6-7z", "M13 10l4 4", "M17 10l-4 4")
+
 /** What is drawn on one editing key. [mirrorBack] turns the backspace arrow to the right (left-hand keyboards). */
 @Composable
 internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack: Boolean = false, inkColor: Color? = null) {
@@ -149,7 +152,11 @@ internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack
                 ) { SvgIcon(CrossIcon, badge * 0.62f, Color.White, 3.6f) }
             }
         }
-        FnId.BACK -> Box(Modifier.graphicsLayer { scaleX = if (mirrorBack) -1f else 1f }) { SvgIcon(Icons.Backspace, size.icon, ink, if (thin) 1.4f else if (sciThin) 1.25f else 1.9f) }
+        // v0.1.397: the Basic page in the light look draws the backspace of the Convert page (same shape, size and line)
+        FnId.BACK -> Box(Modifier.graphicsLayer { scaleX = if (mirrorBack) -1f else 1f }) {
+            if (thin) SvgIcon(ConvertBackIcon, size.icon * (24f / 22f), ink, 1.4f)
+            else SvgIcon(Icons.Backspace, size.icon, ink, if (sciThin) 1.25f else 1.9f)
+        }
         FnId.OPEN -> KeyLabel("(", size.symbol, signWeight, ink)
         FnId.CLOSE -> KeyLabel(")", size.symbol, signWeight, ink)
         FnId.PERCENT -> KeyLabel("%", size.symbol, signWeight, ink)

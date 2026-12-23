@@ -45,7 +45,8 @@ internal object WhiteLook {
     /** AC, backspace (and CE on Expand). */
     val Red = Color(0xFFE0443F)
     /** Coloured signs on the small white keys (brackets, percent, plus-minus, the Convert units). */
-    val SignInk = Color(0xFFB86E00)
+    // v0.1.397 (samples E138, E139): the blue of the "=" sign (was the amber-brown B86E00)
+    val SignInk = Color(0xFF2F6FDB)
     /** Small second-function labels in the corner of a key. */
     val CornerGrey = Color(0xFF8A8F98)
     /** v0.1.364: the thin lines of the expanded Scientific keyboard. */
@@ -60,6 +61,17 @@ internal object WhiteLook {
     /** The bright amber (kept for the few places that still use it). */
     val Amber = Color(0xFFFFB020)
     val Digit = Color(0xFF25272C)
+
+    /**
+     * v0.1.397 (samples E137.1, E138-E141): the accent of the calculator pages: the blue of the "=" sign in the simple
+     * light look ("Mate", the four squares, the auto-rotate mark, the side dots, the expand arrows, the page dots), the
+     * app accent in every other look.
+     */
+    val Accent: Color get() = if (on) BlueDeep else GColors.Amber
+    /** v0.1.397 (sample E135.1): second-function labels in the key corners: the SHIFT blue, 20% lighter. */
+    val CornerBlue = Color(0xFF598CE2)
+    /** v0.1.397 (sample E134-A): the words of the Scientific function keys, softer and a little smaller. */
+    const val FnWordScale = 0.92f
 }
 
 /** A white key's soft shadow (the two-layer look of the samples). */
