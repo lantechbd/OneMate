@@ -1772,7 +1772,10 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
-            if (!fullBoard) {
+            // v0.1.404 (sample E161): the light page has the big title, the help and the save-page buttons
+            if (!fullBoard && WhiteLook.on) {
+                FluxPageHead(t("Electronics", "ইলেকট্রনিক্স"), t("drop parts on the board, wire them, read the result", "বোর্ডে পার্ট বসান, তার জুড়ুন, ফল দেখুন"), help, { exportPage.exportOpen = true }, warn = tips.any { it.second })
+            } else if (!fullBoard) {
                 ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true, warnLit = tips.any { it.second })
             }
 

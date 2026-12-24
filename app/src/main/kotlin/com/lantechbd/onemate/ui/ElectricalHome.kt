@@ -1086,7 +1086,8 @@ private fun ElecToolTiles(onTool: (String) -> Unit, onAll: () -> Unit) {
         val catalog = CatalogStore.get(context)
         listOf("E1", "E4", "E5", "E6", "E8", "E9", "E10", "E31", "E41").mapNotNull { catalog.items[it] }.filter { it.target.isNotEmpty() }
     }
-    BasicText(t("EVERYTHING ELECTRICAL", "ইলেকট্রিক্যালের সব কিছু"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
+    // v0.1.404: the light page has its own heading above the tiles
+    if (!WhiteLook.on) BasicText(t("EVERYTHING ELECTRICAL", "ইলেকট্রিক্যালের সব কিছু"), style = label(10, GColors.TextSecondary, FontWeight.Bold))
     items.chunked(3).forEach { line ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             line.forEach { item ->
@@ -1250,8 +1251,48 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // v0.1.317: no row of page words; the four squares right of the download icon open the list of pages
-        ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
-        Column(
+        // v0.1.404 (sample E161): the light look has the big title and the three big cards; a card opens its section
+        var section by remember { mutableStateOf<String?>(null) }
+        if (WhiteLook.on) {
+            androidx.activity.compose.BackHandler(enabled = section != null) { section = null }
+            FluxPageHead(t("Electrical", "ইলেকট্রিক্যাল"), t("for a house, a circuit or a single part", "বাসা, সার্কিট বা একটা যন্ত্রের জন্য"), help, { exportPage.exportOpen = true })
+        } else ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
+        if (WhiteLook.on) Column(
+            Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage)
+                .pointerInput(Unit) { detectTapGestures { proEdit.key = null; proEdit.text = ""; focusManager.clearFocus() } },
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            when (section) {
+                null -> {
+                    FluxBigCard(listOf("M13 2L5 14h7l-1 8 8-12h-7z"), t("Live circuit", "লাইভ সার্কিট"), t("Drag the voltage, the lamp glows with the power.", "ভোল্টেজ টানুন, বাতি পাওয়ার অনুযায়ী জ্বলে।"), listOf("V", "A", "Ω", "W"), { section = "live" }, inset = 0.dp)
+                    FluxBigCard(listOf("M4 11l8-7 8 7", "M6 10v10h12V10"), t("House load", "বাসার লোড"), t("Max demand, main breaker and the bill.", "সর্বোচ্চ চাহিদা, মেইন ব্রেকার ও বিল।"), listOf("kW", t("breaker", "ব্রেকার"), t("bill", "বিল")), { section = "house" }, inset = 0.dp)
+                    FluxBigCard(listOf("M9 3h6", "M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"), t("Circuit Lab", "সার্কিট ল্যাব"), t("Mains to a lamp, block by block.", "উৎস থেকে বাতি, ব্লক ধরে ধরে।"), listOf("V", "A", t("good", "ঠিক")), { section = "lab" }, inset = 0.dp)
+                    FluxSection(t("Everything electrical", "ইলেকট্রিক্যালের সব কিছু"), inset = 2.dp)
+                    ElecToolTiles(onTool, onAll)
+                    ReferenceNoteCard()
+                }
+                "live" -> {
+                    FluxBackLine(t("Electrical", "ইলেকট্রিক্যাল"), { section = null }, inset = 0.dp)
+                    LiveCircuitCard { live = it }
+                    ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W", resistorCard = true)
+                    ProCopyShare(t("OneMate live circuit: ", "OneMate লাইভ সার্কিট: ") + elecFmt(live.volts, 1) + " V, " + elecFmt(live.amps) + " A, " + elecFmt(live.watts, 0) + " W, " + elecFmt(live.ohms) + " Ω")
+                }
+                "house" -> {
+                    FluxBackLine(t("Electrical", "ইলেকট্রিক্যাল"), { section = null }, inset = 0.dp)
+                    HouseLoadCards { house = it }
+                    ProCopyShare(t("OneMate house max demand ", "OneMate বাসার সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W, " + elecFmt(house.amps, 1) + " A.")
+                }
+                else -> {
+                    FluxBackLine(t("Electrical", "ইলেকট্রিক্যাল"), { section = null }, inset = 0.dp)
+                    var labImport by remember { mutableStateOf<LabImport?>(null) }
+                    RefButton(t("Import the load of the live circuit", "লাইভ সার্কিটের লোড ইমপোর্ট করুন"), {
+                        labImport = LabImport(mapOf("res" to live.ohms, "lampV" to live.volts, "lampW" to live.watts))
+                    }, filled = false)
+                    LabPanel(LabOwn("ac", live.volts), proEdit, labImport) { }
+                }
+            }
+            Spacer(Modifier.height(FluxBar.room))
+        } else Column(
             Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage)
                 .pointerInput(Unit) { detectTapGestures { proEdit.key = null; proEdit.text = ""; focusManager.clearFocus() } },
             verticalArrangement = Arrangement.spacedBy(10.dp),

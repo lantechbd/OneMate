@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -1406,11 +1407,12 @@ internal fun KhataInput(
 // one row of filters with the sort menu at its end, no bin on each row (long press marks, the three-dot menu holds the rest).
 
 private object KL {
-    val Block = Color(0xFFF8F8FA)
-    val Gap = Color(0xFFF3F3F5)
-    val Search = Color(0xFFE9E9EC)
-    val Ink = Color(0xFF1F1F1F)
-    val Soft = Color(0xFF5F6368)
+    // v0.1.404 (sample E161): the colours of the new light look
+    val Block = Color(0xFFFFFFFF)
+    val Gap = Color(0xFFE1E9F4)
+    val Search = Color(0xFFEDF2F9)
+    val Ink = Color(0xFF142033)
+    val Soft = Color(0xFF52627A)
     val Mute = Color(0xFF9AA0AA)
     val Get = Color(0xFF188038)
     // v0.1.395 (sample E129): "You will give" in the blue of New customer, not red
@@ -1488,9 +1490,9 @@ private fun HomePageLight(
                     }
                 }
                 // Totals: one block, two halves
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KL.Gap)) {
+                Row(Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(KL.Block).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                     LightTotal(t("You will get", "মোট পাবো"), receive, KL.Get, Modifier.weight(1f))
-                    Spacer(Modifier.width(2.dp))
+                    Box(Modifier.padding(vertical = 12.dp).width(1.dp).then(Modifier.fillMaxHeight()).background(KL.Gap))
                     LightTotal(t("You will give", "মোট দেবো"), give, KL.Give, Modifier.weight(1f))
                 }
                 val net = receive - give
@@ -1530,8 +1532,8 @@ private fun HomePageLight(
                 } else {
                     // Filters on the head of the list block, the sort button at their end
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                            .background(KL.Block).padding(start = 6.dp, end = 4.dp),
+                        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp))
+                            .background(KL.Search).padding(start = 6.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LightTab(t("All", "সব"), KhataInsights.count(summaries, KhataTab.ALL), tab == KhataTab.ALL) { tab = KhataTab.ALL }
@@ -1550,7 +1552,7 @@ private fun HomePageLight(
                     }
                     Spacer(Modifier.height(2.dp))
                     PullToRefresh(Modifier.fillMaxSize()) {
-                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 2.dp, end = 2.dp, top = 8.dp, bottom = 96.dp)) {
                             if (shown.isEmpty()) item {
                                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(KL.Block).padding(16.dp)) {
                                     BasicText(t("No customer matches.", "মেলে এমন কাস্টমার নেই।"), style = label(14, KL.Soft))
@@ -1660,7 +1662,7 @@ private fun LightTotal(title: String, amount: BigDecimal, color: Color, modifier
             BasicText(title, style = label(12, KL.Soft))
         }
         Spacer(Modifier.height(5.dp))
-        BasicText(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = label(if (text.length > 12) 17 else 19, color, FontWeight.Medium))
+        BasicText(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = TextStyle(color = color, fontSize = (if (text.length > 12) 19 else 23).sp, fontWeight = FontWeight.SemiBold, fontFamily = BarlowFamily))
     }
 }
 
@@ -1685,9 +1687,10 @@ private fun LightCustomerRow(s: KhataStat, last: Boolean, selectMode: Boolean, m
         s.balance.signum() < 0 -> t("You will give", "দেবো")
         else -> t("Settled", "মিটে গেছে")
     }
-    val shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = if (last) 18.dp else 4.dp, bottomEnd = if (last) 18.dp else 4.dp)
+    // v0.1.404 (sample E161): each customer is a white card with the soft shadow
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (marked) KL.BlueSoft else KL.Block)
+        Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(if (marked) KL.BlueSoft else KL.Block)
             .combinedClickable(onClick = onClick, onLongClick = onLongPress).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1699,7 +1702,7 @@ private fun LightCustomerRow(s: KhataStat, last: Boolean, selectMode: Boolean, m
             KhataInsights.badge(s, today)?.let { b -> Spacer(Modifier.height(3.dp)); StatusBadge(b) }
         }
         Column(horizontalAlignment = Alignment.End) {
-            BasicText(UiSettings.currency + " " + moneyShort(s.balance.abs()), maxLines = 1, softWrap = false, style = label(15, color, FontWeight.Medium))
+            BasicText(UiSettings.currency + " " + moneyShort(s.balance.abs()), maxLines = 1, softWrap = false, style = TextStyle(color = color, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = BarlowFamily))
             BasicText(tag, style = label(11, KL.Soft))
         }
         if (selectMode) Box(

@@ -81,7 +81,7 @@ private fun fkStat(label: String): SciKey = statKey(label)
 /** The 13 rows of the keyboard. Colour letters: b trig, g hyperbolic, t powers, v logs, r counting, o constants and variables, m angles and complex, s statistics, c SI letters, p functions and solver. */
 // v0.1.374: keys sorted into groups (sample E45): trigonometry and powers (rows 1-3), logs and number tools (4-5), memory,
 // functions, solve and complex numbers (6-7), statistics (8), constants with Norm, Sci and backspace (9-13)
-private fun buildFullRows(): List<List<FullKey?>> = listOf(
+internal fun buildFullRows(): List<List<FullKey?>> = listOf(
     listOf(fkDual(fkP("sin"), 'b'), fkDual(fkP("cos"), 'b'), fkDual(fkP("tan"), 'b'), fkDual(fkP("sec"), 'b'), fkDual(fkP("csc"), 'b'), fkDual(fkP("cot"), 'b')),
     listOf(fkDual(fkP("sinh"), 'g'), fkDual(fkP("cosh"), 'g'), fkDual(fkP("tanh"), 'g'), fkPair(fkP("π"), fkP("e"), 'o'), fkPair(fkP("Ans"), fkP("PreAns"), 'o'), fkPair(fkP("°"), fkP("′"), 'm')),
     listOf(fkPair(fkP("DMS"), fkP("″"), 'm'), fkDual(fkP("Pol r"), 'm'), fkDual(fkP("Rec x"), 'm'), fkDual(fkP("√"), 't'), fkPair(fkP("x²"), fkP("x³"), 't'), fkDual(fkP("xʸ"), 't')),
@@ -183,7 +183,7 @@ private val ArrowRightIcon = listOf("M4 12h16", "M14 6l6 6-6 6")
 private val ArrowLeftIcon = listOf("M20 12H4", "M10 6l-6 6 6 6")
 
 /** What one press does: runs [key] (its main or its second function). A long press shows the note of the key. */
-private fun pressFull(context: android.content.Context, state: CalcState, key: SciKey, long: Boolean, onAction: (CalcAction) -> Unit, onTool: (String) -> Unit) {
+internal fun pressFull(context: android.content.Context, state: CalcState, key: SciKey, long: Boolean, onAction: (CalcAction) -> Unit, onTool: (String) -> Unit) {
     pressSciKey(context, state, key, long, false, onAction, onTool) { }
     if (!long && key.action == CalcAction.ToggleMixed) {
         Toast.makeText(context, if (state.mixed) t("Fractions: d/c", "ভগ্নাংশ: d/c") else t("Fractions: a b/c", "ভগ্নাংশ: a b/c"), Toast.LENGTH_SHORT).show()

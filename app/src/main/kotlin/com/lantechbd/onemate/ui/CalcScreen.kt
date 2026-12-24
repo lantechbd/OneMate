@@ -477,7 +477,18 @@ fun CalcContent(
             .windowInsetsPadding(WindowInsets.systemBars)
             .onGloballyPositioned { rootOrigin = it.positionInRoot() },
     ) {
-        Column(
+        // v0.1.404 (samples E161, E161-S): in the light look the Basic, Scientific, full Scientific and Convert pages are the new pages
+        val fluxTop: @Composable (@Composable (() -> Unit)?) -> Unit = { right ->
+            FluxTopBar(onHistory = onHistory, onKhata = onKhata, onCamera = { nav.go(tool = "scan") }, onAccount = onAccount, onMore = { nav.go(modes = true) }, right = right)
+        }
+        if (WhiteLook.on && !landscape) {
+            when {
+                UiSettings.sci && SciUi.full -> FluxSciFullPage(state, keyAction, openTool, onNormal = { SciUi.full = false }, top = { right -> fluxTop(right) })
+                UiSettings.sci -> FluxCalcPage(state, keyAction, true, goPage, onFull = { SciUi.full = true }, onMemory = { showMemory = true }, top = { fluxTop(null) })
+                ConvUi.active -> FluxConvertPage(keyAction, top = { fluxTop(null) })
+                else -> FluxCalcPage(state, keyAction, false, goPage, onFull = { SciUi.full = true }, onMemory = { showMemory = true }, top = { fluxTop(null) })
+            }
+        } else Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = if (landscape) 8.dp else if (fluxBar && toolOpen == null) FluxBar.room else 16.dp),
@@ -823,7 +834,10 @@ fun CalcContent(
         Column(Modifier.fillMaxSize()) {
             // The camera in full screen hides this row (the way back is on the camera itself)
             // v0.1.279.8.1: zIndex keeps the row above the zoomed page that is drawn after it
-            if (!(toolOpen == "measure" && ArFull.on) && !BoardFull.on) Box(Modifier.zIndex(1f).padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
+            // v0.1.404 (E161): the three full pages carry the new top bar in the light look
+            if (WhiteLook.on && toolOpen in listOf("elechome", "elcnboard", "cnchome") && !BoardFull.on) Box(Modifier.zIndex(1f).onSizeChanged { ToolChrome.topPx = it.height }) {
+                FluxTopBar(onHistory = { onHistory() }, onKhata = { onKhata() }, onCamera = { nav.go(tool = "scan") }, onAccount = { onAccount() }, onMore = { nav.go(modes = true) })
+            } else if (!(toolOpen == "measure" && ArFull.on) && !BoardFull.on) Box(Modifier.zIndex(1f).padding(start = 16.dp, end = 16.dp).onSizeChanged { ToolChrome.topPx = it.height }) {
                 TopRow(user = user, photo = photo, onModes = { nav.go(modes = true) }, onKhata = { onKhata() }, onHistory = { onHistory() }, onAccount = { onAccount() }, onScan = { nav.go(tool = "scan") }, onMeasure = { nav.go(tool = "measure") }, onHome = goHome)
             }
             PictureHost(Modifier.weight(1f).fillMaxWidth(), toolOpen) {
