@@ -106,7 +106,8 @@ private fun DevLabel(text: String) {
 @Composable
 private fun DevMark(size: Dp) {
     val shape = RoundedCornerShape(size / 4)
-    Box(Modifier.size(size).clip(shape).background(Color(0xFF0A0A0A)), contentAlignment = Alignment.Center) {
+    // v0.1.399 (sample E151-C): the white app icon, with a thin light edge so it does not melt into a white page
+    Box(Modifier.size(size).clip(shape).background(Color.White).border(1.dp, Color(0xFFE4E6EA), shape), contentAlignment = Alignment.Center) {
         Image(painter = painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(size * 1.6f))
     }
 }

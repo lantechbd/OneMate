@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0A0A0A</color>
+    <!-- v0.1.399 (sample E151-C): white icon background; the black one is kept below -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background_black">#0A0A0A</color>
 </resources>
