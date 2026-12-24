@@ -512,7 +512,62 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     SideEffect { onTotals(LiveVals(volt, amp, used, if (amp > 0.0) volt / amp else 0.0)) }
     val bars = listOf(Color(0xFF2F6FE0), Color(0xFF0E9E94), Color(0xFF1E9E58), Color(0xFF6E9A12), Color(0xFFB78A1E), Color(0xFFC03FB6), Color(0xFFE8641B), Color(0xFF6D45D1))
 
-    ElecCard {
+    // v0.1.400 (sample E152): the light look: summary on top, a clean list, a sheet to change a row, the settings behind the gear
+    var showSettings by remember { mutableStateOf(false) }
+    var editIndex by remember { mutableStateOf(-1) }
+    if (WhiteLook.on) {
+        val ruleName = listOf("USA (NEC)", "UK", t("Australia", "অস্ট্রেলিয়া"), t("Own %", "নিজের %"))[method.coerceIn(0, 3)]
+        val breakerText = when {
+            volt <= 0.0 || amp <= 0.0 -> "–"
+            mainSize == null -> "> " + elecFmt(Electrical.BREAKER_SIZES.last(), 0) + " A"
+            else -> elecFmt(mainSize, 0) + " A"
+        }
+        HouseSummaryCard(
+            used, connected, ruleName, watts, rows.map { it.name }, bars,
+            if (volt > 0.0) elecFmt(amp, 1) + " A" else "–", breakerText, elecFmt(units, 0) + " kWh", billText,
+            showSettings, { showSettings = !showSettings },
+        )
+        HouseListCard(
+            rows.toList(), watts, biggest, bars,
+            onOpen = { editIndex = it },
+            onAdd = { item ->
+                rows.add(item)
+                ElecHomeStore.save(context, rows.toList())
+                editIndex = rows.size - 1
+            },
+            onSample = {
+                rows.clear()
+                rows.addAll(ElecHomeStore.defaults())
+                ElecHomeStore.save(context, rows.toList())
+            },
+        )
+        val open = editIndex
+        if (open in rows.indices) {
+            HouseEditSheet(
+                rows[open], bars[open % bars.size], kindOrder, kindNames, acTons, acPerTon, acClass, acClassNames,
+                onAcClass = { c ->
+                    // The rows that sit exactly on a ton keep their ton when the kind changes
+                    val old = acClass
+                    acClass = c
+                    for (j in rows.indices) {
+                        val row = rows[j]
+                        if (row.kind != 4) continue
+                        val ton = acTons.firstOrNull { Math.abs(elecNum(row.watts) - it * acPerTon[old]) < 1.0 } ?: continue
+                        change(j, row.copy(watts = elecFmt(ton * acPerTon[c], 0).replace(",", "")))
+                    }
+                },
+                onChange = { change(open, it) },
+                onDelete = {
+                    rows.removeAt(open)
+                    ElecHomeStore.save(context, rows.toList())
+                    editIndex = -1
+                },
+                onClose = { editIndex = -1 },
+            )
+        }
+    }
+
+    if (!WhiteLook.on) ElecCard {
         ElecCardTitle(t("House load", "বাসার লোড"), t("type in any box", "যেকোনো ঘরে লিখুন"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Appliance", "যন্ত্র"), modifier = Modifier.weight(1f), style = label(9, GColors.TextSecondary, FontWeight.Bold))
@@ -610,8 +665,13 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         }
     }
 
-    ElecCard {
-        ElecCardTitle(t("What this house needs", "এই বাসার যা লাগবে"), t("first estimate", "প্রাথমিক হিসাব"))
+    if (!WhiteLook.on || showSettings) ElecCard {
+        if (WhiteLook.on) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("House settings", "বাসার সেটিং"), modifier = Modifier.weight(1f), style = label(15, GColors.TextPrimary, FontWeight.Bold))
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(WhiteLook.EqSoft).clickable { showSettings = false }, contentAlignment = Alignment.Center) {
+                SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, WhiteLook.BlueDeep, 2.2f)
+            }
+        } else ElecCardTitle(t("What this house needs", "এই বাসার যা লাগবে"), t("first estimate", "প্রাথমিক হিসাব"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Supply (V)", "সাপ্লাই (V)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
             ElecField(voltText, { voltText = it.take(5) }, Modifier.width(64.dp))
@@ -647,6 +707,8 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             t("These are short summaries from the web, not the text of the codes. Check your local code (in Bangladesh: BNBC) and ask a licensed electrician.", "এগুলো ওয়েব থেকে নেওয়া সংক্ষিপ্ত সারাংশ, কোডের মূল লেখা নয়। স্থানীয় কোড (বাংলাদেশে BNBC) দেখুন ও লাইসেন্সধারী ইলেকট্রিশিয়ানকে জিজ্ঞাসা করুন।"),
             style = label(11, GColors.TextSecondary),
         )
+        // v0.1.400: in the light look these numbers stand in the summary card on top
+        if (!WhiteLook.on) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ElecStat(t("CONNECTED", "সংযুক্ত"), elecFmt(connected, 0) + " W", GColors.TextPrimary)
             ElecStat(t("MAX DEMAND", "সর্বোচ্চ চাহিদা"), elecFmt(used / 1000.0) + " kW", GColors.AmberText)
@@ -662,6 +724,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             }, ElecBlueSoft)
             ElecStat(t("UNITS / MONTH", "ইউনিট / মাস"), elecFmt(units, 0) + " kWh", GColors.TextPrimary)
             ElecStat(t("BILL / MONTH", "বিল / মাস"), billText, GColors.AmberText)
+        }
         }
         // v0.1.349: one price for every unit, or a price for each block of units (slabs)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -965,4 +1028,296 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
         }
     }
     PageExportLayer(exportPage, "OneMate Electrical")
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.400 (sample E152): the light look of the House load. A summary card on top (max demand, a bar of the load of
+// each appliance, four tiles), the appliances as a clean list, quick add chips, and a bottom sheet to change one row.
+// The demand rule, the supply and the bill settings open behind the gear. The dark look keeps the old cards.
+// ---------------------------------------------------------------------------------------------------------------------
+
+private val HouseInk = Color(0xFF22252B)
+private val HouseGrey = Color(0xFF6B7079)
+private val HouseTile = Color(0xFFF3F5F8)
+private val HouseCard = Color(0xFFFFFFFE)
+private val HouseTrack = Color(0xFFEEF0F3)
+private val HouseRed = Color(0xFFD93025)
+private val HouseRedSoft = Color(0xFFFDECEA)
+
+/** The icon of an appliance: by its type, or by a word of its name for the "other" type. */
+private fun houseIcon(item: LoadItem): List<String> {
+    val n = item.name.lowercase(Locale.ROOT)
+    fun has(vararg w: String) = w.any { it in n }
+    return when {
+        item.kind == 1 || has("light", "lamp", "লাইট", "বাতি") ->
+            listOf("M9 18h6", "M10 21h4", "M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z")
+        item.kind == 4 || has("air con", "এসি", "heater", "হিটার") ->
+            listOf("M12 3v18", "M4.2 7.5l15.6 9", "M4.2 16.5l15.6-9", "M9 4.5l3 2 3-2", "M9 19.5l3-2 3 2")
+        has("fan", "ফ্যান") -> listOf("M12 12m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0", "M12 10.4C11 7 11.5 3.5 14 3.5s2 4-.8 6.9", "M13.4 12.9c3.3 1 5.6 3.7 4.4 5.8s-4.6-.3-5.4-4.2", "M10.6 12.7c-2.4 2.5-5.7 3.6-6.9 1.5s2.5-3.9 6.4-3")
+        has("fridge", "ফ্রিজ") -> listOf("M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M6 10h12", "M9 6v2", "M9 13v3")
+        has("tv", "টিভি") -> listOf("M3 6h18v11H3z", "M8 21h8", "M12 17v4")
+        item.kind == 6 || has("pump", "পাম্প", "motor", "মোটর") ->
+            listOf("M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0", "M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0", "M12 5v3", "M12 16v3")
+        item.kind == 3 || has("iron", "আয়রন", "cook", "রান্না", "oven", "ওভেন") -> listOf("M4 17h16l-2-7a3 3 0 0 0-3-2H8", "M4 17l2-6h4", "M8 20h10")
+        item.kind == 5 -> listOf("M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z")
+        else -> listOf("M8 3v5", "M16 3v5", "M6 8h12v3a6 6 0 0 1-12 0z", "M12 17v4")
+    }
+}
+
+/** The summary card: max demand, the bar of each appliance, and four tiles. [onGear] opens the settings. */
+@Composable
+private fun HouseSummaryCard(
+    used: Double, connected: Double, ruleName: String, watts: List<Double>, names: List<String>, colors: List<Color>,
+    current: String, breaker: String, units: String, bill: String, gearOn: Boolean, onGear: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(HouseCard).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                BasicText(t("MAX DEMAND", "সর্বোচ্চ চাহিদা"), style = label(10, HouseGrey, FontWeight.SemiBold).copy(letterSpacing = 0.8.sp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    BasicText(elecFmt(used / 1000.0), style = label(32, HouseInk, FontWeight.Bold))
+                    BasicText(" kW", modifier = Modifier.padding(bottom = 5.dp), style = label(16, HouseGrey, FontWeight.SemiBold))
+                }
+                BasicText(
+                    t("of ", "মোট ") + elecFmt(connected / 1000.0) + t(" kW connected · ", " kW সংযুক্তের · ") + ruleName,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, HouseGrey),
+                )
+            }
+            Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(if (gearOn) WhiteLook.BlueDeep else WhiteLook.EqSoft).clickable(onClick = onGear),
+                contentAlignment = Alignment.Center,
+            ) {
+                SvgIcon(
+                    listOf("M12 9a3 3 0 1 0 0.01 0", "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"),
+                    19.dp, if (gearOn) Color.White else WhiteLook.BlueDeep, 1.6f,
+                )
+            }
+        }
+        // The load of each appliance as one bar, in the colour of its row
+        if (connected > 0.0) {
+            Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                watts.forEachIndexed { i, w -> if (w > 0.0) Box(Modifier.weight(w.toFloat()).height(8.dp).background(colors[i % colors.size])) }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                watts.forEachIndexed { i, w ->
+                    if (w > 0.0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp)).background(colors[i % colors.size]))
+                        BasicText(names[i].ifBlank { "–" } + " " + elecFmt(w / connected * 100.0, 0) + "%", maxLines = 1, style = label(10, HouseGrey))
+                    }
+                }
+            }
+        }
+        @Composable
+        fun RowScope.Tile(name: String, value: String) = Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(HouseTile).padding(horizontal = 11.dp, vertical = 8.dp),
+        ) {
+            BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(11, HouseGrey))
+            BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(16, HouseInk, FontWeight.Bold))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(t("Main current", "মেইন কারেন্ট"), current)
+            Tile(t("Main breaker", "মেইন ব্রেকার"), breaker)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(t("Units / month", "ইউনিট / মাস"), units)
+            Tile(t("Bill / month", "বিল / মাস"), bill)
+        }
+    }
+}
+
+/** The list of appliances; a tap on a row calls [onOpen]. Quick add chips and the sample list under it. */
+@Composable
+private fun HouseListCard(
+    rows: List<LoadItem>, watts: List<Double>, biggest: Double, colors: List<Color>,
+    onOpen: (Int) -> Unit, onAdd: (LoadItem) -> Unit, onSample: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(HouseCard).padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Appliances · ", "যন্ত্র · ") + rows.size, modifier = Modifier.weight(1f), style = label(15, HouseInk, FontWeight.Bold))
+            BasicText(t("Sample list", "নমুনা তালিকা"), modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSample).padding(6.dp), style = label(12, WhiteLook.BlueDeep, FontWeight.SemiBold))
+        }
+        rows.forEachIndexed { i, item ->
+            val c = colors[i % colors.size]
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(i) }.padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
+            ) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                    SvgIcon(houseIcon(item), 20.dp, c, 1.7f)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BasicText(item.name.ifBlank { t("No name", "নাম নেই") }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(14, HouseInk, FontWeight.SemiBold))
+                    BasicText(
+                        elecFmt(elecNum(item.count)) + " × " + elecFmt(elecNum(item.watts)) + " W · " + elecFmt(elecNum(item.hours)) + t(" h/day", " ঘ/দিন"),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(11, HouseGrey),
+                    )
+                    Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(HouseTrack)) {
+                        val f = (watts[i] / biggest).toFloat().coerceIn(0f, 1f)
+                        if (f > 0f) Box(Modifier.fillMaxWidth(f).height(4.dp).background(c))
+                    }
+                }
+                BasicText(elecFmt(watts[i], 0) + " W", maxLines = 1, style = label(14, HouseInk, FontWeight.Bold))
+                SvgIcon(listOf("M9 6l6 6-6 6"), 16.dp, Color(0xFFB0B4BC), 2f)
+            }
+        }
+        BasicText(t("QUICK ADD", "দ্রুত যোগ"), modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp), style = label(10, HouseGrey, FontWeight.SemiBold).copy(letterSpacing = 0.8.sp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                LoadItem(t("Light", "লাইট"), "1", "12", "6", 1),
+                LoadItem(t("Fan", "ফ্যান"), "1", "75", "10"),
+                LoadItem(t("AC", "এসি"), "1", "1200", "6", 4),
+                LoadItem(t("Fridge", "ফ্রিজ"), "1", "150", "10"),
+                LoadItem(t("Other", "অন্যান্য"), "1", "", "1"),
+            ).forEach { item ->
+                Row(
+                    Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(WhiteLook.EqSoft).clickable { onAdd(item) }.padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    SvgIcon(listOf("M12 5v14", "M5 12h14"), 14.dp, WhiteLook.BlueDeep, 2.2f)
+                    BasicText(item.name, maxLines = 1, style = label(13, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                }
+            }
+        }
+    }
+}
+
+/** A row of the edit sheet: a name, a − button, the value (typed with the phone keyboard), a + button. */
+@Composable
+private fun HouseStepRow(name: String, unit: String, value: String, onChange: (String) -> Unit, step: (Double, Boolean) -> Double) {
+    val current = rememberUpdatedState(value)
+    val apply = rememberUpdatedState(onChange)
+    val rule = rememberUpdatedState(step)
+    val scope = rememberCoroutineScope()
+    fun bump(up: Boolean) { apply.value(elecFmt(rule.value(elecNum(current.value), up))) }
+    @Composable
+    fun Btn(up: Boolean) = Box(
+        Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(WhiteLook.EqSoft).pointerInput(up) {
+            detectTapGestures(onPress = {
+                bump(up)
+                val job = scope.launch { delay(400); while (true) { bump(up); delay(90) } }
+                tryAwaitRelease()
+                job.cancel()
+            })
+        },
+        contentAlignment = Alignment.Center,
+    ) { SvgIcon(if (up) listOf("M12 5v14", "M5 12h14") else listOf("M5 12h14"), 16.dp, WhiteLook.BlueDeep, 2.2f) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(name, modifier = Modifier.weight(1f), style = label(14, HouseInk, FontWeight.Medium))
+        Btn(false)
+        BasicTextField(
+            value = value, onValueChange = onChange, singleLine = true,
+            textStyle = TextStyle(color = HouseInk, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            cursorBrush = SolidColor(WhiteLook.BlueDeep),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.width(92.dp),
+            decorationBox = { inner ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { inner() }
+                    if (unit.isNotEmpty()) BasicText(unit, style = label(10, HouseGrey))
+                }
+            },
+        )
+        Btn(true)
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFF0F1F3)))
+}
+
+/** A chip of the edit sheet. */
+@Composable
+private fun HouseChip(text: String, chosen: Boolean, onClick: () -> Unit) = Box(
+    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) WhiteLook.EqSoft else HouseTile).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
+) { BasicText(text, maxLines = 1, style = label(12, if (chosen) WhiteLook.BlueDeep else HouseInk, FontWeight.SemiBold)) }
+
+/** The bottom sheet that changes one appliance. */
+@Composable
+private fun HouseEditSheet(
+    item: LoadItem, color: Color, kindOrder: List<Int>, kindNames: List<String>,
+    acTons: List<Double>, acPerTon: List<Double>, acClass: Int, acClassNames: List<String>, onAcClass: (Int) -> Unit,
+    onChange: (LoadItem) -> Unit, onDelete: () -> Unit, onClose: () -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(HouseCard)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+                    .imePadding().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
+            ) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFD5D8DD)))
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        SvgIcon(houseIcon(item), 21.dp, color, 1.8f)
+                    }
+                    BasicTextField(
+                        value = item.name, onValueChange = { onChange(item.copy(name = it.take(40))) }, singleLine = true,
+                        textStyle = TextStyle(color = HouseInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                        cursorBrush = SolidColor(WhiteLook.BlueDeep),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            Column {
+                                Box { if (item.name.isEmpty()) BasicText(t("Name", "নাম"), style = label(16, HouseGrey)); inner() }
+                                BasicText(t("tap the name to rename", "নাম বদলাতে নামে চাপুন"), style = label(11, HouseGrey))
+                            }
+                        },
+                    )
+                    BasicText(elecFmt(elecNum(item.count) * elecNum(item.watts), 0) + " W", style = label(16, HouseInk, FontWeight.Bold))
+                }
+                Spacer(Modifier.height(6.dp))
+                HouseStepRow(t("How many", "কয়টি"), "", item.count, { onChange(item.copy(count = it.take(4))) }) { v, up -> if (up) v + 1.0 else (v - 1.0).coerceAtLeast(0.0) }
+                HouseStepRow(t("Power", "পাওয়ার"), "W", item.watts, { onChange(item.copy(watts = it.take(6))) }) { v, up ->
+                    if (up) v + (if (v >= 500.0) 50.0 else 10.0) else (v - (if (v > 500.0) 50.0 else 10.0)).coerceAtLeast(0.0)
+                }
+                HouseStepRow(t("Hours a day", "দিনে ঘণ্টা"), "h", item.hours, { onChange(item.copy(hours = it.take(4))) }) { v, up -> if (up) (v + 0.5).coerceAtMost(24.0) else (v - 0.5).coerceAtLeast(0.0) }
+                Spacer(Modifier.height(12.dp))
+                BasicText(t("TYPE", "ধরন"), style = label(10, HouseGrey, FontWeight.SemiBold).copy(letterSpacing = 0.8.sp))
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    kindOrder.forEach { k -> HouseChip(kindNames[k], item.kind == k) { onChange(item.copy(kind = k)) } }
+                }
+                if (item.kind == 4) {
+                    Spacer(Modifier.height(12.dp))
+                    BasicText(t("AC SIZE (TON)", "এসির মাপ (টন)"), style = label(10, HouseGrey, FontWeight.SemiBold).copy(letterSpacing = 0.8.sp))
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        acTons.forEach { ton ->
+                            val chosen = Math.abs(elecNum(item.watts) - ton * acPerTon[acClass]) < 1.0
+                            HouseChip(if (ton == Math.floor(ton)) ton.toInt().toString() else ton.toString(), chosen) {
+                                onChange(item.copy(watts = elecFmt(ton * acPerTon[acClass], 0).replace(",", "")))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        acClassNames.forEachIndexed { c, name -> HouseChip(name + " · " + elecFmt(acPerTon[c], 0) + " W", acClass == c) { onAcClass(c) } }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    BasicText(
+                        t("1 ton = 12,000 BTU/h of cooling. The watts per ton are typical estimates; the power on the nameplate of your AC is better.", "১ টন = ১২,০০০ BTU/h ঠান্ডা করার ক্ষমতা। টন প্রতি ওয়াট সাধারণ আন্দাজ; এসির গায়ে লেখা পাওয়ার থাকলে সেটাই ভালো।"),
+                        style = label(11, HouseGrey),
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(HouseRedSoft).clickable(onClick = onDelete), contentAlignment = Alignment.Center) {
+                        BasicText(t("Delete", "মুছুন"), style = label(15, HouseRed, FontWeight.SemiBold))
+                    }
+                    Box(Modifier.weight(1f).height(46.dp).whiteSoft(RoundedCornerShape(23.dp)).clip(RoundedCornerShape(23.dp)).background(WhiteLook.EqSoft).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                        BasicText(t("Done", "ঠিক আছে"), style = label(15, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                    }
+                }
+            }
+        }
+    }
 }

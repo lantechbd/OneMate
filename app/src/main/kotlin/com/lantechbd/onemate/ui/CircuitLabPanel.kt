@@ -465,7 +465,9 @@ internal fun LabPanel(own: LabOwn, edit: LabEdit, imported: LabImport? = null, o
             edit.text = ""
             edit.key = if (key == "lamp") "lampV" else key
         })
-        LabBlock(key, names[key] ?: key, shown(key), key == own.key || typing, if (key == "lamp") lampGlow else 0f, tap, m)
+        // v0.1.400: the light look has bigger blocks (sample E153-B)
+        if (WhiteLook.on) LabBlockLight(key, names[key] ?: key, shown(key), key == own.key || typing, if (key == "lamp") lampGlow else 0f, tap, m)
+        else LabBlock(key, names[key] ?: key, shown(key), key == own.key || typing, if (key == "lamp") lampGlow else 0f, tap, m)
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val note = if (own.absent) t(
@@ -475,9 +477,25 @@ internal fun LabPanel(own: LabOwn, edit: LabEdit, imported: LabImport? = null, o
             "The value of this page sits in the circuit. Tap another block to type its value.",
             "এই পেজের মান সার্কিটে বসেছে। অন্য ব্লকে চাপলে তার মান লিখতে পারবেন।",
         ) else t("Tap a block to type its value.", "ব্লকে চাপলে তার মান লিখতে পারবেন।")
-        BasicText(note, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
-        LabLegend()
-        Column(Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        // v0.1.400 (sample E153-B): in the light look the result card stands on top and the circuit is 3 x 3 big blocks
+        if (WhiteLook.on) {
+            if (out != null) {
+                val over = out.lampVolts > lampV * 1.05
+                val dim = out.lampVolts < lampV * 0.8
+                val lampOk = out.lampWatts <= lampW * 1.05
+                LabResultLight(
+                    fm(out.lampVolts), if (over) t("above the lamp", "বাতির সীমার উপরে") else if (dim) t("dim", "ম্লান") else t("good", "ঠিক"),
+                    if (over) LabBad else if (dim) LabWarn else LabOk,
+                    fm(out.amps) + " A", fm(out.lampWatts) + " W", fm(out.lampWatts / lampW * 100.0) + "%", if (!lampOk) LabBad else if (out.lampWatts > lampW * 0.8) LabWarn else LabOk,
+                    fm(out.rippleVolts) + " V",
+                )
+            }
+            BasicText(note, style = TextStyle(color = LabGrey, fontSize = 12.sp, fontFamily = InterFamily))
+            LabCircuitLight(phase, block)
+        }
+        if (!WhiteLook.on) BasicText(note, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+        if (!WhiteLook.on) LabLegend()
+        if (!WhiteLook.on) Column(Modifier.fillMaxWidth().toolCardShadow(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 listOf("ac", "fuse", "xf", "br", "cap").forEachIndexed { n, key ->
                     // The wire before the capacitor comes after the bridge, so it is DC
@@ -518,7 +536,7 @@ internal fun LabPanel(own: LabOwn, edit: LabEdit, imported: LabImport? = null, o
         } else {
             val over = out.lampVolts > lampV * 1.05
             val dim = out.lampVolts < lampV * 0.8
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!WhiteLook.on) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatBox(t("OUTPUT", "আউটপুট"), fm(out.lampVolts) + " V", if (over) t("above the lamp", "বাতির সীমার উপরে") else if (dim) t("dim", "ম্লান") else t("good", "ঠিক"), !over, Modifier.weight(1f))
                 StatBox(t("CURRENT", "কারেন্ট"), fm(out.amps) + " A", "", true, Modifier.weight(1f))
                 StatBox(t("LAMP", "বাতি"), fm(out.lampWatts) + " W", fm(out.lampWatts / lampW * 100.0) + "%", out.lampWatts <= lampW * 1.05, Modifier.weight(1f))
@@ -527,7 +545,8 @@ internal fun LabPanel(own: LabOwn, edit: LabEdit, imported: LabImport? = null, o
                 t("Fuse", "ফিউজ"), t("Transformer", "ট্রান্সফর্মার"), t("Bridge", "ব্রিজ"), t("Capacitor", "ক্যাপাসিটর"),
                 t("Inductor", "ইন্ডাক্টর"), t("Resistor", "রেজিস্টর"), t("Relay contact", "রিলে কন্টাক্ট"), t("Lamp", "বাতি"),
             )
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (WhiteLook.on) LabLoadsLight(loadNames, out.loads)
+            else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 BasicText(t("LOAD OF EACH PART (of its rating)", "প্রতিটি অংশের লোড (রেটিংয়ের)"), style = TextStyle(color = GColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
                 out.loads.forEachIndexed { n, load ->
                     val color = if (load > 1.0) GColors.Give else if (load > 0.8) GColors.Amber else GColors.Receive
@@ -571,5 +590,154 @@ internal fun labOwnFor(panel: String, v: List<Double>, resOhms: Double): LabOwn 
         "comp:prot" -> LabOwn("fuse", Double.NaN)
         "comp:relay" -> LabOwn("relay", Double.NaN)
         else -> LabOwn("", Double.NaN, true)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.400 (sample E153-B): the light look of the Circuit Lab. The result card on top, the circuit as 3 x 3 big blocks
+// with thicker wires, and the load of each part in its own card. The dark look keeps the old panel.
+// ---------------------------------------------------------------------------------------------------------------------
+
+private val LabInk = Color(0xFF22252B)
+private val LabGrey = Color(0xFF6B7079)
+private val LabTile = Color(0xFFF3F5F8)
+private val LabCard = Color(0xFFFFFFFE)
+private val LabTrack = Color(0xFFEEF0F3)
+private val LabOk = Color(0xFF1E8E3E)
+private val LabWarn = Color(0xFFC77700)
+private val LabBad = Color(0xFFD93025)
+private val LabLampInk = Color(0xFFE8A100)
+// Wire colours of the light look: L red, N blue, DC + orange, DC − dark grey
+private val LabLightL = Color(0xFFD93025)
+private val LabLightN = Color(0xFF1A73E8)
+private val LabLightP = Color(0xFFE8641B)
+private val LabLightM = Color(0xFF3A3F47)
+
+/** The result card: the output at the lamp, its state, and the current, lamp and ripple tiles. */
+@Composable
+private fun LabResultLight(volts: String, state: String, stateColor: Color, current: String, lamp: String, lampPct: String, lampColor: Color, ripple: String) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(LabCard).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(t("OUTPUT AT THE LAMP", "বাতিতে আউটপুট"), style = TextStyle(color = LabGrey, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    BasicText(volts, style = TextStyle(color = LabInk, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                    BasicText(" V DC", modifier = Modifier.padding(bottom = 5.dp), style = TextStyle(color = LabGrey, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                }
+            }
+            if (state.isNotEmpty()) Row(
+                Modifier.clip(RoundedCornerShape(14.dp)).background(stateColor.copy(alpha = 0.12f)).padding(horizontal = 11.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp)).background(stateColor))
+                BasicText(state, maxLines = 1, style = TextStyle(color = stateColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Triple(t("Current", "কারেন্ট"), current, ""), Triple(t("Lamp", "বাতি"), lamp, lampPct), Triple(t("Ripple", "রিপল"), ripple, "")).forEach { (name, value, extra) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(LabTile).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    BasicText(name, maxLines = 1, style = TextStyle(color = LabGrey, fontSize = 11.sp, fontFamily = InterFamily))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        BasicText(value, maxLines = 1, style = TextStyle(color = LabInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        if (extra.isNotEmpty()) BasicText(" " + extra, maxLines = 1, modifier = Modifier.padding(bottom = 1.dp), style = TextStyle(color = lampColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One big block of the light circuit. */
+@Composable
+private fun LabBlockLight(kind: String, name: String, value: String, selected: Boolean, glow: Float, onClick: (() -> Unit)?, modifier: Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    val ink = if (kind == "lamp") LabLampInk else WhiteLook.BlueDeep
+    Column(
+        modifier.height(88.dp).then(if (selected) Modifier else Modifier.whiteSoft(shape)).clip(shape)
+            .background(if (selected) WhiteLook.EqSoft else LabCard)
+            .then(if (selected) Modifier.border(2.dp, WhiteLook.BlueDeep, shape) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.size(width = 40.dp, height = 28.dp)) { drawLabSymbol(kind, glow, ink, ink) }
+        BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp), style = TextStyle(color = LabGrey, fontSize = 11.sp, fontFamily = InterFamily))
+        BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = LabInk, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+    }
+}
+
+/** The two wires between two light blocks, with a dot of current that runs along the upper one. */
+@Composable
+private fun LabWireLight(phase: Float, dc: Boolean, modifier: Modifier) {
+    val top = if (dc) LabLightP else LabLightL
+    val bottom = if (dc) LabLightM else LabLightN
+    Canvas(modifier) {
+        val y1 = size.height * 0.44f
+        val y2 = size.height * 0.56f
+        val sw = 2.dp.toPx()
+        drawLine(top, Offset(0f, y1), Offset(size.width, y1), sw)
+        drawLine(bottom, Offset(0f, y2), Offset(size.width, y2), sw)
+        val x = size.width * phase
+        drawCircle(Color.White, 3.dp.toPx(), Offset(x, y1))
+        drawCircle(top, 3.dp.toPx(), Offset(x, y1), style = Stroke(1.2.dp.toPx()))
+    }
+}
+
+/** The two wires that go down at the right end from one row of blocks to the next. */
+@Composable
+private fun LabDropLight(dc: Boolean, modifier: Modifier) {
+    Canvas(modifier) {
+        val block = (size.width - 2f * 20.dp.toPx()) / 3f
+        val xa = size.width - block * 0.5f - 5.dp.toPx()
+        val xb = size.width - block * 0.5f + 5.dp.toPx()
+        val sw = 2.dp.toPx()
+        drawLine(if (dc) LabLightP else LabLightL, Offset(xa, 0f), Offset(xa, size.height), sw)
+        drawLine(if (dc) LabLightM else LabLightN, Offset(xb, 0f), Offset(xb, size.height), sw)
+    }
+}
+
+/** The light circuit: three rows of three blocks, and the key of the wire colours. */
+@Composable
+private fun LabCircuitLight(phase: Float, block: @Composable (String, Modifier) -> Unit) {
+    val rows = listOf(listOf("ac", "fuse", "xf"), listOf("br", "cap", "ind"), listOf("res", "relay", "lamp"))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFF0F2F6)).padding(horizontal = 10.dp, vertical = 12.dp)) {
+        rows.forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                row.forEachIndexed { n, key ->
+                    // Before the bridge the wires are mains (L and N); from the bridge on they are DC
+                    if (n > 0) LabWireLight(phase, r > 0, Modifier.width(20.dp).height(88.dp))
+                    block(key, Modifier.weight(1f))
+                }
+            }
+            if (r < 2) LabDropLight(r > 0, Modifier.fillMaxWidth().height(16.dp))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+            listOf(LabLightL to "L", LabLightN to "N", LabLightP to "DC +", LabLightM to "DC −").forEach { (c, name) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(c))
+                    BasicText(name, style = TextStyle(color = LabGrey, fontSize = 10.sp, fontFamily = InterFamily))
+                }
+            }
+        }
+    }
+}
+
+/** The load of each part, in its own card. */
+@Composable
+private fun LabLoadsLight(names: List<String>, loads: List<Double>) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(LabCard).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(t("LOAD OF EACH PART", "প্রতিটি অংশের লোড"), style = TextStyle(color = LabGrey, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
+        loads.forEachIndexed { n, load ->
+            val color = if (load > 1.0) LabBad else if (load > 0.8) LabWarn else LabOk
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText(names.getOrElse(n) { "" }, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp), style = TextStyle(color = LabInk, fontSize = 12.sp, fontFamily = InterFamily))
+                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(LabTrack)) {
+                    Box(Modifier.fillMaxWidth(load.toFloat().coerceIn(0.02f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(color))
+                }
+                BasicText(Math.round(load * 100.0).toString() + "%", maxLines = 1, modifier = Modifier.width(44.dp), style = TextStyle(color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily, textAlign = TextAlign.End))
+            }
+        }
     }
 }
