@@ -739,8 +739,8 @@ internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn
     val here = if (UiSettings.sci) 2 else if (ConvUi.active) 1 else 0
     val ids = listOf(0, 2, 1)
     val names = listOf(t("Basic", "বেসিক"), t("Convert", "কনভার্ট"), t("Scientific", "সায়েন্টিফিক"))
-    // v0.1.298: CNC stands to the right of Electronics
-    val modes = listOf("elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC")
+    // v0.1.398 (sample E142): only Basic, Scientific and Convert; Electrical, Electronics and CNC are reached from the four squares
+    val modes = emptyList<Pair<String, String>>()
     // Five words can be wider than a narrow screen (Bangla names are longer), so the row may be moved sideways
     Row(modifier.height(30.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         ids.forEach { id ->
@@ -762,7 +762,7 @@ internal fun ModeWords(modifier: Modifier, onMode: (String) -> Unit = {}, onTurn
             ) {
                 // v0.1.294: the word of the page that is open is amber (no background behind it)
                 // v0.1.362 (simple light look): only the open page word is black, the others stay grey
-                BasicText(name, style = TextStyle(color = if (WhiteLook.on) (if (id == here) WhiteLook.PageOpen else WhiteLook.PageOther) else if (id == here) GColors.Amber else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontWeight = if (WhiteLook.on && id == here) FontWeight.SemiBold else null, fontFamily = InterFamily), maxLines = 1)
+                BasicText(name, style = TextStyle(color = if (WhiteLook.on) (if (id == here) WhiteLook.PageWordOpen else WhiteLook.PageOther) else if (id == here) GColors.Amber else GColors.TabText.copy(alpha = 0.5f), fontSize = 11.sp, fontWeight = if (WhiteLook.on && id == here) FontWeight.SemiBold else null, fontFamily = InterFamily), maxLines = 1)
             }
         }
         modes.forEach { (key, name) ->

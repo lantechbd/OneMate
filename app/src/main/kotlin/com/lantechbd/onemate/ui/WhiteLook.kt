@@ -54,6 +54,10 @@ internal object WhiteLook {
     val ExpandLine = Color(0xFFC7CBD1)
     /** The word of the open page in the top row, and the other page words. */
     val PageOpen = Color(0xFF16181C)
+    /** v0.1.398 (sample E148-A): the word of the open page in the page-word row: a little less black. */
+    val PageWordOpen = Color(0xFF3A3F47)
+    /** v0.1.398 (sample E149-A): "Mate" in the logo and the four squares next to it: a lighter blue. */
+    val LogoBlue = Color(0xFF4D8DF7)
     val PageOther = Color(0xFF8A8F98)
     /** DEG / RAD / GRAD, INV, S-D and Expand boxes of the Scientific strip. */
     // v0.1.373: white (sample E40)

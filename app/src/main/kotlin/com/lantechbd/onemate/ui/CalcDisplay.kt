@@ -1320,7 +1320,7 @@ private fun MoreChip(modifier: Modifier, onClick: () -> Unit, onLongClick: () ->
             Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = onLongClick),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.offset(y = nudge.dp)) { if (WhiteLook.on) SvgIcon(HeaderIcons.Grid, 24.dp, WhiteLook.Accent, 1.6f) /* v0.1.379: one more size (sample E65) */ else SvgIcon(GridIcon, 24.dp, GColors.Amber, 1.7f) }
+            Box(Modifier.offset(y = nudge.dp)) { if (WhiteLook.on) SvgIcon(HeaderIcons.Grid, 24.dp, WhiteLook.LogoBlue, 1.2f) // v0.1.398 (sample E149-A): lighter blue, line 1.6 -> 1.2 /* v0.1.379: one more size (sample E65) */ else SvgIcon(GridIcon, 24.dp, GColors.Amber, 1.7f) }
         }
         if (tipAlpha > 0f) Box(
             Modifier.align(Alignment.BottomCenter).offset(y = 30.dp).wrapContentWidth(unbounded = true).graphicsLayer { alpha = tipAlpha }

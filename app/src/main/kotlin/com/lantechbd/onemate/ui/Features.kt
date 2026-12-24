@@ -28,8 +28,9 @@ internal object Features {
     /**
      * v0.1.365: the row of page words under the header of Basic, Scientific and Convert (Expand has none). Off: the pages
      * are reached with the four-squares key and the menu. Set to true to bring the row back.
+     * v0.1.398 (sample E142): back on, with only Basic, Scientific and Convert.
      */
-    const val pageWordsRow: Boolean = false
+    const val pageWordsRow: Boolean = true
 
     /**
      * v0.1.369: the word row above the result of the expanded Scientific keyboard (INV, DEG, RAD, GRAD, S-D and the amber

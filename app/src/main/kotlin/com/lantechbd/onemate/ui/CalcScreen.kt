@@ -1201,7 +1201,7 @@ private fun TopRow(
                 BasicText(
                     androidx.compose.ui.text.buildAnnotatedString {
                         withStyle(androidx.compose.ui.text.SpanStyle(color = GColors.TextPrimary)) { append("One") }
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = WhiteLook.Accent)) { append("Mate") }
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = if (WhiteLook.on) WhiteLook.LogoBlue else WhiteLook.Accent)) { append("Mate") }
                     },
                     maxLines = 1,
                     // The name keeps its size when a page has larger or smaller text
