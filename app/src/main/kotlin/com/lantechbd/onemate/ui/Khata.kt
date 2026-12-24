@@ -290,15 +290,29 @@ fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel =
             onOpen = { id -> showReports = false; open(id) },
         )
     } else if (current == null) {
-        HomePage(
-            summaries = summaries, pending = pending,
-            onBack = onBack, onOpen = ::open, onNew = { gate.require { showNewCustomer = true } },
-            onDelete = { deleteCustomer = it },
-            onBin = { showBin = true },
-            onDeleteMany = { deleteMany = it },
-            onReportMany = { list, full -> gate.require { askReport(list.map { it.id }, full) } },
-            onReports = { showReports = true },
-        )
+        // v0.1.403 (E161): in the light look the floating menu bar stands under the customer list
+        val flux = WhiteLook.on && androidx.compose.ui.platform.LocalConfiguration.current.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(bottom = if (flux) FluxBar.room else 0.dp)) {
+                HomePage(
+                    summaries = summaries, pending = pending,
+                    onBack = onBack, onOpen = ::open, onNew = { gate.require { showNewCustomer = true } },
+                    onDelete = { deleteCustomer = it },
+                    onBin = { showBin = true },
+                    onDeleteMany = { deleteMany = it },
+                    onReportMany = { list, full -> gate.require { askReport(list.map { it.id }, full) } },
+                    onReports = { showReports = true },
+                )
+            }
+            if (flux) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                FluxBar.Bar("khata", { key ->
+                    if (key != "khata") {
+                        UiSettings.nav?.home()
+                        FlipUi.openPage?.invoke(if (key == "calc") (if (UiSettings.sci) "sci" else "basic") else key)
+                    }
+                })
+            }
+        }
     } else {
         val list = remember(entries, current.id) { entries.filter { it.customerId == current.id } }
         LedgerPage(
@@ -510,7 +524,7 @@ private fun HomePage(
         Box(Modifier.fillMaxSize()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (helpOpen) {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(12.dp)) {
+                    Box(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).padding(12.dp)) {
                         BasicText(toolHelp("khata"), style = label(14, GColors.TextPrimary))
                     }
                 }
@@ -625,7 +639,7 @@ internal fun ShareDownloadDialog(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -713,7 +727,7 @@ internal fun ShareDownloadDialog(
 
 @Composable
 private fun TotalCard(title: String, amount: BigDecimal, color: Color, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.lightCard(RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(title, style = label(13, GColors.TextSecondary, FontWeight.Medium))
         BasicText(UiSettings.currency + " " + moneyShort(amount), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = label(22, color, FontWeight.Bold))
     }
@@ -811,7 +825,7 @@ private fun LedgerPage(
             PullToRefresh(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
                 item {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(20.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KhataAvatar(customer, 52)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -917,7 +931,7 @@ private fun DetailDialog(entry: KhataEntry, onDismiss: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 560.dp).lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -953,7 +967,7 @@ private fun EntryRow(r: LedgerRow, onDetails: () -> Unit, onClick: () -> Unit) {
         if (isEmpty()) append(if (e.gave) t("Credit given", "বাকি দেওয়া") else t("Payment received", "টাকা পাওয়া"))
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface).clickable(onClick = onClick).padding(end = 14.dp),
+        Modifier.fillMaxWidth().lightCard(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.padding(vertical = 14.dp).size(width = 4.dp, height = 44.dp).clip(RoundedCornerShape(2.dp)).background(color))
@@ -1029,7 +1043,7 @@ private fun EntrySheet(
                 BasicText(if (old == null) t("New entry", "নতুন লেনদেন") else t("Edit entry", "লেনদেন সম্পাদনা"), modifier = Modifier.weight(1f), style = label(19, GColors.TextPrimary, FontWeight.Bold))
                 BasicText(customerName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(13))
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 KindTab(t("Gave credit", "বাকি দিলাম"), gave, GColors.Give, Modifier.weight(1f)) { gave = true }
                 KindTab(t("Got payment", "টাকা পেলাম"), !gave, GColors.Receive, Modifier.weight(1f)) { gave = false }
             }
@@ -1048,7 +1062,7 @@ private fun EntrySheet(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     BasicText(t("Date", "তারিখ"), style = label(12, GColors.TextSecondary, FontWeight.Medium))
                     Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface)
+                        Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp))
                             .clickable {
                                 val cal = Calendar.getInstance().apply { timeInMillis = date }
                                 DatePickerDialog(context, { _, y, m, d ->
@@ -1196,7 +1210,7 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 600.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 600.dp).lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {})
                 .verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1227,7 +1241,7 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Country code: starts with the country found by GPS; tap to change
                         Row(
-                            Modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { pickerFor = index }.padding(horizontal = 10.dp),
+                            Modifier.height(48.dp).lightCard(RoundedCornerShape(14.dp)).clickable { pickerFor = index }.padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             BasicText(Country(row.region, "", "").flag + " +" + Countries.dialOf(row.region), maxLines = 1, style = label(14, GColors.TextPrimary, FontWeight.Medium))
@@ -1250,17 +1264,17 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                             }
                         } else {
                             Box(
-                                Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.Surface).clickable { phones.add(0, phones.removeAt(index)) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                                Modifier.lightCard(RoundedCornerShape(10.dp)).clickable { phones.add(0, phones.removeAt(index)) }.padding(horizontal = 12.dp, vertical = 7.dp),
                             ) { BasicText(t("Make default", "ডিফল্ট করুন"), style = label(12, GColors.TextPrimary, FontWeight.Medium)) }
                         }
                         Spacer(Modifier.weight(1f))
                         // Move this number up or down in the list
                         Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(GColors.Surface).clickable(enabled = index > 0) { phones.add(index - 1, phones.removeAt(index)) },
+                            Modifier.size(36.dp).lightCard(CircleShape).clickable(enabled = index > 0) { phones.add(index - 1, phones.removeAt(index)) },
                             contentAlignment = Alignment.Center,
                         ) { SvgIcon(Icons.ChevronDown, 16.dp, if (index > 0) GColors.TextPrimary else GColors.SurfaceHigh, 2.4f, Modifier.rotate(180f)) }
                         Box(
-                            Modifier.size(36.dp).clip(CircleShape).background(GColors.Surface).clickable(enabled = index < phones.lastIndex) { phones.add(index + 1, phones.removeAt(index)) },
+                            Modifier.size(36.dp).lightCard(CircleShape).clickable(enabled = index < phones.lastIndex) { phones.add(index + 1, phones.removeAt(index)) },
                             contentAlignment = Alignment.Center,
                         ) { SvgIcon(Icons.ChevronDown, 16.dp, if (index < phones.lastIndex) GColors.TextPrimary else GColors.SurfaceHigh, 2.4f) }
                     }
@@ -1317,7 +1331,7 @@ private fun CountryPicker(onPick: (Country) -> Unit, onDismiss: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(20.dp).fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(GColors.Surface)
+            Modifier.padding(20.dp).fillMaxWidth().heightIn(max = 560.dp).lightCard(RoundedCornerShape(22.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -1400,8 +1414,8 @@ private object KL {
     val Mute = Color(0xFF9AA0AA)
     val Get = Color(0xFF188038)
     // v0.1.395 (sample E129): "You will give" in the blue of New customer, not red
-    val Give = Color(0xFF2F6FDB)
-    val Blue = Color(0xFF2F6FDB)
+    val Give = Color(0xFF3F74DE)
+    val Blue = Color(0xFF3F74DE)
     val BlueLine = Color(0xFF4D8DF7)
     val BlueSoft = Color(0xFFE8EFFD)
     val FabFill = Color(0xFFFCE6C2)

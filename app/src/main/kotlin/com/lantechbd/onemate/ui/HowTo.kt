@@ -308,7 +308,7 @@ internal fun HowToCard(steps: List<HowStep>, modifier: Modifier = Modifier) {
     val colors = HowColors(GColors.TextPrimary, GColors.TextSecondary, GColors.AmberText, GColors.Receive, GColors.SurfaceHigh, Color(0x40FFB300))
     val now = steps[step.coerceIn(0, steps.lastIndex)]
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { step = (step + 1) % steps.size }.padding(12.dp),
+        modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).clickable { step = (step + 1) % steps.size }.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
@@ -342,7 +342,7 @@ internal fun HowListDialog(entries: List<HowEntry>, onClose: () -> Unit) {
                 BasicText(t("How to use", "কীভাবে ব্যবহার করবেন"), style = label(18, GColors.TextPrimary, FontWeight.Bold))
                 entries.forEachIndexed { i, e ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).clickable { picked = i }.padding(12.dp),
+                        Modifier.fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).clickable { picked = i }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 22.dp, GColors.AmberText, 1.8f)

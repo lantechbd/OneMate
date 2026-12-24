@@ -272,13 +272,13 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, light: Boolean = fals
 /** Colours and icons of the Scan page in the simple light look (v0.1.379, samples E72 and E73-C). */
 private object ScanLight {
     val Frame = Color(0xFFF3F5F9)
-    val Blue = Color(0xFF2F6FDB)
+    val Blue = Color(0xFF3F74DE)
     val Line = Color(0xFF4D8DF7)
-    val BlueSoft = Color(0xFFE3ECFD)
+    val BlueSoft = Color(0xFFE8F0FE)
     val Grey = Color(0xFFEEF0F3)
-    val Soft = Color(0xFF6B7079)
+    val Soft = Color(0xFF52627A)
     val Mute = Color(0xFFA3A8B1)
-    val Ink = Color(0xFF22252B)
+    val Ink = Color(0xFF142033)
     val CameraIcon = listOf("M4 8h3l2-2.5h6L17 8h3v11H4z", "M15.3 13a3.3 3.3 0 1 1-6.6 0a3.3 3.3 0 1 1 6.6 0")
     val GalleryIcon = listOf("M6.5 4.5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z", "M10.6 10a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0", "M4 17l5-4.5 4 3.5 3-2.5 4 3.5")
     val CalcIcon = listOf("M8 3h8a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z", "M8 7h8", "M8.5 12h.01", "M12 12h.01", "M15.5 12h.01", "M8.5 16h.01", "M12 16h.01", "M15.5 16h.01")

@@ -647,8 +647,8 @@ internal object SetColors {
 @Composable
 private fun SetCtx.LightSettings(state: SetThemeState) {
     val block = Color(0xFFFBFBFC)
-    val ink = Color(0xFF22252B)
-    val soft = Color(0xFF6B7079)
+    val ink = Color(0xFF142033)
+    val soft = Color(0xFF52627A)
     val mute = Color(0xFF8A9099)
     val chevron = Color(0xFFB5BAC2)
     val divider = Color(0xFFEEF0F3)
@@ -668,8 +668,8 @@ private fun SetCtx.LightSettings(state: SetThemeState) {
             Spacer(Modifier.width(8.dp))
             BasicText(
                 t("Manage", "ম্যানেজ"), maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFE3ECFD)).padding(horizontal = 12.dp, vertical = 7.dp),
-                style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFE8F0FE)).padding(horizontal = 12.dp, vertical = 7.dp),
+                style = TextStyle(color = Color(0xFF3F74DE), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
         if ("account" in openIds) { Spacer(Modifier.height(8.dp)); panel("account") }

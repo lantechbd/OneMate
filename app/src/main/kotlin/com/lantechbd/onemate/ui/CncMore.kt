@@ -628,7 +628,7 @@ private fun MoreLifeBook() {
                     BasicText(row[0], modifier = Modifier.weight(1f), maxLines = 1, style = label(13, GColors.TextPrimary, FontWeight.Bold))
                     BasicText(cncFmt(used, 1) + " / " + cncFmt(life, 0) + " m" + (if (used >= life) t(" · change", " · বদলান") else ""), style = label(11, tone, FontWeight.SemiBold))
                 }
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(GColors.Surface)) {
+                Box(Modifier.fillMaxWidth().height(8.dp).lightCard(RoundedCornerShape(4.dp))) {
                     Box(Modifier.fillMaxWidth(frac).height(8.dp).background(tone))
                 }
             }

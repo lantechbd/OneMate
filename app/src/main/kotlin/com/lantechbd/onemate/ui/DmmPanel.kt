@@ -126,7 +126,7 @@ internal fun DmmPanel(
     val shown = hold ?: liveShown
     val listSize = Dmm.ranges(fn).size
 
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(t("Digital multimeter", "ডিজিটাল মাল্টিমিটার"), style = label(15, GColors.TextPrimary, FontWeight.Bold))
         if (red == null || black == null) BasicText(
             if (red == null) t("Tap a point of the board for the RED probe, then another for the BLACK probe.", "বোর্ডের একটা বিন্দুতে ট্যাপ করুন (লাল প্রোব), তারপর আরেকটায় (কালো প্রোব)।")

@@ -79,7 +79,7 @@ internal fun RefButton(text: String, onClick: () -> Unit, modifier: Modifier = M
 @Composable
 internal fun RefCard(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     androidx.compose.foundation.layout.Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(14.dp),
+        modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(14.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
         content = content,
     )

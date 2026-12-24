@@ -225,11 +225,11 @@ object ResultScenes {
     fun cardBoard(title: String, kind: String, rows: List<Pair<String, String>>, note: String, date: String, style: Int, stamp: String): Scene {
         val dark = style == 2
         val bg = if (dark) 0xFF16181C.toInt() else 0xFFFFFFFE.toInt()
-        val head = when (style) { 1 -> 0xFFE3ECFD.toInt(); 2 -> 0xFF22252B.toInt(); else -> bg }
-        val ink = if (dark) 0xFFF2F3F5.toInt() else 0xFF22252B.toInt()
-        val muted = if (dark) 0xFFA4A9B2.toInt() else 0xFF6B7079.toInt()
-        val tile = if (dark) 0xFF24272D.toInt() else 0xFFF3F5F8.toInt()
-        val blue = 0xFF2F6FDB.toInt()
+        val head = when (style) { 1 -> 0xFFE8F0FE.toInt(); 2 -> 0xFF142033.toInt(); else -> bg }
+        val ink = if (dark) 0xFFF2F3F5.toInt() else 0xFF142033.toInt()
+        val muted = if (dark) 0xFFA4A9B2.toInt() else 0xFF52627A.toInt()
+        val tile = if (dark) 0xFF24272D.toInt() else 0xFFEDF2F9.toInt()
+        val blue = 0xFF3F74DE.toInt()
         val amber = 0xFFFFB020.toInt()
         val bars = listOf(0xFFD93025.toInt(), blue, 0xFF7B3FB5.toInt(), 0xFFE8641B.toInt(), 0xFF1E8E3E.toInt(), 0xFF0E9E94.toInt())
         val items = ArrayList<Shape>()

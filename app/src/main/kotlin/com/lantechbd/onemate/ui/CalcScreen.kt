@@ -354,6 +354,9 @@ fun CalcContent(
     var displayH by remember { mutableStateOf(0f) }
     // Sideways Scientific screen: function keys on one half, display and number keys on the other
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // v0.1.403 (E161): the floating menu bar of the light look, on the calculator pages and the three full pages
+    val fluxPage = when (toolOpen) { "elechome" -> "elec"; "elcnboard" -> "elcn"; "cnchome" -> "cnc"; null -> if (ConvUi.active && !UiSettings.sci) "conv" else "calc"; else -> null }
+    val fluxBar = WhiteLook.on && !landscape && !nav.modes && fluxPage != null && !(toolOpen == null && UiSettings.sci && SciUi.full)
     fun toggleHand(target: HandSide) {
         // v0.1.241: the one-hand keyboard keeps the page that is open (Convert stays Convert), and so does the way back
         if (UiSettings.handSide == target) {
@@ -477,7 +480,7 @@ fun CalcContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = if (landscape) 8.dp else 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = if (landscape) 8.dp else if (fluxBar && toolOpen == null) FluxBar.room else 16.dp),
         ) {
             // v0.1.366: the OneMate menu row now stands on every page, the expanded Scientific keyboard included (it was hidden there);
             // the row stays still and at its own size while the app is zoomed (fixedInZoom inside TopRow)
@@ -1058,6 +1061,16 @@ fun CalcContent(
                 }
         }
 
+        // v0.1.403 (E161): the floating menu bar at the bottom (Calc, Convert, Electrical, Electronics, CNC, Khata)
+        if (fluxBar && !PageChooser.open) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            FluxBar.Bar(fluxPage ?: "calc", { key ->
+                when (key) {
+                    "calc" -> goPage(if (UiSettings.sci) "sci" else "basic")
+                    else -> goPage(key)
+                }
+            })
+        }
+
         // The More sheet is drawn over a tool that stays open under it, so the tool is still there when Back returns to it
         if (showModes) {
             BackHandler { nav.back() }
@@ -1442,7 +1455,7 @@ private fun LineMenu(line: HistoryLine, initial: String, onSaveName: (String) ->
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
-            modifier = Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            modifier = Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

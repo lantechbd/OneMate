@@ -307,7 +307,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (label in listOf("+∞", "−∞")) {
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.Surface).clickable { texts[1] = label.replace("+", ""); active = 1 }.padding(vertical = 10.dp),
+                            Modifier.weight(1f).lightCard(RoundedCornerShape(12.dp)).clickable { texts[1] = label.replace("+", ""); active = 1 }.padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) { BasicText(label, style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
                     }
@@ -315,7 +315,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
             }
             BasicText(m.hint, modifier = Modifier.padding(start = 4.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
             for (row in shown) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Box(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
                     ToolResultLine(row, onUse, big = true)
                 }
             }

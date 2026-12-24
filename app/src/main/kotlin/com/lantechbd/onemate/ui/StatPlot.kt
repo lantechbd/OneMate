@@ -51,7 +51,7 @@ internal fun StatPlot(oneVar: Boolean, xs: List<Double>, ys: List<Double>, model
     val ink = if (UiSettings.shownDark) Color(0xFFEDEDED) else Color(0xFF222222)
     val amber = GColors.Amber
     val faint = GColors.TextSecondary.copy(alpha = 0.35f)
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(GColors.Surface), contentAlignment = Alignment.Center) {
+    Box(modifier.lightCard(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
         if (xs.size < 2) {
             BasicText(t("Enter at least two values first", "আগে কমপক্ষে দুটো মান দিন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
             return@Box

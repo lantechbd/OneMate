@@ -680,7 +680,7 @@ internal fun KeyLabDialog(onClose: () -> Unit) {
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
-                                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(GColors.Surface).clickable { resetAsk = false },
+                                    Modifier.weight(1f).height(40.dp).lightCard(RoundedCornerShape(12.dp)).clickable { resetAsk = false },
                                     contentAlignment = Alignment.Center,
                                 ) { BasicText(tApp("Cancel", "বাতিল"), style = labText(13, GColors.TextPrimary, FontWeight.SemiBold)) }
                                 Box(

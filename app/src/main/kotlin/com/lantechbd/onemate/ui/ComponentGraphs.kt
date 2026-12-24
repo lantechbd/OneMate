@@ -362,7 +362,7 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 if (power) t("P-I CURVE OF THE LOAD", "লোডের P-I বক্ররেখা") else t("V-I LINE OF THE LOAD", "লোডের V-I রেখা"),
                 modifier = Modifier.weight(1f), style = TextStyle(color = soft, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily),
             )
-            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFEDF2F9)).padding(3.dp)) {
                 listOf(false to "V–I", true to "P–I").forEach { (isPower, name) ->
                     val on = power == isPower
                     BasicText(
@@ -468,7 +468,7 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 val bh = 36.dp.toPx()
                 val bx = (dx - bw / 2f).coerceIn(l, r - bw)
                 val by = if (dy - bh - 14.dp.toPx() > top) dy - bh - 14.dp.toPx() else dy + 14.dp.toPx()
-                drawRoundRect(Color(0xFF22252B), Offset(bx, by), Size(bw, bh), CornerRadius(10.dp.toPx()))
+                drawRoundRect(Color(0xFF142033), Offset(bx, by), Size(bw, bh), CornerRadius(10.dp.toPx()))
                 nc.drawText(head, bx + bw / 2f, by + 15.dp.toPx(), hp)
                 nc.drawText(sub, bx + bw / 2f, by + 29.dp.toPx(), sp2)
             } else drawCircle(orange, 5.dp.toPx(), Offset(dx, dy))
@@ -478,7 +478,7 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 Triple(if (power) t("P = R × I²", "P = R × I²") else t("Slope = R", "ঢাল = R"), gnum(ohms) + " Ω", false),
                 Triple(t("Drag on the graph", "গ্রাফে আঙুল টানুন"), t("see any point", "যেকোনো বিন্দু দেখুন"), true),
             ).forEach { (name, value, blueText) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFFEDF2F9)).padding(horizontal = 10.dp, vertical = 8.dp)) {
                     BasicText(name, maxLines = 1, style = TextStyle(color = soft, fontSize = 10.5.sp, fontFamily = InterFamily))
                     BasicText(value, maxLines = 1, style = TextStyle(color = if (blueText) WhiteLook.BlueDeep else ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                 }
@@ -511,13 +511,13 @@ private fun OhmSchematicLight(v: List<Double>) {
     val blue = WhiteLook.BlueDeep
     val purple = Color(0xFF7B3FB5)
     val orange = Color(0xFFE8641B)
-    val ink = Color(0xFF22252B)
-    val grey = Color(0xFF6B7079)
+    val ink = Color(0xFF142033)
+    val grey = Color(0xFF52627A)
     val wire = Color(0xFF8A8F98)
     val shape = RoundedCornerShape(18.dp)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF3F5F8)).height(200.dp)) {
+            Canvas(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFEDF2F9)).height(200.dp)) {
                 // The drawing is laid out on a 300 x 200 grid and scaled to the width
                 val k = size.width / 300f
                 val ky = size.height / 200f
@@ -592,7 +592,7 @@ private fun OhmSchematicLight(v: List<Double>) {
             )
             BasicText(
                 "P = V × I = " + gnum(volts) + " × " + gnum(amps) + " = " + gnum(watts) + " W",
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFEDF2F9)).padding(horizontal = 12.dp, vertical = 10.dp),
                 style = TextStyle(color = ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }

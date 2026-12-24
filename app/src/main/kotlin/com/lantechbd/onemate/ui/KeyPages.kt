@@ -802,7 +802,7 @@ private fun UnitPickDialog(feetInch: Boolean, current: UnitExpr.Sel, onPick: (St
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxWidth(0.92f).heightIn(max = 520.dp).clip(RoundedCornerShape(22.dp)).background(GColors.Surface).padding(12.dp),
+            Modifier.fillMaxWidth(0.92f).heightIn(max = 520.dp).lightCard(RoundedCornerShape(22.dp)).padding(12.dp),
         ) {
             // v0.1.396: the text field is the whole round box, so any tap on it opens the keyboard
             BasicTextField(

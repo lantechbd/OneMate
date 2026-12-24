@@ -61,7 +61,7 @@ internal fun SavedResultsScreen(onBack: () -> Unit) {
             shown.forEach { item ->
                 val isOpen = open == item.id
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { open = if (isOpen) null else item.id }.padding(12.dp),
+                    Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).clickable { open = if (isOpen) null else item.id }.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     BasicText(item.title, style = label(16, GColors.TextPrimary, FontWeight.SemiBold))

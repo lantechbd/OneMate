@@ -181,7 +181,7 @@ internal fun WalkMeasure(onUse: (String) -> Unit) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     if (!full && helpOpen && !running) {
     // The steps in plain words
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         BasicText(t("How to measure by walking", "হেঁটে মাপার নিয়ম"), style = label(14, GColors.TextPrimary, FontWeight.Bold))
         BasicText(t("1. Go outdoors and wait until the signal below says Good.", "১. খোলা জায়গায় যান, নিচের সিগন্যাল Good না হওয়া পর্যন্ত অপেক্ষা করুন।"), style = label(13, GColors.TextSecondary))
         BasicText(t("2. Press Start and walk along the line at a steady pace.", "২. Start চেপে রেখার ধার ধরে সমান গতিতে হাঁটুন।"), style = label(13, GColors.TextSecondary))
@@ -255,7 +255,7 @@ internal fun WalkMeasure(onUse: (String) -> Unit) {
         saved.forEach { w ->
             val pts = WalkRecord.fromCsv(w.csv)
             val d = WalkRecord.distance(pts)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(w.name, style = label(14, GColors.TextPrimary, FontWeight.SemiBold))
                 BasicText(
                     lengthShown(d, unit) + "  ·  " + WalkRecord.durationText(WalkRecord.durationMs(pts)) + "  ·  " + plainNumber(WalkRecord.speedKmh(pts)) + " km/h  ·  " + pts.size + " " + t("points", "বিন্দু"),

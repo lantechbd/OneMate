@@ -568,7 +568,7 @@ internal fun ModeSheet(
                     Triple(tApp("All", "সব"), null, none), Triple(tApp("Favorite", "ফেভারিট"), STAR_ICON, favOnly),
                     Triple(tApp("Pin", "পিন"), PIN_ICON, pinOnly), Triple(tApp("Top", "টপ"), MOST_ICON, mostOn),
                 ).forEachIndexed { i, (name, icon, on) ->
-                    val ink = if (on) Color(0xFF2F6FDB) else Color(0xFF5F6368)
+                    val ink = if (on) Color(0xFF3F74DE) else Color(0xFF5F6368)
                     Box(
                         Modifier.clip(RoundedCornerShape(10.dp)).clickable {
                             when (i) {
@@ -1173,7 +1173,7 @@ private val LIGHT_GROUPS: List<Pair<Words, List<String>>> = listOf(
 
 /** Light tint and ink of a mode tile, by its colour group (amber, blue, green, red, violet). */
 private fun lightTileColors(name: String): Pair<Color, Color> = when (if (name == "Agriculture") 9 else homeColorOf(name)) {
-    1 -> Color(0xFFEAF1FE) to Color(0xFF2F6FDB)
+    1 -> Color(0xFFEAF1FE) to Color(0xFF3F74DE)
     2 -> Color(0xFFE9F6EC) to Color(0xFF1E8E3E)
     3 -> Color(0xFFFDECEA) to Color(0xFFD93025)
     4 -> Color(0xFFF1EBFD) to Color(0xFF7C4DDB)
@@ -1227,11 +1227,11 @@ private fun LightToolTile(name: String, icon: List<String>?, glyph: String?, tin
             Spacer(Modifier.height(6.dp))
             BasicText(
                 name, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = TextStyle(color = Color(0xFF22252B), fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                style = TextStyle(color = Color(0xFF142033), fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
         if (rank in 1..3) Box(
-            Modifier.align(Alignment.TopStart).padding(start = 8.dp).size(16.dp).clip(CircleShape).background(Color(0xFF2F6FDB)),
+            Modifier.align(Alignment.TopStart).padding(start = 8.dp).size(16.dp).clip(CircleShape).background(Color(0xFF3F74DE)),
             contentAlignment = Alignment.Center,
         ) { BasicText(rank.toString(), style = TextStyle(color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily)) }
     }
@@ -1286,7 +1286,7 @@ private fun LightModeGroups(
                                 Spacer(Modifier.height(6.dp))
                                 BasicText(
                                     tApp(e.item.name, e.item.bn), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    style = TextStyle(color = Color(0xFF22252B), fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                                    style = TextStyle(color = Color(0xFF142033), fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                                 )
                             }
                             // The small star or pin of a marked tile

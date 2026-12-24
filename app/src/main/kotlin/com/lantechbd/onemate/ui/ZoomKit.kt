@@ -116,7 +116,7 @@ fun ZoomBar(state: ZoomState, modifier: Modifier = Modifier) {
     val open = true
     val shape = RoundedCornerShape(10.dp)
     Row(
-        modifier.height(28.dp).clip(shape).background(GColors.Surface),
+        modifier.height(28.dp).lightCard(shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (open) {

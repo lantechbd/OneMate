@@ -98,7 +98,7 @@ fun ThreeStepDialog(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -135,7 +135,7 @@ fun CaptchaDialog(title: String, message: String, confirmLabel: String, onConfir
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -173,7 +173,7 @@ fun VerifyDialog(title: String, message: String, confirmLabel: String, onConfirm
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

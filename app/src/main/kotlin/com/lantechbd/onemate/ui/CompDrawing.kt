@@ -180,7 +180,7 @@ internal fun CompDrawing(modifier: Modifier, id: String, look: Int, col: Color) 
                     box(0.28f, 0.42f, 0.44f, 0.12f, Color(0xFF14161A), 0.01f)
                 }
                 2 -> {
-                    box(0.14f, 0.34f, 0.72f, 0.24f, Color(0xFF22252B), 0.02f)
+                    box(0.14f, 0.34f, 0.72f, 0.24f, Color(0xFF142033), 0.02f)
                     for (i in 0 until 6) box(0.2f + 0.11f * i, 0.18f, 0.03f, 0.64f, GOLD, 0.01f)
                 }
                 3 -> {
@@ -190,7 +190,7 @@ internal fun CompDrawing(modifier: Modifier, id: String, look: Int, col: Color) 
                     for (x in listOf(0.36f, 0.64f)) leg(w * x, h * 0.72f, w * x, h * 0.94f)
                 }
                 4 -> {
-                    box(0.18f, 0.32f, 0.3f, 0.36f, Color(0xFF22252B), 0.03f)
+                    box(0.18f, 0.32f, 0.3f, 0.36f, Color(0xFF142033), 0.03f)
                     box(0.48f, 0.4f, 0.34f, 0.2f, METAL, 0.08f)
                 }
                 5 -> {
@@ -199,7 +199,7 @@ internal fun CompDrawing(modifier: Modifier, id: String, look: Int, col: Color) 
                     box(0.66f, 0.54f, 0.12f, 0.1f, GOLD, 0.01f)
                 }
                 else -> {
-                    box(0.24f, 0.26f, 0.5f, 0.48f, Color(0xFF22252B), 0.04f)
+                    box(0.24f, 0.26f, 0.5f, 0.48f, Color(0xFF142033), 0.04f)
                     drawCircle(Color(0xFF0A0A0A), h * 0.15f, Offset(w * 0.49f, h * 0.5f))
                     drawCircle(METAL, h * 0.05f, Offset(w * 0.49f, h * 0.5f))
                 }
@@ -220,7 +220,7 @@ internal fun CompDrawing(modifier: Modifier, id: String, look: Int, col: Color) 
                 }
                 4 -> {
                     box(0.34f, 0.08f, 0.32f, 0.84f, col, 0.04f)
-                    box(0.44f, 0.2f, 0.12f, 0.3f, Color(0xFF22252B), 0.02f)
+                    box(0.44f, 0.2f, 0.12f, 0.3f, Color(0xFF142033), 0.02f)
                 }
                 else -> {
                     leg(w * 0.06f, h * 0.5f, w * 0.94f, h * 0.5f)
@@ -267,7 +267,7 @@ internal fun CompDrawing(modifier: Modifier, id: String, look: Int, col: Color) 
                     for (x in listOf(0.3f, 0.42f, 0.54f, 0.66f)) leg(w * x, h * 0.74f, w * x, h * 0.92f, GOLD)
                 }
                 4 -> {
-                    drawLine(Color(0xFF22252B), Offset(w * 0.06f, h * 0.5f), Offset(w * 0.6f, h * 0.5f), strokeWidth = h * 0.05f, cap = StrokeCap.Round)
+                    drawLine(Color(0xFF142033), Offset(w * 0.06f, h * 0.5f), Offset(w * 0.6f, h * 0.5f), strokeWidth = h * 0.05f, cap = StrokeCap.Round)
                     box(0.6f, 0.36f, 0.32f, 0.28f, METAL, 0.12f)
                 }
                 else -> {

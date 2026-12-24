@@ -141,7 +141,7 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             val values = (0 until SheetEngine.ROWS).map { r -> shown[SheetEngine.ref(col, r)]?.numeric?.let { n -> parseToolNumber(n)?.toDouble() } }
             val barColor = GColors.Amber
             val axisColor = GColors.TextSecondary
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(12.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).padding(12.dp)) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                     val nums = values.filterNotNull()
                     if (nums.isEmpty()) return@Canvas

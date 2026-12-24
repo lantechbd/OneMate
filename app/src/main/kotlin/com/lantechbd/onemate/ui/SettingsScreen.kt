@@ -514,7 +514,7 @@ internal fun FoldCard(
 ) {
     Column(
         Modifier.fillMaxWidth().onGloballyPositioned { starts[group.id] = it.positionInParent().y }
-            .clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
+            .lightCard(RoundedCornerShape(18.dp))
             .border(1.dp, if (open) GColors.Amber.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(18.dp)),
     ) {
         GroupLine(
@@ -698,7 +698,7 @@ internal fun SettingsRestoreHost() {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface).padding(22.dp),
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp)).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicText(t("Your saved settings", "আপনার জমা সেটিং"), style = label(19, GColors.TextPrimary, FontWeight.SemiBold))

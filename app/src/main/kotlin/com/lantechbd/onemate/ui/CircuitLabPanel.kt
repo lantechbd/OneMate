@@ -129,10 +129,10 @@ internal fun SectionHead(number: String, title: String, end: (@Composable () -> 
             Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(start = 2.dp, top = 18.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFE3ECFD)), contentAlignment = Alignment.Center) {
-                BasicText(shown, style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+            Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFE8F0FE)), contentAlignment = Alignment.Center) {
+                BasicText(shown, style = TextStyle(color = Color(0xFF3F74DE), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
             }
-            BasicText(title, style = TextStyle(color = Color(0xFF22252B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            BasicText(title, style = TextStyle(color = Color(0xFF142033), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             if (end != null) {
                 Spacer(Modifier.weight(1f))
                 end()
@@ -598,9 +598,9 @@ internal fun labOwnFor(panel: String, v: List<Double>, resOhms: Double): LabOwn 
 // with thicker wires, and the load of each part in its own card. The dark look keeps the old panel.
 // ---------------------------------------------------------------------------------------------------------------------
 
-private val LabInk = Color(0xFF22252B)
-private val LabGrey = Color(0xFF6B7079)
-private val LabTile = Color(0xFFF3F5F8)
+private val LabInk = Color(0xFF142033)
+private val LabGrey = Color(0xFF52627A)
+private val LabTile = Color(0xFFEDF2F9)
 private val LabCard = Color(0xFFFFFFFE)
 private val LabTrack = Color(0xFFEEF0F3)
 private val LabOk = Color(0xFF1E8E3E)

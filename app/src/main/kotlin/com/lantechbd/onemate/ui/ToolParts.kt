@@ -69,7 +69,7 @@ internal object ToolEdit {
 @Composable
 internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(34.dp).clip(CircleShape).background(GColors.Surface)
+        Modifier.size(34.dp).lightCard(CircleShape)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
@@ -192,7 +192,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
         }
         if (videoOpen && videos.isNotEmpty()) HowListDialog(videos) { videoOpen = false }
         if (open && !help.isNullOrEmpty()) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(12.dp)) {
+            Box(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).padding(12.dp)) {
                 BasicText(help, style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontFamily = InterFamily))
             }
         }
@@ -227,15 +227,15 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
         // four squares of the tool list together in one light box on the right (no "More" word)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.widthIn(min = 72.dp, max = 210.dp).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFFE3ECFD))
+                Modifier.widthIn(min = 72.dp, max = 210.dp).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFFE8F0FE))
                     .clickable { onPicker(true) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (omega) BasicText("Ω", style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                if (omega) BasicText("Ω", style = TextStyle(color = Color(0xFF3F74DE), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 BasicText(
                     titles.getOrElse(selected) { "" }, modifier = Modifier.weight(1f, fill = false), maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    style = TextStyle(color = Color(0xFF3F74DE), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -334,7 +334,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     if (pickerOpen) {
         // The full list as a grid: four columns, as many rows as the options need
         MouseDialog({ onPicker(false); pickQuery = "" }, sidePadding = 12.dp) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(10.dp)) {
+            Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).blockTaps().padding(10.dp)) {
                 if (veryTight && onExport != null) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).clickable { onPicker(false); pickQuery = ""; onExport() }.padding(12.dp),

@@ -60,7 +60,7 @@ internal fun FormulaScreen(physics: Boolean, onBack: () -> Unit, onUse: (String)
     @Composable
     fun Item(f: Formula) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).clickable { pick(f) }.padding(12.dp),
+            Modifier.fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).clickable { pick(f) }.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             BasicText(f.name, style = label(13, GColors.TextSecondary, FontWeight.SemiBold))

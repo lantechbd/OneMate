@@ -79,7 +79,7 @@ internal fun PeriodicScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     if (found.isEmpty()) BasicText(t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
                     found.forEach { e ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).clickable { selected = e }.padding(10.dp),
+                            Modifier.fillMaxWidth().lightCard(RoundedCornerShape(12.dp)).clickable { selected = e }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Tile(e, 44)

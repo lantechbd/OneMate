@@ -41,14 +41,14 @@ internal fun referenceBn() =
 internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graphics.Color = GColors.Amber, cell: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     // v0.1.255: on the Ohm / More row the icon sits in a small rounded box like the chips (no outline)
-    val shapeMod = if (cell) Modifier.size(width = 38.dp, height = 36.dp) else if (boxed) Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface) else Modifier.size(36.dp)
+    val shapeMod = if (cell) Modifier.size(width = 38.dp, height = 36.dp) else if (boxed) Modifier.size(width = 44.dp, height = 40.dp).lightCard(RoundedCornerShape(14.dp)) else Modifier.size(36.dp)
     Box(shapeMod.clickable { open = true }, contentAlignment = Alignment.Center) {
         SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), if (cell) 22.dp else 26.dp, tint, 2f)
     }
     if (open) {
         MouseDialog({ open = false }, sidePadding = 14.dp) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).blockTaps().padding(18.dp),
+                Modifier.fillMaxWidth().lightCard(RoundedCornerShape(22.dp)).blockTaps().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

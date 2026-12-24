@@ -93,7 +93,7 @@ internal fun NotebookScreen(insertText: String, onBack: () -> Unit) {
                 if (shown.isEmpty()) BasicText(if (notes.isEmpty()) t("No notes yet.", "এখনো কোনো নোট নেই।") else t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
                 shown.forEach { n ->
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { startEdit(n) }.padding(14.dp),
+                        Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).clickable { startEdit(n) }.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         BasicText(n.title.ifBlank { n.body.lineSequence().firstOrNull().orEmpty() }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(16, GColors.TextPrimary, FontWeight.SemiBold))

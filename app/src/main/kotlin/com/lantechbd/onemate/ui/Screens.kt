@@ -969,7 +969,7 @@ private fun HistoryChoiceDialog(entry: HistoryEntry, onView: () -> Unit, onImpor
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -1014,7 +1014,7 @@ private fun HistoryViewScreen(e: HistoryEntry, onClose: () -> Unit) {
         }
         // Cross at the top right
         Box(
-            Modifier.align(Alignment.TopEnd).padding(12.dp).size(44.dp).clip(CircleShape).background(GColors.Surface).clickable(onClick = onClose),
+            Modifier.align(Alignment.TopEnd).padding(12.dp).size(44.dp).lightCard(CircleShape).clickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) { SvgIcon(Icons.Close, 18.dp, GColors.TextPrimary, 2.4f) }
     }
@@ -1059,15 +1059,15 @@ fun InstantToastHost() {
 /** Colours of the History page in the simple light look (v0.1.380, sample E80). */
 internal object HistLight {
     val Block = Color(0xFFFBFBFC)
-    val Ink = Color(0xFF22252B)
+    val Ink = Color(0xFF142033)
     val Ink2 = Color(0xFF4A4F59)
-    val Soft = Color(0xFF6B7079)
+    val Soft = Color(0xFF52627A)
     val Mute = Color(0xFF8A9099)
     val Faint = Color(0xFFA3A8B1)
     val Chevron = Color(0xFFB5BAC2)
-    val Blue = Color(0xFF2F6FDB)
+    val Blue = Color(0xFF3F74DE)
     val Line = Color(0xFF4D8DF7)
-    val BlueSoft = Color(0xFFE3ECFD)
+    val BlueSoft = Color(0xFFE8F0FE)
     val Green = Color(0xFF1E8E3E)
     val Red = Color(0xFFD93025)
     val Divider = Color(0xFFEEF0F3)

@@ -346,7 +346,7 @@ private fun SnapDialog(shot: Bitmap, crop: Boolean = true, onClose: () -> Unit) 
             if (busy || shownAnswer != null) {
                 Column(
                     Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 64.dp, bottom = 12.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(10.dp),
+                        .lightCard(RoundedCornerShape(12.dp)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState())) {
@@ -786,11 +786,11 @@ private fun CropCanvas(
 
 /** Colours and icons of the crop screen in the simple light look (v0.1.380, samples E74-A to E77). */
 private object SnapLight {
-    val Blue = Color(0xFF2F6FDB)
-    val BlueSoft = Color(0xFFE3ECFD)
-    val Ink = Color(0xFF22252B)
+    val Blue = Color(0xFF3F74DE)
+    val BlueSoft = Color(0xFFE8F0FE)
+    val Ink = Color(0xFF142033)
     val Ink2 = Color(0xFF4A4F59)
-    val Soft = Color(0xFF6B7079)
+    val Soft = Color(0xFF52627A)
     val Mute = Color(0xFF8A9099)
     val Chevron = Color(0xFFB5BAC2)
     val Tile = Color(0xFFF3F5F9)

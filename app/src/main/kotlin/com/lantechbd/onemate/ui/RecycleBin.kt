@@ -100,7 +100,7 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
             if (shown.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(
                     if (selecting) t("Done", "শেষ") else t("Select", "বাছুন"),
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(GColors.Surface)
+                    modifier = Modifier.lightCard(RoundedCornerShape(16.dp))
                         .clickable { selecting = !selecting; picked = emptySet() }.padding(horizontal = 14.dp, vertical = 8.dp),
                     style = label(14, GColors.Amber, FontWeight.SemiBold),
                 )
@@ -152,7 +152,7 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
             }
             if (selecting && shown.isNotEmpty()) {
                 val allOn = pickedShown.size == shown.size
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(22.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable {
                             picked = if (allOn) picked - shown.map { keyOf(it) }.toSet() else picked + shown.map { keyOf(it) }.toSet()

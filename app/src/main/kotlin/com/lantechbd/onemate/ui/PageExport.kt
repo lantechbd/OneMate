@@ -421,7 +421,7 @@ internal suspend fun runPageExport(
 @Composable
 internal fun ExportButton(onClick: () -> Unit) {
     Box(
-        Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
+        Modifier.size(width = 44.dp, height = 40.dp).lightCard(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 22.dp, GColors.Amber, 2.2f)
@@ -432,7 +432,7 @@ internal fun ExportButton(onClick: () -> Unit) {
 @Composable
 internal fun PagesButton(onClick: () -> Unit) {
     Box(
-        Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
+        Modifier.size(width = 44.dp, height = 40.dp).lightCard(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, GColors.Amber, 2f)
@@ -567,7 +567,7 @@ private fun exStyle(size: Int, color: Color, weight: FontWeight = FontWeight.Nor
 @Composable
 internal fun PageExportBusy() {
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
-        Box(Modifier.clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(horizontal = 22.dp, vertical = 18.dp)) {
+        Box(Modifier.lightCard(RoundedCornerShape(18.dp)).padding(horizontal = 22.dp, vertical = 18.dp)) {
             BasicText(t("Preparing the page…", "পেজ তৈরি হচ্ছে…"), style = exStyle(15, GColors.TextPrimary, FontWeight.SemiBold))
         }
     }

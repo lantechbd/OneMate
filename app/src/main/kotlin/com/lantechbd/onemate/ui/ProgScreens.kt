@@ -150,7 +150,7 @@ internal fun AlgoScreen(onBack: () -> Unit, help: String? = null) {
     ProgPage(t("Algorithm animation", "অ্যালগরিদম অ্যানিমেশন"), onBack, help) {
         ToolChips(listOf(t("Bubble", "বাবল"), t("Selection", "সিলেকশন"), t("Insertion", "ইনসারশন"), t("Quick", "কুইক"), t("Merge", "মার্জ")), kind) { kind = it; pos = 0; playing = false }
         ToolChips(counts.map { it.toString() + t(" bars", " বার") }, count) { count = it; pos = 0; playing = false }
-        Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)).background(GColors.Surface)) {
+        Canvas(Modifier.fillMaxWidth().height(220.dp).lightCard(RoundedCornerShape(12.dp))) {
             val n = st.data.size; val gap = 3f; val bw = (size.width - gap * (n + 1)) / n; val top = size.height - 8f
             val finished = pos >= last
             for (i in 0 until n) {

@@ -133,7 +133,7 @@ internal fun ManualScreen(onBack: () -> Unit) {
         )
         if (chosen == null) CatalogSearch(query, { query = it }, Modifier.fillMaxWidth(), t("Search a topic", "বিষয় খুঁজুন"))
         if (chosen != null) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(16.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).lightCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     BasicText(chosen.text, style = label(15, GColors.TextPrimary))
                 }

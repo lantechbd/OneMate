@@ -132,7 +132,7 @@ internal fun SectionCaption(text: String) {
 /** A rounded card that holds rows. */
 @Composable
 internal fun SettingsCard(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(vertical = 2.dp)) { content() }
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(vertical = 2.dp)) { content() }
 }
 
 /** The thin line between two rows. */
@@ -330,7 +330,7 @@ internal fun SettingsSearchBox(value: String, onChange: (String) -> Unit) {
     // v0.1.396: the text field is the whole box (SearchBoxField), so any tap on it opens the keyboard
     SearchBoxField(
         value, onChange, t("Search a setting", "সেটিং খুঁজুন"),
-        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface),
+        Modifier.fillMaxWidth().height(46.dp).lightCard(RoundedCornerShape(14.dp)),
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
         hintStyle = label(15, GColors.TextSecondary), iconTint = GColors.TextSecondary,
     )

@@ -1211,7 +1211,7 @@ internal fun LabelDialog(token: String, expression: String, existing: String, on
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
-            modifier = Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            modifier = Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

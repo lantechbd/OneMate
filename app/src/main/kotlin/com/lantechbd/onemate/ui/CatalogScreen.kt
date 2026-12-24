@@ -501,7 +501,7 @@ private fun CatalogTabs(selected: Int, basic: Int, all: Int, modifier: Modifier,
                 val on = i == selected
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).clickable { onSelect(i) }, contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(name, maxLines = 1, style = catText(14, if (on) Color(0xFF2F6FDB) else Color(0xFF6B7079), if (on) FontWeight.SemiBold else FontWeight.Medium))
+                        BasicText(name, maxLines = 1, style = catText(14, if (on) Color(0xFF3F74DE) else Color(0xFF52627A), if (on) FontWeight.SemiBold else FontWeight.Medium))
                         Spacer(Modifier.width(5.dp))
                         BasicText(n.toString(), maxLines = 1, style = catText(12, if (on) Color(0xFF8FB0EE) else Color(0xFFA3A8B1)))
                     }

@@ -256,11 +256,11 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             Graph3D(
                 f = twoVar(texts[0], angle, ans, liveMemory), key = texts[0] + "|" + angle + "|" + aSlider,
                 xMin = xMin, xMax = xMax, yMin = yMin, yMax = yMax,
-                modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface),
+                modifier = Modifier.weight(1f).fillMaxWidth().lightCard(RoundedCornerShape(12.dp)),
             )
             if (DisplayTuning.usesVariableA(texts[0])) SliderOfA(aSlider ?: memory["A"]?.toDouble() ?: 0.0) { aSlider = it }
         } else {
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface)) {
+            Box(Modifier.weight(1f).fillMaxWidth().lightCard(RoundedCornerShape(12.dp))) {
                 Canvas(
                     Modifier.fillMaxSize()
                         // Mouse wheel: zoom about the point under the pointer

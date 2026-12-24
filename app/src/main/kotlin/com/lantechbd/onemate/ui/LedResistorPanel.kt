@@ -93,7 +93,7 @@ private fun ChipRow(title: String, content: @Composable () -> Unit) {
  */
 @Composable
 internal fun LedQuickPicks(texts: List<String>, onSet: (Int, String) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(16.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ChipRow(t("SUPPLY · V", "সাপ্লাই · ভোল্ট")) {
             SUPPLIES.forEach { s -> QuickChip(s, texts.getOrNull(0)?.trim() == s) { onSet(0, s) } }
         }

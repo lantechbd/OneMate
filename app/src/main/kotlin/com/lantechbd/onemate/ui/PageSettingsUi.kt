@@ -96,7 +96,7 @@ internal fun PageSettingsSheet(onAllSettings: () -> Unit) {
                 SvgIcon(Icons.Gear, 20.dp, GColors.AmberText, 1.8f)
                 BasicText(pageName(id), modifier = Modifier.weight(1f), maxLines = 1, style = label(18, GColors.TextPrimary, FontWeight.SemiBold))
                 Box(
-                    Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface).clickable(onClick = close),
+                    Modifier.size(36.dp).lightCard(RoundedCornerShape(18.dp)).clickable(onClick = close),
                     contentAlignment = Alignment.Center,
                 ) { SvgIcon(Icons.Close, 16.dp, GColors.TextPrimary, 2.2f) }
             }

@@ -249,7 +249,7 @@ fun QrScreen(text: String?, onBack: () -> Unit) {
                     RefChip(t("Customize", "কাস্টমাইজ"), designer) { designer = !designer }
                 }
                 if (designer) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         BasicText(t("Unit of the sizes (mm, cm and inch at 300 dpi)", "মাপের একক (mm, cm, inch ৩০০ dpi-তে)"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("px", "mm", "cm", "inch").forEachIndexed { i, n -> RefChip(n, unit == i, Modifier.weight(1f)) { unit = i } }

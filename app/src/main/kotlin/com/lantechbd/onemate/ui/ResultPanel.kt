@@ -248,7 +248,7 @@ internal fun PullHandle(up: Boolean, onUp: () -> Unit, modifier: Modifier = Modi
     if (editing) {
         MouseDialog({ editing = false }) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).blockTaps().padding(20.dp),
+                Modifier.fillMaxWidth().lightCard(RoundedCornerShape(22.dp)).blockTaps().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 BasicText(t("Pull handle colour", "হাতলের রং"), style = label(18, GColors.TextPrimary, FontWeight.SemiBold))
@@ -335,7 +335,7 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             // The colour of the picture
             Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("PICTURE", "ছবি"), modifier = Modifier.weight(1f), style = label(10, GColors.TextSecondary, FontWeight.SemiBold).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.8f, androidx.compose.ui.unit.TextUnitType.Sp)))
-                Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFEDF2F9)).padding(3.dp)) {
                     listOf(t("White", "সাদা"), t("Soft blue", "হালকা নীল"), t("Black", "কালো")).forEachIndexed { i, name ->
                         val on = i == lightStyle
                         BasicText(
@@ -460,7 +460,7 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
     if (embedded) sheetFor?.let { mode ->
         MouseDialog({ sheetFor = null }, sidePadding = 12.dp) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).blockTaps().padding(16.dp),
+                Modifier.fillMaxWidth().lightCard(RoundedCornerShape(22.dp)).blockTaps().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 sheetItems(mode)

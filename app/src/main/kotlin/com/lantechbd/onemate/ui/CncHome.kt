@@ -317,7 +317,7 @@ private fun cncAuto(machine: CncMachine, material: CncMaterial, bit: CncBit): Cn
 
 @Composable
 internal fun CncCard(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(14.dp),
+    Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(14.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
 )
 
@@ -456,7 +456,7 @@ private fun CncMenuFoot(left: String?, right: String, onLeft: () -> Unit, onRigh
 /** v0.1.320: a row that folds: the title and a short summary while it is closed, the content when it is open. */
 @Composable
 internal fun CncFold(title: String, summary: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp))) {
         Row(Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onToggle).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BasicText(title, maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
             if (open) Spacer(Modifier.weight(1f))
@@ -1031,7 +1031,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                     )
                     ReferenceNoteCard()
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(if (WhiteLook.on) FluxBar.room else 16.dp)) // v0.1.403: room for the light menu bar
             }
         }
         // The chip that is being carried from the shelf to the job

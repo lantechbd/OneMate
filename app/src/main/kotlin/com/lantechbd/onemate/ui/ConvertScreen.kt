@@ -150,7 +150,7 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // A tile: an icon, a name, and (for a group) a star to keep it as a favourite
     @Composable
     fun Tile(modifier: Modifier, icon: List<String>, name: String, sub: String?, star: String?, onClick: () -> Unit) {
-        Box(modifier.height(108.dp).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).clickable(onClick = onClick).padding(8.dp)) {
+        Box(modifier.height(108.dp).lightCard(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(8.dp)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 SvgIcon(icon, 30.dp, GColors.AmberText, 1.7f)
                 BasicText(name, maxLines = 2, style = label(13, GColors.TextPrimary, FontWeight.SemiBold), modifier = Modifier.padding(top = 6.dp))

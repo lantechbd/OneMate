@@ -68,7 +68,7 @@ internal fun FlashQuizScreen(onBack: () -> Unit, help: String? = null) {
             style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily),
         )
         Column(
-            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface)
+            Modifier.weight(1f).fillMaxWidth().lightCard(RoundedCornerShape(16.dp))
                 .clickable(enabled = !quiz) { shown = !shown }.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {

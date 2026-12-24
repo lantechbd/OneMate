@@ -60,7 +60,7 @@ fun Modifier.softShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
 
 /** v0.1.279.8: soft shadow of the big cards, only on a tool page of the plain Light look. */
 fun Modifier.toolCardShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    if (GColors.PlainLightTool) this.shadow(3.dp, shape, clip = false, ambientColor = Color(0x22101114), spotColor = Color(0x44101114)) else this
+    if (GColors.PlainLightTool || WhiteLook.on) this.shadow(5.dp, shape, clip = false, ambientColor = Color(0x1F142033), spotColor = Color(0x3D142033)) else this
 
 /** Feedback of a key press: a small vibration, and a click sound when the sound setting is on. */
 internal fun keyTap(view: android.view.View) {

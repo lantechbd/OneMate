@@ -227,7 +227,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
                 RefButton(t("Take a photo", "ছবি তুলুন"), { takePhoto() }, modifier = Modifier.weight(1f))
                 RefButton(t("Gallery", "গ্যালারি"), { pickGallery() }, modifier = Modifier.weight(1f), filled = false)
             }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(t("How it works", "কীভাবে কাজ করে"), style = label(15, GColors.TextPrimary, FontWeight.Bold))
                 BasicText(t("1  Put a bank card or a sheet of A4 next to the thing, in the same flat plane.", "১  যা মাপবেন তার পাশে একই সমতলে একটা ব্যাংক কার্ড বা A4 কাগজ রাখুন।"), style = label(14, GColors.TextSecondary))
                 BasicText(t("2  Take the photo straight on, not at a slant.", "২  সোজাসুজি ছবি তুলুন, তেরছা নয়।"), style = label(14, GColors.TextSecondary))
@@ -420,7 +420,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
         }
         pictureBox(Modifier.fillMaxWidth().height(380.dp))
 
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             BasicText(
                 if (points.size < 4) t("Step $stepNo of 4", "ধাপ $stepNo / ৪") else t("Done", "হয়ে গেছে"),
                 style = label(13, if (points.size < 2) refColor else if (points.size < 4) targetColor else GColors.AmberText, FontWeight.Bold),
@@ -453,7 +453,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
             if (mm != null) {
                 val shown = plain(MeasureMath.inUnit(mm, outUnit))
                 // A result card with the numbers behind the answer
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BasicText(t("Known object: ", "জানা জিনিস: ") + refText + " " + MeasureMath.UNITS[refUnit].first + " = " + plain(refPx) + " px", style = label(13, GColors.TextSecondary))
                     BasicText(t("Target on the picture: ", "ছবিতে লক্ষ্য: ") + plain(tgtPx) + " px", style = label(13, GColors.TextSecondary))
                     BasicText("$shown ${MeasureMath.UNITS[outUnit].first}", style = label(32, GColors.AmberText, FontWeight.Bold))

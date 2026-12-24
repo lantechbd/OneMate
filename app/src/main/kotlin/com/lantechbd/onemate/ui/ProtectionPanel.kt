@@ -35,10 +35,10 @@ private fun TagChip(tag: Tag) {
     // v0.1.382 (sample E92): soft colours in the simple light look
     val light = WhiteLook.on
     val (text, bg, fg) = if (light) when (tag) {
-        Tag.NEEDED -> Triple(t("NEEDED", "দরকার"), Color(0xFFEAF1FE), Color(0xFF2F6FDB))
+        Tag.NEEDED -> Triple(t("NEEDED", "দরকার"), Color(0xFFEAF1FE), Color(0xFF3F74DE))
         Tag.GOOD -> Triple(t("GOOD CHOICE", "ভালো বিকল্প"), Color(0xFFE9F6EC), Color(0xFF1E8E3E))
         Tag.OPTION -> Triple(t("OPTION", "ঐচ্ছিক"), Color(0xFFFFF3E0), Color(0xFFB86200))
-        Tag.NO -> Triple(t("NOT NEEDED", "লাগবে না"), Color(0xFFF1F3F6), Color(0xFF6B7079))
+        Tag.NO -> Triple(t("NOT NEEDED", "লাগবে না"), Color(0xFFF1F3F6), Color(0xFF52627A))
         Tag.OLD -> Triple(t("OLD · AVOID", "পুরনো · এড়ান"), Color(0xFFFDECEA), Color(0xFFD93025))
         Tag.MOTOR -> Triple(t("MOTORS ONLY", "শুধু মোটরে"), Color(0xFFFDECEA), Color(0xFFD93025))
     } else when (tag) {
@@ -93,7 +93,7 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
     val poles = if (safe.phase3) "4P (3P+N)" else "2P (1P+N)"
     val volt = if (safe.phase3) "400 V" else "220 V"
     Column(
-        if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp),
+        if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on) 10.dp else 8.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -210,7 +210,7 @@ internal fun UpsPanel(watts: Double, safe: SafeState, edit: LabEdit) {
     val u = Protect.ups(watts, safe.pf, safe.backup, safe.lithium)
     // v0.1.402 (sample E159): the light look
     if (WhiteLook.on) { UpsLight(watts, u, safe, edit); return }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(
             t("Load ", "লোড ") + sf(Math.round(watts * 10.0) / 10.0) + " W" + t(" from the page. Choose what it is and how long it must run on the battery.", " পেজ থেকে। এটা কী ধরনের লোড আর ব্যাটারিতে কতক্ষণ চলবে, বেছে নিন।"),
             style = slabel(12, GColors.TextSecondary),
@@ -323,8 +323,8 @@ internal fun UpsPanel(watts: Double, safe: SafeState, edit: LabEdit) {
 
 @Composable
 private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, big: Boolean, rcd: Double, poles: String, safe: SafeState) {
-    val ink = Color(0xFF22252B)
-    val grey = Color(0xFF6B7079)
+    val ink = Color(0xFF142033)
+    val grey = Color(0xFF52627A)
     val shape = RoundedCornerShape(18.dp)
     val bRating = if (breaker.isNaN()) "—" else sf(breaker) + " A"
     val items = listOf(
@@ -356,14 +356,14 @@ private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, b
         }
         BasicText(
             t("Load · ", "লোড · ") + sf(Math.round(watts).toDouble()) + " W · " + sf(Math.round(current * 10.0) / 10.0) + " A",
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFEDF2F9)).padding(horizontal = 12.dp, vertical = 9.dp),
             style = slabel(13, ink, FontWeight.SemiBold),
         )
     }
     Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Where", "কোথায়"), modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.Medium))
-            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFEDF2F9)).padding(3.dp)) {
                 listOf(t("Home", "বাসা"), t("Bath / outdoor", "বাথ / বাইরে"), t("Shop", "দোকান")).forEachIndexed { n, name ->
                     val on = safe.place == n
                     BasicText(
@@ -406,9 +406,9 @@ private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, b
 // size, battery (with the bank drawn and the charge used), charger, cable and fuse, and UPS or IPS.
 // ---------------------------------------------------------------------------------------------------------------------
 
-private val UpInk = Color(0xFF22252B)
-private val UpGrey = Color(0xFF6B7079)
-private val UpTile = Color(0xFFF3F5F8)
+private val UpInk = Color(0xFF142033)
+private val UpGrey = Color(0xFF52627A)
+private val UpTile = Color(0xFFEDF2F9)
 private val UpCard = Color(0xFFFFFFFE)
 private val UpGreen = Color(0xFF1E8E3E)
 private val UpAmber = Color(0xFFC77700)

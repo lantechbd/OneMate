@@ -238,7 +238,7 @@ internal fun RangeDialog(onPick: (Long, Long) -> Unit, onDismiss: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -276,7 +276,7 @@ internal fun ShopDialog(onDismiss: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -316,7 +316,7 @@ private fun BarLine(title: String, value: String, fraction: Float, color: Color)
 
 @Composable
 private fun ReportCard(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BasicText(title, style = label(14, GColors.TextPrimary, FontWeight.SemiBold))
         content()
     }
@@ -407,7 +407,7 @@ internal fun BackupDialog(customers: Int, entries: Int, onSave: () -> Unit, onRe
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -459,7 +459,7 @@ internal fun InstalmentBox(amount: String, onApply: (note: String, firstDue: Lon
     var every by remember { mutableStateOf(30) }
     val total = amount.toBigDecimalOrNull()
     val plan = if (total != null) KhataInsights.instalments(total, parts, every, startOfToday()) else emptyList()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(t("Instalments", "কিস্তিতে ভাগ"), style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(2, 3, 4, 6).forEach { n -> KChip(t("$n parts", "$n কিস্তি"), parts == n, { parts = n }) }
@@ -541,7 +541,7 @@ internal fun HistoryDialog(entry: KhataEntry, onDismiss: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().heightIn(max = 560.dp).lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

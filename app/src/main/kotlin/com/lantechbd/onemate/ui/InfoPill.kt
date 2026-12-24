@@ -58,7 +58,7 @@ internal fun InfoPillHost() {
     val lift = with(LocalDensity.current) { 140.dp.roundToPx() }
     val dark = UiSettings.shownDark
     val bg = if (dark) Color(0xFF3A3D42) else Color(0xFFFFFFFE)
-    val ink = if (dark) Color.White else Color(0xFF22252B)
+    val ink = if (dark) Color.White else Color(0xFF142033)
     val btnBg = if (dark) Color.White.copy(alpha = 0.14f) else Color(0xFFF1F3F6)
     val shape = RoundedCornerShape(24.dp)
     Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -lift), properties = PopupProperties(focusable = false)) {

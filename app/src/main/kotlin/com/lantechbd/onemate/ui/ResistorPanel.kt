@@ -572,7 +572,7 @@ internal fun ResistorDrawing(modifier: Modifier, type: ResType, bands: List<Resi
 internal fun PickDialog(title: String, note: String?, count: Int, selected: Int, onPick: (Int) -> Unit, onClose: () -> Unit, header: (Int) -> String? = { null }, row: @Composable (Int) -> Unit) {
     MouseDialog(onClose, sidePadding = 12.dp) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(12.dp),
+            Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).blockTaps().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(title, style = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
@@ -627,7 +627,7 @@ internal fun WattDialog(
     val need = try { ToolFmt.row("", watts, 3).text } catch (e: ArithmeticException) { "?" }
     MouseDialog(onClose, sidePadding = 12.dp) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(12.dp),
+            Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).blockTaps().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText(t("Power rating (watt)", "পাওয়ার রেটিং (ওয়াট)"), style = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
@@ -842,9 +842,9 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
 // tiles (market value, range), two tiles to tap (type, watt), bands and tolerance, and a power check with a bar.
 // ---------------------------------------------------------------------------------------------------------------------
 
-private val ResInk = Color(0xFF22252B)
-private val ResGrey = Color(0xFF6B7079)
-private val ResTile = Color(0xFFF3F5F8)
+private val ResInk = Color(0xFF142033)
+private val ResGrey = Color(0xFF52627A)
+private val ResTile = Color(0xFFEDF2F9)
 private val ResCard = Color(0xFFFFFFFE)
 private val ResOk = Color(0xFF1E8E3E)
 private val ResWarn = Color(0xFFC77700)

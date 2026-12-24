@@ -319,7 +319,7 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
     // The settings of one tile; shown under the tile on the Settings page (and on its own page from older links)
     val tileBody: @Composable (String) -> Unit = { shown ->
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(vertical = 6.dp),
+            Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             when (shown) {
@@ -490,7 +490,7 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
     if (showThemes) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showThemes = false }) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(GColors.Surface).padding(16.dp),
+                Modifier.fillMaxWidth().heightIn(max = 560.dp).lightCard(RoundedCornerShape(22.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BasicText(t("Settings theme", "সেটিংস থিম"), style = label(18, GColors.TextPrimary, FontWeight.SemiBold))
@@ -781,7 +781,7 @@ private fun DeleteAccountFlow(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -877,7 +877,7 @@ private fun FeedbackCard(text: String, onText: (String) -> Unit, busy: Boolean, 
 @Composable
 private fun SignInCard(configured: Boolean, busy: Boolean, onOpenPrivacy: () -> Unit, onOpenTerms: () -> Unit, onSignIn: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(20.dp),
+        modifier = Modifier.fillMaxWidth().lightCard(RoundedCornerShape(20.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BasicText(t("Keep your history safe", "হিস্টোরি নিরাপদে রাখুন"), style = label(20, GColors.TextPrimary, FontWeight.SemiBold))
@@ -1020,7 +1020,7 @@ private fun SyncCard(
 @Composable
 private fun SignedInCard(u: AuthUser, savedCount: Int, syncError: Boolean) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(20.dp),
+        modifier = Modifier.fillMaxWidth().lightCard(RoundedCornerShape(20.dp)).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -1053,7 +1053,7 @@ private fun ActionRow(text: String, danger: Boolean = false, chevron: Boolean = 
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
-            .fillMaxWidth().height(52.dp).clip(shape).background(GColors.Surface)
+            .fillMaxWidth().height(52.dp).lightCard(shape)
             .then(if (danger) Modifier.border(1.dp, Color(0xFFFF6B5E), shape) else Modifier)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1097,7 +1097,7 @@ private fun ProblemLogPage(onBack: () -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Clear", "মুছুন"), style = label(15, GColors.TextPrimary, FontWeight.SemiBold)) }
             }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(12.dp)) {
+            Box(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(16.dp)).padding(12.dp)) {
                 BasicText(text, style = label(12, GColors.TextPrimary))
             }
             Spacer(Modifier.height(24.dp))
@@ -1114,7 +1114,7 @@ private fun AboutPage(onBack: () -> Unit) {
     Page(title = t("About", "সম্পর্কে"), onBack = onBack) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(20.dp),
+                modifier = Modifier.fillMaxWidth().lightCard(RoundedCornerShape(20.dp)).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 BasicText("OneMate", style = label(24, GColors.TextPrimary, FontWeight.SemiBold))
@@ -1165,7 +1165,7 @@ fun ConfirmDialog(
     ) {
         Column(
             modifier = Modifier
-                .padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+                .padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -1196,7 +1196,7 @@ private fun ProfileCard(profile: Profile, signedIn: Boolean, creating: Boolean, 
     var email by remember(profile) { mutableStateOf(profile.email) }
     var photo by remember(profile) { mutableStateOf(profile.photo) }
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BasicText(if (creating) t("Create your account", "আপনার অ্যাকাউন্ট তৈরি করুন") else t("Edit my details", "আমার তথ্য বদলান"), style = label(18, GColors.TextPrimary, FontWeight.SemiBold))
         BasicText(
             if (signedIn) t("Saved on this phone and in your account.", "এই ফোনে এবং আপনার অ্যাকাউন্টে সেভ থাকে।")
@@ -1261,7 +1261,7 @@ private fun ProfileField(value: String, onChange: (String) -> Unit, hint: String
 @Composable
 private fun ProfileDashboard(profile: Profile, signedIn: Boolean, savedCount: Int, syncError: Boolean, onEdit: () -> Unit, onLogout: () -> Unit) {
     val initial = (profile.name.firstOrNull() ?: profile.email.firstOrNull() ?: profile.phone.firstOrNull { it.isDigit() } ?: 'G').uppercaseChar().toString()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(24.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.clip(CircleShape).clickable(onClick = onEdit)) { PhotoAvatar(profile.photo, initial, 60) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1324,7 +1324,7 @@ internal fun TextPromptDialog(title: String, subtitle: String, initial: String, 
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            Modifier.padding(24.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

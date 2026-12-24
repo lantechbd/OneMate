@@ -1005,7 +1005,7 @@ private fun RowScope.PaletteChip(kind: BoardKind, onTap: () -> Unit, onCarry: (O
     val drop = rememberUpdatedState(onDrop)
     val ink = GColors.TextPrimary
     Column(
-        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(GColors.Surface)
+        Modifier.weight(1f).height(44.dp).lightCard(RoundedCornerShape(10.dp))
             .onGloballyPositioned { origin = it.positionInRoot() }
             .clickable(onClick = onTap)
             .pointerInput(kind) {
@@ -1368,7 +1368,7 @@ private fun BoardToolsPanel(onClose: () -> Unit, onTool: (String) -> Unit, onAll
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     line.forEach { item ->
                         Column(
-                            Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { onTool(item.target) }.padding(10.dp),
+                            Modifier.weight(1f).height(72.dp).lightCard(RoundedCornerShape(14.dp)).clickable { onTool(item.target) }.padding(10.dp),
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
                             SvgIcon(CatalogIcons.of(item.icon), 20.dp, GColors.Amber, 1.8f)
@@ -1857,7 +1857,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // v0.1.331: the six tool words are a menu bar: Move opens a list; Probe, Pan and Scope switch on and off
-                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(horizontal = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.lightCard(RoundedCornerShape(14.dp)).padding(horizontal = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     val picked = partList.firstOrNull { it.id == selected }
                     BdMenuWord(t("Move", "সরান") + " ▾", lit = tool == 0, open = menuOpen == 0, onClick = { menuOpen = if (menuOpen == 0) -1 else 0 }, onDismiss = { menuOpen = -1 }) {
                         BdMenuItem(t("Move part", "পার্ট সরান"), lit = tool == 0) { tool = 0; menuOpen = -1 }

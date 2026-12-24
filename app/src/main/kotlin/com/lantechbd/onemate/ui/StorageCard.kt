@@ -45,7 +45,7 @@ internal fun StorageCard(vm: AccountViewModel, profile: Profile, hasPin: Boolean
     val blue = Color(0xFF6FB7FF)
     val violet = Color(0xFFB58CFF)
     val grey = GColors.TextSecondary.copy(alpha = 0.6f)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(24.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(t("CLOUD STORAGE USED", "ক্লাউডে ব্যবহৃত জায়গা"), style = label(11, GColors.TextSecondary, FontWeight.Bold))
         BasicText(StorageMath.words(total), style = label(30, GColors.TextPrimary, FontWeight.SemiBold))
         BasicText(StorageMath.allUnits(total), style = label(12, GColors.TextSecondary, FontWeight.Medium))

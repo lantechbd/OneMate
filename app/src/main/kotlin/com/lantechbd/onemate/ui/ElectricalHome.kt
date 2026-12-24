@@ -177,7 +177,7 @@ private fun elecFmt(d: Double, digits: Int = 2): String {
 
 @Composable
 private fun ElecCard(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(14.dp),
+    Modifier.fillMaxWidth().lightCard(RoundedCornerShape(18.dp)).padding(14.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
 )
 
@@ -669,9 +669,9 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
 
     // v0.1.402 (sample E160): the house settings in six steps in the light look
     if (WhiteLook.on && showSettings) {
-        val ink = Color(0xFF22252B)
-        val grey = Color(0xFF6B7079)
-        val tile = Color(0xFFF3F5F8)
+        val ink = Color(0xFF142033)
+        val grey = Color(0xFF52627A)
+        val tile = Color(0xFFEDF2F9)
         val shape = RoundedCornerShape(18.dp)
         @Composable
         fun Step(n: Int, title: String, sub: String, content: @Composable () -> Unit) {
@@ -1091,10 +1091,10 @@ private fun ElecToolTiles(onTool: (String) -> Unit, onAll: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             line.forEach { item ->
                 Column(
-                    Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { onTool(item.target) }.padding(10.dp),
+                    Modifier.weight(1f).height(72.dp).lightCard(RoundedCornerShape(14.dp)).clickable { onTool(item.target) }.padding(10.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    SvgIcon(CatalogIcons.of(item.icon), 20.dp, GColors.Amber, 1.8f)
+                    SvgIcon(CatalogIcons.of(item.icon), 20.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, 1.8f)
                     BasicText(t(item.en, item.bn), maxLines = 2, overflow = TextOverflow.Ellipsis, style = label(11, GColors.TextPrimary, FontWeight.SemiBold))
                 }
             }
@@ -1156,7 +1156,7 @@ internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null)
     ) {
         // v0.1.323: the pages as 2 x 3 tiles; the icon and the name stand in the middle of each tile, the open page is amber
         Column(
-            (if (current != null) Modifier.padding(top = 150.dp, end = 16.dp) else Modifier).width(310.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+            (if (current != null) Modifier.padding(top = 150.dp, end = 16.dp) else Modifier).width(310.dp).lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1279,7 +1279,8 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             if (!WhiteLook.on) ProSections(house.volts, house.amps, house.watts, house.ohms, safeHouse, proEdit, t("House, max demand ", "বাসা, সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W", cost = false)
             ElecToolTiles(onTool, onAll)
             ReferenceNoteCard()
-            Spacer(Modifier.height(16.dp))
+            // v0.1.403: room for the floating menu bar of the light look
+            Spacer(Modifier.height(if (WhiteLook.on) FluxBar.room else 16.dp))
         }
     }
     PageExportLayer(exportPage, "OneMate Electrical")
@@ -1291,9 +1292,9 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
 // The demand rule, the supply and the bill settings open behind the gear. The dark look keeps the old cards.
 // ---------------------------------------------------------------------------------------------------------------------
 
-private val HouseInk = Color(0xFF22252B)
-private val HouseGrey = Color(0xFF6B7079)
-private val HouseTile = Color(0xFFF3F5F8)
+private val HouseInk = Color(0xFF142033)
+private val HouseGrey = Color(0xFF52627A)
+private val HouseTile = Color(0xFFEDF2F9)
 private val HouseCard = Color(0xFFFFFFFE)
 private val HouseTrack = Color(0xFFEEF0F3)
 private val HouseRed = Color(0xFFD93025)
@@ -1585,8 +1586,8 @@ private fun HouseEditSheet(
 @Composable
 private fun HouseMainBoardCard(volt: Double, amp: Double, mainSize: Double?) {
     if (volt <= 0.0 || amp <= 0.0) return
-    val ink = Color(0xFF22252B)
-    val grey = Color(0xFF6B7079)
+    val ink = Color(0xFF142033)
+    val grey = Color(0xFF52627A)
     val shape = RoundedCornerShape(18.dp)
     val breaker = mainSize ?: Double.NaN
     val wire = com.lantechbd.onemate.engine.SafeChoice.wire(if (breaker.isNaN()) amp else breaker, false, false, 0.0)

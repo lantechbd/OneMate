@@ -233,7 +233,7 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
                 BasicText(t("PCB Export", "PCB এক্সপোর্ট"), modifier = Modifier.weight(1f), style = label(22, GColors.TextPrimary, FontWeight.ExtraBold))
                 BasicText(
                     t("Close", "বন্ধ"),
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(GColors.Surface).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.lightCard(RoundedCornerShape(16.dp)).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp),
                     style = label(14, GColors.Amber, FontWeight.SemiBold),
                 )
             }
@@ -251,7 +251,7 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
                 }
                 BasicText(t("Sections", "সেকশন"), style = label(12, GColors.Amber, FontWeight.ExtraBold))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GColors.Surface)
+                    Modifier.fillMaxWidth().lightCard(RoundedCornerShape(16.dp))
                         .clickable { picked = if (allOn) emptySet() else sections.toSet() }.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -274,7 +274,7 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp).lightCard(RoundedCornerShape(24.dp)).padding(12.dp)) {
                 if (busy) BasicText(t("Working...", "তৈরি হচ্ছে..."), modifier = Modifier.padding(bottom = 8.dp), style = label(12, GColors.Amber, FontWeight.Bold))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(

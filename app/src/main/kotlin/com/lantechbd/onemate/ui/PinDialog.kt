@@ -85,7 +85,7 @@ fun PinDialog(
     ) {
         Column(
             modifier = Modifier
-                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
+                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().lightCard(RoundedCornerShape(24.dp))
                 .clickable(interactionSource = noRipple, indication = null, onClick = {}).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

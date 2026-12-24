@@ -124,7 +124,7 @@ internal fun HistoryFilterBar(query: Query, onQuery: (Query) -> Unit, count: Int
         }
         if (open && !locked) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 270.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(10.dp).verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().heightIn(max = 270.dp).lightCard(RoundedCornerShape(14.dp)).padding(10.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterGroup(t("Search in", "কোথায় খুঁজবে")) {

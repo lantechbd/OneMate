@@ -1148,16 +1148,17 @@ object GColors {
     private val sk get() = SKINS[UiSettings.shownSkin]
     /** The colours of the app theme that is on (null while the standard look is on). */
     private val th get() = AppThemes.active?.palFor(d)
-    val Background get() = th?.bg ?: sk?.background ?: if (d) Color(0xFF0A0A0A) else Color(0xFFF3F4F6)
-    val Surface get() = th?.card ?: sk?.surface ?: if (d) Color(0xFF1A1A1A) else if (ToolLook.on) Color(0xFFF1F4F9) else Color(0xFFFFFFFF)
+    val Background get() = th?.bg ?: sk?.background ?: if (d) Color(0xFF0A0A0A) else Color(0xFFFFFFFF)
+    // v0.1.403 (E161): white cards on the near-white page in the light look
+    val Surface get() = th?.card ?: sk?.surface ?: if (d) Color(0xFF1A1A1A) else Color(0xFFFFFFFF)
     /** True on a tool page of the plain Light look (white page, filled cards, blue heading bars). */
     val PlainLightTool: Boolean get() = !d && th == null && sk == null && ToolLook.on
     /** Page background of the tool pages: clean white in the plain Light look, the usual background everywhere else. */
     val ToolPageBg: Color get() = if (PlainLightTool) Color(0xFFFFFFFF) else Background
-    val SurfaceHigh get() = th?.chip ?: sk?.surfaceHigh ?: if (d) Color(0xFF242424) else Color(0xFFE7E9ED)
+    val SurfaceHigh get() = th?.chip ?: sk?.surfaceHigh ?: if (d) Color(0xFF242424) else Color(0xFFEDF2F9)
     /** Digit keys and light panels. Light theme: clean white (cool grey-white background, white cards and keys). */
     val KeyDigit get() = th?.key ?: sk?.keyDigit ?: if (d) Color(0xFFF2F2EE) else Color(0xFFFFFFFF)
-    val KeyOperator get() = th?.op ?: sk?.keyOperator ?: if (d) Color(0xFFD6D6D1) else Color(0xFFDDE0E6)
+    val KeyOperator get() = th?.op ?: sk?.keyOperator ?: if (d) Color(0xFFD6D6D1) else Color(0xFFEDF2F9)
     val KeyFunction get() = th?.chip ?: sk?.keyFunction ?: if (d) Color(0xFFA8A8A3) else Color(0xFFDDE0E6)
     private val accentSet get() = ACCENTS[UiSettings.shownAccent]
     /** The accent colour (amber unless the user chose another one in Account). */
@@ -1167,8 +1168,8 @@ object GColors {
     /** Text and icons placed on keys and on amber (always dark). */
     val Ink get() = th?.onAccent ?: Color(0xFF0A0A0A)
     /** Main text on the screen background. */
-    val TextPrimary get() = th?.fg ?: sk?.textPrimary ?: if (d) Color(0xFFF2F2EE) else Color(0xFF101114)
-    val TextSecondary get() = th?.sub ?: sk?.textSecondary ?: if (d) Color(0xFF8E8E8A) else Color(0xFF6B7280)
+    val TextPrimary get() = th?.fg ?: sk?.textPrimary ?: if (d) Color(0xFFF2F2EE) else Color(0xFF142033)
+    val TextSecondary get() = th?.sub ?: sk?.textSecondary ?: if (d) Color(0xFF8E8E8A) else Color(0xFF52627A)
     val TabText get() = th?.fg ?: sk?.tabText ?: if (d) Color(0xFFC8C8C4) else Color(0xFF3F4350)
     val TooltipMuted = Color(0xFF4A4A46)
     /** Khata: money to receive (green) and money to give / credit given (red). */
@@ -1184,13 +1185,29 @@ internal val BaseInterFamily = FontFamily(
 )
 
 /** UI font: Inter, or the font of the app theme that is on (Bengali text uses the system Bengali font). */
-val InterFamily: FontFamily get() = ThemeFonts.forTheme(UiSettings.appTheme)
+val InterFamily: FontFamily get() = if (WhiteLook.on) PlexFamily else ThemeFonts.forTheme(UiSettings.appTheme)
+
+/** v0.1.403 (E161): IBM Plex Sans, the text font of the light look (free Google Font, OFL). */
+internal val PlexFamily = FontFamily(
+    Font(R.font.plex_regular, FontWeight.Normal),
+    Font(R.font.plex_medium, FontWeight.Medium),
+    Font(R.font.plex_semibold, FontWeight.SemiBold),
+    Font(R.font.plex_bold, FontWeight.Bold),
+)
+
+/** v0.1.403 (E161): Barlow Semi Condensed, the heading and big-number font of the light look (free Google Font, OFL). */
+internal val BarlowFamily = FontFamily(
+    Font(R.font.barlow_sc_medium, FontWeight.Medium),
+    Font(R.font.barlow_sc_semibold, FontWeight.SemiBold),
+    Font(R.font.barlow_sc_bold, FontWeight.Bold),
+    Font(R.font.barlow_sc_semibold, FontWeight.Normal),
+)
 
 /**
  * Display font. Inter is used here as well (plain zero, no dot); tabular figures keep digits aligned.
  * Name kept for existing call sites.
  */
-val MonoFamily: FontFamily get() = InterFamily
+val MonoFamily: FontFamily get() = if (WhiteLook.on) BarlowFamily else InterFamily
 
 /** OpenType feature string for tabular numbers. */
 const val TABULAR = "tnum"

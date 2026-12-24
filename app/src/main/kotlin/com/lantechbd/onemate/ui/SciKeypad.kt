@@ -1076,7 +1076,7 @@ internal fun LandSciScreen(
         // Function block: strip and key grid; swipe sideways changes the page
         Box(
             Modifier.align(if (panelAtStart) Alignment.TopStart else Alignment.TopEnd).width(panelW).fillMaxHeight()
-                .clip(shape).background(GColors.Surface)
+                .lightCard(shape)
                 .wheelPages { page = ((shownPage + it) % pageCount + pageCount) % pageCount }
                 .pointerInput(shownPage, pageCount) {
                     var total = 0f

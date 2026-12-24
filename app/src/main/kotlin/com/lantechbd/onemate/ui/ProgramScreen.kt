@@ -125,7 +125,7 @@ internal fun ProgramScreen(angle: Int, ans: BigDecimal?, onBack: () -> Unit) {
                 .clickable { result = Program(angle == 0, angle == 2, ans, inputs.split(",", ";", " ").mapNotNull { parseToolNumber(it.trim()) }).run(source) },
             contentAlignment = Alignment.Center,
         ) { BasicText(t("Run", "চালান"), style = TextStyle(color = Color.Black, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily)) }
-        Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().weight(1f).lightCard(RoundedCornerShape(14.dp)).padding(12.dp).verticalScroll(rememberScrollState())) {
             val r = result
             if (r == null) {
                 BasicText(t("The answers appear here. Variables are the letters A–Z except C, E, G, P, R.", "উত্তর এখানে আসবে। ভ্যারিয়েবল হলো A–Z অক্ষর, তবে C, E, G, P, R বাদে।"), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))

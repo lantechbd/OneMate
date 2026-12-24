@@ -105,7 +105,7 @@ internal object ExprEdit {
  */
 internal object NumPadLook {
     val Red = Color(0xFFD93025)
-    val NextSoft = Color(0xFFE3ECFD)
+    val NextSoft = Color(0xFFE8F0FE)
     private val Grip = Color(0xFFD6D9DE)
 
     fun digitBg(): Color = if (WhiteLook.on) WhiteLook.Num else GColors.KeyDigit
@@ -333,7 +333,7 @@ internal fun ToolStepper(label: String, value: Int, min: Int, max: Int, onChange
             } else {
                 val enabled = if (step < 0) value > min else value < max
                 Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(GColors.Surface)
+                    Modifier.size(32.dp).lightCard(CircleShape)
                         .then(if (enabled) Modifier.clickable { onChange(value + step) } else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {

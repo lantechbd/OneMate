@@ -203,7 +203,7 @@ internal fun TiltMeasure(onUse: (String) -> Unit) {
     if (helpOpen && !full) TiltHelp(mode)
     if (introOpen && !full) {
         // First time: a short card on setting the sensor zero; "Later" keeps the normal reading
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(t("Set the sensor zero (once)", "সেন্সরের শূন্য ঠিক করুন (একবার)"), style = label(15, GColors.TextPrimary, FontWeight.Bold))
             BasicText(t("Phone sensors can be a little off. This takes half a minute and makes the angles more exact. You can skip it.", "ফোনের সেন্সরে সামান্য ভুল থাকতে পারে। আধা মিনিটে এটা ঠিক হয়, কোণ আরও নিখুঁত হয়। চাইলে বাদ দিতে পারেন।"), style = label(13, GColors.TextSecondary))
             HowToCard(howTiltCal())
@@ -215,7 +215,7 @@ internal fun TiltMeasure(onUse: (String) -> Unit) {
     }
     if (calOpen && !full) {
         // The calibration card: the zero against a wall, the zero on a level table, and a reset
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(t("Calibration", "ক্যালিব্রেশন"), style = label(15, GColors.TextPrimary, FontWeight.Bold))
             BasicText(
                 t("Height and Distance: zero ", "উচ্চতা ও দূরত্ব: শূন্য ") + tiltPlain(elevZero, 2) + "°   ·   " + t("Slope: zero ", "ঢাল: শূন্য ") + tiltPlain(flatZero, 2) + "°",
@@ -323,7 +323,7 @@ internal fun TiltMeasure(onUse: (String) -> Unit) {
             }
             val h = held
             if (h != null) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BasicText("${tiltPlain(h, 1)}°", style = label(34, GColors.AmberText, FontWeight.Bold))
                     BasicText(t("Percent: ", "শতাংশ: ") + (TiltMath.percent(h)?.let { tiltPlain(it, 1) + " %" } ?: "—"), style = label(15, GColors.TextPrimary, FontWeight.Medium))
                     BasicText(t("Roof pitch: ", "ছাদের পিচ: ") + (TiltMath.riseIn12(h)?.let { tiltPlain(it, 1) + " : 12" } ?: "—"), style = label(15, GColors.TextPrimary, FontWeight.Medium))
@@ -343,7 +343,7 @@ internal fun TiltMeasure(onUse: (String) -> Unit) {
     }
 
     if (saved.isNotEmpty() && !full) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             BasicText(t("Saved measures", "সংরক্ষিত মাপ"), style = label(13, GColors.TextSecondary, FontWeight.Bold))
             saved.forEach { (n, mm) -> BasicText("$n: ${tiltPlain(MeasureMath.inUnit(mm, unit))} $unitName", style = label(14, GColors.TextPrimary)) }
             BasicText(t("Total: ", "মোট: ") + tiltPlain(MeasureMath.inUnit(saved.sumOf { it.second }, unit)) + " " + unitName, style = label(15, GColors.AmberText, FontWeight.Bold))
@@ -375,7 +375,7 @@ private fun UnitChips2(chosen: Int, onChoose: (Int) -> Unit) = UnitPicker(chosen
 private fun TiltResultCard(kind: String, mm: Double, range: DoubleArray?, unit: Int, name: String, onName: (String) -> Unit, onSave: () -> Unit, onUse: (String) -> Unit) {
     val shown = tiltPlain(MeasureMath.inUnit(mm, unit))
     val unitName = MeasureMath.UNITS[unit].first
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BasicText(kind, style = label(13, GColors.TextSecondary, FontWeight.Bold))
         BasicText("$shown $unitName", style = label(32, GColors.AmberText, FontWeight.Bold))
         BasicText(
@@ -406,7 +406,7 @@ private fun TiltHelp(mode: Int) {
     val line = GColors.TextPrimary
     val top = GColors.Amber
     val sub = GColors.TextSecondary
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().lightCard(RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(Modifier.fillMaxWidth().height(120.dp)) {
             val w = size.width
             val h = size.height
