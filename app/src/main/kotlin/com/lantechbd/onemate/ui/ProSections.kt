@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import android.content.Intent
@@ -67,13 +68,20 @@ internal fun LabEditPad(edit: LabEdit) {
 @Composable
 internal fun ProFold(title: String, note: String, startOpen: Boolean = false, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(startOpen) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface)) {
+    // v0.1.401 (E158): in the light look a white card with a soft shadow and a blue chevron in a soft blue circle
+    val light = WhiteLook.on
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) WhiteLook.Num else GColors.Surface)) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 BasicText(title, maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
                 if (note.isNotEmpty()) BasicText(note, maxLines = 2, style = label(11, GColors.TextSecondary))
             }
-            BasicText(if (open) "▾" else "▸", style = label(16, GColors.Amber, FontWeight.Bold))
+            if (light) androidx.compose.foundation.layout.Box(
+                Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(WhiteLook.EqSoft),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 16.dp, WhiteLook.BlueDeep, 2.2f) }
+            else BasicText(if (open) "▾" else "▸", style = label(16, GColors.Amber, FontWeight.Bold))
         }
         if (open) Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }

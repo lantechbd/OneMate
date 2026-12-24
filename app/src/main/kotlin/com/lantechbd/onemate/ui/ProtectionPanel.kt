@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -84,7 +90,10 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
     val fuse = SafeChoice.fuse(current)
     val poles = if (safe.phase3) "4P (3P+N)" else "2P (1P+N)"
     val volt = if (safe.phase3) "400 V" else "220 V"
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on) 10.dp else 8.dp),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(t("1-phase 220 V", "একক-ফেজ ২২০ V"), !safe.phase3) { safe.phase3 = false }
             Chip(t("3-phase 400 V", "তিন-ফেজ ৪০০ V"), safe.phase3) { safe.phase3 = true }
@@ -95,7 +104,9 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
         )
         val chain = if (big) t("Isolator → MCCB ", "আইসোলেটর → MCCB ") + (if (mccb.isNaN()) "" else sf(mccb) + " A") + " → RCD 30 mA → " + t("Load", "লোড")
         else t("Isolator → MCB ", "আইসোলেটর → MCB ") + (if (mcb.isNaN()) "" else sf(mcb) + " A") + " → RCBO / RCCB 30 mA → " + t("Load", "লোড")
-        BasicText(chain, style = slabel(14, GColors.Amber, FontWeight.Bold))
+        // v0.1.401 (sample E158-2): the light look shows the chain as cards from the meter to the load
+        if (WhiteLook.on) ProtectChainLight(watts, current, if (big) mccb else mcb, big, rcd, poles, safe)
+        else BasicText(chain, style = slabel(14, GColors.Amber, FontWeight.Bold))
         FoldBar(listOf("p_mcb", "p_mccb", "p_rcd", "p_rcbo", "p_fuse", "p_mccb2", "p_elcb", "p_spd", "p_relay", "p_iso"), safe)
         BasicText(t("An SPD (surge protector) sits at the main board, before these.", "মেইন বোর্ডে এগুলোর আগে SPD (সার্জ প্রটেক্টর) থাকে।"), style = slabel(11, GColors.TextSecondary))
 
@@ -295,6 +306,91 @@ internal fun UpsPanel(watts: Double, safe: SafeState, edit: LabEdit) {
                 t("Careful general figures. Battery age, heat and the real efficiency of the unit change the result. Have a technician check big systems.", "সাবধানি সাধারণ হিসাব। ব্যাটারির বয়স, তাপ ও ইউনিটের আসল দক্ষতায় ফল বদলায়। বড় সিস্টেম টেকনিশিয়ানকে দিয়ে দেখিয়ে নিন।"),
                 style = slabel(11, GColors.TextSecondary),
             )
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.401 (sample E158-2): the protection chain in the light look: isolator, breaker, leakage breaker and surge
+// protector one under the other on a line, each with its size and what it does, then the load. Under it where the
+// circuit is (home, bath or outdoor, shop) and whether the breaker fits the wire.
+// ---------------------------------------------------------------------------------------------------------------------
+
+@Composable
+private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, big: Boolean, rcd: Double, poles: String, safe: SafeState) {
+    val ink = Color(0xFF22252B)
+    val grey = Color(0xFF6B7079)
+    val shape = RoundedCornerShape(18.dp)
+    val bRating = if (breaker.isNaN()) "—" else sf(breaker) + " A"
+    val items = listOf(
+        listOf(t("Main isolator", "মেইন আইসোলেটর"), (if (breaker.isNaN()) "" else "≥ " + bRating + " · ") + poles, t("turns the whole line off", "পুরো লাইন বন্ধ করে")) to (WhiteLook.BlueDeep to listOf("M6 3h12v18H6z", "M12 7v6")),
+        listOf(if (big) "MCCB" else "MCB", bRating + (if (big) "" else " · " + t("type B or C", "টাইপ B বা C")), t("trips on overload and short circuit", "ওভারলোড ও শর্ট সার্কিটে ট্রিপ করে")) to (Color(0xFF1E8E3E) to listOf("M6 3h12v18H6z", "M9 7h6v5H9z", "M12 15v3")),
+        listOf(if (big) "RCD" else "RCBO / RCCB", "30 mA" + (if (rcd.isNaN()) "" else " · " + sf(rcd) + " A"), t("stops an electric shock", "বিদ্যুৎ শক থেকে বাঁচায়")) to (Color(0xFFD93025) to listOf("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z", "M13 8l-3 5h4l-3 5")),
+        listOf("SPD", "Type 2 · " + (if (safe.phase3) "3P+N" else "1P+N"), t("guards against lightning surges", "বজ্রপাতের সার্জ থেকে রক্ষা করে")) to (Color(0xFF7B3FB5) to listOf("M13 2L5 14h7l-1 8 8-12h-7z")),
+    )
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp)) {
+        BasicText(t("FROM THE METER TO THE LOAD", "মিটার থেকে লোড পর্যন্ত"), modifier = Modifier.padding(bottom = 10.dp), style = slabel(10, grey, FontWeight.SemiBold))
+        items.forEachIndexed { i, (text, look) ->
+            val (c, icon) = look
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        SvgIcon(icon, 21.dp, c, 1.8f)
+                    }
+                    // The line that joins the devices
+                    if (i < items.size - 1) Box(Modifier.width(2.dp).weight(1f).background(Color(0xFFE4E6EA)))
+                }
+                Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(text[0], modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.SemiBold))
+                        BasicText(text[1], maxLines = 1, style = slabel(13, c, FontWeight.Bold))
+                    }
+                    BasicText(text[2], style = slabel(11, grey))
+                }
+            }
+        }
+        BasicText(
+            t("Load · ", "লোড · ") + sf(Math.round(watts).toDouble()) + " W · " + sf(Math.round(current * 10.0) / 10.0) + " A",
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 12.dp, vertical = 9.dp),
+            style = slabel(13, ink, FontWeight.SemiBold),
+        )
+    }
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Where", "কোথায়"), modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.Medium))
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                listOf(t("Home", "বাসা"), t("Bath / outdoor", "বাথ / বাইরে"), t("Shop", "দোকান")).forEachIndexed { n, name ->
+                    val on = safe.place == n
+                    BasicText(
+                        name, maxLines = 1,
+                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { safe.place = n }.padding(horizontal = 9.dp, vertical = 5.dp),
+                        style = slabel(12, if (on) WhiteLook.BlueDeep else grey, FontWeight.SemiBold),
+                    )
+                }
+            }
+        }
+        BasicText(
+            when (safe.place) {
+                1 -> t("Bathroom and outdoor sockets: a 30 mA RCD is a must, and the fittings should be splash proof (IP44 or better).", "বাথরুম ও বাইরের সকেট: 30 mA RCD অবশ্যই লাগবে, আর ফিটিং পানি-ছিটা প্রতিরোধী (IP44 বা ভালো) হওয়া উচিত।")
+                2 -> t("Shop or workshop: 30 mA on the socket circuits, a 100 or 300 mA RCD at the main board for fire, and curve C for motors.", "দোকান বা ওয়ার্কশপ: সকেট সার্কিটে 30 mA, আগুনের জন্য মেইন বোর্ডে 100 বা 300 mA RCD, আর মোটরে কার্ভ C।")
+                else -> t("Home: 30 mA on every socket circuit; curve B for lights and heaters, C for fans and pumps.", "বাসা: প্রতিটি সকেট সার্কিটে 30 mA; বাতি ও হিটারে কার্ভ B, ফ্যান ও পাম্পে C।")
+            },
+            style = slabel(12, grey),
+        )
+        if (!breaker.isNaN()) {
+            val wire = SafeChoice.wire(breaker, false, safe.conduit, 0.0)
+            if (wire != null && !wire.tooBig) Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WhiteLook.EqSoft).padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SvgIcon(listOf("M20 6L9 17l-5-5"), 16.dp, WhiteLook.BlueDeep, 2.2f)
+                BasicText(
+                    (if (big) "MCCB " else "MCB ") + bRating + t(" needs at least ", " এর জন্য কমপক্ষে ") + sf(wire.minArea) + t(" mm² copper wire", " mm² তামার তার"),
+                    style = slabel(12, WhiteLook.BlueDeep, FontWeight.SemiBold),
+                )
+            }
         }
     }
 }

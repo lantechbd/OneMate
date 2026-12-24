@@ -81,6 +81,13 @@ internal fun stampLine(context: android.content.Context, tool: String): String {
 internal fun figureOf(data: ResultData, dark: Boolean, index: Int = 0): List<com.lantechbd.onemate.engine.Shape>? =
     if (data.figures.isNotEmpty()) data.figures.getOrNull(index)?.second?.invoke(dark) else data.diagramId?.let { ResultScenes.diagram(it, data.values, dark) }
 
+/** v0.1.401 (sample E156-2.5): the light card picture: the kind and the typed values under the title, the answers in tiles. */
+internal fun lightBoardOf(context: android.content.Context, data: ResultData, style: Int): Scene =
+    ResultScenes.cardBoard(
+        data.title, (listOf(data.kind) + data.inputs.map { it.second }).filter { it.isNotEmpty() }.joinToString(" · "),
+        data.rows, "", stampNow(), style, stampLine(context, data.title),
+    )
+
 /** The board of a result, drawn in white or black, with the stamp line of the Settings. */
 internal fun boardOf(context: android.content.Context, data: ResultData, dark: Boolean, figure: Int = 0): Scene =
     ResultScenes.board(
@@ -271,7 +278,12 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
     var dark by remember { mutableStateOf(false) }
     var format by remember { mutableStateOf(ExportFormat.PNG) }
     var figure by remember(data.title, data.kind) { mutableStateOf(0) }
-    val scene = remember(data, dark, figure, UiSettings.stamp) { boardOf(context, data, dark, figure) }
+    // v0.1.401 (sample E156-2.5): on a page in the light look the picture is the white card with the logo
+    val light = embedded && WhiteLook.on
+    var lightStyle by remember { mutableStateOf(0) }
+    val scene = remember(data, dark, figure, UiSettings.stamp, light, lightStyle) {
+        if (light) lightBoardOf(context, data, lightStyle) else boardOf(context, data, dark, figure)
+    }
     val csv = remember(data) { ResultScenes.csv(data.title, data.kind, data.inputs, data.rows) }
     val text = remember(data) { ResultScenes.text(data.title, data.kind, data.inputs, data.rows) }
     val zoom = rememberZoomState()
@@ -287,6 +299,56 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (light) {
+            // The picture on a white card with a soft shadow, no edge line
+            val shape = RoundedCornerShape(18.dp)
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp).whiteSoft(shape).clip(shape).background(Color(scene.bg))) {
+                val w = maxWidth
+                val h = w * (scene.height / scene.width).toFloat()
+                Canvas(Modifier.size(w, h)) {
+                    drawIntoCanvas { c -> SceneDraw.draw(c.nativeCanvas, scene, size.width / scene.width.toFloat()) }
+                }
+            }
+            // Save, Share and Copy in the soft blue button style
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(
+                    Triple(t("Save", "সেভ"), listOf("M12 4v11", "M7 10l5 5 5-5", "M5 20h14"), { sheetFor = "export" }),
+                    Triple(t("Share", "শেয়ার"), listOf("M18 5m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M6 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M18 19m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M8.2 10.8l7.6-4.4", "M8.2 13.2l7.6 4.4"), { sheetFor = "share" }),
+                    Triple(t("Copy", "কপি"), listOf("M10 8h10v12H10z", "M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"), {
+                        if (ExportKit.copyPicture(context, data.title, scene)) {
+                            note(t("Picture copied", "ছবি কপি করা"))
+                            ExportKit.saidCopied(context)
+                        }
+                    }),
+                ).forEach { (name, icon, act) ->
+                    val b = RoundedCornerShape(22.dp)
+                    Row(
+                        Modifier.weight(1f).height(44.dp).whiteSoft(b).clip(b).background(WhiteLook.EqSoft).clickable { act() },
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SvgIcon(icon, 18.dp, WhiteLook.BlueDeep, 2f)
+                        Spacer(Modifier.width(7.dp))
+                        BasicText(name, maxLines = 1, style = label(14, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                    }
+                }
+            }
+            // The colour of the picture
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("PICTURE", "ছবি"), modifier = Modifier.weight(1f), style = label(10, GColors.TextSecondary, FontWeight.SemiBold).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.8f, androidx.compose.ui.unit.TextUnitType.Sp)))
+                Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                    listOf(t("White", "সাদা"), t("Soft blue", "হালকা নীল"), t("Black", "কালো")).forEachIndexed { i, name ->
+                        val on = i == lightStyle
+                        BasicText(
+                            name,
+                            modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                                .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { lightStyle = i }.padding(horizontal = 11.dp, vertical = 5.dp),
+                            style = label(12, if (on) WhiteLook.BlueDeep else GColors.TextSecondary, FontWeight.SemiBold),
+                        )
+                    }
+                }
+            }
+            return@Column
+        }
         if (!embedded) ToolHeader(t("Result picture", "ফলাফলের ছবি"), onClose, toolHelp("resultpic"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefChip(t("White board", "সাদা বোর্ড"), !dark) { dark = false }

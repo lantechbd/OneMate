@@ -702,7 +702,9 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
     var pick by remember { mutableStateOf(0) }
     val sampleBands = remember(UiSettings.shownBangla) { ResistorMath.bands(240.0, 4, 5.0) }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // v0.1.401 (sample E154-B): the light look has a big drawing, tiles and a power check
+    if (WhiteLook.on) ResistorLightBody(state, type, ohms, watts, standard, tol, figures, banded, smd, fixed, threeBands, watt, wattList) { pick = it }
+    else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val bands = if (banded && !standard.isNaN()) ResistorMath.bands(standard, state.bands, tol) else null
         // What is printed on the body of the types that carry text instead of bands
         val code = if (standard.isNaN()) null else when (type.look) {
@@ -830,6 +832,185 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
         PickDialog(t("Tolerance", "টলারেন্স"), null, TOLERANCES.size, TOLERANCES.indexOf(state.tol), { state.tol = TOLERANCES[it]; pick = 0 }, { pick = 0 }) { i ->
             val value = TOLERANCES[i]
             PickText("±" + ResistorMath.percentText(value) + "%", ResistorMath.seriesName(value, figures))
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.401 (sample E154-B): the light look of the resistor card. The drawing with what each band means under it, two
+// tiles (market value, range), two tiles to tap (type, watt), bands and tolerance, and a power check with a bar.
+// ---------------------------------------------------------------------------------------------------------------------
+
+private val ResInk = Color(0xFF22252B)
+private val ResGrey = Color(0xFF6B7079)
+private val ResTile = Color(0xFFF3F5F8)
+private val ResCard = Color(0xFFFFFFFE)
+private val ResOk = Color(0xFF1E8E3E)
+private val ResWarn = Color(0xFFC77700)
+private val ResBad = Color(0xFFD93025)
+
+@Composable
+private fun ResCardBox(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(ResCard).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+@Composable
+private fun ResTileBox(name: String, value: String, sub: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier.whiteSoft(shape).clip(shape).background(ResCard).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(name, maxLines = 1, modifier = Modifier.weight(1f), style = TextStyle(color = ResGrey, fontSize = 11.sp, fontFamily = InterFamily))
+            if (onClick != null) SvgIcon(listOf("M6 9l6 6 6-6"), 14.dp, WhiteLook.BlueDeep, 2.2f)
+        }
+        BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = if (onClick != null) WhiteLook.BlueDeep else ResInk, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+        if (sub.isNotEmpty()) BasicText(sub, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = ResGrey, fontSize = 10.5.sp, fontFamily = InterFamily))
+    }
+}
+
+/** A row of choices in the light look: a grey track, the chosen one white with blue text. */
+@Composable
+private fun ResSegLight(options: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(ResTile).padding(3.dp)) {
+        options.forEachIndexed { i, option ->
+            val on = i == selected
+            Box(
+                Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                    .background(if (on) ResCard else Color.Transparent)
+                    .then(if (enabled) Modifier.clickable { onSelect(i) } else Modifier).padding(horizontal = 10.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) { BasicText(option, maxLines = 1, style = TextStyle(color = if (on) WhiteLook.BlueDeep else ResGrey, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
+        }
+    }
+}
+
+@Composable
+private fun ResistorLightBody(
+    state: ResistorState, type: ResType, ohms: Double, watts: Double, standard: Double, tol: Double, figures: Int,
+    banded: Boolean, smd: Boolean, fixed: Boolean, threeBands: Boolean, watt: Double, wattList: List<Double>, onPick: (Int) -> Unit,
+) {
+    val bands = if (banded && !standard.isNaN()) ResistorMath.bands(standard, state.bands, tol) else null
+    val code = if (standard.isNaN()) null else when (type.look) {
+        2 -> ResistorMath.smdCode(standard, figures)
+        1, 12, 13, 14 -> wattText(watt).replace(" ", "") + " " + Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
+        4, 5, 15, 16 -> Electronics.ohmText(standard).replace(" ", "") + ResistorMath.toleranceLetter(tol)
+        else -> null
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The drawing and what each band means
+        ResCardBox {
+            Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+                ResistorDrawing(Modifier.fillMaxWidth(0.86f).fillMaxHeight(), type, bands, state.bands)
+                if (code != null) BasicText(
+                    code, maxLines = 1, modifier = if (type.look == 4) Modifier.padding(bottom = 10.dp) else Modifier,
+                    style = TextStyle(
+                        color = if (Color(type.body).luminance() < 0.4f) Color.White else Color(0xFF222222),
+                        fontSize = if (smd) 22.sp else 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (smd) 2.sp else 0.sp, fontFamily = InterFamily,
+                    ),
+                )
+            }
+            if (bands != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                bands.forEach { band ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).border(1.dp, Color(0xFFE4E6EA), RoundedCornerShape(7.dp)).background(band.color))
+                        BasicText(band.value, maxLines = 1, style = TextStyle(color = ResInk, fontSize = if (bands.size >= 5) 12.sp else 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                        BasicText(band.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = ResGrey, fontSize = 9.5.sp, fontFamily = InterFamily))
+                    }
+                }
+            } else if (fixed && (banded || smd) && code == null) {
+                BasicText(t("This value is outside what the code can show", "এই মান কোডে দেখানো যায় না"), style = TextStyle(color = ResGrey, fontSize = 12.sp, fontFamily = InterFamily))
+            }
+            if (type.group == 1) BasicText(
+                if (UiSettings.shownBangla) Electronics.ohmText(ohms) + "-এ ঠিক করুন; " + Electronics.ohmText(trackValue(ohms)) + " বা তার বেশি মানের পার্ট নিন।"
+                else "Set it to " + Electronics.ohmText(ohms) + "; use a " + Electronics.ohmText(trackValue(ohms)) + " part or larger.",
+                style = TextStyle(color = ResGrey, fontSize = 12.sp, fontFamily = InterFamily),
+            )
+            if (type.group == 2) BasicText(t(type.infoEn, type.infoBn), style = TextStyle(color = ResGrey, fontSize = 12.sp, fontFamily = InterFamily))
+        }
+        // Market value and range
+        if (!standard.isNaN()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ResTileBox(t("Market value", "বাজারের মান"), Electronics.ohmText(standard), ResistorMath.seriesName(tol, figures) + t(" · nearest to ", " · কাছের মান ") + Electronics.ohmText(ohms), Modifier.weight(1f))
+            ResTileBox(
+                t("Range", "সীমা"), Electronics.ohmText(standard * (1.0 - tol / 100.0)) + "–" + Electronics.ohmText(standard * (1.0 + tol / 100.0)),
+                t("with ±", "±") + ResistorMath.percentText(tol) + "%", Modifier.weight(1f),
+            )
+        }
+        // Type and watt, a tap opens the list
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ResTileBox(t("Type", "ধরন"), t(type.en, type.bn), t("tap to change", "বদলাতে চাপুন"), Modifier.weight(1f)) { onPick(1) }
+            if (type.group != 2) ResTileBox(
+                if (smd) t("Size", "সাইজ") else t("Watt", "ওয়াট"),
+                if (smd) SMD_SIZES[SMD_WATTS.indexOf(watt).coerceAtLeast(0)] + " · " + wattText(watt) else wattText(watt),
+                t("tap to change", "বদলাতে চাপুন"), Modifier.weight(1f),
+            ) { onPick(2) }
+        }
+        // Bands and tolerance
+        if (fixed) ResCardBox {
+            if (banded) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("BANDS", "ব্যান্ড"), modifier = Modifier.weight(1f), style = TextStyle(color = ResGrey, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
+                ResSegLight(listOf("3", "4", "5", "6"), state.bands - 3) { state.bands = it + 3 }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("TOLERANCE", "টলারেন্স"), modifier = Modifier.weight(1f), style = TextStyle(color = ResGrey, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
+                Row(
+                    Modifier.clip(RoundedCornerShape(12.dp)).background(ResTile).then(if (!threeBands) Modifier.clickable { onPick(3) } else Modifier).padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    BasicText("±" + ResistorMath.percentText(tol) + "%", style = TextStyle(color = WhiteLook.BlueDeep, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                    if (!threeBands) SvgIcon(listOf("M6 9l6 6 6-6"), 12.dp, WhiteLook.BlueDeep, 2.2f)
+                }
+            }
+        }
+        // Power check: the power of the load against the watt rating
+        if (type.group != 2 && watt > 0.0) ResCardBox {
+            val f = watts / watt
+            val color = if (f > 1.0) ResBad else if (f > 2.0 / 3.0) ResWarn else ResOk
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("POWER CHECK", "পাওয়ার যাচাই"), modifier = Modifier.weight(1f), style = TextStyle(color = ResGrey, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
+                BasicText(
+                    "● " + if (f > 1.0) t("overheats", "গরম হবে") else if (f > 2.0 / 3.0) t("warm", "গরম থাকবে") else t("safe", "নিরাপদ"),
+                    style = TextStyle(color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                )
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BasicText(wattText(watts), style = TextStyle(color = ResInk, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                BasicText(
+                    t("of a ", "") + wattText(watt) + t(" rating · ", " রেটিংয়ের · ") + Math.round(f * 100.0) + "%",
+                    modifier = Modifier.padding(bottom = 3.dp), style = TextStyle(color = ResGrey, fontSize = 12.sp, fontFamily = InterFamily),
+                )
+            }
+            Box(Modifier.fillMaxWidth().height(14.dp)) {
+                Box(Modifier.fillMaxWidth().height(8.dp).align(Alignment.Center).clip(RoundedCornerShape(4.dp)).background(Color(0xFFEEF0F3))) {
+                    Box(Modifier.fillMaxWidth(f.toFloat().coerceIn(0.02f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
+                }
+                // The two-thirds mark: below it the resistor stays cool enough
+                Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                    val x = size.width * (2f / 3f)
+                    drawLine(ResWarn, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+                }
+            }
+            // The rating below which it overheats, and a good one; a tap sets it
+            val minW = SafeChoice.atLeast(wattList, watts)
+            val goodW = SafeChoice.atLeast(wattList, watts * 2.0)
+            if (minW < watts) {
+                BasicText(
+                    t("No single resistor of this type is big enough. See Split the power in Safe choices.", "এই ধরনের কোনো একটা রেজিস্টর যথেষ্ট বড় নয়। Safe choices-এ Split দেখুন।"),
+                    style = TextStyle(color = ResGrey, fontSize = 12.sp, fontFamily = InterFamily),
+                )
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(minW, goodW).distinct().forEach { w ->
+                    val good = w == goodW
+                    BasicText(
+                        wattText(w) + " · " + if (good) t("good ✓", "ভালো ✓") else t("min", "সর্বনিম্ন"),
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (good) WhiteLook.EqSoft else ResTile).clickable { state.watt = w }.padding(horizontal = 13.dp, vertical = 7.dp),
+                        style = TextStyle(color = if (good) WhiteLook.BlueDeep else ResInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    )
+                }
+            }
         }
     }
 }
