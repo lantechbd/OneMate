@@ -5,6 +5,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -80,7 +85,18 @@ internal object WhiteLook {
 internal fun Modifier.whiteSoft(shape: Shape): Modifier = this.shadow(3.dp, shape, false, Color(0x1A141820), Color(0x29141820))
 
 /** v0.1.414.1: a clearer soft shadow for white boxes that sit on a white card (the Circuit Lab blocks), as in sample E187. */
-internal fun Modifier.whiteLift(shape: Shape): Modifier = this.shadow(7.dp, shape, false, Color(0x24141820), Color(0x3D141820))
+internal fun Modifier.whiteLift(shape: Shape): Modifier =
+    // v0.1.417.1: the elevation shadow came out too faint on the phone (Android dims its colour), so the boxes did not stand
+    // out. From Android 9 the shadow is painted directly, like the approved samples: 0 4dp 14dp, dark blue-grey at 14 %.
+    if (android.os.Build.VERSION.SDK_INT >= 28) this.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline) }.asAndroidPath()
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            setShadowLayer(7.dp.toPx(), 0f, 4.dp.toPx(), android.graphics.Color.argb(0x24, 0x1E, 0x28, 0x3C))
+        }
+        onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawPath(path, paint) } }
+    } else this.shadow(7.dp, shape, false, Color(0x24141820), Color(0x3D141820))
 
 /** v0.1.415: a white box with a light shadow, in place of a grey fill (no stroke). */
 internal fun Modifier.whiteBox(shape: Shape): Modifier = this.whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE))
