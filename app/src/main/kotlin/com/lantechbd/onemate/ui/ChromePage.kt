@@ -57,7 +57,9 @@ internal fun Modifier.chromeScroll(page: ChromePage): Modifier {
 @Composable
 internal fun Modifier.chromeBody(page: ChromePage, st: ScrollState): Modifier {
     DisposableEffect(st) { onDispose { if (page.collapse.scroll === st) { page.collapse.scroll = null; page.collapse.reset() } } }
+    val wheelPage = wheelScroller(st)
     return this.placedInWindow { pos, w, h ->
+        wheelPage.rect = Rect(Offset(pos.x, pos.y), Size(w, h))
         page.probe.body = Rect(Offset(pos.x, pos.y), Size(w, h))
         page.collapse.bodyPlaced(st, pos.y, h)
     }.nestedScroll(page.collapse.nested)
@@ -127,10 +129,24 @@ internal fun Modifier.exportScrollBody(page: ChromePage): Modifier {
         page.scroll = st
         onDispose { if (page.scroll === st) page.scroll = null }
     }
+    val wheelPage = wheelScroller(st)
     return this.placedInWindow { pos, w, h ->
+        wheelPage.rect = Rect(Offset(pos.x, pos.y), Size(w, h))
         page.probe.body = Rect(Offset(pos.x, pos.y), Size(w, h))
         page.probe.lead = pos.y
     }.verticalScroll(st)
+}
+
+/** v0.1.413.1: puts the scroll state [st] on the wheel's list while it is on the screen (see [WheelScroller]). */
+@Composable
+internal fun wheelScroller(st: ScrollState): WheelScroller {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val item = remember(st, view) { WheelScroller(st, view) }
+    DisposableEffect(item) {
+        MouseUi.scrollers.add(item)
+        onDispose { MouseUi.scrollers.remove(item) }
+    }
+    return item
 }
 
 /** The sheet with the export choices and the busy cover, the same as at the end of [ChromePageHost]. */

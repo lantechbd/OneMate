@@ -183,7 +183,17 @@ internal class MouseCalc(
 /** A page the right-click menu can open. */
 internal class MouseShortcut(val label: String, val icon: List<String>, val open: () -> Unit)
 
+/**
+ * v0.1.413.1: a page that scrolls, as the wheel sees it: its scroll state, the view it is drawn in and its place in the
+ * window. The wheel scrolls it directly, so a slider, a graph or a block under the pointer can no longer stop the scroll.
+ */
+internal class WheelScroller(val state: androidx.compose.foundation.ScrollState, val view: android.view.View) {
+    var rect: androidx.compose.ui.geometry.Rect = androidx.compose.ui.geometry.Rect.Zero
+}
+
 internal object MouseUi {
+    /** v0.1.413.1: the scrolling pages on the screen now (see [WheelScroller]). */
+    val scrollers = mutableListOf<WheelScroller>()
     private var wanted by mutableStateOf(false)
     /** True while the mouse is wanted on the screen. A mouse taken out again stands at the bottom, in the middle. */
     var on: Boolean
@@ -907,6 +917,20 @@ private fun MouseLayer(shownPart: Float, baseLayer: Boolean) {
             return
         }
         val move = -MouseWheel.scrollDistance(fingerDp, UiSettings.mouseScroll) * density.density
+        // v0.1.413.1: over a page that scrolls, the wheel moves the page itself (not a finger), so it goes from the top to
+        // the bottom even when a slider, a graph or a block that takes drags passes under the pointer
+        if (!wheel.shift && wheel.area?.sideways != true) {
+            val loc = IntArray(2)
+            view.getLocationInWindow(loc)
+            val point = origin + tip + Offset(loc[0].toFloat(), loc[1].toFloat())
+            val page = MouseUi.scrollers.filter { it.view === view && it.rect.contains(point) }.minByOrNull { it.rect.width * it.rect.height }
+            if (page != null) {
+                wheelRelease()
+                page.state.dispatchRawDelta(-move)
+                wheel.idle?.cancel()
+                return
+            }
+        }
         val now = SystemClock.uptimeMillis()
         if (wheel.gripped && now - wheel.since > REGRIP_MS) wheelRelease()
         if (!wheel.gripped) {
