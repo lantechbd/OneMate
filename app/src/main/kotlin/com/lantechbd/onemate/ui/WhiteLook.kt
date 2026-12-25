@@ -77,6 +77,9 @@ internal object WhiteLook {
 /** A white key's soft shadow (the two-layer look of the samples). */
 internal fun Modifier.whiteSoft(shape: Shape): Modifier = this.shadow(3.dp, shape, false, Color(0x1A141820), Color(0x29141820))
 
+/** v0.1.414.1: a clearer soft shadow for white boxes that sit on a white card (the Circuit Lab blocks), as in sample E187. */
+internal fun Modifier.whiteLift(shape: Shape): Modifier = this.shadow(7.dp, shape, false, Color(0x24141820), Color(0x3D141820))
+
 /** The blue "=" key's shadow. */
 internal fun Modifier.blueGlow(shape: Shape): Modifier = this.shadow(6.dp, shape, false, Color(0x473C78F0), Color(0x473C78F0))
 
