@@ -1272,8 +1272,9 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
                 t("OneMate live circuit: ", "OneMate লাইভ সার্কিট: ") + elecFmt(live.volts, 1) + " V, " + elecFmt(live.amps) + " A, " + elecFmt(live.watts, 0) + " W, " + elecFmt(live.ohms) + " Ω" +
                     t(". House max demand ", "। বাসার সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W, " + elecFmt(house.amps, 1) + " A.",
             )
-            // and for the whole house: its max demand
-            ProSections(house.volts, house.amps, house.watts, house.ohms, safeHouse, proEdit, t("House, max demand ", "বাসা, সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W", cost = false)
+            // and for the whole house: its max demand.
+            // v0.1.410: not in the light look; the same sections are above (owner: no doubled sections, keep the new design)
+            if (!WhiteLook.on) ProSections(house.volts, house.amps, house.watts, house.ohms, safeHouse, proEdit, t("House, max demand ", "বাসা, সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W", cost = false)
             ElecToolTiles(onTool, onAll)
             ReferenceNoteCard()
             Spacer(Modifier.height(16.dp))

@@ -55,6 +55,24 @@ private fun TagChip(tag: Tag) {
 @Composable
 private fun Device(title: String, key: String, safe: SafeState, tag: Tag, about: String, content: @Composable () -> Unit = {}) {
     val shut = safe.folded[key] == true
+    // v0.1.410 (sample E163-C): the light look puts each device on a white card with a soft shadow and a blue chevron
+    if (WhiteLook.on) {
+        val shape = RoundedCornerShape(20.dp)
+        Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText(title, modifier = Modifier.weight(1f), style = slabel(16, Color(0xFF22252B), FontWeight.SemiBold))
+                TagChip(tag)
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(WhiteLook.EqSoft), contentAlignment = Alignment.Center) {
+                    SvgIcon(listOf(if (shut) "M6 9l6 6 6-6" else "M6 15l6-6 6 6"), 16.dp, WhiteLook.BlueDeep, 2.4f)
+                }
+            }
+            if (!shut) {
+                BasicText(about, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp), style = slabel(13, Color(0xFF6B7079)))
+                content()
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText(title, modifier = Modifier.weight(1f, fill = false), style = slabel(14, GColors.TextPrimary, FontWeight.Bold))
@@ -72,6 +90,15 @@ private fun Device(title: String, key: String, safe: SafeState, tag: Tag, about:
 
 @Composable
 private fun Fact(name: String, value: String) {
+    // v0.1.410 (sample E163-C): in the light look each fact is a white tile with a soft shadow inside the white card
+    if (WhiteLook.on) {
+        val shape = RoundedCornerShape(14.dp)
+        Column(Modifier.padding(top = 10.dp).fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 13.dp, vertical = 10.dp)) {
+            BasicText(name, style = slabel(11, Color(0xFF6B7079)))
+            BasicText(value, modifier = Modifier.padding(top = 2.dp), style = slabel(15, Color(0xFF22252B), FontWeight.SemiBold))
+        }
+        return
+    }
     Column(Modifier.padding(top = 4.dp)) {
         BasicText(name, style = slabel(10, GColors.TextSecondary))
         BasicText(value, style = slabel(13, GColors.TextPrimary, FontWeight.SemiBold))
@@ -126,10 +153,13 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
                     val con = SafeChoice.wire(mcb, false, true, 0.0)
                     val good = SafeChoice.wire(Math.abs(amps).let { if (safe.phase3) current else it }, false, safe.conduit, 0.0)
                     if (air != null && con != null && !air.tooBig && !con.tooBig) {
+                        val warn = good != null && !good.tooBig && mcb > good.goodAmps
                         BasicText(
-                            t("Wire for this MCB: at least ", "এই MCB-র জন্য তার: কমপক্ষে ") + sf(air.minArea) + " mm² " + t("(open air) or ", "(ফাঁকা) বা ") + sf(con.minArea) + " mm² " + t("(conduit).", "(কন্ডুইট)।") +
+                            modifier = if (WhiteLook.on) Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(if (warn) Color(0xFFFDECEA) else WhiteLook.EqSoft).padding(horizontal = 12.dp, vertical = 9.dp) else Modifier,
+                            text = t("Wire for this MCB: at least ", "এই MCB-র জন্য তার: কমপক্ষে ") + sf(air.minArea) + " mm² " + t("(open air) or ", "(ফাঁকা) বা ") + sf(con.minArea) + " mm² " + t("(conduit).", "(কন্ডুইট)।") +
                                 (if (good != null && !good.tooBig && mcb > good.goodAmps) " " + t("This MCB is bigger than a wire chosen for the load alone can carry (step 7).", "শুধু লোডের জন্য বাছা তার (ধাপ ৭) এই MCB-র চেয়ে কম বহন করে।") else ""),
-                            style = slabel(11, if (good != null && !good.tooBig && mcb > good.goodAmps) RedText else GColors.TextSecondary),
+                            style = if (WhiteLook.on) slabel(13, if (warn) Color(0xFFD93025) else WhiteLook.BlueDeep, FontWeight.Medium) else slabel(11, if (warn) RedText else GColors.TextSecondary),
                         )
                     }
                 }
