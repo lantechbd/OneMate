@@ -103,6 +103,8 @@ internal fun Page(
     // v0.1.394: a small line under the title and a close mark in place of the back arrow (Khata mark mode)
     subtitle: String? = null,
     close: Boolean = false,
+    // v0.1.424: false hides the title row (the light Khata page outside mark mode)
+    showHead: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -113,7 +115,7 @@ internal fun Page(
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = if (plain) 8.dp else 16.dp),
     ) {
-        Row(
+        if (showHead) Row(
             modifier = Modifier.fillMaxWidth().height(56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

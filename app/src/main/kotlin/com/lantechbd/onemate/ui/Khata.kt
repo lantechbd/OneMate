@@ -123,6 +123,22 @@ internal fun money(v: BigDecimal): String {
  * Short amount for tight places (lists, cards). Below 100 crore (or 1 billion) the full amount is shown;
  * above that it becomes e.g. "12,565.17 Cr" (or "1.26T"), so the customer name never gets squeezed out.
  */
+/** v0.1.424 (sample K9-C): a short amount for the light Khata page: lakh/crore in South Asia, K/M/B elsewhere. */
+private fun moneyCompact(v: BigDecimal): String {
+    val a = v.abs()
+    val sign = if (v.signum() < 0) "-" else ""
+    fun cut(div: String, unit: String) = sign + money(a.divide(BigDecimal(div), 2, java.math.RoundingMode.DOWN)) + unit
+    return if (lakhStyle()) when {
+        a >= BigDecimal("10000000") -> cut("10000000", t(" Cr", " কোটি"))
+        a >= BigDecimal("100000") -> cut("100000", t(" L", " লাখ"))
+        else -> money(v)
+    } else when {
+        a >= BigDecimal("1000000000") -> cut("1000000000", " B")
+        a >= BigDecimal("1000000") -> cut("1000000", " M")
+        else -> money(v)
+    }
+}
+
 private fun moneyShort(v: BigDecimal): String {
     val a = v.abs()
     val limit = BigDecimal("1000000000")
@@ -1524,8 +1540,10 @@ private fun HomePageLight(
     val allIds = shown.map { it.customer.id }.toSet()
     val allMarked = allIds.isNotEmpty() && selected.containsAll(allIds)
     val card = RoundedCornerShape(22.dp)
+    // v0.1.424 (sample K8): the Khata title row is gone; it comes back only in mark mode (count, Mark all, close)
     Page(
         title = if (selectMode) t("${selected.size} marked", "${selected.size}টি মার্ক") else t("Khata", "খাতা"),
+        showHead = selectMode,
         onBack = if (selectMode) ({ endSelect() }) else onBack, plain = true,
         subtitle = if (selectMode) t("Tap a customer to mark or unmark", "মার্ক বা আনমার্ক করতে কাস্টমারে চাপুন") else null,
         close = selectMode,
@@ -1577,27 +1595,6 @@ private fun HomePageLight(
                             BasicText(toolHelp("khata"), style = label(14, KL.Ink))
                         }
                     }
-                    // 1 Balance: the two totals, the net and the page actions
-                    item {
-                        Column(Modifier.fillMaxWidth().whiteSoft(card).clip(card).background(Color(0xFFFFFFFE)).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp)) {
-                            KhataSectionHead(sectionDigits(1), t("Balance", "হিসাব"), t("what customers owe you and what you owe them", "কাস্টমার আপনাকে কত দেবে আর আপনি কত দেবেন"))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LightTotal(t("You will get", "মোট পাবো"), receive, KL.Get, list.count { it.balance.signum() > 0 }, Modifier.weight(1f))
-                                LightTotal(t("You will give", "মোট দেবো"), give, KL.Give, list.count { it.balance.signum() < 0 }, Modifier.weight(1f))
-                            }
-                            val net = receive - give
-                            if (net.signum() != 0) BasicText(
-                                (if (net.signum() > 0) t("Net: you will get ", "মোট: পাবো ") else t("Net: you will give ", "মোট: দেবো ")) + UiSettings.currency + " " + moneyShort(net.abs()),
-                                modifier = Modifier.padding(start = 4.dp, top = 10.dp),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, if (net.signum() > 0) KL.Get else KL.Give, FontWeight.Medium),
-                            )
-                            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                KhataWhitePill(t("Report", "রিপোর্ট"), KhataChartIcon, Modifier.weight(1f), onReports)
-                                KhataWhitePill(t("Mark", "মার্ক"), KhataMarkIcon, Modifier.weight(1f)) { if (demo) demoTap() else if (summaries.isNotEmpty()) selectMode = true }
-                                KhataWhitePill(t("Deleted", "মুছে ফেলা"), KhataBinIcon, Modifier.weight(1f), onBin)
-                            }
-                        }
-                    }
                     if (pending != null) item {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(14.dp)) {
                             BasicText(
@@ -1606,12 +1603,11 @@ private fun HomePageLight(
                             )
                         }
                     }
-                    // 2 Customers: the demo note, the search, the filters and the sort, then one white card for each customer
+                    // v0.1.424 (sample K9-C): search with Report, Mark and Deleted inside it; the totals stand in the filter chips
                     item {
-                        Column(Modifier.fillMaxWidth().whiteSoft(card).clip(card).background(Color(0xFFFFFFFE)).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 12.dp)) {
-                            KhataSectionHead(sectionDigits(2), t("Customers", "কাস্টমার"), t("tap one to see the entries", "চাপ দিলে লেনদেন দেখা যাবে"))
+                        Column(Modifier.fillMaxWidth()) {
                             if (demo) Row(
-                                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(12.dp),
+                                Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 SvgIcon(listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 8h.01", "M11 12h1v5h1"), 19.dp, WhiteLook.BlueDeep, 2f)
@@ -1621,26 +1617,30 @@ private fun HomePageLight(
                                 )
                             }
                             DueStrip(KhataInsights.dueTodayCount(list, today), KhataInsights.overdueCount(list, today), dueOnly) { dueOnly = !dueOnly }
-                            // v0.1.396: the text field is the whole round field (SearchBoxField), so any tap on it opens the keyboard
-                            SearchBoxField(
-                                query, { query = it }, t("Search customer", "কাস্টমার খুঁজুন"),
-                                Modifier.fillMaxWidth().padding(top = 4.dp).height(46.dp).whiteBox(RoundedCornerShape(16.dp)),
-                                textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
-                                hintStyle = label(15, GColors.TextSecondary), iconTint = KL.Soft,
-                            )
-                            if (list.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                LightTab(t("All", "সব"), KhataInsights.count(list, KhataTab.ALL), tab == KhataTab.ALL) { tab = KhataTab.ALL }
-                                LightTab(t("Get", "পাবো"), KhataInsights.count(list, KhataTab.GET), tab == KhataTab.GET) { tab = KhataTab.GET }
-                                LightTab(t("Give", "দেবো"), KhataInsights.count(list, KhataTab.GIVE), tab == KhataTab.GIVE) { tab = KhataTab.GIVE }
-                                LightTab(t("Settled", "মিটেছে"), KhataInsights.count(list, KhataTab.SETTLED), tab == KhataTab.SETTLED) { tab = KhataTab.SETTLED }
+                            Row(Modifier.fillMaxWidth().height(46.dp).whiteBox(RoundedCornerShape(16.dp)), verticalAlignment = Alignment.CenterVertically) {
+                                SearchBoxField(
+                                    query, { query = it }, t("Search customer", "কাস্টমার খুঁজুন"),
+                                    Modifier.weight(1f).fillMaxHeight(),
+                                    textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
+                                    hintStyle = label(15, GColors.TextSecondary), iconTint = KL.Soft,
+                                )
+                                Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onReports), contentAlignment = Alignment.Center) {
+                                    SvgIcon(KhataChartIcon, 18.dp, WhiteLook.BlueDeep, 1.8f)
+                                }
+                                Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).clickable { if (demo) demoTap() else if (summaries.isNotEmpty()) selectMode = true }, contentAlignment = Alignment.Center) {
+                                    SvgIcon(KhataMarkIcon, 18.dp, WhiteLook.BlueDeep, 1.8f)
+                                }
+                                Box(Modifier.padding(end = 4.dp).size(38.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onBin), contentAlignment = Alignment.Center) {
+                                    SvgIcon(KhataBinIcon, 18.dp, WhiteLook.BlueDeep, 1.8f)
+                                }
+                            }
+                            if (list.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                KhataChip(t("All", "সব"), KhataInsights.count(list, KhataTab.ALL).toString(), KL.Blue, tab == KhataTab.ALL) { tab = KhataTab.ALL }
+                                KhataChip(t("Get", "পাবো"), UiSettings.currency + moneyCompact(receive), KL.Get, tab == KhataTab.GET) { tab = if (tab == KhataTab.GET) KhataTab.ALL else KhataTab.GET }
+                                KhataChip(t("Give", "দেবো"), UiSettings.currency + moneyCompact(give), KL.Give, tab == KhataTab.GIVE) { tab = if (tab == KhataTab.GIVE) KhataTab.ALL else KhataTab.GIVE }
                                 Spacer(Modifier.weight(1f))
-                                Row(
-                                    Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 4.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    SvgIcon(listOf("M7 5v14", "M4 16l3 3 3-3", "M14 7h7", "M14 12h5", "M14 17h3"), 14.dp, if (sortOpen) KL.Blue else KL.Soft, 1.8f)
-                                    Spacer(Modifier.width(4.dp))
-                                    BasicText(sortNames.first { it.first == sortBy }.second, maxLines = 1, style = label(12, if (sortOpen) KL.Blue else KL.Soft, FontWeight.Medium))
+                                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }, contentAlignment = Alignment.Center) {
+                                    SvgIcon(listOf("M7 5v14", "M4 16l3 3 3-3", "M14 7h7", "M14 12h5", "M14 17h3"), 16.dp, if (sortOpen) KL.Blue else KL.Soft, 1.8f)
                                 }
                             }
                             if (list.isEmpty()) BasicText(
@@ -1701,9 +1701,24 @@ private fun HomePageLight(
             if (sortOpen) LightMenu(
                 t("Sort by", "সাজানো"),
                 sortNames.map { (k, name) -> name to { sortBy = k } },
-                sortNames.indexOfFirst { it.first == sortBy }, top = 222.dp,
+                sortNames.indexOfFirst { it.first == sortBy }, top = 100.dp,
             ) { sortOpen = false }
         }
+    }
+}
+
+/** v0.1.424 (sample K9-C): a filter chip with its value (count or total); white with shadow, soft blue when chosen. */
+@Composable
+private fun KhataChip(name: String, value: String, valueInk: Color, on: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier.height(32.dp).then(if (on) Modifier else Modifier.whiteSoft(shape)).clip(shape)
+            .background(if (on) WhiteLook.EqSoft else Color(0xFFFFFFFE)).clickable(onClick = onClick).padding(horizontal = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(name, maxLines = 1, style = label(13, if (on) KL.Blue else KL.Ink, if (on) FontWeight.SemiBold else FontWeight.Medium))
+        Spacer(Modifier.width(5.dp))
+        BasicText(value, maxLines = 1, style = label(13, if (on && valueInk == KL.Blue) KL.Blue else valueInk, FontWeight.SemiBold))
     }
 }
 
@@ -1795,7 +1810,7 @@ private fun LightCustomerRow(s: KhataStat, last: Boolean, selectMode: Boolean, m
             KhataInsights.badge(s, today)?.let { b -> Spacer(Modifier.height(3.dp)); StatusBadge(b) }
         }
         Column(horizontalAlignment = Alignment.End) {
-            BasicText(UiSettings.currency + " " + moneyShort(s.balance.abs()), maxLines = 1, softWrap = false, style = label(16, color, FontWeight.SemiBold))
+            BasicText(UiSettings.currency + " " + (if (WhiteLook.on) moneyCompact(s.balance.abs()) else moneyShort(s.balance.abs())), maxLines = 1, softWrap = false, style = label(16, color, FontWeight.SemiBold))
             BasicText(tag, style = label(11, color))
         }
         if (selectMode) Box(
