@@ -11,6 +11,8 @@ import com.lantechbd.onemate.BuildConfig
  *  4. Outlines (strokes) of the mouse pad and its wheel: UiSettings.padStroke = false by default (v0.1.368), switch in the mouse settings
  *  5. Word row of the expanded Scientific keyboard (INV, DEG, RAD, GRAD, S-D and the three-dot menu), simple light look:
  *     Features.expandWordRow = false (v0.1.369)
+ *  6. Four-squares (home / More) key beside the OneMate name in the top row, simple light look:
+ *     Features.headerHomeKey = false (v0.1.426); More is still on the blue four-squares key of each keyboard
  * Keep this list up to date whenever something is switched off.
  */
 
@@ -37,4 +39,10 @@ internal object Features {
      * Set to true to bring it back.
      */
     const val expandWordRow: Boolean = false
+
+    /**
+     * v0.1.426: the four-squares key beside the OneMate name in the top row (simple light look). Off: the name stands
+     * alone; More is reached with the blue four-squares key of each keyboard. Set to true to bring it back.
+     */
+    const val headerHomeKey: Boolean = false
 }

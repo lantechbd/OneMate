@@ -1390,8 +1390,11 @@ private fun TopRow(
                 val pillW = minOf(32.5.dp * items, (rowW - 170.dp).coerceAtLeast(120.dp))
                 Row(Modifier.fillMaxWidth().height(chipH), verticalAlignment = Alignment.CenterVertically) {
                     nameLabel(Modifier)
-                    Spacer(Modifier.width(10.dp))
-                    MoreSlot(Modifier.size(minOf(36.dp, chipH)), onClick = onModes)
+                    // v0.1.426: the four-squares key beside the name is switched off (Features.headerHomeKey)
+                    if (Features.headerHomeKey) {
+                        Spacer(Modifier.width(10.dp))
+                        MoreSlot(Modifier.size(minOf(36.dp, chipH)), onClick = onModes)
+                    }
                     Spacer(Modifier.weight(1f))
                     lightPill(Modifier.width(pillW))
                 }
