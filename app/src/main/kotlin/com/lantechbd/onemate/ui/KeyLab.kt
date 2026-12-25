@@ -487,7 +487,7 @@ private fun LabMouseOptions(onChange: (Int) -> Unit, onSolid: (Boolean) -> Unit,
 private fun LabPadOptions(onDesign: (Int) -> Unit, onColour: (Int) -> Unit, onStroke: (Boolean) -> Unit, onTyping: (Int) -> Unit, onWheel: (Int) -> Unit) {
     val designs = PadDesignIcons.size
     val curDesign = UiSettings.padDesign.coerceIn(0, designs - 1)
-    val curColour = UiSettings.padColor.coerceIn(0, PAD_PALETTES.size - 1)
+    val curColour = UiSettings.padIndex().coerceIn(0, PAD_PALETTES.size - 1)
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val page = with(LocalDensity.current) { 120.dp.toPx().toInt() }
@@ -604,7 +604,7 @@ internal fun KeyLabDialog(onClose: () -> Unit) {
                 )
                 LabTab.PAD -> LabPadOptions(
                     { UiSettings.padDesign = it; UiSettings.saveMouse(context) },
-                    { UiSettings.padColor = it; UiSettings.saveMouse(context) },
+                    { UiSettings.padColor = it; UiSettings.padColorSet = true; UiSettings.saveMouse(context) },
                     { UiSettings.padStroke = it; UiSettings.saveMouse(context) },
                     { UiSettings.padTyping = it; UiSettings.saveMouse(context) },
                     { UiSettings.wheelStyle = it; UiSettings.saveMouse(context) },

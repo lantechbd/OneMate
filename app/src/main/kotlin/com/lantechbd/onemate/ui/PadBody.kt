@@ -60,7 +60,13 @@ import kotlin.math.sin
 // Drawing of the mouse pad: every design is a list of keys (see PadSheets), drawn here
 // ---------------------------------------------------------------------------------------------
 
-private val PadAmber = Color(0xFFFFB020)
+/**
+ * v0.1.413 (sample E184-A): the Paper pad in the light look uses a soft Mate blue in place of the amber, and the stretch
+ * key has no round fill; every other look keeps the amber.
+ */
+internal fun padBlue(): Boolean = WhiteLook.on && UiSettings.padIndex() == 9
+internal val PadBlue = Color(0xFF5E8FE6)
+private val PadAmber: Color get() = if (padBlue()) PadBlue else Color(0xFFFFB020)
 private val PadInk = Color(0xFF0A0A0A)
 
 /** The colours of one pad look. The pressed keys (amber with dark signs) and the wheel are the same in every look. */
@@ -116,9 +122,19 @@ internal val PAD_PALETTES = listOf(
 
 /** The colours of look [index], or of the chosen look when it is null; without stroke the outlines are clear. */
 internal fun padPalette(index: Int? = null): PadPalette {
-    val look = PAD_PALETTES[(index ?: UiSettings.padColor).coerceIn(0, PAD_PALETTES.size - 1)]
+    val at = (index ?: UiSettings.padIndex()).coerceIn(0, PAD_PALETTES.size - 1)
+    val look0 = PAD_PALETTES[at]
+    // v0.1.413: Paper in the light look has the soft Mate blue signs in place of the amber
+    val look = if (at == 9 && WhiteLook.on) look0.withAccent(PadBlue) else look0
     return if (UiSettings.padStroke) look else look.withoutStroke()
 }
+
+/** The same look with [accent] signs. */
+private fun PadPalette.withAccent(accent: Color): PadPalette = PadPalette(
+    panelTop, panelBottom, line, keyFill, keyLine, keyText, area, dot,
+    buttonTop, buttonBottom, buttonLine, letter, letterDown, buttonDown, chip, chipSign, swap, drawer,
+    accent, modText, hint, resizeDown, tab,
+)
 
 /** The same look with clear outlines. */
 private fun PadPalette.withoutStroke(): PadPalette = PadPalette(
@@ -225,9 +241,9 @@ private fun PadKeyView(key: PadKeyAt, look: PadLook) {
         // Dragged to change the size of the pad. A true circle like the other keys of the bar; the touch area stays wider.
         PadKind.RESIZE -> Box(Modifier.at(r), contentAlignment = Alignment.CenterStart) {
             Box(
-                Modifier.size(minOf(r.w, r.h).dp).clip(RoundedCornerShape(50)).background(if (down) c.resizeDown else PadAmber),
+                Modifier.size(minOf(r.w, r.h).dp).clip(RoundedCornerShape(50)).background(if (down) c.resizeDown else if (padBlue()) Color.Transparent else PadAmber),
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(ResizeIcon, 13.dp, if (down && c.resizeDown != Color.White) PadAmber else PadInk, 2.6f) }
+            ) { SvgIcon(ResizeIcon, if (padBlue()) 16.dp else 13.dp, if (padBlue()) PadBlue else if (down && c.resizeDown != Color.White) PadAmber else PadInk, 2.6f) }
         }
         PadKind.LEFT, PadKind.RIGHT -> {
             val cap = RoundedCornerShape(12.dp)

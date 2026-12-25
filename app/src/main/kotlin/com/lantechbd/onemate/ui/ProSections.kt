@@ -150,40 +150,78 @@ internal fun ProSections(
     // v0.1.346: the warning above 50 V, as on the Ohm page
     if (ok && volts > 50.0) OverVoltBanner()
     val resistor = remember { ResistorState() }
-    if (extras && resistorCard && ok && ohms > 0.0 && !ohms.isInfinite()) ProFold(t("Load as a resistor", "লোড রেজিস্টর হিসেবে"), from + " · " + t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = numbered, num = num()) {
-        ResistorPanel(resistor, ohms, watts)
+    val nv = listOf(volts, amps, ohms, watts)
+    @Composable
+    fun resistorFold() {
+        if (extras && resistorCard && ok && ohms > 0.0 && !ohms.isInfinite()) ProFold(t("Load as a resistor", "লোড রেজিস্টর হিসেবে"), from + " · " + t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = numbered, num = num()) {
+            ResistorPanel(resistor, ohms, watts)
+        }
     }
     // v0.1.346: the circuit diagram, the graph and the result picture of the Ohm page (V, A, ohm, W of the load)
-    if (extras && ok) {
-        val nv = listOf(volts, amps, ohms, watts)
-        ProFold(t("Source and load diagram", "উৎস ও লোডের ডায়াগ্রাম"), from + " · " + t("source and load with the numbers", "উৎস ও লোড, সংখ্যাসহ"), startOpen = numbered, num = num()) {
+    @Composable
+    fun diagramFold() {
+        if (extras && ok) ProFold(t("Source and load diagram", "উৎস ও লোডের ডায়াগ্রাম"), from + " · " + t("source and load with the numbers", "উৎস ও লোড, সংখ্যাসহ"), startOpen = numbered, num = num()) {
             SchematicPanel("resistor", listOf("V", "A", "Ω", "W"), nv)
         }
-        ProFold(t("Graph", "গ্রাফ"), from + " · " + t("V-I line of the load", "লোডের V-I রেখা"), startOpen = numbered, num = num()) {
+    }
+    @Composable
+    fun graphFold() {
+        if (extras && ok) ProFold(t("Graph", "গ্রাফ"), from + " · " + t("V-I line of the load", "লোডের V-I রেখা"), startOpen = numbered, num = num()) {
             GraphPanel("resistor", nv, null)
         }
-        ProFold(t("Result picture", "ফলাফলের ছবি"), from + " · " + t("a picture of the numbers to save or share", "সংখ্যার ছবি, সেভ বা শেয়ারের জন্য"), startOpen = numbered, num = num()) {
-            val data = remember(volts, amps, watts, ohms, from) {
-                ResultData(
-                    t("Ohm's law", "ওহমের সূত্র"), "Electrical",
-                    listOf(t("Source", "উৎস") to from),
-                    listOf("V" to sf(Math.round(volts * 1000.0) / 1000.0), "A" to sf(Math.round(amps * 10000.0) / 10000.0), "Ω" to sf(Math.round(ohms * 1000.0) / 1000.0), "W" to sf(Math.round(watts * 1000.0) / 1000.0)),
-                )
-            }
-            ResultPanel(data, onClose = {}, embedded = true)
+    }
+    @Composable
+    fun safeFold() {
+        if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ"), startOpen = numbered, num = num()) {
+            SafeChoicesPanel(volts, amps, watts, ohms, safe, edit)
         }
     }
-    if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ"), startOpen = numbered, num = num()) {
-        SafeChoicesPanel(volts, amps, watts, ohms, safe, edit)
+    @Composable
+    fun costFold() {
+        if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল"), headCard = true, startOpen = numbered, num = num()) { CostPanel(watts, safe, edit) }
     }
-    if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল"), headCard = true, startOpen = numbered, num = num()) { CostPanel(watts, safe, edit) }
-    ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD"), headCard = true, startOpen = numbered, num = num()) {
-        ProtectionPanel(watts, amps, safe)
+    @Composable
+    fun protectFold() {
+        ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD"), headCard = true, startOpen = numbered, num = num()) {
+            ProtectionPanel(watts, amps, safe)
+        }
     }
-    ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার"), headCard = true, startOpen = numbered, num = num()) {
-        UpsPanel(watts, safe, edit)
+    @Composable
+    fun upsFold() {
+        ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার"), headCard = true, startOpen = numbered, num = num()) {
+            UpsPanel(watts, safe, edit)
+        }
+    }
+    if (numbered) {
+        // v0.1.413 (owner): the order of the work: draw the circuit, see its line, choose the part, then the wire, the
+        // protection, the cost and the backup; the result picture is placed by the page at its end (ProResultFold)
+        diagramFold(); graphFold(); resistorFold(); safeFold(); protectFold(); costFold(); upsFold()
+    } else {
+        resistorFold(); diagramFold(); graphFold()
+        if (extras && ok) ProResultFold(volts, amps, watts, ohms, from, "")
+        safeFold(); costFold(); protectFold(); upsFold()
     }
     return nextNum
+}
+
+/**
+ * The result picture of a load as a section of its own; [num] is its number on a page that numbers its sections
+ * ("" = no number). Shown only for numbers above zero.
+ */
+@Composable
+internal fun ProResultFold(volts: Double, amps: Double, watts: Double, ohms: Double, from: String, num: String) {
+    val ok = volts > 0.0 && amps > 0.0 && !volts.isNaN() && !amps.isNaN() && !volts.isInfinite() && !amps.isInfinite()
+    if (!ok) return
+    ProFold(t("Result picture", "ফলাফলের ছবি"), from + " · " + t("a picture of the numbers to save or share", "সংখ্যার ছবি, সেভ বা শেয়ারের জন্য"), startOpen = num.isNotEmpty(), num = num) {
+        val data = remember(volts, amps, watts, ohms, from) {
+            ResultData(
+                t("Ohm's law", "ওহমের সূত্র"), "Electrical",
+                listOf(t("Source", "উৎস") to from),
+                listOf("V" to sf(Math.round(volts * 1000.0) / 1000.0), "A" to sf(Math.round(amps * 10000.0) / 10000.0), "Ω" to sf(Math.round(ohms * 1000.0) / 1000.0), "W" to sf(Math.round(watts * 1000.0) / 1000.0)),
+            )
+        }
+        ResultPanel(data, onClose = {}, embedded = true)
+    }
 }
 
 /** v0.1.343: Copy and Share of a short text with the numbers of a page. */

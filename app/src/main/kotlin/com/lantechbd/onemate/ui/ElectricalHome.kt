@@ -1281,8 +1281,12 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             CompositionLocalProvider(LocalSectionSink provides sectionSink) {
             sectionSink.firstTitle = t("Live circuit", "লাইভ সার্কিট")
             LiveCircuitCard { live = it }
+            // v0.1.413 (owner): in the light look the order follows the work (1 live circuit, 2 diagram, 3 graph,
+            // 4 resistor, 5 safe choices, 6 protection, 7 cost, 8 UPS, 9 house, 10 Circuit Lab, 11 result picture)
+            @Composable
+            fun labFold(num: String) {
             // v0.1.344: the Circuit Lab of the Ohm page; its mains block takes the volts of the live circuit
-            ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন"), startOpen = WhiteLook.on, num = sectionDigits(2)) {
+            ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন"), startOpen = WhiteLook.on, num = num) {
                 var labImport by remember { mutableStateOf<LabImport?>(null) }
                 RefButton(t("Import the load of the live circuit", "লাইভ সার্কিটের লোড ইমপোর্ট করুন"), {
                     // the load of the live circuit as the resistor and as the lamp of the Lab
@@ -1290,11 +1294,21 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
                 }, filled = WhiteLook.on)
                 LabPanel(LabOwn("ac", live.volts), proEdit, labImport) { }
             }
-            // v0.1.342: the sections of the Ohm page for this live circuit
-            val houseNum = ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W", resistorCard = true, numFrom = 3)
-            if (WhiteLook.on) ProFold(t("House load", "বাসার লোড"), t("appliances, max demand and the bill", "যন্ত্র, সর্বোচ্চ চাহিদা ও বিল"), startOpen = true, num = sectionDigits(houseNum)) {
+            }
+            if (WhiteLook.on) {
+                val liveFrom = t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W"
+                val houseNum = ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, liveFrom, resistorCard = true, numFrom = 2)
+                ProFold(t("House load", "বাসার লোড"), t("appliances, max demand and the bill", "যন্ত্র, সর্বোচ্চ চাহিদা ও বিল"), startOpen = true, num = sectionDigits(houseNum)) {
+                    HouseLoadCards { house = it }
+                }
+                labFold(sectionDigits(houseNum + 1))
+                ProResultFold(live.volts, live.amps, live.watts, live.ohms, liveFrom, sectionDigits(houseNum + 2))
+            } else {
+                labFold("")
+                // v0.1.342: the sections of the Ohm page for this live circuit
+                ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W", resistorCard = true)
                 HouseLoadCards { house = it }
-            } else HouseLoadCards { house = it }
+            }
             // the end of the last section: the copy row, the tiles and the note below are not part of House load in the export
             if (WhiteLook.on) {
                 val endMark = remember { SectionMark(END_SECTION) }

@@ -406,25 +406,26 @@ private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, b
             val (c, icon) = look
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                        SvgIcon(icon, 21.dp, c, 1.8f)
+                    // v0.1.413 (sample E180): smaller icon boxes with space round them, so they do not touch
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        SvgIcon(icon, 18.dp, c, 1.8f)
                     }
-                    // The line that joins the devices
-                    if (i < items.size - 1) Box(Modifier.width(2.dp).weight(1f).background(Color(0xFFE4E6EA)))
+                    // The thin line that joins the devices, with a gap above and below it
+                    if (i < items.size - 1) Box(Modifier.padding(vertical = 4.dp).width(2.dp).weight(1f).background(Color(0xFFE6E8EC)))
                 }
-                Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
+                Column(Modifier.weight(1f).padding(bottom = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(text[0], modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.SemiBold))
+                        BasicText(text[0], modifier = Modifier.weight(1f), style = slabel(15, ink, FontWeight.SemiBold))
                         BasicText(text[1], maxLines = 1, style = slabel(13, c, FontWeight.Bold))
                     }
-                    BasicText(text[2], style = slabel(11, grey))
+                    BasicText(text[2], modifier = Modifier.padding(top = 1.dp), style = slabel(12, grey))
                 }
             }
         }
         BasicText(
             t("Load · ", "লোড · ") + sf(Math.round(watts).toDouble()) + " W · " + sf(Math.round(current * 10.0) / 10.0) + " A",
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 12.dp, vertical = 9.dp),
-            style = slabel(13, ink, FontWeight.SemiBold),
+            modifier = Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 12.dp, vertical = 10.dp),
+            style = slabel(14, ink, FontWeight.SemiBold),
         )
     }
     Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

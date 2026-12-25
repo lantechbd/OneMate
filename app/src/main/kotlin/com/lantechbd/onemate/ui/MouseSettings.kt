@@ -145,7 +145,7 @@ internal fun PadColourTiles() {
     val context = LocalContext.current
     TileRow {
         for (i in 0..SettingsSpec.PAD_COLOR_MAX) {
-            PictureTile(padColourName(i), UiSettings.padColor == i, 100, 130, { UiSettings.padColor = i; UiSettings.saveMouse(context) }) {
+            PictureTile(padColourName(i), UiSettings.padIndex() == i, 100, 130, { UiSettings.padColor = i; UiSettings.padColorSet = true; UiSettings.saveMouse(context) }) {
                 PadPicture(PadForm.BIG, 0.4f, colour = i)
             }
         }

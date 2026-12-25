@@ -344,10 +344,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPointer(tip: Of
         moveTo(x + 4f * k, y + 3f * k); lineTo(x + 19f * k, y + 10.5f * k); lineTo(x + 12.5f * k, y + 12.3f * k)
         lineTo(x + 10f * k, y + 19.5f * k); close()
     }
-    val shadow = Path().apply { addPath(arrow, Offset(0f, 2.dp.toPx())) }
-    drawPath(shadow, Color.Black.copy(alpha = 0.55f))
+    // v0.1.413 (sample E184-A): with the Paper pad in the light look the pointer is solid soft blue, without a shadow
+    if (!padBlue()) {
+        val shadow = Path().apply { addPath(arrow, Offset(0f, 2.dp.toPx())) }
+        drawPath(shadow, Color.Black.copy(alpha = 0.55f))
+    }
     // v0.1.368: fill only, no outline round the pointer
-    drawPath(arrow, Color(0xFFFFB020))
+    drawPath(arrow, if (padBlue()) PadBlue else Color(0xFFFFB020))
 }
 
 private fun selectedText(s: MouseSel): String =

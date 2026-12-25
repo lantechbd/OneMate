@@ -527,7 +527,7 @@ private fun mouseGroup(): SetGroup {
     val context = LocalContext.current
     val save = { UiSettings.saveMouse(context) }
     val seconds = String.format(java.util.Locale.US, "%.2f", MouseTuning.doubleClickMs(UiSettings.mouseDouble) / 1000.0)
-    val colour = UiSettings.padColor.coerceIn(0, SettingsSpec.PAD_COLOR_MAX)
+    val colour = UiSettings.padIndex().coerceIn(0, SettingsSpec.PAD_COLOR_MAX)
     return SetGroup(
         "mouse", Words("Mouse", "মাউস"),
         onOff(MouseUi.on) + " · " + padColourName(colour) + " · " + t("Speed ", "গতি ") + MouseTuning.percentText(UiSettings.mouseSpeed),
