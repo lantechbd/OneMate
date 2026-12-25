@@ -38,12 +38,12 @@ internal fun referenceBn() =
 
 /** A small warning triangle without a box; a tap opens the reference-only note. Sits on the Ohm / More row or in the tool header. */
 @Composable
-internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graphics.Color = GColors.Amber, cell: Boolean = false) {
+internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graphics.Color = WhiteLook.Accent, cell: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     // v0.1.255: on the Ohm / More row the icon sits in a small rounded box like the chips (no outline)
     val shapeMod = if (cell) Modifier.size(width = 38.dp, height = 36.dp) else if (boxed) Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface) else Modifier.size(36.dp)
     Box(shapeMod.clickable { open = true }, contentAlignment = Alignment.Center) {
-        SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), if (cell) 22.dp else 26.dp, tint, 2f)
+        SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), if (cell) 22.dp else 26.dp, tint, if (WhiteLook.on) 1.8f else 2f) // v0.1.412 (E171): blue, stroke 1.8 in the light look
     }
     if (open) {
         MouseDialog({ open = false }, sidePadding = 14.dp) {

@@ -919,7 +919,7 @@ private fun ResistorLightBody(
             if (bands != null && smd) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 bands.forEach { band ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).border(1.dp, Color(0xFFE4E6EA), RoundedCornerShape(7.dp)).background(band.color))
+                        Box(Modifier.size(14.dp).whiteSoft(RoundedCornerShape(7.dp)).clip(RoundedCornerShape(7.dp)).background(band.color))
                         BasicText(band.value, maxLines = 1, style = TextStyle(color = ResInk, fontSize = if (bands.size >= 5) 12.sp else 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                         BasicText(band.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = ResGrey, fontSize = 9.5.sp, fontFamily = InterFamily))
                     }

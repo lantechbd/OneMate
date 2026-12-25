@@ -636,7 +636,8 @@ private fun LabResultLight(volts: String, state: String, stateColor: Color, curr
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Triple(t("Current", "কারেন্ট"), current, ""), Triple(t("Lamp", "বাতি"), lamp, lampPct), Triple(t("Ripple", "রিপল"), ripple, "")).forEach { (name, value, extra) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(LabTile).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                // v0.1.412 (sample E175): white tiles with a soft shadow, no grey
+                Column(Modifier.weight(1f).whiteSoft(RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(LabCard).padding(horizontal = 10.dp, vertical = 8.dp)) {
                     BasicText(name, maxLines = 1, style = TextStyle(color = LabGrey, fontSize = 11.sp, fontFamily = InterFamily))
                     Row(verticalAlignment = Alignment.Bottom) {
                         BasicText(value, maxLines = 1, style = TextStyle(color = LabInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
@@ -654,9 +655,9 @@ private fun LabBlockLight(kind: String, name: String, value: String, selected: B
     val shape = RoundedCornerShape(16.dp)
     val ink = if (kind == "lamp") LabLampInk else WhiteLook.BlueDeep
     Column(
-        modifier.height(88.dp).then(if (selected) Modifier else Modifier.whiteSoft(shape)).clip(shape)
+        // v0.1.412 (samples E174, E175): no line round the chosen block; it is soft blue, every block has the soft shadow
+        modifier.height(88.dp).whiteSoft(shape).clip(shape)
             .background(if (selected) WhiteLook.EqSoft else LabCard)
-            .then(if (selected) Modifier.border(2.dp, WhiteLook.BlueDeep, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -679,8 +680,8 @@ private fun LabWireLight(phase: Float, dc: Boolean, modifier: Modifier) {
         drawLine(top, Offset(0f, y1), Offset(size.width, y1), sw)
         drawLine(bottom, Offset(0f, y2), Offset(size.width, y2), sw)
         val x = size.width * phase
-        drawCircle(Color.White, 3.dp.toPx(), Offset(x, y1))
-        drawCircle(top, 3.dp.toPx(), Offset(x, y1), style = Stroke(1.2.dp.toPx()))
+        // v0.1.412: the running dot is filled with the wire colour (no ring)
+        drawCircle(top, 3.dp.toPx(), Offset(x, y1))
     }
 }
 
@@ -701,7 +702,8 @@ private fun LabDropLight(dc: Boolean, modifier: Modifier) {
 @Composable
 private fun LabCircuitLight(phase: Float, block: @Composable (String, Modifier) -> Unit) {
     val rows = listOf(listOf("ac", "fuse", "xf"), listOf("br", "cap", "ind"), listOf("res", "relay", "lamp"))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFF0F2F6)).padding(horizontal = 10.dp, vertical = 12.dp)) {
+    // v0.1.412 (sample E175): no big grey box round the blocks; they sit on the white card with their own shadows
+    Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp)) {
         rows.forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 row.forEachIndexed { n, key ->

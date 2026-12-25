@@ -519,10 +519,28 @@ private fun OhmSchematicLight(v: List<Double>) {
     val shape = RoundedCornerShape(18.dp)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF3F5F8)).height(200.dp)) {
-                // The drawing is laid out on a 300 x 200 grid and scaled to the width
+            Canvas(Modifier.fillMaxWidth().height(200.dp)) {
+                // v0.1.412 (sample E179): no grey box; a faint grid in a rounded box whose edge is drawn like the grid lines
+                val gridInk = Color(0x12141E28)
+                val step = 12.dp.toPx()
+                val gw = 1.dp.toPx()
+                val box = androidx.compose.ui.graphics.Path().apply {
+                    addRoundRect(androidx.compose.ui.geometry.RoundRect(gw / 2f, gw / 2f, size.width - gw / 2f, size.height - gw / 2f, CornerRadius(14.dp.toPx())))
+                }
+                androidx.compose.ui.graphics.drawscope.clipPath(box) {
+                    // the lines are laid from the middle out, so the grid sits even on both sides and none falls on the edge
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    var gx = cx % step
+                    while (gx < size.width) { if (gx > step / 2f && gx < size.width - step / 2f) drawLine(gridInk, Offset(gx, 0f), Offset(gx, size.height), gw); gx += step }
+                    var gy = cy % step
+                    while (gy < size.height) { if (gy > step / 2f && gy < size.height - step / 2f) drawLine(gridInk, Offset(0f, gy), Offset(size.width, gy), gw); gy += step }
+                }
+                drawPath(box, gridInk, style = Stroke(gw))
+                // The drawing is laid out on a 300 x 200 grid and scaled to the width; it is moved so the wires sit in the middle
                 val k = size.width / 300f
                 val ky = size.height / 200f
+                androidx.compose.ui.graphics.drawscope.translate(left = 2.5f * k) {
                 fun o(x: Float, y: Float) = Offset(x * k, y * ky)
                 val sw = 2.4.dp.toPx()
                 val nc = drawContext.canvas.nativeCanvas
@@ -576,15 +594,17 @@ private fun OhmSchematicLight(v: List<Double>) {
                 nc.drawText(gnum(watts) + " W", 220f * k, 136f * ky, small)
                 small.color = grey.toArgbInt(); small.isFakeBoldText = false
                 small.textAlign = android.graphics.Paint.Align.CENTER
-                nc.drawText("S1", 112f * k, 20f * ky, small)
+                // v0.1.412 (sample E179): S1, Source and Load sit inside the loop, so the drawing can be in the middle
+                nc.drawText("S1", 112f * k, 57f * ky, small)
                 small.textAlign = android.graphics.Paint.Align.LEFT
-                nc.drawText(t("Source", "উৎস"), 40f * k, 190f * ky, small)
+                nc.drawText(t("Source", "উৎস"), 48f * k, 160f * ky, small)
                 small.textAlign = android.graphics.Paint.Align.RIGHT
-                nc.drawText(t("Load", "লোড"), 260f * k, 190f * ky, small)
+                nc.drawText(t("Load", "লোড"), 252f * k, 160f * ky, small)
                 small.color = red.toArgbInt(); small.isFakeBoldText = true; small.textAlign = android.graphics.Paint.Align.LEFT
                 nc.drawText("+", 60f * k, 84f * ky, small)
                 small.color = ink.toArgbInt()
                 nc.drawText("−", 60f * k, 122f * ky, small)
+                }
             }
             BasicText(t("FORMULA", "সূত্র"), style = TextStyle(color = grey, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily))
             BasicText(

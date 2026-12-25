@@ -131,25 +131,25 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 // v0.1.323: [oneBox] puts the warning, the download and the pages icons (all amber since v0.1.325) into this box with the ? and the globe
                 if (oneBox) {
                     if (refIcon) {
-                        RefNoteIcon(tint = GColors.Amber, cell = true)
+                        RefNoteIcon(tint = WhiteLook.Accent, cell = true)
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                     if (onExport != null) {
                         Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onExport), contentAlignment = Alignment.Center) {
-                            SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, GColors.Amber, 2f)
+                            SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                     if (onPages != null) {
                         Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onPages), contentAlignment = Alignment.Center) {
-                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, GColors.Amber, 2f)
+                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                 }
                 if (onSearch != null) {
                     Box(Modifier.size(width = 32.dp, height = 36.dp).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
-                        SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 19.dp, iconInk, 2f)
+                        SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 19.dp, iconInk, if (WhiteLook.on) 1.8f else 2f)
                     }
                 }
                 // The how-to videos of this page (drawn in code)
@@ -248,7 +248,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                 if (onExport != null) {
                     divider()
                     Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onExport), contentAlignment = Alignment.Center) {
-                        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, GColors.Amber, 2f)
+                        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
                     }
                 }
                 divider()
@@ -326,7 +326,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                     Modifier.size(40.dp).clip(capsule).background(GColors.Surface).clickable { onPicker(true) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, GColors.AmberText, 2f)
+                    SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), 18.dp, if (WhiteLook.on) WhiteLook.Accent else GColors.AmberText, if (WhiteLook.on) 1.8f else 2f)
                 }
             }
         }
@@ -340,7 +340,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).clickable { onPicker(false); pickQuery = ""; onExport() }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, GColors.Amber, 2.2f)
+                        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2.2f)
                         BasicText(t("Export page", "পেজ এক্সপোর্ট"), style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     }
                     Spacer(Modifier.height(8.dp))

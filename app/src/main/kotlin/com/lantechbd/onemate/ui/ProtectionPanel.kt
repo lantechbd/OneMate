@@ -58,7 +58,8 @@ private fun Device(title: String, key: String, safe: SafeState, tag: Tag, about:
     // v0.1.410 (sample E163-C): the light look puts each device on a white card with a soft shadow and a blue chevron
     if (WhiteLook.on) {
         val shape = RoundedCornerShape(20.dp)
-        Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 18.dp, vertical = 16.dp)) {
+        // v0.1.412 (sample E170-A): a pale card (no shadow) so the white rows with their shadows stand out
+        Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFFF7F9FC)).padding(horizontal = 16.dp, vertical = 16.dp)) {
             Row(Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(title, modifier = Modifier.weight(1f), style = slabel(16, Color(0xFF22252B), FontWeight.SemiBold))
                 TagChip(tag)
@@ -88,14 +89,50 @@ private fun Device(title: String, key: String, safe: SafeState, tag: Tag, about:
     }
 }
 
+/** v0.1.412: the small icon of a fact, by its name (English or Bangla). */
+private fun factIcon(name: String): List<String> = when {
+    "CURVE" in name || "কার্ভ" in name -> listOf("M3 17c4 0 5-10 9-10s5 10 9 10")
+    "BREAKING" in name || "ব্রেকিং" in name -> listOf("M13 3L5 14h6l-1 7 8-11h-6z")
+    "POLES" in name || "পোল" in name -> listOf("M9 3v5", "M15 3v5", "M6 8h12v4a6 6 0 0 1-12 0z", "M12 18v3")
+    "SENSITIVITY" in name || "সংবেদন" in name -> listOf("M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z")
+    "TYPE" in name || "ধরন" in name -> listOf("M4 7h16", "M4 12h10", "M4 17h13")
+    else -> listOf("M4 15a8 8 0 0 1 16 0", "M12 15l4-5")
+}
+
 @Composable
-private fun Fact(name: String, value: String) {
-    // v0.1.410 (sample E163-C): in the light look each fact is a white tile with a soft shadow inside the white card
+private fun Fact(name: String, value: String, big: String? = null, sub: String? = null) {
+    // v0.1.412 (sample E170-A): in the light look each fact is a white row with a soft shadow: an icon in a soft blue
+    // square, the name, the main value big ([big], or the part before the brackets / semicolon / first dot) and the rest small
     if (WhiteLook.on) {
-        val shape = RoundedCornerShape(14.dp)
-        Column(Modifier.padding(top = 10.dp).fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 13.dp, vertical = 10.dp)) {
-            BasicText(name, style = slabel(11, Color(0xFF6B7079)))
-            BasicText(value, modifier = Modifier.padding(top = 2.dp), style = slabel(15, Color(0xFF22252B), FontWeight.SemiBold))
+        val shape = RoundedCornerShape(16.dp)
+        // [big] and [sub] are for the light rows only; the dark look keeps the whole [value]
+        var main: String? = big
+        var rest = sub ?: value
+        if (main == null) {
+            val br = value.lastIndexOf(" (")
+            val semi = value.indexOf("; ")
+            val dot = value.indexOf(" · ")
+            when {
+                br > 0 && value.endsWith(")") -> { main = value.substring(0, br); rest = value.substring(br + 2, value.length - 1) }
+                semi > 0 -> { main = value.substring(0, semi); rest = value.substring(semi + 2) }
+                dot in 1..10 -> { main = value.substring(0, dot); rest = value.substring(dot + 3) }
+                value.length <= 14 -> { main = value; rest = "" }
+            }
+        }
+        Row(
+            Modifier.padding(top = 9.dp).fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(WhiteLook.EqSoft), contentAlignment = Alignment.Center) {
+                SvgIcon(factIcon(name), 18.dp, WhiteLook.BlueDeep, 2f)
+            }
+            Column(Modifier.weight(1f)) {
+                BasicText(name, style = slabel(10, Color(0xFF6B7079), FontWeight.SemiBold))
+                if (main != null) {
+                    BasicText(main, modifier = Modifier.padding(top = 2.dp), style = slabel(18, Color(0xFF22252B), FontWeight.Bold))
+                    if (rest.isNotEmpty()) BasicText(rest, modifier = Modifier.padding(top = 2.dp), style = slabel(12, Color(0xFF6B7079)))
+                } else BasicText(value, modifier = Modifier.padding(top = 2.dp), style = slabel(14, Color(0xFF22252B), FontWeight.SemiBold))
+            }
         }
         return
     }
@@ -145,8 +182,8 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
                 t("Cuts the supply on overload and on short circuit. Resets by hand. Does not protect against earth leakage.", "ওভারলোড ও শর্ট সার্কিটে সাপ্লাই কেটে দেয়। হাতে রিসেট হয়। আর্থ লিকেজ থেকে রক্ষা করে না।"),
             ) {
                 Fact(t("RATING FOR YOU", "আপনার জন্য রেটিং"), if (mcb.isNaN()) t("above the list", "তালিকার উপরে") else sf(mcb) + " A " + t("(sizes 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125 A)", "(সাইজ ৬, ১০, ১৬, ২০, ২৫, ৩২, ৪০, ৫০, ৬৩, ৮০, ১০০, ১২৫ A)"))
-                Fact(t("CURVE", "কার্ভ"), t("B for heaters and resistors · C for general use and small motors · D for big inrush", "B হিটার ও রেজিস্টরে · C সাধারণ ও ছোট মোটরে · D বড় স্টার্টিং কারেন্টে"))
-                Fact(t("BREAKING CAPACITY", "ব্রেকিং ক্যাপাসিটি"), t("6 kA for a home; it must be above the fault current at your point", "বাসায় 6 kA; আপনার জায়গার ফল্ট কারেন্টের চেয়ে বেশি হতে হবে"))
+                Fact(t("CURVE", "কার্ভ"), t("B for heaters and resistors · C for general use and small motors · D for big inrush", "B হিটার ও রেজিস্টরে · C সাধারণ ও ছোট মোটরে · D বড় স্টার্টিং কারেন্টে"), big = "B · C · D")
+                Fact(t("BREAKING CAPACITY", "ব্রেকিং ক্যাপাসিটি"), t("6 kA for a home; it must be above the fault current at your point", "বাসায় 6 kA; আপনার জায়গার ফল্ট কারেন্টের চেয়ে বেশি হতে হবে"), big = "6 kA", sub = t("for a home; it must be above the fault current at your point", "বাসায়; আপনার জায়গার ফল্ট কারেন্টের চেয়ে বেশি হতে হবে"))
                 Fact(t("POLES", "পোল"), poles)
                 if (!mcb.isNaN()) {
                     val air = SafeChoice.wire(mcb, false, false, 0.0)
@@ -178,9 +215,9 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
             t("RCCB / RCD (leakage breaker)", "RCCB / RCD (লিকেজ ব্রেকার)"), "p_rcd", safe, Tag.NEEDED,
             t("Cuts the supply when current leaks to earth (a person or a damaged wire). It has no overload or short-circuit protection, so an MCB or fuse goes before it.", "আর্থে কারেন্ট লিক করলে (মানুষ বা নষ্ট তার) সাপ্লাই কেটে দেয়। ওভারলোড বা শর্ট সার্কিট সুরক্ষা নেই, তাই আগে MCB বা ফিউজ লাগে।"),
         ) {
-            Fact(t("SENSITIVITY", "সংবেদনশীলতা"), t("30 mA for people · 100 / 300 mA for fire and equipment", "মানুষের জন্য 30 mA · আগুন ও যন্ত্রের জন্য 100 / 300 mA"))
+            Fact(t("SENSITIVITY", "সংবেদনশীলতা"), t("30 mA for people · 100 / 300 mA for fire and equipment", "মানুষের জন্য 30 mA · আগুন ও যন্ত্রের জন্য 100 / 300 mA"), big = "30 mA", sub = t("for people · 100 / 300 mA for fire and equipment", "মানুষের জন্য · আগুন ও যন্ত্রের জন্য 100 / 300 mA"))
             Fact(t("RATING FOR YOU", "আপনার জন্য রেটিং"), if (rcd.isNaN()) t("same as the breaker before it or bigger", "আগের ব্রেকারের সমান বা বড়") else sf(rcd) + " A, " + poles + " " + t("(not below the breaker before it)", "(আগের ব্রেকারের নিচে নয়)"))
-            Fact(t("TYPE", "ধরন"), t("A is the safe default · AC only for plain resistive loads · F or B for drives and inverters", "A নিরাপদ ডিফল্ট · AC শুধু সাধারণ রেজিস্টিভ লোডে · F বা B ড্রাইভ ও ইনভার্টারে"))
+            Fact(t("TYPE", "ধরন"), t("A is the safe default · AC only for plain resistive loads · F or B for drives and inverters", "A নিরাপদ ডিফল্ট · AC শুধু সাধারণ রেজিস্টিভ লোডে · F বা B ড্রাইভ ও ইনভার্টারে"), big = "A", sub = t("safe default · AC only for plain resistive loads · F or B for drives and inverters", "নিরাপদ ডিফল্ট · AC শুধু সাধারণ রেজিস্টিভ লোডে · F বা B ড্রাইভ ও ইনভার্টারে"))
         }
         if (!big) {
             Device(
@@ -654,8 +691,9 @@ private fun UpsLight(watts: Double, u: Protect.Ups?, safe: SafeState, edit: LabE
                     Triple("IPS", t("fans, lights, TV · big outside battery · hours of backup", "ফ্যান, বাতি, টিভি · বড় বাইরের ব্যাটারি · ঘণ্টার পর ঘণ্টা"), !ups),
                 ).forEach { (name, about, pick) ->
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (pick) WhiteLook.EqSoft else UpTile)
-                            .then(if (pick) Modifier.border(1.5.dp, WhiteLook.BlueDeep, RoundedCornerShape(12.dp)) else Modifier).padding(10.dp),
+                        // v0.1.412: no line round the chosen one; soft blue, the other white with the soft shadow
+                        Modifier.weight(1f).fillMaxHeight().then(if (pick) Modifier else Modifier.whiteSoft(RoundedCornerShape(12.dp))).clip(RoundedCornerShape(12.dp))
+                            .background(if (pick) WhiteLook.EqSoft else UpCard).padding(10.dp),
                     ) {
                         BasicText(name + if (pick) " ✓" else "", style = slabel(13, if (pick) WhiteLook.BlueDeep else UpInk, FontWeight.Bold))
                         BasicText(about, style = slabel(11, UpGrey))

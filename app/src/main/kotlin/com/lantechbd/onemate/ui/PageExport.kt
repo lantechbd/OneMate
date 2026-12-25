@@ -431,7 +431,7 @@ internal fun ExportButton(onClick: () -> Unit) {
         Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 22.dp, GColors.Amber, 2.2f)
+        SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 22.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2.2f)
     }
 }
 
@@ -442,7 +442,7 @@ internal fun PagesButton(onClick: () -> Unit) {
         Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, GColors.Amber, 2f)
+        SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
     }
 }
 
@@ -617,8 +617,8 @@ private fun SectionListLight(keys: List<String>, names: Map<String, String>, pic
                 BasicText(sectionNumberShown(key), modifier = Modifier.width(30.dp), style = exStyle(14, WhiteLook.BlueDeep, FontWeight.Bold))
                 BasicText(names[key] ?: "", modifier = Modifier.weight(1f), maxLines = 1, style = exStyle(14, Color(0xFF22252B)))
                 Box(
-                    Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (on) WhiteLook.BlueDeep else Color(0xFFFFFFFE))
-                        .then(if (on) Modifier else Modifier.border(2.dp, Color(0xFFC9CDD3), RoundedCornerShape(6.dp))),
+                    // v0.1.412 (sample E174): no ring; an empty box is a soft grey fill
+                    Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (on) WhiteLook.BlueDeep else Color(0xFFE8EBEF)),
                     contentAlignment = Alignment.Center,
                 ) { if (on) SvgIcon(listOf("M5 12l5 5 9-10"), 13.dp, Color.White, 3f) }
             }

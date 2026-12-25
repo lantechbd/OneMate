@@ -752,14 +752,14 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             ).forEach { (m, name, about) ->
                 val on = method == m
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) WhiteLook.EqSoft else tile)
-                        .then(if (on) Modifier.border(1.5.dp, WhiteLook.BlueDeep, RoundedCornerShape(12.dp)) else Modifier)
+                    // v0.1.412 (sample E174): no lines; the chosen rule is soft blue, the others white with the soft shadow
+                    Modifier.fillMaxWidth().then(if (on) Modifier else Modifier.whiteSoft(RoundedCornerShape(12.dp))).clip(RoundedCornerShape(12.dp))
+                        .background(if (on) WhiteLook.EqSoft else Color(0xFFFFFFFE))
                         .clickable { method = m }.padding(horizontal = 11.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
-                        Modifier.size(18.dp).clip(RoundedCornerShape(9.dp)).background(if (on) WhiteLook.BlueDeep else Color.Transparent)
-                            .border(2.dp, if (on) WhiteLook.BlueDeep else Color(0xFFC7CBD1), RoundedCornerShape(9.dp)),
+                        Modifier.size(18.dp).clip(RoundedCornerShape(9.dp)).background(if (on) WhiteLook.BlueDeep else Color(0xFFE8EBEF)),
                         contentAlignment = Alignment.Center,
                     ) { if (on) Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White)) }
                     Column(Modifier.weight(1f)) {
@@ -859,7 +859,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                 }
                 BasicText(
                     t("+ Add a slab", "+ স্ল্যাব যোগ"),
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, Color(0xFFC7CBD1), RoundedCornerShape(12.dp)).clickable {
+                    modifier = Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFFFE)).clickable {
                         val before = slabs.dropLast(1).map { elecNum(it.to) }.maxOrNull() ?: 0.0
                         slabs.add(slabs.size - 1, SlabRow(elecFmt(before + 100.0, 0), ""))
                         saveSlabs()
