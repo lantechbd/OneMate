@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -527,7 +529,7 @@ private fun OhmSchematicLight(v: List<Double>) {
                 val box = androidx.compose.ui.graphics.Path().apply {
                     addRoundRect(androidx.compose.ui.geometry.RoundRect(gw / 2f, gw / 2f, size.width - gw / 2f, size.height - gw / 2f, CornerRadius(14.dp.toPx())))
                 }
-                androidx.compose.ui.graphics.drawscope.clipPath(box) {
+                clipPath(box) {
                     // the lines are laid from the middle out, so the grid sits even on both sides and none falls on the edge
                     val cx = size.width / 2f
                     val cy = size.height / 2f
@@ -540,7 +542,7 @@ private fun OhmSchematicLight(v: List<Double>) {
                 // The drawing is laid out on a 300 x 200 grid and scaled to the width; it is moved so the wires sit in the middle
                 val k = size.width / 300f
                 val ky = size.height / 200f
-                androidx.compose.ui.graphics.drawscope.translate(left = 2.5f * k) {
+                translate(left = 2.5f * k) {
                 fun o(x: Float, y: Float) = Offset(x * k, y * ky)
                 val sw = 2.4.dp.toPx()
                 val nc = drawContext.canvas.nativeCanvas
