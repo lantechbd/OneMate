@@ -64,7 +64,8 @@ import kotlin.math.sin
  * v0.1.413 (sample E184-A): the Paper pad in the light look uses a soft Mate blue in place of the amber, and the stretch
  * key has no round fill; every other look keeps the amber.
  */
-internal fun padBlue(): Boolean = WhiteLook.on && UiSettings.padIndex() == 9
+// v0.1.419 (sample M1): Midnight blue (4) and Paper (9) take the Mate blue in place of the amber in the light look
+internal fun padBlue(): Boolean = WhiteLook.on && UiSettings.padIndex().let { it == 4 || it == 9 }
 internal val PadBlue = Color(0xFF5E8FE6)
 private val PadAmber: Color get() = if (padBlue()) PadBlue else Color(0xFFFFB020)
 private val PadInk = Color(0xFF0A0A0A)
@@ -125,7 +126,7 @@ internal fun padPalette(index: Int? = null): PadPalette {
     val at = (index ?: UiSettings.padIndex()).coerceIn(0, PAD_PALETTES.size - 1)
     val look0 = PAD_PALETTES[at]
     // v0.1.413: Paper in the light look has the soft Mate blue signs in place of the amber
-    val look = if (at == 9 && WhiteLook.on) look0.withAccent(PadBlue) else look0
+    val look = if ((at == 9 || at == 4) && WhiteLook.on) look0.withAccent(PadBlue) else look0
     return if (UiSettings.padStroke) look else look.withoutStroke()
 }
 

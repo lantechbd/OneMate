@@ -247,7 +247,7 @@ private fun ResetWord(onClick: () -> Unit) {
     Box(
         Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { BasicText(t("Reset", "রিসেট"), maxLines = 1, style = label(14, GColors.AmberText, FontWeight.SemiBold)) }
+    ) { BasicText(t("Reset", "রিসেট"), maxLines = 1, style = label(14, SetAmberText, FontWeight.SemiBold)) }
 }
 
 /** After a Reset of [group]: a line with the button that brings the earlier settings back. */
@@ -515,11 +515,11 @@ internal fun FoldCard(
     Column(
         Modifier.fillMaxWidth().onGloballyPositioned { starts[group.id] = it.positionInParent().y }
             .clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
-            .border(1.dp, if (open) GColors.Amber.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(18.dp)),
+            .border(1.dp, setEdge(if (open) SetAmber.copy(alpha = 0.55f) else Color.Transparent), RoundedCornerShape(18.dp)),
     ) {
         GroupLine(
             group, if (open) t("Tap again to close", "বন্ধ করতে আবার চাপুন") else group.summary,
-            if (open) SettingsIcons.Up else SettingsIcons.Down, if (open) GColors.AmberText else GColors.TextSecondary,
+            if (open) SettingsIcons.Up else SettingsIcons.Down, if (open) SetAmberText else GColors.TextSecondary,
             picture, onToggle,
         )
         if (open) {
@@ -614,18 +614,18 @@ internal fun SkinPicker(chosenIndex: Int = UiSettings.skin, onPick: ((Int) -> Un
             val chosen = chosenIndex == i
             val name = if (sk == null) t("Standard", "স্ট্যান্ডার্ড") else t(sk.name, sk.bn)
             Column(
-                Modifier.clip(RoundedCornerShape(14.dp)).clickable { if (onPick != null) onPick(i) else UiSettings.setSkin(context, i) },
+                Modifier.clip(RoundedCornerShape(14.dp)).background(if (chosen && WhiteLook.on) WhiteLook.EqSoft else Color.Transparent).clickable { if (onPick != null) onPick(i) else UiSettings.setSkin(context, i) }.padding(if (WhiteLook.on) 4.dp else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
                     Modifier.width(64.dp).height(44.dp).clip(RoundedCornerShape(10.dp))
                         .background(sk?.background ?: if (UiSettings.shownDark) Color(0xFF0A0A0A) else Color(0xFFF3F4F6))
-                        .border(if (chosen) 2.5.dp else 1.dp, if (chosen) GColors.Amber else Color.Transparent, RoundedCornerShape(10.dp)),
+                        .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) SetAmber else Color.Transparent), RoundedCornerShape(10.dp)),
                 ) {
                     Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(sk?.surface ?: if (UiSettings.shownDark) Color(0xFF1A1A1A) else Color(0xFFFFFFFF)))
                         Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(sk?.keyDigit ?: if (UiSettings.shownDark) Color(0xFFF2F2EE) else Color(0xFFFFFFFF)))
-                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(GColors.Amber))
+                        Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(SetAmber))
                     }
                 }
                 BasicText(name, maxLines = 1, style = label(11, if (chosen) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Medium))
@@ -643,14 +643,15 @@ internal fun MoreColorPicker(modifier: Modifier = Modifier) {
             val chosen = UiSettings.moreColor == i
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(c)
-                    .border(if (chosen) 2.5.dp else 1.dp, if (chosen) GColors.TextPrimary else Color.Transparent, CircleShape)
+                    .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) GColors.TextPrimary else Color.Transparent), CircleShape)
                     .clickable { UiSettings.setMoreColor(context, i) },
-            )
+                contentAlignment = Alignment.Center,
+            ) { if (chosen && WhiteLook.on) SvgIcon(listOf("M5 12l5 5 9-10"), 16.dp, Color.White, 2.6f) }
         }
     }
 }
 
-/** The round colour choices for the blinking of the More button (the chosen one has a ring). */
+/** The round colour choices for the blinking of the More button (the chosen one has a ring; a white tick in the light look). */
 @Composable
 internal fun BlinkColorPicker(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -659,9 +660,10 @@ internal fun BlinkColorPicker(modifier: Modifier = Modifier) {
             val chosen = UiSettings.blinkColor == i
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(c)
-                    .border(if (chosen) 2.5.dp else 1.dp, if (chosen) GColors.TextPrimary else Color.Transparent, CircleShape)
+                    .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) GColors.TextPrimary else Color.Transparent), CircleShape)
                     .clickable { UiSettings.setBlinkColor(context, i) },
-            )
+                contentAlignment = Alignment.Center,
+            ) { if (chosen && WhiteLook.on) SvgIcon(listOf("M5 12l5 5 9-10"), 16.dp, Color.White, 2.6f) }
         }
     }
 }
@@ -675,9 +677,10 @@ internal fun AccentPicker(modifier: Modifier = Modifier, chosenIndex: Int = UiSe
             val chosen = chosenIndex == i
             Box(
                 Modifier.size(30.dp).clip(CircleShape).background(if (UiSettings.shownDark) accentSet.dark else accentSet.light)
-                    .then(if (chosen) Modifier.border(2.5.dp, GColors.TextPrimary, CircleShape) else Modifier)
+                    .then(if (chosen && !WhiteLook.on) Modifier.border(2.5.dp, GColors.TextPrimary, CircleShape) else Modifier)
                     .clickable { if (onPick != null) onPick(i) else UiSettings.setAccent(context, i) },
-            )
+                contentAlignment = Alignment.Center,
+            ) { if (chosen && WhiteLook.on) SvgIcon(listOf("M5 12l5 5 9-10"), 16.dp, Color.White, 2.6f) }
         }
     }
 }

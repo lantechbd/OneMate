@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -35,11 +36,11 @@ import androidx.compose.ui.window.DialogProperties
 fun PhotoAvatar(photo: String, letter: String, size: Int) {
     val bitmap = remember(photo) { if (photo.isEmpty()) null else PhotoUtil.decode(photo) }
     // The amber backdrop is only for the letter; behind a photo it would show as a faint ring at the edge
-    Box(Modifier.size(size.dp).clip(CircleShape).then(if (bitmap == null) Modifier.background(GColors.Amber) else Modifier), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(CircleShape).then(if (bitmap == null) Modifier.background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber) else Modifier), contentAlignment = Alignment.Center) {
         if (bitmap != null) {
             Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            BasicText(letter, style = label((size * 0.45f).toInt(), GColors.Ink, FontWeight.Bold))
+            BasicText(letter, style = label((size * 0.45f).toInt(), if (WhiteLook.on) Color.White else GColors.Ink, FontWeight.Bold))
         }
     }
 }

@@ -98,6 +98,12 @@ internal fun Modifier.whiteLift(shape: Shape): Modifier =
         onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawPath(path, paint) } }
     } else this.shadow(7.dp, shape, false, Color(0x24141820), Color(0x3D141820))
 
+/** v0.1.419 (sample ST2): the amber of the Settings pages is the Mate blue in the light look. */
+internal val SetAmber: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber
+internal val SetAmberText: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText
+/** v0.1.419: an outline colour of the Settings pages; the light look draws no outlines. */
+internal fun setEdge(c: Color): Color = if (WhiteLook.on) Color.Transparent else c
+
 /** v0.1.415: a white box with a light shadow, in place of a grey fill (no stroke). */
 internal fun Modifier.whiteBox(shape: Shape): Modifier = this.whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE))
 

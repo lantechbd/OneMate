@@ -125,7 +125,7 @@ internal fun GroupTile(group: SetGroup, side: Int = 38) {
 internal fun SectionCaption(text: String) {
     BasicText(
         text.uppercase(), modifier = Modifier.padding(start = 6.dp, top = 6.dp),
-        style = TextStyle(color = GColors.AmberText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.8.sp),
+        style = TextStyle(color = SetAmberText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.8.sp),
     )
 }
 
@@ -150,24 +150,27 @@ private fun RowNote(text: String) {
 @Composable
 private fun InfoDot(on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(22.dp).clip(CircleShape).background(if (on) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick),
+        // v0.1.419: light look: a soft blue dot with a blue "i" (filled blue while open)
+        Modifier.size(22.dp).clip(CircleShape).background(if (WhiteLook.on) (if (on) WhiteLook.BlueDeep else WhiteLook.EqSoft) else if (on) SetAmber else GColors.SurfaceHigh).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { BasicText("i", style = label(13, if (on) GColors.Ink else GColors.AmberText, FontWeight.SemiBold)) }
+    ) { BasicText("i", style = label(13, if (WhiteLook.on) (if (on) Color.White else WhiteLook.BlueDeep) else if (on) GColors.Ink else SetAmberText, FontWeight.SemiBold)) }
 }
 
 /** An on/off switch picture; the whole row is the button. */
 @Composable
 internal fun SettingSwitch(on: Boolean) {
     Box(
-        Modifier.width(44.dp).height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh).padding(3.dp),
+        // v0.1.419: light look: Mate blue with a white knob when on, white with a light shadow when off
+        Modifier.width(44.dp).height(26.dp).then(if (WhiteLook.on && !on) Modifier.whiteLift(RoundedCornerShape(13.dp)) else Modifier).clip(RoundedCornerShape(13.dp))
+            .background(if (WhiteLook.on) (if (on) WhiteLook.BlueDeep else Color(0xFFFFFFFE)) else if (on) SetAmber else GColors.SurfaceHigh).padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) GColors.Ink else GColors.TextSecondary)) }
+    ) { Box(Modifier.size(20.dp).clip(CircleShape).background(if (WhiteLook.on) (if (on) Color.White else Color(0xFFC9CDD3)) else if (on) GColors.Ink else GColors.TextSecondary)) }
 }
 
 /** A few choices side by side in one bar; a longer name gets more room. */
 @Composable
 internal fun Segmented(options: List<String>, chosen: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Background).padding(3.dp)) {
+    Row(Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(GColors.Background)).padding(3.dp)) {
         options.forEachIndexed { i, text ->
             val here = i == chosen
             Box(
@@ -186,7 +189,8 @@ internal fun ChoiceList(options: List<String>, chosen: Int, onSelect: (Int) -> U
         options.forEachIndexed { i, text ->
             val here = i == chosen
             Row(
-                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (here) AccentFill else GColors.SurfaceHigh)
+                Modifier.fillMaxWidth().height(44.dp).then(if (WhiteLook.on && !here) Modifier.whiteLift(RoundedCornerShape(12.dp)) else Modifier).clip(RoundedCornerShape(12.dp))
+                    .background(if (here) AccentFill else if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh)
                     .clickable { onSelect(i) }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) { BasicText(text, maxLines = 1, style = label(14, if (here) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
@@ -203,7 +207,7 @@ private fun NameLine(name: String, value: String?, note: String?, infoOpen: Bool
             if (note != null) InfoDot(infoOpen, onInfo)
         }
         if (value != null) {
-            BasicText(value, modifier = Modifier.widthIn(max = 160.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(13, GColors.AmberText, FontWeight.SemiBold))
+            BasicText(value, modifier = Modifier.widthIn(max = 160.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(13, SetAmberText, FontWeight.SemiBold))
         }
     }
 }
@@ -295,7 +299,7 @@ internal fun SettingRow(row: SetRow, look: RowLook) {
             Modifier.fillMaxWidth().heightIn(min = 50.dp).alpha(if (row.enabled) 1f else 0.35f).clickable(enabled = row.enabled, onClick = row.run).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BasicText(name, modifier = Modifier.weight(1f), style = label(14, if (row.danger) GColors.Give else GColors.AmberText, FontWeight.SemiBold))
+            BasicText(name, modifier = Modifier.weight(1f), style = label(14, if (row.danger) GColors.Give else SetAmberText, FontWeight.SemiBold))
             SvgIcon(SettingsIcons.Next, 16.dp, GColors.TextSecondary, 2f)
         }
         is SetRow.Info -> BasicText(row.text, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), style = label(13, GColors.TextSecondary))

@@ -45,7 +45,9 @@ internal fun RefField(
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        modifier = modifier.numberPadFocus(pad, padOn).fillMaxWidth().then(if (tall) Modifier else Modifier.height(46.dp)).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)
+        modifier = modifier.numberPadFocus(pad, padOn).fillMaxWidth().then(if (tall) Modifier else Modifier.height(46.dp))
+            // v0.1.419: white with a light shadow in the light look (no grey box)
+            .then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh))
             .padding(horizontal = 14.dp, vertical = if (tall) 12.dp else 0.dp),
         decorationBox = { inner ->
             Box(if (tall) Modifier.fillMaxSize() else Modifier.fillMaxSize(), contentAlignment = if (tall) Alignment.TopStart else Alignment.CenterStart) {

@@ -88,7 +88,7 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ },
     ) {
-        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { ToolHeader(if (Features.draw) t("Scan / Draw", "স্ক্যান / হাতে লেখা") else t("Scan", "স্ক্যান"), onBack, toolHelp("scan"), plainBack = WhiteLook.on) }
+        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { ToolHeader(if (Features.draw) t("Scan / Draw", "স্ক্যান / হাতে লেখা") else t("Scan", "স্ক্যান"), onBack, toolHelp("scan"), plainBack = WhiteLook.on, oneBox = WhiteLook.on) }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -133,35 +133,37 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             if (WhiteLook.on) {
                 // v0.1.379: simple light look (sample E72): the expression, the answer and the Use button in one white card
                 val value = previewOf(text)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WhiteLook.Num).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                ProFold(t("Sum and answer", "অঙ্ক ও উত্তর"), t("fix the sum if a sign was read wrong", "কোনো চিহ্ন ভুল পড়লে ঠিক করুন"), startOpen = true, num = sectionDigits(3)) {
+                Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(t("Expression", "অঙ্ক"), modifier = Modifier.weight(1f), style = label(12, ScanLight.Soft, FontWeight.Medium))
+                        BasicText(t("Expression", "অঙ্ক"), modifier = Modifier.weight(1f), style = label(12, ScanLight.Ink, FontWeight.SemiBold))
                         BasicText(t("You can correct it", "ভুল থাকলে ঠিক করুন"), style = label(12, ScanLight.Mute))
                     }
                     Spacer(Modifier.height(8.dp))
                     RefField(text, { text = it }, t("The scanned sum appears here", "স্ক্যান করা অঙ্ক এখানে আসবে"))
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(t("Answer", "উত্তর"), modifier = Modifier.weight(1f), style = label(13, ScanLight.Mute))
+                        BasicText(t("Answer", "উত্তর"), modifier = Modifier.weight(1f), style = label(13, ScanLight.Ink, FontWeight.SemiBold))
                         BasicText(
                             if (text.isBlank()) "= —" else if (value != null) "= $value" else t("Cannot be calculated yet", "এখনো হিসাব করা যাচ্ছে না"),
                             maxLines = 1,
-                            style = label(if (value != null) 18 else 13, if (value != null) GColors.AmberText else ScanLight.Mute, if (value != null) FontWeight.Medium else FontWeight.Normal),
+                            style = label(if (value != null) 18 else 13, if (value != null) ScanLight.Blue else ScanLight.Mute, if (value != null) FontWeight.SemiBold else FontWeight.Normal),
                         )
                     }
                     Spacer(Modifier.height(12.dp))
                     val ready = text.isNotBlank()
                     Row(
                         Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (ready) ScanLight.BlueSoft else ScanLight.Grey)
+                            .background(if (ready) ScanLight.BlueSoft else ScanLight.BlueSoft.copy(alpha = 0.55f))
                             .then(if (ready) Modifier.clickable { onUse(text) } else Modifier),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
-                        val ink = if (ready) ScanLight.Blue else ScanLight.Mute
+                        val ink = if (ready) ScanLight.Blue else ScanLight.Blue.copy(alpha = 0.5f)
                         SvgIcon(ScanLight.CalcIcon, 18.dp, ink, 1.7f)
                         Spacer(Modifier.width(8.dp))
                         BasicText(t("Use in the calculator", "ক্যালকুলেটরে নিন"), style = label(15, ink, FontWeight.Medium))
                     }
+                }
                 }
             } else {
             RefField(text, { text = it }, t("The expression appears here (you can correct it)", "এখানে অঙ্কটি আসবে (ভুল থাকলে ঠিক করুন)"))
@@ -233,10 +235,14 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, light: Boolean = fals
     }
     val pickGallery: () -> Unit = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     if (light) {
-        ScanLightHero(picture, takePhoto, pickGallery)
+        // v0.1.418 (sample S1): the page is in numbered white sections, as the Electrical page
+        ProFold(t("Scan", "স্ক্যান"), t("a photo or a picture from the gallery", "ছবি তুলুন বা গ্যালারি থেকে নিন"), startOpen = true, num = sectionDigits(1)) {
+            ScanLightHero(picture, takePhoto, pickGallery)
+        }
         // v0.1.395: the three tip cards work: Good light brightens the picture and reads it again, Crop close lets the user
         // frame the sum, One sum at a time lists the lines read so one can be picked
         val needPicture = { Toast.makeText(context, t("Take a photo or choose one from the gallery first.", "আগে ছবি তুলুন বা গ্যালারি থেকে নিন।"), Toast.LENGTH_SHORT).show() }
+        ProFold(t("For a good scan", "ভালো স্ক্যানের জন্য"), t("three small tips; tap one to use it", "তিনটি ছোট টিপস; চাপলে কাজ করে"), startOpen = true, num = sectionDigits(2)) {
         ScanLightTips(
             onLight = { source?.let { read(scanBrighten(it), keepSource = true) } ?: needPicture() },
             onCrop = { if (source != null) cropOpen = true else needPicture() },
@@ -248,6 +254,7 @@ private fun ScanPhotoPart(onFound: (List<String>) -> Unit, light: Boolean = fals
                 }
             },
         )
+        }
         val src = source
         if (cropOpen && src != null) ScanCropDialog(src, onDone = { cropOpen = false; read(it) }, onDismiss = { cropOpen = false })
         if (linesOpen) ScanLinesDialog(rawLines, onPick = { line ->
@@ -306,12 +313,13 @@ private fun DrawScope.scanCorners(color: Color) {
 @Composable
 private fun ScanLightHero(picture: Bitmap?, onPhoto: () -> Unit, onGallery: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(WhiteLook.Num).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+        // v0.1.418: the white card is now the section around it
+        Modifier.fillMaxWidth().padding(top = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             // v0.1.395 (sample E126): no scan line under the example sum
-            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp)).background(ScanLight.Frame),
+            Modifier.fillMaxWidth().height(150.dp).whiteBox(RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
@@ -335,15 +343,15 @@ private fun ScanLightHero(picture: Bitmap?, onPhoto: () -> Unit, onGallery: () -
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ScanLightButton(t("Take a photo", "ছবি তুলুন"), ScanLight.CameraIcon, ScanLight.BlueSoft, ScanLight.Blue, Modifier.weight(1f), onPhoto)
-            ScanLightButton(t("Gallery", "গ্যালারি"), ScanLight.GalleryIcon, ScanLight.Grey, ScanLight.Ink, Modifier.weight(1f), onGallery)
+            ScanLightButton(t("Gallery", "গ্যালারি"), ScanLight.GalleryIcon, Color(0xFFFFFFFE), ScanLight.Ink, Modifier.weight(1f), onGallery, lift = true)
         }
     }
 }
 
 @Composable
-private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Color, modifier: Modifier, onClick: () -> Unit, lift: Boolean = false) {
     Row(
-        modifier.height(46.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
+        modifier.height(46.dp).then(if (lift) Modifier.whiteLift(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         SvgIcon(icon, 19.dp, ink, 1.7f)
@@ -357,13 +365,13 @@ private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Co
 private fun ScanLightTips(onLight: () -> Unit, onCrop: () -> Unit, onLines: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            Triple(ScanLight.SunIcon, GColors.Amber, t("Good light", "ভালো আলো")) to onLight,
+            Triple(ScanLight.SunIcon, Color(0xFFE08A00), t("Good light", "ভালো আলো")) to onLight,
             Triple(ScanLight.CropIcon, ScanLight.Line, t("Crop close", "কাছ থেকে")) to onCrop,
             Triple(ScanLight.LinesIcon, Color(0xFF1E8E3E), t("One sum at a time", "একবারে একটি অঙ্ক")) to onLines,
         ).forEach { (tip, action) ->
             val (icon, tint, word) = tip
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(WhiteLook.Num).clickable(onClick = action).padding(horizontal = 6.dp, vertical = 10.dp),
+                Modifier.weight(1f).whiteBox(RoundedCornerShape(14.dp)).clickable(onClick = action).padding(horizontal = 6.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 SvgIcon(icon, 20.dp, tint, 1.6f)

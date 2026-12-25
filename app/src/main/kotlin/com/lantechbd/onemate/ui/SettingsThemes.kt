@@ -95,7 +95,7 @@ private class SetPal(val dark: Boolean) {
     val line: Color = if (skinned) GColors.SurfaceHigh else if (dark) Color(0xFF2E3037) else Color(0xFFE1E3EA)
     val fg: Color = GColors.TextPrimary
     val sub: Color = if (skinned) GColors.TextSecondary else if (dark) Color(0xFFA9ABB3) else Color(0xFF5D606B)
-    val accent: Color = GColors.AmberText
+    val accent: Color = SetAmberText
     val tintA: Color = if (dark) Color(0xFF2A2118) else Color(0xFFFDF0DA)
     val tintB: Color = if (dark) Color(0xFF241D38) else Color(0xFFEEE7FD)
     val tintC: Color = if (dark) Color(0xFF12302D) else Color(0xFFE0F4F0)
@@ -170,9 +170,9 @@ private fun SetCtx.Line(
 ) {
     val open = id.isNotEmpty() && id in openIds
     if (id.isEmpty() || LocalInGrid.current) {
-        LineRow(id, h, modifier, if (open) "⌄" else value, name, bg, if (open) GColors.Amber else edge, radius, font, gap, padH, bold, onClick)
+        LineRow(id, h, modifier, if (open) "⌄" else value, name, bg, if (open) SetAmber else edge, radius, font, gap, padH, bold, onClick)
     } else Column(modifier) {
-        LineRow(id, h, Modifier.fillMaxWidth(), if (open) "⌄" else value, name, bg, if (open) GColors.Amber else edge, radius, font, gap, padH, bold, onClick)
+        LineRow(id, h, Modifier.fillMaxWidth(), if (open) "⌄" else value, name, bg, if (open) SetAmber else edge, radius, font, gap, padH, bold, onClick)
         Panel(listOf(id))
     }
 }
@@ -208,7 +208,7 @@ private fun SetCtx.Tile(
     font: Int = 13, fg: Color = p.fg, big: Boolean = false,
 ) {
     val open = id in openIds
-    val edgeNow = if (open) GColors.Amber else edge
+    val edgeNow = if (open) SetAmber else edge
     if (LocalInGrid.current) TileBox(id, h, modifier, bg, edgeNow, radius, font, fg, big)
     else Column(modifier) {
         TileBox(id, h, Modifier.fillMaxWidth(), bg, edgeNow, radius, font, fg, big)
@@ -238,10 +238,10 @@ private fun SetCtx.Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     BasicText(
         text,
-        modifier = Modifier.clip(shape).background(if (on) GColors.Amber else p.card).border(1.dp, if (on) GColors.Amber else Color.Transparent, shape)
+        modifier = Modifier.clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else SetAmber) else p.card).border(1.dp, setEdge(if (on) SetAmber else Color.Transparent), shape)
             .clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 9.dp),
         maxLines = 1,
-        style = TextStyle(color = if (on) GColors.Ink else p.fg, fontSize = 13.sp, fontFamily = InterFamily),
+        style = TextStyle(color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink) else p.fg, fontSize = 13.sp, fontFamily = InterFamily),
     )
 }
 
@@ -375,9 +375,9 @@ internal fun SettingsThemeBody(
                         val on = k == chosen
                         val shape = RoundedCornerShape(16.dp)
                         Box(
-                            Modifier.fillMaxWidth().height(72.dp).clip(shape).background(if (on) GColors.Amber else p.card).border(1.dp, if (on) GColors.Amber else Color.Transparent, shape).clickable { chosen = k },
+                            Modifier.fillMaxWidth().height(72.dp).clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else SetAmber) else p.card).border(1.dp, setEdge(if (on) SetAmber else Color.Transparent), shape).clickable { chosen = k },
                             contentAlignment = Alignment.Center,
-                        ) { BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = if (on) GColors.Ink else p.fg, fontSize = 13.sp, fontFamily = InterFamily)) }
+                        ) { BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink) else p.fg, fontSize = 13.sp, fontFamily = InterFamily)) }
                     }
                 }
                 val order = SET_GROUPS[chosen].second + SET_GROUPS.filterIndexed { k, _ -> k != chosen }.flatMap { it.second }
@@ -422,7 +422,7 @@ internal fun SettingsThemeBody(
                 val isOpen = g in open
                 Line(
                     "", 50.dp, Modifier.fillMaxWidth(), name = heads[g], value = if (isOpen) "－" else "＋", bold = true,
-                    edge = if (isOpen) GColors.Amber else p.line, onClick = { open = if (isOpen) open - g else open + g },
+                    edge = if (isOpen) SetAmber else p.line, onClick = { open = if (isOpen) open - g else open + g },
                 )
                 if (isOpen) Stack(4.dp, Modifier.padding(start = 14.dp)) { SET_GROUPS[g].second.forEach { Line(it, 45.dp, Modifier.fillMaxWidth()) } }
                 else Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)) {
@@ -501,7 +501,7 @@ internal fun SettingsThemeBody(
                             if (i != null) {
                                 val shape = RoundedCornerShape(24.dp)
                                 Row(
-                                    Modifier.clip(shape).background(p.card).border(1.dp, if (id in openIds) GColors.Amber else Color.Transparent, shape).clickable { onTap(id) }.padding(start = 9.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+                                    Modifier.clip(shape).background(p.card).border(1.dp, setEdge(if (id in openIds) SetAmber else Color.Transparent), shape).clickable { onTap(id) }.padding(start = 9.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Badge(i, 30.dp)
@@ -620,14 +620,15 @@ internal fun SettingsThemeList(onChosen: () -> Unit = {}) {
             val on = i == chosen
             val shape = RoundedCornerShape(14.dp)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(shape).background(if (on) GColors.Amber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
-                    .border(if (on) 1.5.dp else 0.dp, if (on) GColors.Amber else Color.Transparent, shape)
+                Modifier.fillMaxWidth().heightIn(min = 46.dp).then(if (WhiteLook.on && !on) Modifier.whiteLift(shape) else Modifier).clip(shape)
+                    .background(if (WhiteLook.on) (if (on) WhiteLook.EqSoft else Color(0xFFFFFFFE)) else if (on) SetAmber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
+                    .border(if (on) 1.5.dp else 0.dp, setEdge(if (on) SetAmber else Color.Transparent), shape)
                     .clickable { UiSettings.saveSetTheme(context, i); onChosen() }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BasicText(SettingsThemes.name(i), modifier = Modifier.weight(1f), maxLines = 1, style = label(14, GColors.TextPrimary, if (on) FontWeight.SemiBold else FontWeight.Normal))
                 if (i == SettingsThemes.DEFAULT) BasicText(t("Default", "ডিফল্ট"), style = label(11, GColors.TextSecondary))
-                if (on) SvgIcon(listOf("M5 12l5 5 9-10"), 18.dp, GColors.AmberText, 2.4f)
+                if (on) SvgIcon(listOf("M5 12l5 5 9-10"), 18.dp, SetAmberText, 2.4f)
             }
         }
     }
@@ -646,7 +647,8 @@ internal object SetColors {
  */
 @Composable
 private fun SetCtx.LightSettings(state: SetThemeState) {
-    val block = Color(0xFFFBFBFC)
+    // v0.1.419 (sample ST2): white blocks with a light shadow, no grey
+    val block = Color(0xFFFFFFFE)
     val ink = Color(0xFF22252B)
     val soft = Color(0xFF6B7079)
     val mute = Color(0xFF8A9099)
@@ -655,7 +657,7 @@ private fun SetCtx.LightSettings(state: SetThemeState) {
     Column(Modifier.fillMaxWidth()) {
         // Profile card
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(block).clickable { onTap("account") }.padding(14.dp),
+            Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(block).clickable { onTap("account") }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val name = state.name.ifBlank { t("My account", "আমার অ্যাকাউন্ট") }
@@ -677,7 +679,7 @@ private fun SetCtx.LightSettings(state: SetThemeState) {
             val list = ids.filter { it != "account" && byId[it] != null }
             if (list.isEmpty()) return@forEach
             BasicText(head.text, modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp), style = TextStyle(color = mute, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.4.sp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(block)) {
+            Column(Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(block)) {
                 list.forEachIndexed { k, id ->
                     val tile = byId.getValue(id)
                     if (k > 0) Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(divider))
@@ -685,8 +687,10 @@ private fun SetCtx.LightSettings(state: SetThemeState) {
                         Modifier.fillMaxWidth().clickable { onTap(id) }.padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(tile.to).copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
-                            SvgIcon(tile.icon, 19.dp, Color(tile.to), 1.8f)
+                        // v0.1.419: the amber tiles (Account, Keyboard, Support) take the Mate blue
+                        val tileInk = if (tile.to == 0xFFD9820A) WhiteLook.BlueDeep else Color(tile.to)
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tileInk.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+                            SvgIcon(tile.icon, 19.dp, tileInk, 1.8f)
                         }
                         Spacer(Modifier.width(14.dp))
                         BasicText(tile.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = ink, fontSize = 15.sp, fontFamily = InterFamily))

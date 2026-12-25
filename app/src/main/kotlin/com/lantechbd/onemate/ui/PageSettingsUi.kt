@@ -93,7 +93,7 @@ internal fun PageSettingsSheet(onAllSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SvgIcon(Icons.Gear, 20.dp, GColors.AmberText, 1.8f)
+                SvgIcon(Icons.Gear, 20.dp, SetAmberText, 1.8f)
                 BasicText(pageName(id), modifier = Modifier.weight(1f), maxLines = 1, style = label(18, GColors.TextPrimary, FontWeight.SemiBold))
                 Box(
                     Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(GColors.Surface).clickable(onClick = close),

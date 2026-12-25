@@ -171,13 +171,13 @@ private fun AnimationChooser() {
                     val chosen = UiSettings.flipStyle == style
                     val shape = RoundedCornerShape(12.dp)
                     Column(
-                        Modifier.weight(1f).clip(shape).clickable { UiSettings.setFlipStyle(context, style) },
+                        Modifier.weight(1f).clip(shape).background(if (chosen && WhiteLook.on) WhiteLook.EqSoft else Color.Transparent).clickable { UiSettings.setFlipStyle(context, style) }.padding(if (WhiteLook.on) 4.dp else 0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         AnimationPicture(
                             style,
                             Modifier.fillMaxWidth().height(56.dp).clip(shape)
-                                .border(if (chosen) 2.5.dp else 1.dp, if (chosen) GColors.Amber else Color.Transparent, shape),
+                                .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) SetAmber else Color.Transparent), shape),
                         )
                         BasicText(animationShortName(style), maxLines = 1, style = label(11, if (chosen) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Medium))
                     }
@@ -238,7 +238,7 @@ private fun lookGroup(): SetGroup {
                 Words("Display", "ডিসপ্লে"),
                 listOf(
                     SetRow.Options("dark", Words("Brightness", "উজ্জ্বলতা"), listOf(t("Dark", "ডার্ক"), t("Light", "লাইট")), if (UiSettings.dark) 0 else 1) { UiSettings.setDark(context, it == 0) },
-                    SetRow.Block("accent", Words("Colour", "রঙ"), "", dot = GColors.Amber) { AccentPicker() },
+                    SetRow.Block("accent", Words("Colour", "রঙ"), "", dot = SetAmber) { AccentPicker() },
                     SetRow.Block("skin", Words("Skin", "স্কিন"), skinName) { SkinPicker() },
                     SetRow.Pick(
                         "setTheme", Words("Settings theme", "সেটিংস থিম"), SettingsThemes.name(UiSettings.setTheme),

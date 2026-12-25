@@ -89,12 +89,13 @@ internal fun padDesignName(i: Int): String = when (i) {
 private fun PictureTile(name: String, chosen: Boolean, width: Int, height: Int, onClick: () -> Unit, picture: @Composable () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Column(
-        Modifier.clip(shape).clickable(onClick = onClick),
+        // v0.1.419: light look: the chosen tile stands on a soft blue fill in place of a frame
+        Modifier.clip(shape).background(if (chosen && WhiteLook.on) WhiteLook.EqSoft else Color.Transparent).clickable(onClick = onClick).padding(if (WhiteLook.on) 4.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
             Modifier.size(width.dp, height.dp).clip(shape).background(Color(0xFF0C0C0E))
-                .border(if (chosen) 2.5.dp else 1.dp, if (chosen) GColors.Amber else Color.Transparent, shape),
+                .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) SetAmber else Color.Transparent), shape),
             contentAlignment = Alignment.Center,
         ) { picture() }
         BasicText(name, maxLines = 1, style = label(11, if (chosen) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Medium))
@@ -108,15 +109,16 @@ private fun FeatureRow(number: Int, name: String, help: String, on: Boolean, sho
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BasicText(name, modifier = Modifier.weight(1f), style = label(13, GColors.TextPrimary, FontWeight.Medium))
             Box(
-                Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(if (shown) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onShow),
+                Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(if (WhiteLook.on) (if (shown) WhiteLook.BlueDeep else WhiteLook.EqSoft) else if (shown) SetAmber else GColors.SurfaceHigh).clickable(onClick = onShow),
                 contentAlignment = Alignment.Center,
-            ) { BasicText("i", style = label(15, if (shown) Color(0xFF0A0A0A) else GColors.AmberText, FontWeight.Bold)) }
+            ) { BasicText("i", style = label(15, if (WhiteLook.on) (if (shown) Color.White else WhiteLook.BlueDeep) else if (shown) Color(0xFF0A0A0A) else SetAmberText, FontWeight.Bold)) }
             Box(
-                Modifier.height(30.dp).width(62.dp).clip(RoundedCornerShape(15.dp)).background(if (on) GColors.Amber else GColors.SurfaceHigh)
+                Modifier.height(30.dp).width(62.dp).then(if (WhiteLook.on && !on) Modifier.whiteLift(RoundedCornerShape(15.dp)) else Modifier).clip(RoundedCornerShape(15.dp))
+                    .background(if (WhiteLook.on) (if (on) WhiteLook.BlueDeep else Color(0xFFFFFFFE)) else if (on) SetAmber else GColors.SurfaceHigh)
                     .clickable { onChange(!on) },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(if (on) t("On", "চালু") else t("Off", "বন্ধ"), maxLines = 1, style = label(13, if (on) Color(0xFF0A0A0A) else GColors.TextSecondary, FontWeight.SemiBold))
+                BasicText(if (on) t("On", "চালু") else t("Off", "বন্ধ"), maxLines = 1, style = label(13, if (on) (if (WhiteLook.on) Color.White else Color(0xFF0A0A0A)) else GColors.TextSecondary, FontWeight.SemiBold))
             }
         }
         if (shown) {

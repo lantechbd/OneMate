@@ -47,6 +47,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1138,9 +1140,13 @@ private fun KindTab(text: String, selected: Boolean, color: Color, modifier: Mod
 @Composable
 private fun KhataAvatar(c: KhataCustomer, size: Int) {
     val bitmap = remember(c.photo) { if (c.photo.isEmpty()) null else PhotoUtil.decode(c.photo) }
-    Box(Modifier.size(size.dp).clip(CircleShape).background(GColors.SurfaceHigh), contentAlignment = Alignment.Center) {
+    // v0.1.419 (sample K1): light look: the initials in a soft circle of a colour picked from the name
+    val tint = khataTint(c.name)
+    Box(Modifier.size(size.dp).clip(CircleShape).background(if (WhiteLook.on) tint.copy(alpha = 0.12f) else GColors.SurfaceHigh), contentAlignment = Alignment.Center) {
         if (bitmap != null) {
             Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else if (WhiteLook.on) {
+            BasicText(khataInitials(c.name), style = label((size * 0.34f).toInt(), tint, FontWeight.Bold))
         } else {
             BasicText(c.name.take(1).uppercase(), style = label((size * 0.4f).toInt(), GColors.Amber, FontWeight.Bold))
         }
@@ -1408,12 +1414,78 @@ private object KL {
     val FabInk = Color(0xFF8A5200)
 }
 
+/**
+ * v0.1.419 (sample K1): ten demo customers, shown only while the khata has no customer of its own. They are never saved
+ * or uploaded; they go away for good when the first real customer is added (the flag is kept on the phone).
+ */
+private fun khataDemo(): List<KhataStat> {
+    val day = 86_400_000L
+    val today = KhataInsights.dayStart(System.currentTimeMillis())
+    // name, phone, balance (+ the customer owes, - the shop owes), days since the last entry
+    val rows = listOf(
+        Triple(t("Rahim Uddin", "রহিম উদ্দিন"), "01711-234567", 1250 to 0),
+        Triple(t("Karim Store", "করিম স্টোর"), "01819-552210", 3400 to 1),
+        Triple(t("Nasrin Akter", "নাসরিন আক্তার"), "01912-778899", -600 to 2),
+        Triple(t("Jamal Hossain", "জামাল হোসেন"), "01556-120034", 2150 to 3),
+        Triple(t("Shapla Begum", "শাপলা বেগম"), "01633-901122", -450 to 4),
+        Triple(t("Babul Mia", "বাবুল মিয়া"), "01744-667788", 980 to 5),
+        Triple(t("Mitu Enterprise", "মিতু এন্টারপ্রাইজ"), "01866-445566", 5200 to 7),
+        Triple(t("Sohel Rana", "সোহেল রানা"), "01977-332211", -1500 to 8),
+        Triple(t("Ruma Khatun", "রুমা খাতুন"), "01522-998877", 320 to 10),
+        Triple(t("Anwar Traders", "আনোয়ার ট্রেডার্স"), "01688-110022", 0 to 13),
+    )
+    return rows.mapIndexed { i, (name, phone, money) ->
+        val at = today - money.second * day
+        KhataStat(KhataCustomer(KHATA_DEMO_PREFIX + i, name, phone, at), BigDecimal(money.first), at, if (money.first > 0) at else 0L, 0L)
+    }
+}
+
+private const val KHATA_DEMO_PREFIX = "demo_"
+
+/** v0.1.419: the colour of a customer's initials circle, picked from the name so it stays the same. */
+private val KhataTints = listOf(
+    Color(0xFF2F6FDB), Color(0xFF1E8E3E), Color(0xFFB86200), Color(0xFF7B3FBF), Color(0xFFD93025),
+    Color(0xFF16A3A3), Color(0xFFC040C0), Color(0xFFE8641B),
+)
+
+private fun khataTint(name: String): Color = KhataTints[Math.floorMod(name.hashCode(), KhataTints.size)]
+
+/** The initials of a name: the first letters of its first two words. */
+private fun khataInitials(name: String): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }
+
+/** A numbered section head of the light khata page: the number in blue, the title and a grey note. */
+@Composable
+private fun KhataSectionHead(num: String, title: String, note: String) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(sectionNumberShown(num), modifier = Modifier.width(34.dp), style = label(20, WhiteLook.BlueDeep, FontWeight.Bold))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BasicText(title, maxLines = 1, style = label(17, KL.Ink, FontWeight.SemiBold))
+            BasicText(note, maxLines = 2, style = label(12, KL.Soft))
+        }
+    }
+}
+
+/** A white pill of the light khata page (Mark, Report, Deleted). */
+@Composable
+private fun KhataWhitePill(text: String, icon: List<String>, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(40.dp).whiteLift(RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(Color(0xFFFFFFFE)).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        SvgIcon(icon, 16.dp, WhiteLook.BlueDeep, 1.9f)
+        Spacer(Modifier.width(6.dp))
+        BasicText(text, maxLines = 1, style = label(13, KL.Ink, FontWeight.SemiBold))
+    }
+}
+
 @Composable
 private fun HomePageLight(
     summaries: List<KhataStat>, pending: KhataPrefill?,
     onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit, onBin: () -> Unit,
     onDeleteMany: (List<KhataCustomer>) -> Unit, onReportMany: (List<KhataCustomer>, Boolean) -> Unit, onReports: () -> Unit,
 ) {
+    val context = LocalContext.current
     var selectMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     fun endSelect() { selectMode = false; selected = emptySet() }
@@ -1423,23 +1495,35 @@ private fun HomePageLight(
     var howOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
-    val receive = summaries.filter { it.balance.signum() > 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance }
-    val give = summaries.filter { it.balance.signum() < 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance.abs() }
+    // v0.1.419 (sample K1): the demo customers stay until the first real customer is added, then never come back
+    val prefs = remember { context.getSharedPreferences("onemate_khata_ui", android.content.Context.MODE_PRIVATE) }
+    var demoGone by remember { mutableStateOf(prefs.getBoolean("demoGone", false)) }
+    LaunchedEffect(summaries.isNotEmpty()) {
+        if (summaries.isNotEmpty() && !demoGone) { demoGone = true; prefs.edit().putBoolean("demoGone", true).apply() }
+    }
+    val demo = summaries.isEmpty() && !demoGone
+    val list = if (demo) remember { khataDemo() } else summaries
+    val demoTap = { InstantToast.show(context, t("A demo customer. Tap “New customer” to start your own khata; the demos then go away.", "এটি ডেমো কাস্টমার। নিজের খাতা শুরু করতে “নতুন কাস্টমার” চাপুন; তখন ডেমোগুলো চলে যাবে।")) }
+    val receive = list.filter { it.balance.signum() > 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance }
+    val give = list.filter { it.balance.signum() < 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance.abs() }
     val today = remember { startOfToday() }
     var tab by remember { mutableStateOf(KhataTab.ALL) }
     var sortBy by remember { mutableStateOf(KhataSort.MOST_DUE) }
     var dueOnly by remember { mutableStateOf(false) }
-    val shown = KhataInsights.sort(KhataInsights.filter(summaries, tab, query, dueOnly, today), sortBy)
+    val shown = KhataInsights.sort(KhataInsights.filter(list, tab, query, dueOnly, today), sortBy)
     val sortNames = listOf(
         KhataSort.MOST_DUE to t("Most due", "বেশি বাকি আগে"),
         KhataSort.OLDEST_DUE to t("Oldest due", "পুরনো বাকি আগে"),
         KhataSort.NAME to t("Name (A–Z)", "নাম (ক–হ)"),
         KhataSort.RECENT to t("Recent", "সাম্প্রতিক লেনদেন"),
     )
+    // The language chosen with the globe belongs to this page only, as on the tool pages
+    DisposableEffect(Unit) { onDispose { UiSettings.pageLang = null } }
 
     // v0.1.394 (sample E124): a visible Mark button; mark mode shows the count, a hint line, a close mark and Mark all
     val allIds = shown.map { it.customer.id }.toSet()
     val allMarked = allIds.isNotEmpty() && selected.containsAll(allIds)
+    val card = RoundedCornerShape(22.dp)
     Page(
         title = if (selectMode) t("${selected.size} marked", "${selected.size}টি মার্ক") else t("Khata", "খাতা"),
         onBack = if (selectMode) ({ endSelect() }) else onBack, plain = true,
@@ -1452,102 +1536,123 @@ private fun HomePageLight(
                     listOf("M3 12l4 4 8-8", "M11 16l8-8"),
                 ) { selected = if (allMarked) selected - allIds else selected + allIds }
             } else {
-                if (summaries.isNotEmpty()) {
-                    KhataPill(t("Mark", "মার্ক"), KhataMarkIcon) { selectMode = true }
-                    Spacer(Modifier.width(6.dp))
-                }
-                Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onReports), contentAlignment = Alignment.Center) {
-                    SvgIcon(KhataChartIcon, 20.dp, KL.Soft, 1.6f)
-                }
-                Box(Modifier.size(40.dp).clip(CircleShape).clickable { moreOpen = true }, contentAlignment = Alignment.Center) {
-                    SvgIcon(listOf("M12 5.2v0.1", "M12 12v0.1", "M12 18.8v0.1"), 20.dp, KL.Soft, 3.2f)
+                // v0.1.419 (sample K1): one white box of icons with thin lines between them, as on the tool pages
+                val cut = Color(0xFFC9CDD3)
+                Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RefNoteIcon(tint = WarnInk, cell = true)
+                    Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    Box(Modifier.size(width = 36.dp, height = 36.dp).clickable(onClick = onReports), contentAlignment = Alignment.Center) {
+                        SvgIcon(KhataChartIcon, 19.dp, WhiteLook.BlueDeep, 1.8f)
+                    }
+                    Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    Box(Modifier.size(width = 32.dp, height = 36.dp).clickable { helpOpen = !helpOpen }, contentAlignment = Alignment.Center) {
+                        BasicText("?", style = label(17, KL.Ink, FontWeight.Bold))
+                    }
+                    Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    Box(Modifier.size(width = 32.dp, height = 36.dp).clickable { UiSettings.pageLang = !UiSettings.shownBangla }, contentAlignment = Alignment.Center) {
+                        SvgIcon(Icons.Globe, 19.dp, KL.Ink, 1.8f)
+                    }
+                    Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    Box(
+                        Modifier.size(width = 32.dp, height = 36.dp).clickable {
+                            if (!MouseUi.on) UiSettings.noteMouseOpened(context)
+                            MouseUi.on = !MouseUi.on
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { MouseGlyph(19.dp, if (MouseUi.on) WhiteLook.BlueDeep else KL.Ink, 1.8f) }
+                    Box(Modifier.width(1.dp).height(18.dp).background(cut))
+                    Box(Modifier.size(width = 30.dp, height = 36.dp).clickable { moreOpen = true }, contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M12 5.2v0.1", "M12 12v0.1", "M12 18.8v0.1"), 19.dp, KL.Ink, 3.2f)
+                    }
                 }
             }
             if (howOpen) HowListDialog(howFor("khata")) { howOpen = false }
         },
     ) {
         Box(Modifier.fillMaxSize()) {
-            Column {
-                if (helpOpen) {
-                    Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(KL.Block).clickable { helpOpen = false }.padding(12.dp)) {
-                        BasicText(toolHelp("khata"), style = label(14, KL.Ink))
-                    }
-                }
-                // Totals: one block, two halves
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KL.Gap)) {
-                    LightTotal(t("You will get", "মোট পাবো"), receive, KL.Get, Modifier.weight(1f))
-                    Spacer(Modifier.width(2.dp))
-                    LightTotal(t("You will give", "মোট দেবো"), give, KL.Give, Modifier.weight(1f))
-                }
-                val net = receive - give
-                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(t("${summaries.size} customers", "${summaries.size} জন কাস্টমার"), modifier = Modifier.weight(1f), style = label(12, KL.Soft))
-                    if (net.signum() != 0) BasicText(
-                        (if (net.signum() > 0) t("Net: you will get ", "মোট: পাবো ") else t("Net: you will give ", "মোট: দেবো ")) + UiSettings.currency + " " + moneyShort(net.abs()),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, if (net.signum() > 0) KL.Get else KL.Give, FontWeight.Medium),
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                DueStrip(KhataInsights.dueTodayCount(summaries, today), KhataInsights.overdueCount(summaries, today), dueOnly) { dueOnly = !dueOnly }
-                if (pending != null) {
-                    Box(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(14.dp)) {
-                        BasicText(
-                            t("Choose a customer to add ${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} to the khata", "${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} খাতায় রাখতে একজন কাস্টমার বেছে নিন"),
-                            style = label(14, WhiteLook.BlueDeep, FontWeight.Medium),
-                        )
-                    }
-                }
-                // Search: a round grey field with a magnifier
-                // v0.1.382.1: a tap anywhere on the round field (the magnifier too) puts the cursor in it and opens the keyboard
-                // v0.1.396: the text field is the whole round field (SearchBoxField), so any tap on it opens the keyboard
-                SearchBoxField(
-                    query, { query = it }, t("Search customer", "কাস্টমার খুঁজুন"),
-                    Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp).clip(RoundedCornerShape(23.dp)).background(KL.Search),
-                    textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
-                    hintStyle = label(15, GColors.TextSecondary), iconTint = KL.Soft,
-                )
-                if (summaries.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                        BasicText(
-                            t("No customers yet. Tap “+ New customer” to start your khata.", "এখনো কোনো কাস্টমার নেই। খাতা শুরু করতে “+ নতুন কাস্টমার” চাপুন।"),
-                            style = label(15, KL.Soft), modifier = Modifier.padding(24.dp),
-                        )
-                    }
-                } else {
-                    // Filters on the head of the list block, the sort button at their end
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                            .background(KL.Block).padding(start = 6.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LightTab(t("All", "সব"), KhataInsights.count(summaries, KhataTab.ALL), tab == KhataTab.ALL) { tab = KhataTab.ALL }
-                        LightTab(t("Get", "পাবো"), KhataInsights.count(summaries, KhataTab.GET), tab == KhataTab.GET) { tab = KhataTab.GET }
-                        LightTab(t("Give", "দেবো"), KhataInsights.count(summaries, KhataTab.GIVE), tab == KhataTab.GIVE) { tab = KhataTab.GIVE }
-                        LightTab(t("Settled", "মিটেছে"), KhataInsights.count(summaries, KhataTab.SETTLED), tab == KhataTab.SETTLED) { tab = KhataTab.SETTLED }
-                        Spacer(Modifier.weight(1f))
-                        Row(
-                            Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 6.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SvgIcon(listOf("M7 5v14", "M4 16l3 3 3-3", "M14 7h7", "M14 12h5", "M14 17h3"), 14.dp, if (sortOpen) KL.Blue else KL.Soft, 1.8f)
-                            Spacer(Modifier.width(4.dp))
-                            BasicText(sortNames.first { it.first == sortBy }.second, maxLines = 1, style = label(12, if (sortOpen) KL.Blue else KL.Soft, FontWeight.Medium))
+            PullToRefresh(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 96.dp)) {
+                    if (helpOpen) item {
+                        Box(Modifier.fillMaxWidth().whiteBox(RoundedCornerShape(16.dp)).clickable { helpOpen = false }.padding(12.dp)) {
+                            BasicText(toolHelp("khata"), style = label(14, KL.Ink))
                         }
                     }
-                    Spacer(Modifier.height(2.dp))
-                    PullToRefresh(Modifier.fillMaxSize()) {
-                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
-                            if (shown.isEmpty()) item {
-                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(KL.Block).padding(16.dp)) {
-                                    BasicText(t("No customer matches.", "মেলে এমন কাস্টমার নেই।"), style = label(14, KL.Soft))
+                    // 1 Balance: the two totals, the net and the page actions
+                    item {
+                        Column(Modifier.fillMaxWidth().whiteSoft(card).clip(card).background(Color(0xFFFFFFFE)).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp)) {
+                            KhataSectionHead(sectionDigits(1), t("Balance", "হিসাব"), t("what customers owe you and what you owe them", "কাস্টমার আপনাকে কত দেবে আর আপনি কত দেবেন"))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                LightTotal(t("You will get", "মোট পাবো"), receive, KL.Get, list.count { it.balance.signum() > 0 }, Modifier.weight(1f))
+                                LightTotal(t("You will give", "মোট দেবো"), give, KL.Give, list.count { it.balance.signum() < 0 }, Modifier.weight(1f))
+                            }
+                            val net = receive - give
+                            if (net.signum() != 0) BasicText(
+                                (if (net.signum() > 0) t("Net: you will get ", "মোট: পাবো ") else t("Net: you will give ", "মোট: দেবো ")) + UiSettings.currency + " " + moneyShort(net.abs()),
+                                modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, if (net.signum() > 0) KL.Get else KL.Give, FontWeight.Medium),
+                            )
+                            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                KhataWhitePill(t("Report", "রিপোর্ট"), KhataChartIcon, Modifier.weight(1f), onReports)
+                                KhataWhitePill(t("Mark", "মার্ক"), KhataMarkIcon, Modifier.weight(1f)) { if (demo) demoTap() else if (summaries.isNotEmpty()) selectMode = true }
+                                KhataWhitePill(t("Deleted", "মুছে ফেলা"), KhataBinIcon, Modifier.weight(1f), onBin)
+                            }
+                        }
+                    }
+                    if (pending != null) item {
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(14.dp)) {
+                            BasicText(
+                                t("Choose a customer to add ${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} to the khata", "${UiSettings.currency} ${pending.amount.ifEmpty { "…" }} খাতায় যোগ করতে একজন কাস্টমার বাছুন"),
+                                style = label(14, WhiteLook.BlueDeep, FontWeight.Medium),
+                            )
+                        }
+                    }
+                    // 2 Customers: the demo note, the search, the filters and the sort, then one white card for each customer
+                    item {
+                        Column(Modifier.fillMaxWidth().whiteSoft(card).clip(card).background(Color(0xFFFFFFFE)).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 12.dp)) {
+                            KhataSectionHead(sectionDigits(2), t("Customers", "কাস্টমার"), t("tap one to see the entries", "চাপ দিলে লেনদেন দেখা যাবে"))
+                            if (demo) Row(
+                                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                SvgIcon(listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 8h.01", "M11 12h1v5h1"), 19.dp, WhiteLook.BlueDeep, 2f)
+                                BasicText(
+                                    t("Demo customers. These 10 show how the khata works. They go away by themselves when you add your first customer.", "ডেমো কাস্টমার। এই ১০ জন দেখায় খাতা কীভাবে কাজ করে। আপনি প্রথম কাস্টমার যোগ করলে এরা নিজে থেকেই চলে যাবে।"),
+                                    modifier = Modifier.weight(1f), style = label(13, WhiteLook.BlueDeep),
+                                )
+                            }
+                            DueStrip(KhataInsights.dueTodayCount(list, today), KhataInsights.overdueCount(list, today), dueOnly) { dueOnly = !dueOnly }
+                            // v0.1.396: the text field is the whole round field (SearchBoxField), so any tap on it opens the keyboard
+                            SearchBoxField(
+                                query, { query = it }, t("Search customer", "কাস্টমার খুঁজুন"),
+                                Modifier.fillMaxWidth().padding(top = 4.dp).height(46.dp).whiteBox(RoundedCornerShape(16.dp)),
+                                textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
+                                hintStyle = label(15, GColors.TextSecondary), iconTint = KL.Soft,
+                            )
+                            if (list.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                LightTab(t("All", "সব"), KhataInsights.count(list, KhataTab.ALL), tab == KhataTab.ALL) { tab = KhataTab.ALL }
+                                LightTab(t("Get", "পাবো"), KhataInsights.count(list, KhataTab.GET), tab == KhataTab.GET) { tab = KhataTab.GET }
+                                LightTab(t("Give", "দেবো"), KhataInsights.count(list, KhataTab.GIVE), tab == KhataTab.GIVE) { tab = KhataTab.GIVE }
+                                LightTab(t("Settled", "মিটেছে"), KhataInsights.count(list, KhataTab.SETTLED), tab == KhataTab.SETTLED) { tab = KhataTab.SETTLED }
+                                Spacer(Modifier.weight(1f))
+                                Row(
+                                    Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 4.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    SvgIcon(listOf("M7 5v14", "M4 16l3 3 3-3", "M14 7h7", "M14 12h5", "M14 17h3"), 14.dp, if (sortOpen) KL.Blue else KL.Soft, 1.8f)
+                                    Spacer(Modifier.width(4.dp))
+                                    BasicText(sortNames.first { it.first == sortBy }.second, maxLines = 1, style = label(12, if (sortOpen) KL.Blue else KL.Soft, FontWeight.Medium))
                                 }
                             }
-                            itemsIndexed(shown, key = { _, s -> s.customer.id }) { i, s ->
-                                val id = s.customer.id
-                                LightCustomerRow(s, last = i == shown.size - 1, selectMode = selectMode, marked = id in selected, today = today, onLongPress = { selectMode = true; selected = selected + id }) {
-                                    if (selectMode) selected = if (id in selected) selected - id else selected + id else onOpen(id)
-                                }
-                            }
+                            if (list.isEmpty()) BasicText(
+                                t("No customers yet. Tap “+ New customer” to start your khata.", "এখনো কোনো কাস্টমার নেই। খাতা শুরু করতে “+ নতুন কাস্টমার” চাপুন।"),
+                                style = label(14, KL.Soft), modifier = Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 6.dp),
+                            ) else if (shown.isEmpty()) BasicText(t("No customer matches.", "মেলে এমন কাস্টমার নেই।"), style = label(14, KL.Soft), modifier = Modifier.padding(top = 12.dp, start = 4.dp))
+                        }
+                    }
+                    itemsIndexed(shown, key = { _, s -> s.customer.id }) { _, s ->
+                        val id = s.customer.id
+                        LightCustomerRow(s, last = true, selectMode = selectMode, marked = id in selected, today = today, onLongPress = { if (demo) demoTap() else { selectMode = true; selected = selected + id } }) {
+                            if (demo) demoTap() else if (selectMode) selected = if (id in selected) selected - id else selected + id else onOpen(id)
                         }
                     }
                 }
@@ -1570,18 +1675,19 @@ private fun HomePageLight(
                     MarkAction(t("Delete", "ডিলিট") + n, KhataBinIcon, on, true, Modifier.weight(1f)) { onDeleteMany(chosen); endSelect() }
                 }
             } else {
-                // New customer: v0.1.393 (sample E120, pinned rule): soft blue, blue sign and word, the light soft shadow of the keys
+                // v0.1.419 (sample K1): New customer in the Mate blue with white words
                 Row(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 16.dp).whiteSoft(RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp)).background(WhiteLook.EqSoft).clickable(onClick = onNew).padding(start = 16.dp, end = 20.dp, top = 15.dp, bottom = 15.dp),
+                    Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 16.dp)
+                        .shadow(8.dp, RoundedCornerShape(18.dp), false, Color(0x402F6FDB), Color(0x592F6FDB))
+                        .clip(RoundedCornerShape(18.dp)).background(WhiteLook.BlueDeep).clickable(onClick = onNew).padding(start = 18.dp, end = 22.dp, top = 15.dp, bottom = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SvgIcon(listOf("M12 5v14", "M5 12h14"), 18.dp, WhiteLook.BlueDeep, 2f)
+                    SvgIcon(listOf("M12 5v14", "M5 12h14"), 18.dp, Color.White, 2.2f)
                     Spacer(Modifier.width(8.dp))
-                    BasicText(t("New customer", "নতুন কাস্টমার"), style = label(15, WhiteLook.BlueDeep, FontWeight.Medium))
+                    BasicText(t("New customer", "নতুন কাস্টমার"), style = label(15, Color.White, FontWeight.SemiBold))
                 }
             }
-            // The three-dot menu (help, how-to video, deleted customers, mark several)
+            // The three-dot menu (help, how-to video, deleted customers)
             if (moreOpen) LightMenu(
                 null,
                 listOf(
@@ -1591,7 +1697,7 @@ private fun HomePageLight(
                 ),
                 null, top = 0.dp,
             ) { moreOpen = false }
-            // The sort menu, under the sort button
+            // The sort menu
             if (sortOpen) LightMenu(
                 t("Sort by", "সাজানো"),
                 sortNames.map { (k, name) -> name to { sortBy = k } },
@@ -1637,16 +1743,18 @@ private fun MarkAction(text: String, icon: List<String>, enabled: Boolean, dange
 }
 
 @Composable
-private fun LightTotal(title: String, amount: BigDecimal, color: Color, modifier: Modifier) {
+private fun LightTotal(title: String, amount: BigDecimal, color: Color, people: Int, modifier: Modifier) {
     val text = UiSettings.currency + " " + moneyShort(amount)
-    Column(modifier.background(KL.Block).padding(horizontal = 14.dp, vertical = 13.dp)) {
+    // v0.1.419 (sample K1): a white tile with a light shadow, the number of customers under the amount
+    Column(modifier.whiteLift(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 14.dp, vertical = 13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).clip(CircleShape).background(color))
             Spacer(Modifier.width(6.dp))
             BasicText(title, style = label(12, KL.Soft))
         }
         Spacer(Modifier.height(5.dp))
-        BasicText(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = label(if (text.length > 12) 17 else 19, color, FontWeight.Medium))
+        BasicText(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = label(if (text.length > 12) 17 else 19, color, FontWeight.SemiBold))
+        BasicText(t("$people customers", "$people জন"), maxLines = 1, style = label(11, KL.Soft))
     }
 }
 
@@ -1671,22 +1779,24 @@ private fun LightCustomerRow(s: KhataStat, last: Boolean, selectMode: Boolean, m
         s.balance.signum() < 0 -> t("You will give", "দেবো")
         else -> t("Settled", "মিটে গেছে")
     }
-    val shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = if (last) 18.dp else 4.dp, bottomEnd = if (last) 18.dp else 4.dp)
+    // v0.1.419 (sample K1): each customer on its own white card with a light shadow
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (marked) KL.BlueSoft else KL.Block)
+        Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(if (marked) KL.BlueSoft else Color(0xFFFFFFFE))
             .combinedClickable(onClick = onClick, onLongClick = onLongPress).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         KhataAvatar(s.customer, 42)
         Column(Modifier.weight(1f).widthIn(min = 80.dp)) {
-            BasicText(s.customer.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(15, KL.Ink))
-            BasicText(agoText(KhataInsights.days(KhataInsights.dayStart(s.last), today)), style = label(12, KL.Soft))
+            BasicText(s.customer.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(15, KL.Ink, FontWeight.SemiBold))
+            val phone = s.customer.phones.firstOrNull()
+            BasicText((if (phone != null) "$phone · " else "") + agoText(KhataInsights.days(KhataInsights.dayStart(s.last), today)), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, KL.Soft))
             if (s.dueDate > 0L) BasicText(t("Return: ", "ফেরত: ") + dateText(s.dueDate), style = label(12, KL.FabInk))
             KhataInsights.badge(s, today)?.let { b -> Spacer(Modifier.height(3.dp)); StatusBadge(b) }
         }
         Column(horizontalAlignment = Alignment.End) {
-            BasicText(UiSettings.currency + " " + moneyShort(s.balance.abs()), maxLines = 1, softWrap = false, style = label(15, color, FontWeight.Medium))
-            BasicText(tag, style = label(11, KL.Soft))
+            BasicText(UiSettings.currency + " " + moneyShort(s.balance.abs()), maxLines = 1, softWrap = false, style = label(16, color, FontWeight.SemiBold))
+            BasicText(tag, style = label(11, color))
         }
         if (selectMode) Box(
             Modifier.size(24.dp).clip(CircleShape).background(if (marked) KL.BlueLine else Color.Transparent).border(2.dp, if (marked) KL.BlueLine else KL.Mute, CircleShape),
@@ -1701,7 +1811,7 @@ private fun LightMenu(title: String?, items: List<Pair<String, () -> Unit>>, che
     Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)) {
         Column(
             Modifier.align(Alignment.TopEnd).padding(top = top, end = 2.dp).width(200.dp).shadow(8.dp, RoundedCornerShape(14.dp))
-                .clip(RoundedCornerShape(14.dp)).background(KL.Block).padding(vertical = 6.dp),
+                .clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFFFFE)).padding(vertical = 6.dp),
         ) {
             if (title != null) BasicText(title, modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 4.dp), style = label(12, KL.Soft))
             items.forEachIndexed { i, (name, act) ->

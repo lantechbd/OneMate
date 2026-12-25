@@ -276,7 +276,8 @@ object UiSettings {
     /** v0.1.413: true once the owner of the phone has chosen a pad colour; until then the light look shows Paper (9). */
     var padColorSet by mutableStateOf(false)
     /** v0.1.413: the pad colour in use: the chosen one, or Paper in the light look while none was chosen. */
-    fun padIndex(): Int = if (!padColorSet && WhiteLook.on) 9 else padColor
+    // v0.1.419 (owner, sample M1): Midnight blue (4) is the pad of the light look until the user picks one
+    fun padIndex(): Int = if (!padColorSet && WhiteLook.on) 4 else padColor
     /** The animation of a keypad swipe (see FlipMath): 1 the light sweep (standard), 0 the page turn. */
     var flipStyle by mutableStateOf(1)
     /** The look of the Settings page: 0 list, 1 tabs, 2 fold (see SettingsLayout). */

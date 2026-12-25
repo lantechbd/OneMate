@@ -714,7 +714,8 @@ private fun AccountSearchBar(value: String, onGear: () -> Unit, onChange: (Strin
     // right end keeps its own tap (it opens the Settings themes)
     SearchBoxField(
         value, onChange, t("Search settings", "সেটিং খুঁজুন"),
-        Modifier.fillMaxWidth().height(if (light) 44.dp else 56.dp).clip(shape).background(if (light) Color(0xFFEBEDF0) else SetColors.card),
+        // v0.1.419 (sample ST2): white with a light shadow in the light look, no grey
+        Modifier.fillMaxWidth().height(if (light) 44.dp else 56.dp).then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) Color(0xFFFFFFFE) else SetColors.card),
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
         hintStyle = label(if (light) 14 else 16, SetColors.sub), iconTint = SetColors.sub, iconSize = 22.dp,
         startPad = if (light) 16.dp else 18.dp, endPad = if (light) 10.dp else 18.dp, gap = 12.dp,
@@ -725,7 +726,7 @@ private fun AccountSearchBar(value: String, onGear: () -> Unit, onChange: (Strin
                 Box(Modifier.width(1.dp).height(24.dp).background(SetColors.line))
                 Spacer(Modifier.width(14.dp))
             }
-            SvgIcon(SettingsSliders, if (light) 20.dp else 24.dp, SetColors.sub, if (light) 1.8f else 2f)
+            SvgIcon(SettingsSliders, if (light) 20.dp else 24.dp, if (light) WhiteLook.BlueDeep else SetColors.sub, if (light) 1.8f else 2f)
         }
     }
 }
