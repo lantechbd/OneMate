@@ -1,27 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OneMate icon C monochrome: big O over a row of three keys. Content sits inside the 66dp adaptive safe zone. -->
+<!-- OneMate icon B2 monochrome (v0.1.425): four keys (+, -, x on white, = on Mate blue) on a soft blue tile. Inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="0.148"
-        android:scaleY="0.148"
-        android:translateX="16.112"
-        android:translateY="15.224">
-        <path
-            android:pathData="M317.7,287.5A96,96 0 1 1 317.7,140.5"
-            android:strokeColor="#FF000000"
-            android:strokeWidth="44"
-            android:strokeLineCap="round" />
-        <path
-            android:pathData="M317.7,140.5A96,96 0 0 1 317.7,287.5"
-            android:strokeColor="#FF000000"
-            android:strokeWidth="44"
-            android:strokeLineCap="round" />
-        <path android:fillColor="#FF000000" android:pathData="M128,372H176A20,20 0 0 1 196,392V408A20,20 0 0 1 176,428H128A20,20 0 0 1 108,408V392A20,20 0 0 1 128,372Z" />
-        <path android:fillColor="#FF000000" android:pathData="M232,372H280A20,20 0 0 1 300,392V408A20,20 0 0 1 280,428H232A20,20 0 0 1 212,408V392A20,20 0 0 1 232,372Z" />
-        <path android:fillColor="#FF000000" android:pathData="M336,372H384A20,20 0 0 1 404,392V408A20,20 0 0 1 384,428H336A20,20 0 0 1 316,408V392A20,20 0 0 1 336,372Z" />
+    <group android:scaleX="0.14" android:scaleY="0.14" android:translateX="18.160" android:translateY="18.160">
+        <path android:fillColor="#FF000000" android:pathData="M152.0,165.0H190.0A6.0,6.0 0 0 1 196.0,171.0V171.0A6.0,6.0 0 0 1 190.0,177.0H152.0A6.0,6.0 0 0 1 146.0,171.0V171.0A6.0,6.0 0 0 1 152.0,165.0ZM171.0,146.0H171.0A6.0,6.0 0 0 1 177.0,152.0V190.0A6.0,6.0 0 0 1 171.0,196.0H171.0A6.0,6.0 0 0 1 165.0,190.0V152.0A6.0,6.0 0 0 1 171.0,146.0Z" />
+        <path android:fillColor="#FF000000" android:pathData="M322.0,165.0H360.0A6.0,6.0 0 0 1 366.0,171.0V171.0A6.0,6.0 0 0 1 360.0,177.0H322.0A6.0,6.0 0 0 1 316.0,171.0V171.0A6.0,6.0 0 0 1 322.0,165.0Z" />
+        <group android:rotation="45" android:pivotX="171" android:pivotY="341">
+            <path android:fillColor="#FF000000" android:pathData="M152.0,335.0H190.0A6.0,6.0 0 0 1 196.0,341.0V341.0A6.0,6.0 0 0 1 190.0,347.0H152.0A6.0,6.0 0 0 1 146.0,341.0V341.0A6.0,6.0 0 0 1 152.0,335.0ZM171.0,316.0H171.0A6.0,6.0 0 0 1 177.0,322.0V360.0A6.0,6.0 0 0 1 171.0,366.0H171.0A6.0,6.0 0 0 1 165.0,360.0V322.0A6.0,6.0 0 0 1 171.0,316.0Z" />
+        </group>
+        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M306,266H376A40,40 0 0 1 416,306V376A40,40 0 0 1 376,416H306A40,40 0 0 1 266,376V306A40,40 0 0 1 306,266ZM316.5,324H365.5A6.5,6.5 0 0 1 372,330.5V330.5A6.5,6.5 0 0 1 365.5,337H316.5A6.5,6.5 0 0 1 310,330.5V330.5A6.5,6.5 0 0 1 316.5,324ZM316.5,345H365.5A6.5,6.5 0 0 1 372,351.5V351.5A6.5,6.5 0 0 1 365.5,358H316.5A6.5,6.5 0 0 1 310,351.5V351.5A6.5,6.5 0 0 1 316.5,345Z" />
+        <path android:fillColor="#40000000" android:pathData="M136,96H206A40,40 0 0 1 246,136V206A40,40 0 0 1 206,246H136A40,40 0 0 1 96,206V136A40,40 0 0 1 136,96Z" />
+        <path android:fillColor="#40000000" android:pathData="M306,96H376A40,40 0 0 1 416,136V206A40,40 0 0 1 376,246H306A40,40 0 0 1 266,206V136A40,40 0 0 1 306,96Z" />
+        <path android:fillColor="#40000000" android:pathData="M136,266H206A40,40 0 0 1 246,306V376A40,40 0 0 1 206,416H136A40,40 0 0 1 96,376V306A40,40 0 0 1 136,266Z" />
     </group>
 </vector>

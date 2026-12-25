@@ -102,11 +102,12 @@ private fun DevLabel(text: String) {
     BasicText(text, style = devStyle(11f, Dev.Muted, FontWeight.SemiBold, letterSpacing = spacing))
 }
 
-/** The app icon on its own dark tile (the launcher art keeps a wide margin, so it is drawn larger than the tile). */
+/** The app icon on its own soft blue tile (the launcher art keeps a wide margin, so it is drawn larger than the tile). */
 @Composable
 private fun DevMark(size: Dp) {
     val shape = RoundedCornerShape(size / 4)
-    Box(Modifier.size(size).clip(shape).background(Color(0xFF0A0A0A)), contentAlignment = Alignment.Center) {
+    // v0.1.425: the tile colour of icon B2
+    Box(Modifier.size(size).clip(shape).background(Color(0xFFDCE7FC)), contentAlignment = Alignment.Center) {
         Image(painter = painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(size * 1.6f))
     }
 }
