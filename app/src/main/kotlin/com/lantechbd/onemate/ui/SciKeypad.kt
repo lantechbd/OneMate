@@ -546,11 +546,11 @@ private val PORTRAIT_FN_KEY_H: Dp get() = if (SciUi.full) 35.75.dp else 37.75.dp
 
 /** DEG | RAD | GRAD switch (same look as the language switch). */
 @Composable
-private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, h: Dp = 38.dp, fs: androidx.compose.ui.unit.TextUnit = 13.sp, onChange: (Int) -> Unit) {
+private fun AngleSwitch(angle: Int, ring: Color, modifier: Modifier = Modifier, h: Dp = 38.dp, fs: androidx.compose.ui.unit.TextUnit = 13.sp, lift: Boolean = false, onChange: (Int) -> Unit) {
     val k1 = K1.active
     val shape = RoundedCornerShape(if (k1) 99.dp else if (WhiteLook.on) 6.dp else 18.dp)
     Row(
-        modifier = modifier.height(h).clip(shape).background(if (k1) Color(0x0D000000) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh)).padding(if (k1) 2.dp else 3.dp),
+        modifier = modifier.height(h).then(if (lift) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (k1) Color(0x0D000000) else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Chip else GColors.SurfaceHigh)).padding(if (k1) 2.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf("DEG", "RAD", "GRAD").forEachIndexed { unit, label ->
@@ -598,8 +598,9 @@ internal fun MorePill(
     modifier: Modifier, h: Dp, onClick: () -> Unit, fs: androidx.compose.ui.unit.TextUnit = 13.sp,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(h / 2), badge: Dp = minOf(h - 6.dp, 18.dp),
 ) {
-    // v0.1.421 (sample L1): Mate blue in the simple light look, purple otherwise
-    val fill = if (WhiteLook.on) WhiteLook.BlueDeep else MorePurple
+    // v0.1.422 (sample S3): simple light look = soft blue box of the equals key with a Mate blue name; purple otherwise
+    val fill = if (WhiteLook.on) WhiteLook.EqSoft else MorePurple
+    val ink = if (WhiteLook.on) WhiteLook.BlueDeep else MorePurple
     Row(
         modifier = modifier.height(h).clip(shape).background(fill).clickable(onClick = onClick).padding(start = 9.dp, end = (h - badge) / 2),
         verticalAlignment = Alignment.CenterVertically,
@@ -607,10 +608,10 @@ internal fun MorePill(
     ) {
         BasicText(
             tApp("More", "মোর"), maxLines = 1,
-            style = TextStyle(color = Color.White, fontSize = fs, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+            style = TextStyle(color = if (WhiteLook.on) ink else Color.White, fontSize = fs, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
         )
         Box(Modifier.size(badge).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            SvgIcon(MoreArrowPaths, (badge - 6.dp).coerceAtLeast(10.dp), fill, 2.6f)
+            SvgIcon(MoreArrowPaths, (badge - 6.dp).coerceAtLeast(10.dp), ink, 2.6f)
         }
     }
 }
@@ -751,6 +752,8 @@ private fun RowScope.FnKey(key: SciKey, inv: Boolean, ambText: Color, on: Boolea
     Box(
         modifier = Modifier.weight(1f).then(if (fill) Modifier.fillMaxHeight() else Modifier.height(if (compact) PORTRAIT_FN_KEY_H else 38.dp))
             .then(if (k1Edge != null) Modifier.drawBehind { drawRoundRect(k1Edge, Offset(0f, 2.dp.toPx()), size, androidx.compose.ui.geometry.CornerRadius(if (k1!!.code.startsWith("B")) 9.dp.toPx() else 7.dp.toPx())) } else Modifier)
+            // v0.1.422 (sample S3): sideways keys of the light look stand as white boxes with a soft shadow on the page colour
+            .then(if (fill && WhiteLook.on && k1 == null) Modifier.whiteSoft(shape) else Modifier)
             .clip(shape)
             .background(KeyStyles.sciFill(look, on, tint))
             // v0.1.387: tap = the key; held 1 s = its second function; held 2 s or more = its value in the pill (as on the expanded keyboard)
@@ -927,6 +930,25 @@ private val SCI_PAD_LEFT_SIDE: List<List<Any>> = listOf(
     listOf(CalcReducer.PLUS, '=', '.', '0', FnId.SIGN, FnId.TAG, FnId.MEM),
 )
 
+/** Marker of the More key in the light layouts below (blue four squares, opens the More page). */
+private const val PAD_MORE = "more"
+
+/** v0.1.422 (samples S2, T1): light look, scientific keys on the left: More, CE/AC swapped, no mouse key, page chooser beside M. */
+private val SCI_PAD_RIGHT_LIGHT: List<List<Any>> = listOf(
+    listOf(PAD_MORE, FnId.UNDO, FnId.REDO, '7', '8', '9', CalcReducer.DIVIDE),
+    listOf(FnId.AC, FnId.CE, FnId.BACK, '4', '5', '6', CalcReducer.TIMES),
+    listOf(FnId.PERCENT, FnId.OPEN, FnId.CLOSE, '1', '2', '3', CalcReducer.MINUS),
+    listOf(FnId.SWITCH, FnId.MEM, FnId.SIGN, '0', '.', '=', CalcReducer.PLUS),
+)
+
+/** The same for the scientific keys on the right (left hand). */
+private val SCI_PAD_LEFT_LIGHT: List<List<Any>> = listOf(
+    listOf(CalcReducer.DIVIDE, '7', '8', '9', FnId.UNDO, FnId.REDO, PAD_MORE),
+    listOf(CalcReducer.TIMES, '4', '5', '6', FnId.BACK, FnId.CE, FnId.AC),
+    listOf(CalcReducer.MINUS, '1', '2', '3', FnId.OPEN, FnId.CLOSE, FnId.PERCENT),
+    listOf(CalcReducer.PLUS, '=', '.', '0', FnId.SIGN, FnId.MEM, FnId.SWITCH),
+)
+
 /** Seven columns and four rows of keys filling the given box; the editing keys are narrower than the number keys. */
 @Composable
 private fun SciPad(
@@ -936,19 +958,30 @@ private fun SciPad(
     val look = KeyStyles.sci
     val digitBg = KeyStyles.digitBg(look, if (dark) GColors.SurfaceHigh else GColors.KeyDigit)
     val digitFg = KeyStyles.digitInk(look, if (dark) GColors.TextPrimary else GColors.Ink)
-    val editBg = if (dark) GColors.SurfaceHigh else Color(0xFFDDE0E6)
+    val wl = WhiteLook.on
+    // v0.1.422 (sample S2): white editing keys with a soft shadow in the simple light look
+    val editBg = if (wl) WhiteLook.Num else if (dark) GColors.SurfaceHigh else Color(0xFFDDE0E6)
     val faces = FaceSize(17, 25, 22, 22.dp)
     val gap = 4.5.dp
     val r = if (look.classic) 9.dp else (look.radius / 2).coerceIn(8, 14).dp
     val opInk = KeyStyles.opInk(look)
     val eqInk = if (look.classic || look.eq == EqFill.RING) GColors.Ink else KeyStyles.eqInk(look)
+    val rows = if (!wl) layout else if (layout === SCI_PAD_LEFT_SIDE) SCI_PAD_LEFT_LIGHT else if (layout === SCI_PAD_RIGHT_SIDE) SCI_PAD_RIGHT_LIGHT else layout
+    val editMod: (Modifier) -> Modifier = { m -> if (wl) m.whiteSoft(RoundedCornerShape(r)) else m }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
-        layout.forEach { row ->
+        rows.forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { cell ->
-                    if (cell is FnId) {
+                    if (cell == PAD_MORE) {
+                        FillKey(editMod(Modifier.weight(0.74f).fillMaxHeight()), editBg, r, { tools.onMore() }) { SvgIcon(GridIcon, faces.icon, WhiteLook.BlueDeep, 1.5f) }
+                    } else if (cell is FnId) {
                         val act = fnAction(cell, onAction, onMemory, tools)
-                        FillKey(Modifier.weight(0.74f).fillMaxHeight(), editBg, r, act) { FnFace(cell, faces, tools.tagOn, mirrorBack) }
+                        val ink = if (wl) when (cell) {
+                            FnId.AC, FnId.BACK -> WhiteLook.Red
+                            FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> WhiteLook.SignInk
+                            else -> WhiteLook.SoftInk
+                        } else null
+                        FillKey(editMod(Modifier.weight(0.74f).fillMaxHeight()), editBg, r, act) { FnFace(cell, faces, tools.tagOn, mirrorBack, inkColor = ink) }
                     } else {
                         val c = cell as Char
                         val m = Modifier.weight(1f).fillMaxHeight()
@@ -1078,7 +1111,7 @@ internal fun LandSciScreen(
         // Function block: strip and key grid; swipe sideways changes the page
         Box(
             Modifier.align(if (panelAtStart) Alignment.TopStart else Alignment.TopEnd).width(panelW).fillMaxHeight()
-                .clip(shape).background(GColors.Surface)
+                .clip(shape).background(if (WhiteLook.on) Color.Transparent else GColors.Surface)
                 .wheelPages { page = ((shownPage + it) % pageCount + pageCount) % pageCount }
                 .pointerInput(shownPage, pageCount) {
                     var total = 0f
@@ -1097,7 +1130,7 @@ internal fun LandSciScreen(
         ) {
             Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = padTop)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp).height(headerH), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AngleSwitch(state.angle, ring, Modifier.weight(2.4f), headerH, 10.sp) { onAction(CalcAction.SetAngle(it)) }
+                    AngleSwitch(state.angle, ring, Modifier.weight(2.4f), headerH, 10.sp, lift = WhiteLook.on) { onAction(CalcAction.SetAngle(it)) }
                     SciPill("INV", inv, ring, Modifier.weight(1f), headerH, 11.sp) { inv = !inv }
                     SciPill("S⇔D", state.fractionBig, ring, Modifier.weight(1.1f), headerH, 11.sp) { onAction(CalcAction.ToggleFraction) }
                     if (UiSettings.sciMore) {
@@ -1121,7 +1154,14 @@ internal fun LandSciScreen(
                     }
                 }
             }
-            if (pageCount > 1) PageDots(pageCount, shownPage, 4.dp, 3.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp)) { page = it }
+            // v0.1.422 (sample S3): the light look shows the track of the upright keyboard, lying down (ECEEF1 with a C7D9FB part)
+            if (pageCount > 1 && WhiteLook.on) {
+                val trackW = 14.dp + 11.dp * (pageCount - 1)
+                val seg = trackW / pageCount
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(width = trackW, height = 6.dp).clip(CircleShape).background(Color(0xFFECEEF1))) {
+                    Box(Modifier.offset(x = seg * shownPage).size(width = seg, height = 6.dp).clip(CircleShape).background(Color(0xFFC7D9FB)))
+                }
+            } else if (pageCount > 1) PageDots(pageCount, shownPage, 4.dp, 3.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp)) { page = it }
         }
         val otherSide = if (panelAtStart) Alignment.TopEnd else Alignment.TopStart
         // Display, then the keys under it
@@ -1183,8 +1223,10 @@ internal fun LandBasicScreen(
                 rows.forEachIndexed { i, ids ->
                     if (i > 0) Spacer(Modifier.height(keyGap))
                     Row(Modifier.fillMaxWidth().height(rowH), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
-                        ids.forEach { id ->
-                            val act = fnAction(id, onAction, onMemory, tools)
+                        ids.forEachIndexed { j, id ->
+                            // v0.1.422 (sample P1): in the light look the outer four squares of the first row open More, in Mate blue
+                            val more = wl && i == 0 && id == FnId.SWITCH && j == (if (displayRight) 0 else ids.size - 1)
+                            val act = if (more) ({ tools.onMore() }) else fnAction(id, onAction, onMemory, tools)
                             // Light look: AC and backspace red, the signs Mate blue, the others dark grey; backspace points left as upright
                             val ink = if (wl) when (id) {
                                 FnId.AC, FnId.BACK -> WhiteLook.Red
@@ -1192,7 +1234,10 @@ internal fun LandBasicScreen(
                                 else -> WhiteLook.SoftInk
                             } else null
                             val keyMod = Modifier.weight(1f).fillMaxHeight().then(if (wl) Modifier.whiteSoft(RoundedCornerShape(12.dp)) else Modifier)
-                            FillKey(keyMod, bg, 12.dp, act) { FnFace(id, faces, tools.tagOn, if (wl) false else !displayRight, inkColor = ink) }
+                            FillKey(keyMod, bg, 12.dp, act) {
+                                if (more) SvgIcon(GridIcon, faces.icon * 1.34f, WhiteLook.BlueDeep, 1.15f)
+                                else FnFace(id, faces, tools.tagOn, if (wl) false else !displayRight, inkColor = ink)
+                            }
                         }
                     }
                 }

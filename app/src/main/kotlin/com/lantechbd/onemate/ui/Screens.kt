@@ -1137,7 +1137,8 @@ private fun LightHistoryRow(
     onUse: () -> Unit, onView: () -> Unit, onImport: () -> Unit, onAdd: () -> Unit, onCopyResult: () -> Unit, onTogglePin: () -> Unit, onToggleStar: () -> Unit, onExport: () -> Unit, onLongPress: () -> Unit, onRename: () -> Unit, onEditNote: (String) -> Unit, onToKhata: () -> Unit, onToggleLock: () -> Unit, onDelete: () -> Unit,
     onSplit: (Int) -> Unit,
 ) {
-    val time = remember(e.createdAt) { SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(e.createdAt)) }
+    // v0.1.422 (sample HS1): the date stands before the time
+    val time = remember(e.createdAt) { SimpleDateFormat("d MMM yyyy · h:mm a", Locale.getDefault()).format(Date(e.createdAt)) }
     var expanded by remember(e.id) { mutableStateOf(false) }
     var menu by remember(e.id) { mutableStateOf(false) }
     val noteLines = remember(e.notes) { e.notes.lines().filter { it.contains('\t') } }

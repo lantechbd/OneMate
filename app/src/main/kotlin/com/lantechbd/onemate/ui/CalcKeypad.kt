@@ -189,7 +189,8 @@ private fun BasicLightTopRow(onAction: (CalcAction) -> Unit, state: CalcState?, 
             BasicLightKey(mid, shape, h, onClick = { onAction(CalcAction.Redo) }) { FnFace(FnId.REDO, small, inkColor = WhiteLook.SoftInk) }
             BasicLightKey(mid, shape, h, repeat = true, onClick = { move(false) }) { SvgIcon(BasicArrowLeft, 20.dp * scale, WhiteLook.SoftInk, 1.4f) }
             BasicLightKey(mid, shape, h, repeat = true, onClick = { move(true) }) { SvgIcon(BasicArrowRight, 20.dp * scale, WhiteLook.SoftInk, 1.4f) }
-            BasicLightKey(side, shape, h, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(GridIcon, 25.dp * scale, WhiteLook.SoftInk, 1.5f) }
+            // v0.1.422 (sample P1): the More key at the right end in Mate blue
+            BasicLightKey(side, shape, h, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(GridIcon, 25.dp * scale, WhiteLook.BlueDeep, 1.5f) }
         }
     }
 }
