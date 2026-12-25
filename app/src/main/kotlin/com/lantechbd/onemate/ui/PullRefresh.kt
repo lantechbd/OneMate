@@ -11,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,9 +49,11 @@ import kotlin.math.roundToInt
 /**
  * Pull down from the top of a list to reload it (like other apps). A round amber spinner follows the finger;
  * letting go past the threshold reloads history and khata from the server (or from the phone when signed out).
+ * v0.1.417: also wraps the whole app, so every page that scrolls (Electrical, Electronics, CNC, the tools, settings)
+ * reloads when pulled down from its top. A list with its own PullToRefresh keeps the pull to itself.
  */
 @Composable
-fun PullToRefresh(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun PullToRefresh(modifier: Modifier = Modifier, belowStatusBar: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as OneMateApp
     val scope = rememberCoroutineScope()
@@ -56,6 +61,8 @@ fun PullToRefresh(modifier: Modifier = Modifier, content: @Composable () -> Unit
     val trigger = with(density) { 72.dp.toPx() }
     val maxPull = trigger * 1.6f
     val indicator = with(density) { 40.dp.toPx() }
+    // v0.1.417: at the app root the spinner starts under the status bar
+    val topInset = if (belowStatusBar) WindowInsets.statusBars.getTop(density) else 0
     var pull by remember { mutableFloatStateOf(0f) }
     var refreshing by remember { mutableStateOf(false) }
 
@@ -111,15 +118,15 @@ fun PullToRefresh(modifier: Modifier = Modifier, content: @Composable () -> Unit
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .offset { IntOffset(0, (pull - indicator).roundToInt()) }
+                    .offset { IntOffset(0, (pull - indicator).roundToInt() + topInset) }
                     .graphicsLayer { alpha = if (refreshing) 1f else progress }
                     .shadow(4.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(GColors.Surface)
+                    .background(if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.Surface)
                     .size(40.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val color = GColors.Amber
+                val color = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber
                 Canvas(Modifier.size(22.dp)) {
                     val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
                     val inset = stroke.width / 2

@@ -82,7 +82,10 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                     // Two-finger zoom for every page; one finger is left alone
                     com.lantechbd.onemate.ui.AppZoomHost {
                         androidx.compose.foundation.text.selection.SelectionContainer {
-                            CalcScreen()
+                            // v0.1.417: pull down from the top of any page that scrolls to reload it
+                            com.lantechbd.onemate.ui.PullToRefresh(Modifier.fillMaxSize(), belowStatusBar = true) {
+                                CalcScreen()
+                            }
                         }
                     }
                     com.lantechbd.onemate.ui.PlaceStampRefresher()
