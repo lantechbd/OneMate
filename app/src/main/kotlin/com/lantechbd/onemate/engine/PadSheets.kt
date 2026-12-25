@@ -160,9 +160,10 @@ object PadSheets {
 
     /** Left button, wheel and right button across a width. */
     private fun Builder.buttons(left: Float, width: Float, margin: Float, y: Float = 25f) {
-        val side = width / 2f - margin - 16f
+        // v0.1.416: twice the gap on each side of the wheel (8 instead of 4)
+        val side = width / 2f - margin - 20f
         add(PadKind.LEFT, left + margin, y, side, 46f)
-        add(PadKind.RIGHT, left + width / 2f + 16f, y, side, 46f)
+        add(PadKind.RIGHT, left + width / 2f + 20f, y, side, 46f)
         add(PadKind.WHEEL, left + width / 2f - 12f, y - 3f, 24f, 52f)
     }
 
@@ -304,9 +305,10 @@ object PadSheets {
                 b.add(PadKind.CLOSE, w - 24f, 3f, 18f, 18f)
                 if (o.fold) b.add(PadKind.FOLD, w - 46f, 3f, 18f, 18f)
                 if (o.swap) b.add(PadKind.SWAP, 12f, 3f, 26f, 18f)
-                b.add(PadKind.LEFT, 8f, 26f, 44f, 52f)
+                // v0.1.416: twice the gap beside the wheel (4 instead of 2)
+                b.add(PadKind.LEFT, 8f, 26f, 42f, 52f)
                 b.add(PadKind.WHEEL, 54f, 26f, 24f, 52f)
-                b.add(PadKind.RIGHT, 80f, 26f, 44f, 52f)
+                b.add(PadKind.RIGHT, 82f, 26f, 42f, 52f)
                 listOf(PadKind.SHIFT, PadKind.CTRL, PadKind.ALT).forEachIndexed { i, k -> b.add(k, 8f + i * 39.5f, 84f, 37f, h - 92f) }
                 b.add(PadKind.DOTS, 130f, 25f, w - 228f, h - 33f)
                 val x = w - 92f
