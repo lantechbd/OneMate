@@ -14,6 +14,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -38,6 +40,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -182,8 +185,10 @@ private fun ElecCard(content: @Composable ColumnScope.() -> Unit) = Column(
 )
 
 @Composable
-private fun ElecCardTitle(title: String, note: String) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    BasicText(title, modifier = Modifier.weight(1f), maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
+private fun ElecCardTitle(title: String, note: String, num: String = "") = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // v0.1.411 (sample E165): in the light look the first card of the page carries its section number in blue
+    if (WhiteLook.on && num.isNotEmpty()) BasicText(sectionNumberShown(num), modifier = Modifier.width(30.dp), style = label(20, WhiteLook.BlueDeep, FontWeight.Bold))
+    BasicText(title, modifier = Modifier.weight(1f), maxLines = 1, style = label(if (WhiteLook.on && num.isNotEmpty()) 17 else 15, GColors.TextPrimary, if (WhiteLook.on && num.isNotEmpty()) FontWeight.SemiBold else FontWeight.Bold))
     BasicText(note, maxLines = 1, style = label(11, GColors.TextSecondary))
 }
 
@@ -199,26 +204,40 @@ private fun RowScope.ElecStat(name: String, value: String, color: Color) = Colum
 
 /** v0.1.340: a stat box that is typed in (the number keypad opens), with its name over it and the colour of the value. */
 @Composable
-private fun RowScope.ElecStatEdit(name: String, value: String, color: Color, hint: String, onChange: (String) -> Unit) = Column(
-    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 8.dp),
-    verticalArrangement = Arrangement.spacedBy(1.dp),
-) {
-    BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.Bold))
-    ElecField(value, onChange, Modifier.fillMaxWidth(), hint = hint, color = color)
+private fun RowScope.ElecStatEdit(name: String, value: String, color: Color, hint: String, onChange: (String) -> Unit) {
+    // v0.1.411 (sample E164): in the light look a white box with a soft shadow; the number sits on it without a box of its own
+    val light = WhiteLook.on
+    val shape = RoundedCornerShape(if (light) 16.dp else 12.dp)
+    Column(
+        Modifier.weight(1f).then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) Color(0xFFFFFFFE) else GColors.SurfaceHigh)
+            .padding(horizontal = if (light) 12.dp else 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(if (light) 10 else 9, if (light) Color(0xFF6B7079) else GColors.TextSecondary, if (light) FontWeight.Medium else FontWeight.Bold))
+        ElecField(value, onChange, Modifier.fillMaxWidth(), hint = hint, color = color, look = if (light) 1 else 0)
+    }
 }
 
 /** A small box to type in; [number] opens the number keyboard. */
 @Composable
-private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modifier, number: Boolean = true, hint: String = "", color: Color = GColors.TextPrimary) {
+private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modifier, number: Boolean = true, hint: String = "", color: Color = GColors.TextPrimary, look: Int = 0) {
+    // v0.1.411: [look] 1 = no box of its own (inside a white stat box, bigger number); 2 = a white box with a soft shadow
     // v0.1.333: a number box takes its digits from the tools' keypad
     val pad = rememberNumberPad()
     NumberPadHost(pad, number, value, onChange, allowDot = true)
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true, readOnly = number,
-        textStyle = TextStyle(color = color, fontSize = if (color == GColors.TextPrimary) 12.sp else 16.sp, fontWeight = if (color == GColors.TextPrimary) FontWeight.Normal else FontWeight.Bold, fontFamily = InterFamily),
+        textStyle = TextStyle(
+            color = color, fontSize = if (look == 1) 21.sp else if (look == 2) 15.sp else if (color == GColors.TextPrimary) 12.sp else 16.sp,
+            fontWeight = if (look == 1) FontWeight.SemiBold else if (look == 2 || color == GColors.TextPrimary) FontWeight.Normal else FontWeight.Bold, fontFamily = InterFamily,
+        ),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text),
-        modifier = modifier.numberPadFocus(pad, number).height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 7.dp),
+        modifier = when (look) {
+            1 -> modifier.numberPadFocus(pad, number).height(34.dp)
+            2 -> modifier.numberPadFocus(pad, number).height(44.dp).whiteSoft(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 14.dp)
+            else -> modifier.numberPadFocus(pad, number).height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 7.dp)
+        },
         decorationBox = { inner ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) BasicText(hint, maxLines = 1, style = label(12, GColors.TextSecondary))
@@ -335,7 +354,7 @@ private fun LiveCircuitCard(onValues: (LiveVals) -> Unit) {
     }
 
     ElecCard {
-        ElecCardTitle(t("Live circuit", "লাইভ সার্কিট"), "I = V ÷ R")
+        ElecCardTitle(t("Live circuit", "লাইভ সার্কিট"), "I = V ÷ R", INPUTS_SECTION)
         Canvas(Modifier.fillMaxWidth().height(104.dp)) {
             val x1 = 34.dp.toPx()
             val x2 = size.width - 34.dp.toPx()
@@ -414,7 +433,7 @@ private fun LiveCircuitCard(onValues: (LiveVals) -> Unit) {
         ElecSlider(volt, 100f, 280f, ElecBlue) { volt = Math.round(it).toFloat(); editing = 0 }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(t("Load resistance (Ω)", "লোডের রেজিস্ট্যান্স (Ω)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
-            ElecField(ohmText, { ohmText = it.take(8); editing = 0 }, Modifier.width(84.dp), hint = "Ω")
+            ElecField(ohmText, { ohmText = it.take(8); editing = 0 }, Modifier.width(if (WhiteLook.on) 120.dp else 84.dp), hint = "Ω", look = if (WhiteLook.on) 2 else 0)
         }
         BasicText(t("Breaker (MCB)", "ব্রেকার (MCB)"), style = label(11, GColors.TextSecondary))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1238,6 +1257,8 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
     val safeLive = remember { SafeState() }
     val safeHouse = remember { SafeState() }
     val proEdit = remember { LabEdit() }
+    // v0.1.411: the numbered sections of the page, for the section choice of the export
+    val sectionSink = remember { SectionSink() }
     // v0.1.354.1: a tap on an empty place of the page closes the number keypad (the Lab keypad and the keypad of a number box)
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LabEditPad(proEdit)
@@ -1255,19 +1276,35 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
                 .pointerInput(Unit) { detectTapGestures { proEdit.key = null; proEdit.text = ""; focusManager.clearFocus() } },
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // v0.1.411 (samples E165, E168): the sections of the page are numbered (Live circuit 1, then 2, 3 …), each on its own
+            // white card, open at the start; the export sheet can save the chosen sections only
+            CompositionLocalProvider(LocalSectionSink provides sectionSink) {
+            sectionSink.firstTitle = t("Live circuit", "লাইভ সার্কিট")
             LiveCircuitCard { live = it }
             // v0.1.344: the Circuit Lab of the Ohm page; its mains block takes the volts of the live circuit
-            ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন")) {
+            ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন"), startOpen = WhiteLook.on, num = sectionDigits(2)) {
                 var labImport by remember { mutableStateOf<LabImport?>(null) }
                 RefButton(t("Import the load of the live circuit", "লাইভ সার্কিটের লোড ইমপোর্ট করুন"), {
                     // the load of the live circuit as the resistor and as the lamp of the Lab
                     labImport = LabImport(mapOf("res" to live.ohms, "lampV" to live.volts, "lampW" to live.watts))
-                }, filled = false)
+                }, filled = WhiteLook.on)
                 LabPanel(LabOwn("ac", live.volts), proEdit, labImport) { }
             }
             // v0.1.342: the sections of the Ohm page for this live circuit
-            ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W", resistorCard = true)
-            HouseLoadCards { house = it }
+            val houseNum = ProSections(live.volts, live.amps, live.watts, live.ohms, safeLive, proEdit, t("Live circuit ", "লাইভ সার্কিট ") + elecFmt(live.watts, 0) + " W", resistorCard = true, numFrom = 3)
+            if (WhiteLook.on) ProFold(t("House load", "বাসার লোড"), t("appliances, max demand and the bill", "যন্ত্র, সর্বোচ্চ চাহিদা ও বিল"), startOpen = true, num = sectionDigits(houseNum)) {
+                HouseLoadCards { house = it }
+            } else HouseLoadCards { house = it }
+            // the end of the last section: the copy row, the tiles and the note below are not part of House load in the export
+            if (WhiteLook.on) {
+                val endMark = remember { SectionMark(END_SECTION) }
+                androidx.compose.runtime.DisposableEffect(sectionSink, endMark) {
+                    sectionSink.marks.add(endMark)
+                    onDispose { sectionSink.marks.remove(endMark) }
+                }
+                Box(Modifier.fillMaxWidth().height(0.dp).onGloballyPositioned { endMark.y = it.positionInWindow().y })
+            }
+            }
             ProCopyShare(
                 t("OneMate live circuit: ", "OneMate লাইভ সার্কিট: ") + elecFmt(live.volts, 1) + " V, " + elecFmt(live.amps) + " A, " + elecFmt(live.watts, 0) + " W, " + elecFmt(live.ohms) + " Ω" +
                     t(". House max demand ", "। বাসার সর্বোচ্চ চাহিদা ") + elecFmt(house.watts, 0) + " W, " + elecFmt(house.amps, 1) + " A.",
@@ -1280,7 +1317,7 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             Spacer(Modifier.height(16.dp))
         }
     }
-    PageExportLayer(exportPage, "OneMate Electrical")
+    PageExportLayer(exportPage, "OneMate Electrical", if (WhiteLook.on) sectionSink else null)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

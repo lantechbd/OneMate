@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import android.content.Intent
@@ -67,8 +70,40 @@ internal fun LabEditPad(edit: LabEdit) {
 
 /** A card whose body opens with a tap on its head; [note] is the small grey line in the head. */
 @Composable
-internal fun ProFold(title: String, note: String, startOpen: Boolean = false, headCard: Boolean = false, content: @Composable () -> Unit) {
+internal fun ProFold(title: String, note: String, startOpen: Boolean = false, headCard: Boolean = false, num: String = "", content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(startOpen) }
+    // v0.1.411 (samples E164-B, E165): a section with a number [num] (Bangla digits, as the section heads) is a white card
+    // with a soft shadow, the number in blue on the left and a blue chevron in a soft blue circle; it is listed for the export
+    if (WhiteLook.on && num.isNotEmpty()) {
+        val sink = LocalSectionSink.current
+        val mark = remember(num) { SectionMark(num) }
+        mark.title = title
+        if (sink != null) androidx.compose.runtime.DisposableEffect(sink, mark) {
+            sink.marks.add(mark)
+            onDispose { sink.marks.remove(mark) }
+        }
+        val cardShape = RoundedCornerShape(22.dp)
+        Column(
+            Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }
+                .whiteSoft(cardShape).clip(cardShape).background(Color(0xFFFFFFFE)),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                BasicText(sectionNumberShown(num), modifier = Modifier.width(34.dp), style = label(20, WhiteLook.BlueDeep, FontWeight.Bold))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BasicText(title, maxLines = 1, style = label(17, Color(0xFF22252B), FontWeight.SemiBold))
+                    if (note.isNotEmpty()) BasicText(note, maxLines = 3, style = label(12, Color(0xFF6B7079)))
+                }
+                androidx.compose.foundation.layout.Box(
+                    Modifier.padding(start = 8.dp).size(30.dp).clip(RoundedCornerShape(15.dp)).background(WhiteLook.EqSoft), contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 16.dp, WhiteLook.BlueDeep, 2.4f) }
+            }
+            if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        }
+        return
+    }
     // v0.1.407 (owner pictures): in the light look a pale grey panel with a soft shadow, the title bigger, a plain grey chevron
     val light = WhiteLook.on
     val shape = RoundedCornerShape(if (light) 24.dp else 18.dp)
@@ -102,27 +137,32 @@ internal fun ProFold(title: String, note: String, startOpen: Boolean = false, he
 @Composable
 internal fun ProSections(
     volts: Double, amps: Double, watts: Double, ohms: Double, safe: SafeState, edit: LabEdit, from: String,
-    cost: Boolean = true, safeChoices: Boolean = true, extras: Boolean = true, resistorCard: Boolean = false,
-) {
+    cost: Boolean = true, safeChoices: Boolean = true, extras: Boolean = true, resistorCard: Boolean = false, numFrom: Int = 0,
+): Int {
+    // v0.1.411: with [numFrom] above zero (light look) the shown sections are numbered from it, open at the start;
+    // the number after the last one is returned for the next section of the page
+    var nextNum = numFrom
+    val numbered = numFrom > 0 && WhiteLook.on
+    fun num(): String = if (numbered) sectionDigits(nextNum++) else ""
     // The typing of the number boxes of all these panels is taken here, so it works whichever card is open
     SafeTyping(safe, edit)
     val ok = volts > 0.0 && amps > 0.0 && !volts.isNaN() && !amps.isNaN() && !volts.isInfinite() && !amps.isInfinite()
     // v0.1.346: the warning above 50 V, as on the Ohm page
     if (ok && volts > 50.0) OverVoltBanner()
     val resistor = remember { ResistorState() }
-    if (extras && resistorCard && ok && ohms > 0.0 && !ohms.isInfinite()) ProFold(t("Load as a resistor", "লোড রেজিস্টর হিসেবে"), from + " · " + t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং")) {
+    if (extras && resistorCard && ok && ohms > 0.0 && !ohms.isInfinite()) ProFold(t("Load as a resistor", "লোড রেজিস্টর হিসেবে"), from + " · " + t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = numbered, num = num()) {
         ResistorPanel(resistor, ohms, watts)
     }
     // v0.1.346: the circuit diagram, the graph and the result picture of the Ohm page (V, A, ohm, W of the load)
     if (extras && ok) {
         val nv = listOf(volts, amps, ohms, watts)
-        ProFold(t("Source and load diagram", "উৎস ও লোডের ডায়াগ্রাম"), from + " · " + t("source and load with the numbers", "উৎস ও লোড, সংখ্যাসহ")) {
+        ProFold(t("Source and load diagram", "উৎস ও লোডের ডায়াগ্রাম"), from + " · " + t("source and load with the numbers", "উৎস ও লোড, সংখ্যাসহ"), startOpen = numbered, num = num()) {
             SchematicPanel("resistor", listOf("V", "A", "Ω", "W"), nv)
         }
-        ProFold(t("Graph", "গ্রাফ"), from + " · " + t("V-I line of the load", "লোডের V-I রেখা")) {
+        ProFold(t("Graph", "গ্রাফ"), from + " · " + t("V-I line of the load", "লোডের V-I রেখা"), startOpen = numbered, num = num()) {
             GraphPanel("resistor", nv, null)
         }
-        ProFold(t("Result picture", "ফলাফলের ছবি"), from + " · " + t("a picture of the numbers to save or share", "সংখ্যার ছবি, সেভ বা শেয়ারের জন্য")) {
+        ProFold(t("Result picture", "ফলাফলের ছবি"), from + " · " + t("a picture of the numbers to save or share", "সংখ্যার ছবি, সেভ বা শেয়ারের জন্য"), startOpen = numbered, num = num()) {
             val data = remember(volts, amps, watts, ohms, from) {
                 ResultData(
                     t("Ohm's law", "ওহমের সূত্র"), "Electrical",
@@ -133,16 +173,17 @@ internal fun ProSections(
             ResultPanel(data, onClose = {}, embedded = true)
         }
     }
-    if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ")) {
+    if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ"), startOpen = numbered, num = num()) {
         SafeChoicesPanel(volts, amps, watts, ohms, safe, edit)
     }
-    if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল"), headCard = true) { CostPanel(watts, safe, edit) }
-    ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD"), headCard = true) {
+    if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল"), headCard = true, startOpen = numbered, num = num()) { CostPanel(watts, safe, edit) }
+    ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD"), headCard = true, startOpen = numbered, num = num()) {
         ProtectionPanel(watts, amps, safe)
     }
-    ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার"), headCard = true) {
+    ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার"), headCard = true, startOpen = numbered, num = num()) {
         UpsPanel(watts, safe, edit)
     }
+    return nextNum
 }
 
 /** v0.1.343: Copy and Share of a short text with the numbers of a page. */
@@ -306,3 +347,6 @@ internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.one
     }
     LabEditPad(edit)
 }
+
+/** v0.1.411: a section number in the Bangla digits the section marks use (shown in the page language by [sectionNumberShown]). */
+internal fun sectionDigits(n: Int): String = n.toString().map { c -> ('\u09E6' + (c - '0')) }.joinToString("")

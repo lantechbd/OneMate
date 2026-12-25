@@ -135,15 +135,16 @@ internal fun Modifier.exportScrollBody(page: ChromePage): Modifier {
 
 /** The sheet with the export choices and the busy cover, the same as at the end of [ChromePageHost]. */
 @Composable
-internal fun PageExportLayer(page: ChromePage, title: String) {
+internal fun PageExportLayer(page: ChromePage, title: String, sink: SectionSink? = null) {
     val context = LocalContext.current
     val workScope = rememberCoroutineScope()
     if (page.exportOpen) {
-        PageExportSheet(canExpand = false, onDismiss = { page.exportOpen = false }) { kind0, _, big, share ->
+        // v0.1.411: a page that numbers its sections passes [sink], so the sheet can save the chosen sections only
+        PageExportSheet(canExpand = false, onDismiss = { page.exportOpen = false }, sink = sink) { kind0, _, big, share ->
             page.exportOpen = false
             page.exporting = true
             workScope.launch {
-                runPageExport(context, page.scroll, page.probe, title, kind0, big, share, prepare = { }, restore = { })
+                runPageExport(context, page.scroll, page.probe, title, kind0, big, share, prepare = { }, restore = { }, sink = sink)
                 page.exporting = false
             }
         }

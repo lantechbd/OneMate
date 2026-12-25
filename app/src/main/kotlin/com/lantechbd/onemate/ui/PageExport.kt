@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,6 +81,8 @@ internal class SectionMark(val number: String) {
 internal class SectionSink {
     val marks = androidx.compose.runtime.mutableStateListOf<SectionMark>()
     var picked by mutableStateOf<Set<String>?>(null)
+    /** v0.1.411: the name of the part above the first numbered heading (null = "Inputs and answer"). */
+    var firstTitle: String? = null
     fun sorted(): List<SectionMark> = marks.sortedBy { it.y }
 }
 
@@ -86,6 +90,9 @@ internal val LocalSectionSink = androidx.compose.runtime.compositionLocalOf<Sect
 
 /** The key of the part above the first numbered heading (inputs and answer); the headings use their own numbers. */
 internal const val INPUTS_SECTION = "\u09E7"
+
+/** v0.1.411: a mark with no heading where the last numbered section ends (the rest of the page belongs to no section). */
+internal const val END_SECTION = "end"
 
 /** One piece of text found on the page, with its place in the stitched page picture. */
 internal class ShotText(val x: Float, val y: Float, val h: Float, val text: String)
@@ -448,6 +455,17 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
     var expand by remember { mutableStateOf(true) }
     var big by remember { mutableStateOf(false) }
     val none = remember { MutableInteractionSource() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // v0.1.411 (sample E168): the light look has white boxes with a soft shadow; the chosen kind stays soft blue
+    val light = WhiteLook.on
+    // Save or Share; with no section chosen nothing is made
+    fun go(share: Boolean) {
+        if (sink?.picked?.isEmpty() == true) {
+            Toast.makeText(context, t("Choose at least one section", "অন্তত একটা সেকশন বাছুন"), Toast.LENGTH_SHORT).show()
+            return
+        }
+        onGo(sel, expand && canExpand, big, share)
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(interactionSource = none, indication = null, onClick = onDismiss)) {
             Column(
@@ -462,11 +480,16 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                 fun Option(kind: PageKind, badge: String, badgeColor: Color, name: String, tag: String?, note: String, modifier: Modifier = Modifier.fillMaxWidth()) {
                     val on = sel == kind
                     Row(
-                        modifier.clip(RoundedCornerShape(14.dp)).background(if (on) accentTint(0.16f) else GColors.SurfaceHigh)
+                        modifier.then(if (light && !on) Modifier.whiteSoft(RoundedCornerShape(16.dp)) else Modifier)
+                            .clip(RoundedCornerShape(if (light) 16.dp else 14.dp)).background(if (on) accentTint(0.16f) else if (light) Color(0xFFFFFFFE) else GColors.SurfaceHigh)
                             .clickable { sel = kind }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(GColors.Background), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(40.dp).then(if (light) Modifier.whiteSoft(RoundedCornerShape(12.dp)) else Modifier).clip(RoundedCornerShape(12.dp))
+                                .background(if (light) Color(0xFFFFFFFE) else GColors.Background),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             BasicText(badge, style = exStyle(12, badgeColor, FontWeight.ExtraBold))
                         }
                         Column(Modifier.weight(1f)) {
@@ -490,13 +513,16 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                     Option(PageKind.JPG, "JPG", GColors.TextPrimary, "JPG", null, t("Smaller file", "ছোট ফাইল"), Modifier.weight(1f))
                 }
                 // v0.1.260: choose which numbered sections go into the file (one chip for every heading the page has)
-                val sections = sink?.sorted().orEmpty()
+                val sections = sink?.sorted().orEmpty().filter { it.number != END_SECTION }
                 if (sink != null && sections.isNotEmpty()) {
                     val keys = listOf(INPUTS_SECTION) + sections.map { it.number }
                     val names = HashMap<String, String>()
-                    names[INPUTS_SECTION] = t("Inputs and answer", "ইনপুট ও ফল")
+                    names[INPUTS_SECTION] = sink.firstTitle ?: t("Inputs and answer", "ইনপুট ও ফল")
                     sections.forEach { names[it.number] = it.title }
                     val picked = sink.picked
+                    if (light) {
+                        SectionListLight(keys, names, picked) { sink.picked = it }
+                    } else {
                     BasicText(t("SECTIONS", "সেকশন"), style = exStyle(10, GColors.TextSecondary, FontWeight.SemiBold))
                     val cells = listOf("") + keys
                     cells.chunked(6).forEach { rowCells ->
@@ -524,6 +550,7 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                     if (picked != null) {
                         BasicText(keys.filter { it in picked }.joinToString("  ·  ") { sectionNumberShown(it) + " " + names[it] }, style = exStyle(11, GColors.TextSecondary))
                     }
+                    }
                 }
                 if (sel == PageKind.PNG || sel == PageKind.JPG) {
                     Row(Modifier.fillMaxWidth().clickable { big = !big }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -539,15 +566,61 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable { onGo(sel, expand && canExpand, big, false) },
+                        Modifier.weight(1f).height(46.dp).then(if (light) Modifier.whiteSoft(RoundedCornerShape(16.dp)) else Modifier).clip(RoundedCornerShape(if (light) 16.dp else 14.dp))
+                            .background(if (light) Color(0xFFFFFFFE) else GColors.SurfaceHigh).clickable { go(false) },
                         contentAlignment = Alignment.Center,
                     ) { BasicText(t("Save", "সেভ"), style = exStyle(15, GColors.TextPrimary, FontWeight.Bold)) }
                     Box(
-                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { onGo(sel, expand && canExpand, big, true) },
+                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(if (light) 16.dp else 14.dp)).background(AccentFill).clickable { go(true) },
                         contentAlignment = Alignment.Center,
                     ) { BasicText(t("Share", "শেয়ার"), style = exStyle(15, AccentInk, FontWeight.Bold)) }
                 }
                 Spacer(Modifier.height(4.dp))
+            }
+        }
+    }
+}
+
+/**
+ * v0.1.411 (sample E168): the section choice of the light look: a heading with the count and All · None, then a short white
+ * box (about five rows high, it scrolls inside) with the number, the name and a tick box for every section.
+ * [picked] null means all; [onPick] gets the new choice (null for all, an empty set for none).
+ */
+@Composable
+private fun SectionListLight(keys: List<String>, names: Map<String, String>, picked: Set<String>?, onPick: (Set<String>?) -> Unit) {
+    val chosen = picked ?: keys.toSet()
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(
+            t("SECTIONS TO SAVE · ", "যে সেকশন সেভ হবে · ") + sectionNumberShown(chosen.size.toString().map { c -> ('\u09E6' + (c - '0')) }.joinToString("")) + t(" chosen", "টি বাছা"),
+            modifier = Modifier.weight(1f), maxLines = 1, style = exStyle(11, Color(0xFF6B7079), FontWeight.SemiBold),
+        )
+        BasicText(t("All", "সব"), modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onPick(null) }.padding(horizontal = 3.dp, vertical = 2.dp), style = exStyle(12, WhiteLook.BlueDeep, FontWeight.SemiBold))
+        BasicText(" · ", style = exStyle(12, WhiteLook.BlueDeep))
+        BasicText(t("None", "কোনোটি না"), modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onPick(emptySet()) }.padding(horizontal = 3.dp, vertical = 2.dp), style = exStyle(12, WhiteLook.BlueDeep, FontWeight.SemiBold))
+    }
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().height(if (keys.size > 5) 200.dp else (40 * keys.size).dp).whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE))
+            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+    ) {
+        keys.forEachIndexed { i, key ->
+            val on = key in chosen
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFF0F1F4)))
+            Row(
+                Modifier.fillMaxWidth().height(39.dp).clickable {
+                    val now = chosen.toMutableSet()
+                    if (!now.add(key)) now.remove(key)
+                    onPick(if (now.size == keys.size) null else now)
+                }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(sectionNumberShown(key), modifier = Modifier.width(30.dp), style = exStyle(14, WhiteLook.BlueDeep, FontWeight.Bold))
+                BasicText(names[key] ?: "", modifier = Modifier.weight(1f), maxLines = 1, style = exStyle(14, Color(0xFF22252B)))
+                Box(
+                    Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (on) WhiteLook.BlueDeep else Color(0xFFFFFFFE))
+                        .then(if (on) Modifier else Modifier.border(2.dp, Color(0xFFC9CDD3), RoundedCornerShape(6.dp))),
+                    contentAlignment = Alignment.Center,
+                ) { if (on) SvgIcon(listOf("M5 12l5 5 9-10"), 13.dp, Color.White, 3f) }
             }
         }
     }
