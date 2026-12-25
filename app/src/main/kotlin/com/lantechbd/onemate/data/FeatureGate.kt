@@ -22,12 +22,14 @@ object FeatureGate {
         try {
             val rc = FirebaseRemoteConfig.getInstance()
             rc.setConfigSettingsAsync(FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(3600).build())
-            rc.setDefaultsAsync(mapOf(KEY_ENFORCE to "false", KEY_CATEGORIES to ""))
+            rc.setDefaultsAsync(mapOf<String, Any>(KEY_ENFORCE to "false", KEY_CATEGORIES to "") + RemoteSettings.defaults)
             rc.fetchAndActivate().addOnCompleteListener {
                 val enforce = rc.getString(KEY_ENFORCE)
                 val categories = rc.getString(KEY_CATEGORIES)
                 Features.config = Features.parse(enforce, categories)
                 prefs.edit().putString(KEY_ENFORCE, enforce).putString(KEY_CATEGORIES, categories).apply()
+                // v0.1.427: settings the owner sends to every phone (see RemoteSettings)
+                RemoteSettings.applyIfNew(context, rc)
             }
         } catch (e: Exception) {
             // Remote Config is not available (no Google services file, for example): keep the saved copy

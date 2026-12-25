@@ -1112,6 +1112,17 @@ object UiSettings {
     }
 
     /** Every account-linked setting goes back to its defaults. */
+    /**
+     * v0.1.427: values sent by the owner through Firebase Remote Config (RemoteSettings). Settings of the settings list
+     * go through [apply]; the ones that stay on the phone (answer box, key styles, row looks, ...) through [applyLocal].
+     */
+    fun applyRemote(context: Context, values: Map<String, String>) {
+        val known = SettingsSpec.sanitize(values)
+        if (known.isNotEmpty()) apply(context, known)
+        val local = values.filterKeys { it !in known }
+        if (local.isNotEmpty()) applyLocal(context, local)
+    }
+
     fun resetAllSettings(context: Context) {
         val target = SettingsSpec.defaults()
         val local = mapOf(
