@@ -217,6 +217,76 @@ object ResultScenes {
         return Scene(WIDTH, y, c.bg, items)
     }
 
+    /**
+     * v0.1.408 (owner picture E156-2.5): the result picture of the light look. [style] 0 white, 1 soft blue head, 2 black.
+     * The app's ring logo and "OneMate" with the date at the top, the title and [kind] under it, the answers as a grid of
+     * two tiles a row with a coloured bar on the left, and [note] (a formula or the typed values) at the end.
+     */
+    fun cardBoard(title: String, kind: String, rows: List<Pair<String, String>>, note: String, date: String, style: Int, stamp: String): Scene {
+        val dark = style == 2
+        val bg = if (dark) 0xFF16181C.toInt() else 0xFFFFFFFE.toInt()
+        val head = when (style) { 1 -> 0xFFE3ECFD.toInt(); 2 -> 0xFF22252B.toInt(); else -> bg }
+        val ink = if (dark) 0xFFF2F3F5.toInt() else 0xFF22252B.toInt()
+        val muted = if (dark) 0xFFA4A9B2.toInt() else 0xFF6B7079.toInt()
+        val tile = if (dark) 0xFF24272D.toInt() else 0xFFF3F5F8.toInt()
+        val blue = 0xFF2F6FDB.toInt()
+        val amber = 0xFFFFB020.toInt()
+        val bars = listOf(0xFFD93025.toInt(), blue, 0xFF7B3FB5.toInt(), 0xFFE8641B.toInt(), 0xFF1E8E3E.toInt(), 0xFF0E9E94.toInt())
+        val items = ArrayList<Shape>()
+        val pad = 48.0
+        // Head: logo tile, the name, the date, the title and the kind
+        val headH = if (kind.isNotEmpty() && kind != title) 300.0 else 260.0
+        if (head != bg) items.add(Shape.Box(0.0, 0.0, WIDTH, headH, 0.0, head))
+        if (dark) {
+            // v0.1.408: the black picture carries the app icon as it is: black tile, white O with an amber right side, three keys
+            items.add(Shape.Box(pad, 44.0, 84.0, 84.0, 22.0, 0xFF0A0A0A.toInt()))
+            items.add(Shape.Arc(pad + 42.0, 78.0, 19.0, 0.0, 360.0, 0xFFF2F2EE.toInt(), 8.0))
+            items.add(Shape.Arc(pad + 42.0, 78.0, 19.0, -50.0, 100.0, amber, 8.0))
+            listOf(0xFFD6D6D1.toInt(), 0xFFD6D6D1.toInt(), amber).forEachIndexed { k, c ->
+                items.add(Shape.Box(pad + 17.0 + k * 18.0, 106.0, 14.0, 9.0, 3.0, c))
+            }
+        } else {
+            // The light pictures (white, soft blue) carry the light logo: white tile, blue O with an amber top right
+            items.add(Shape.Box(pad, 44.0, 84.0, 84.0, 22.0, 0xFFFFFFFE.toInt(), 0xFFE4E6EA.toInt(), 2.0))
+            items.add(Shape.Arc(pad + 42.0, 86.0, 25.0, 0.0, 360.0, blue, 7.0))
+            items.add(Shape.Arc(pad + 42.0, 86.0, 25.0, -90.0, 90.0, amber, 7.0))
+        }
+        items.add(Shape.Label(pad + 108.0, 100.0, "One", 38.0, if (dark) 0xFF8FB4F0.toInt() else blue, true))
+        items.add(Shape.Label(pad + 108.0 + 74.0, 100.0, "Mate", 38.0, 0xFFE58A00.toInt(), true))
+        items.add(Shape.Label(WIDTH - pad, 98.0, date, 28.0, muted, false, 2))
+        var y = 214.0
+        items.add(Shape.Label(pad, y, title, 58.0, ink, true))
+        if (kind.isNotEmpty() && kind != title) {
+            y += 46.0
+            items.add(Shape.Label(pad, y, kind, 32.0, muted))
+        }
+        y = headH + 30.0
+        // Answers: two tiles a row
+        val gap = 24.0
+        val tw = (WIDTH - 2 * pad - gap) / 2
+        val th = 150.0
+        rows.forEachIndexed { i, (name, value) ->
+            val x = pad + (i % 2) * (tw + gap)
+            val ty = y + (i / 2) * (th + gap)
+            items.add(Shape.Box(x, ty, tw, th, 26.0, tile))
+            items.add(Shape.Box(x, ty, 9.0, th, 4.0, bars[i % bars.size]))
+            items.add(Shape.Label(x + 40.0, ty + 54.0, name, 28.0, muted))
+            val size = if (value.length > 16) 34.0 else if (value.length > 10) 44.0 else 56.0
+            items.add(Shape.Label(x + 40.0, ty + 118.0, value, size, ink, true))
+        }
+        y += ((rows.size + 1) / 2) * (th + gap)
+        if (note.isNotEmpty()) {
+            y += 30.0
+            items.add(Shape.Label(pad, y, note, 30.0, muted))
+            y += 20.0
+        }
+        if (stamp.isNotEmpty()) {
+            y += 46.0
+            items.add(Shape.Label(pad, y, stamp, 22.0, muted))
+        }
+        return Scene(WIDTH, y + 48.0, bg, items)
+    }
+
     /** A QR code as a board: black modules on a white card (always, so scanners read it), on a white or black background. */
     fun qrBoard(modules: Array<BooleanArray>, caption: String, dark: Boolean): Scene {
         val c = BoardColors(dark)
