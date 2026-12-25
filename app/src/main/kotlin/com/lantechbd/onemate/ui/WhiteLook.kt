@@ -1,5 +1,7 @@
 package com.lantechbd.onemate.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -79,6 +81,9 @@ internal fun Modifier.whiteSoft(shape: Shape): Modifier = this.shadow(3.dp, shap
 
 /** v0.1.414.1: a clearer soft shadow for white boxes that sit on a white card (the Circuit Lab blocks), as in sample E187. */
 internal fun Modifier.whiteLift(shape: Shape): Modifier = this.shadow(7.dp, shape, false, Color(0x24141820), Color(0x3D141820))
+
+/** v0.1.415: a white box with a light shadow, in place of a grey fill (no stroke). */
+internal fun Modifier.whiteBox(shape: Shape): Modifier = this.whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE))
 
 /** The blue "=" key's shadow. */
 internal fun Modifier.blueGlow(shape: Shape): Modifier = this.shadow(6.dp, shape, false, Color(0x473C78F0), Color(0x473C78F0))

@@ -106,8 +106,8 @@ internal fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     BasicText(
         text,
         // v0.1.382: soft blue when chosen in the simple light look
-        modifier = Modifier.clip(RoundedCornerShape(if (WhiteLook.on) 14.dp else 10.dp))
-            .background(if (WhiteLook.on) (if (on) Color(0xFFE3ECFD) else Color(0xFFF1F3F6)) else if (on) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick)
+        modifier = Modifier.then(if (WhiteLook.on && !on) Modifier.whiteLift(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(if (WhiteLook.on) 14.dp else 10.dp))
+            .background(if (WhiteLook.on) (if (on) Color(0xFFE3ECFD) else Color(0xFFFFFFFE)) else if (on) GColors.Amber else GColors.SurfaceHigh).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         style = slabel(if (WhiteLook.on) 12 else 13, if (WhiteLook.on) (if (on) Color(0xFF2F6FDB) else Color(0xFF4A4F59)) else if (on) GColors.Ink else GColors.TextPrimary, if (WhiteLook.on && !on) FontWeight.Medium else FontWeight.SemiBold),
     )
@@ -165,7 +165,7 @@ internal fun SubCard(title: String, key: String, safe: SafeState, content: @Comp
         return
     }
     val shut = safe.folded[key] == true
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (WhiteLook.on) 14.dp else 12.dp)).background(if (WhiteLook.on) Color(0xFFF3F5F9) else GColors.SurfaceHigh).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteLift(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(if (WhiteLook.on) 14.dp else 12.dp)).background(if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut },
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
@@ -459,12 +459,12 @@ private fun SafeLightTabs(current: Double, v: Double, watts: Double, ohms: Doubl
     val tabs = SAFE_TABS.filter { it != "s_split" || safeAnswer(it, current, watts, ohms, safe) != null }
     LaunchedEffect(tabs) { if (safe.tab !in tabs) safe.tab = "s_wire" }
     val names = mapOf("s_wire" to t("Wire", "তার"), "s_fuse" to t("Fuse", "ফিউজ"), "s_supply" to t("Supply", "সাপ্লাই"), "s_split" to t("Split", "ভাগ"))
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+    Row(Modifier.fillMaxWidth().whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
         tabs.forEach { key ->
             val on = safe.tab == key
             Box(
-                Modifier.weight(1f).then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                    .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { safe.tab = key }.padding(vertical = 7.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
+                    .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { safe.tab = key }.padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) { BasicText(names[key] ?: key, maxLines = 1, style = slabel(13, if (on) WhiteLook.BlueDeep else SafeGrey, FontWeight.SemiBold)) }
         }
@@ -577,7 +577,7 @@ private fun CostLight(watts: Double, perHour: Double, perDay: Double, perMonth: 
                 listOf(
                     Triple(t("Per hour", "প্রতি ঘণ্টা"), perHour, 3), Triple(t("Per day", "প্রতি দিন"), perDay, 2), Triple(t("Per month", "প্রতি মাস"), perMonth, 0),
                 ).forEach { (name, kwh, digits) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Column(Modifier.weight(1f).whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
                         BasicText(name, maxLines = 1, style = slabel(10, SafeGrey))
                         val k = Math.pow(10.0, digits.toDouble())
                         BasicText(sf(Math.round(kwh * k) / k) + " kWh", maxLines = 1, style = slabel(13, SafeInk, FontWeight.Bold))
@@ -676,14 +676,14 @@ private fun SafeGoodNot(good: String, goodSub: String, notBelow: String, notSub:
     }
 }
 
-/** A row of two choices: a grey track, the chosen one white with blue text. */
+/** A row of two choices: a white track with a light shadow, the chosen one soft blue. */
 @Composable
-private fun SafeSeg(a: String, b: String, firstOn: Boolean, onFirst: () -> Unit, onSecond: () -> Unit) = Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+private fun SafeSeg(a: String, b: String, firstOn: Boolean, onFirst: () -> Unit, onSecond: () -> Unit) = Row(Modifier.whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
     listOf(a to firstOn, b to !firstOn).forEachIndexed { i, (name, on) ->
         BasicText(
             name, maxLines = 1,
-            modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { if (i == 0) onFirst() else onSecond() }.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.clip(RoundedCornerShape(9.dp))
+                .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { if (i == 0) onFirst() else onSecond() }.padding(horizontal = 12.dp, vertical = 6.dp),
             style = slabel(13, if (on) WhiteLook.BlueDeep else SafeGrey, FontWeight.SemiBold),
         )
     }

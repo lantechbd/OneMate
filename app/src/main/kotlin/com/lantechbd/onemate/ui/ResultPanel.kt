@@ -335,13 +335,13 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             // The colour of the picture
             Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("PICTURE", "ছবি"), modifier = Modifier.weight(1f), style = label(10, GColors.TextSecondary, FontWeight.SemiBold).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.8f, androidx.compose.ui.unit.TextUnitType.Sp)))
-                Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                Row(Modifier.whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
                     listOf(t("White", "সাদা"), t("Soft blue", "হালকা নীল"), t("Black", "কালো")).forEachIndexed { i, name ->
                         val on = i == lightStyle
                         BasicText(
                             name,
-                            modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                                .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { lightStyle = i }.padding(horizontal = 11.dp, vertical = 5.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(9.dp))
+                                .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { lightStyle = i }.padding(horizontal = 11.dp, vertical = 5.dp),
                             style = label(12, if (on) WhiteLook.BlueDeep else GColors.TextSecondary, FontWeight.SemiBold),
                         )
                     }

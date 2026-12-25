@@ -58,8 +58,8 @@ private fun Device(title: String, key: String, safe: SafeState, tag: Tag, about:
     // v0.1.410 (sample E163-C): the light look puts each device on a white card with a soft shadow and a blue chevron
     if (WhiteLook.on) {
         val shape = RoundedCornerShape(20.dp)
-        // v0.1.412 (sample E170-A): a pale card (no shadow) so the white rows with their shadows stand out
-        Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFFF7F9FC)).padding(horizontal = 16.dp, vertical = 16.dp)) {
+        // v0.1.415 (sample E191): a white card with a light shadow, no grey; the rows inside lift a little more
+        Column(Modifier.fillMaxWidth().whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 16.dp, vertical = 16.dp)) {
             Row(Modifier.fillMaxWidth().clickable { safe.folded[key] = !shut }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(title, modifier = Modifier.weight(1f), style = slabel(16, Color(0xFF22252B), FontWeight.SemiBold))
                 TagChip(tag)
@@ -120,7 +120,7 @@ private fun Fact(name: String, value: String, big: String? = null, sub: String? 
             }
         }
         Row(
-            Modifier.padding(top = 9.dp).fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(12.dp),
+            Modifier.padding(top = 9.dp).fillMaxWidth().whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(WhiteLook.EqSoft), contentAlignment = Alignment.Center) {
@@ -433,13 +433,13 @@ private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, b
     Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("Where", "কোথায়"), modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.Medium))
-            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+            Row(Modifier.whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
                 listOf(t("Home", "বাসা"), t("Bath / outdoor", "বাথ / বাইরে"), t("Shop", "দোকান")).forEachIndexed { n, name ->
                     val on = safe.place == n
                     BasicText(
                         name, maxLines = 1,
-                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { safe.place = n }.padding(horizontal = 9.dp, vertical = 5.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp))
+                            .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { safe.place = n }.padding(horizontal = 9.dp, vertical = 5.dp),
                         style = slabel(12, if (on) WhiteLook.BlueDeep else grey, FontWeight.SemiBold),
                     )
                 }
@@ -478,7 +478,6 @@ private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, b
 
 private val UpInk = Color(0xFF22252B)
 private val UpGrey = Color(0xFF6B7079)
-private val UpTile = Color(0xFFF3F5F8)
 private val UpCard = Color(0xFFFFFFFE)
 private val UpGreen = Color(0xFF1E8E3E)
 private val UpAmber = Color(0xFFC77700)
@@ -507,15 +506,15 @@ private fun UpHead(icon: List<String>, c: Color, title: String, sub: String, rig
     }
 }
 
-/** A row of choices: a grey track, the chosen one white with blue text, all of the same width. */
+/** A row of choices: a white track with a light shadow, the chosen one soft blue, all of the same width. */
 @Composable
 private fun UpSeg(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(UpTile).padding(3.dp)) {
+    Row(Modifier.fillMaxWidth().whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                    .background(if (on) UpCard else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 7.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
+                    .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) { BasicText(o, maxLines = 1, style = slabel(12, if (on) WhiteLook.BlueDeep else UpGrey, FontWeight.SemiBold)) }
         }
@@ -552,7 +551,7 @@ private fun UpsLight(watts: Double, u: Protect.Ups?, safe: SafeState, edit: LabE
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { (icon, c, text) ->
                         Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(UpTile).padding(horizontal = 10.dp, vertical = 9.dp),
+                            Modifier.weight(1f).whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { SvgIcon(icon, 16.dp, c, 1.9f) }
@@ -643,7 +642,7 @@ private fun UpsLight(watts: Double, u: Protect.Ups?, safe: SafeState, edit: LabE
                 repeat(Math.min(count, 4)) { i ->
                     if (i > 0) BasicText(" + ", style = slabel(12, UpGrey, FontWeight.SemiBold))
                     Box(Modifier.padding(top = 6.dp)) {
-                        Box(Modifier.size(width = 84.dp, height = 42.dp).clip(RoundedCornerShape(9.dp)).background(UpTile), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(width = 84.dp, height = 42.dp).whiteBox(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                             BasicText("12 V " + sf(u.batteryGoodAh) + " Ah", maxLines = 1, style = slabel(11, UpInk, FontWeight.Bold))
                         }
                         Box(Modifier.offset(x = 12.dp, y = (-5).dp).size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFD93025)))
@@ -726,10 +725,10 @@ private fun McbFaceLight(code: String, poles: String) {
     // The face of the breaker
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(190.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF4F5F7)).padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.width(190.dp).whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE9EBEE)))
+            Box(Modifier.fillMaxWidth().height(16.dp).whiteSoft(RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFFFFE)))
             BasicText(code, style = slabel(22, ink, FontWeight.ExtraBold))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText("6000", modifier = Modifier.whiteSoft(RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 12.dp, vertical = 2.dp), style = slabel(14, ink, FontWeight.Bold))
@@ -745,7 +744,7 @@ private fun McbFaceLight(code: String, poles: String) {
             }
             BasicText("IEC/EN 60898-1", style = slabel(10, ink))
             BasicText("$poles · 30 °C", style = slabel(10, ink))
-            Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE9EBEE)))
+            Box(Modifier.fillMaxWidth().height(14.dp).whiteSoft(RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFFFFE)))
         }
     }
     // What each mark means
@@ -763,7 +762,7 @@ private fun McbFaceLight(code: String, poles: String) {
     ).forEach { (key, words) ->
         val shape = RoundedCornerShape(14.dp)
         Row(
-            Modifier.padding(top = 8.dp).fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.padding(top = 8.dp).fillMaxWidth().whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicText(key, modifier = Modifier.width(78.dp), style = slabel(13, blue, FontWeight.ExtraBold))

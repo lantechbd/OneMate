@@ -366,13 +366,13 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 if (power) t("P-I CURVE OF THE LOAD", "লোডের P-I বক্ররেখা") else t("V-I LINE OF THE LOAD", "লোডের V-I রেখা"),
                 modifier = Modifier.weight(1f), style = TextStyle(color = soft, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily),
             )
-            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+            Row(Modifier.whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
                 listOf(false to "V–I", true to "P–I").forEach { (isPower, name) ->
                     val on = power == isPower
                     BasicText(
                         name,
-                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { power = isPower; probe = -1f }.padding(horizontal = 12.dp, vertical = 5.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp))
+                            .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { power = isPower; probe = -1f }.padding(horizontal = 12.dp, vertical = 5.dp),
                         style = TextStyle(color = if (on) WhiteLook.BlueDeep else soft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                     )
                 }
@@ -482,7 +482,7 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 Triple(if (power) t("P = R × I²", "P = R × I²") else t("Slope = R", "ঢাল = R"), gnum(ohms) + " Ω", false),
                 Triple(t("Drag on the graph", "গ্রাফে আঙুল টানুন"), t("see any point", "যেকোনো বিন্দু দেখুন"), true),
             ).forEach { (name, value, blueText) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Column(Modifier.weight(1f).whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
                     BasicText(name, maxLines = 1, style = TextStyle(color = soft, fontSize = 10.5.sp, fontFamily = InterFamily))
                     BasicText(value, maxLines = 1, style = TextStyle(color = if (blueText) WhiteLook.BlueDeep else ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                 }
@@ -616,7 +616,7 @@ private fun OhmSchematicLight(v: List<Double>) {
             )
             BasicText(
                 "P = V × I = " + gnum(volts) + " × " + gnum(amps) + " = " + gnum(watts) + " W",
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
                 style = TextStyle(color = ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
             )
         }
@@ -666,13 +666,13 @@ private fun OhmGraphLight(volts: Double, amps: Double) {
                 if (power) t("V-P CURVE OF THE LOAD", "লোডের V-P বক্ররেখা") else t("V-I LINE OF THE LOAD", "লোডের V-I রেখা"),
                 modifier = Modifier.weight(1f), style = TextStyle(color = grey, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily),
             )
-            Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+            Row(Modifier.whiteBox(RoundedCornerShape(14.dp)).padding(3.dp)) {
                 listOf(false to "V–I", true to "V–P").forEach { (isPower, name) ->
                     val on = power == isPower
                     BasicText(
                         name,
-                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(11.dp)) else Modifier).clip(RoundedCornerShape(11.dp))
-                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { power = isPower; probe = -1f }.padding(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(11.dp))
+                            .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { power = isPower; probe = -1f }.padding(horizontal = 14.dp, vertical = 6.dp),
                         style = TextStyle(color = if (on) blue else grey, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                     )
                 }
@@ -754,7 +754,7 @@ private fun OhmGraphLight(volts: Double, amps: Double) {
                 Triple(if (power) "P = V² ÷ R" else t("Slope = 1 ÷ R", "ঢাল = 1 ÷ R"), if (power) gnum(ohms) + " Ω" else gnum(1.0 / ohms) + " A/V", false),
                 Triple(t("Drag on the line", "রেখার ওপর আঙুল টানুন"), t("see any point", "যেকোনো বিন্দু দেখুন"), true),
             ).forEach { (name, value, blueText) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Column(Modifier.weight(1f).whiteBox(RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                     BasicText(name, maxLines = 1, style = TextStyle(color = grey, fontSize = 12.sp, fontFamily = InterFamily))
                     BasicText(value, maxLines = 1, style = TextStyle(color = if (blueText) blue else ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                 }

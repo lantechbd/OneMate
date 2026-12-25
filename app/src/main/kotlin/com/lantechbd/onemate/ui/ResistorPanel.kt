@@ -845,7 +845,6 @@ internal fun ResistorPanel(state: ResistorState, ohms: Double, watts: Double) {
 
 private val ResInk = Color(0xFF22252B)
 private val ResGrey = Color(0xFF6B7079)
-private val ResTile = Color(0xFFF3F5F8)
 private val ResCard = Color(0xFFFFFFFE)
 private val ResOk = Color(0xFF1E8E3E)
 private val ResWarn = Color(0xFFC77700)
@@ -873,15 +872,15 @@ private fun ResTileBox(name: String, value: String, sub: String, modifier: Modif
     }
 }
 
-/** A row of choices in the light look: a grey track, the chosen one white with blue text. */
+/** A row of choices in the light look: a white track with a light shadow, the chosen one soft blue. */
 @Composable
 private fun ResSegLight(options: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(ResTile).padding(3.dp)) {
+    Row(Modifier.whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
         options.forEachIndexed { i, option ->
             val on = i == selected
             Box(
-                Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                    .background(if (on) ResCard else Color.Transparent)
+                Modifier.clip(RoundedCornerShape(9.dp))
+                    .background(if (on) WhiteLook.EqSoft else Color.Transparent)
                     .then(if (enabled) Modifier.clickable { onSelect(i) } else Modifier).padding(horizontal = 10.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center,
             ) { BasicText(option, maxLines = 1, style = TextStyle(color = if (on) WhiteLook.BlueDeep else ResGrey, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)) }
@@ -1005,7 +1004,7 @@ private fun ResistorLightBody(
                     val good = w == goodW
                     BasicText(
                         wattText(w) + " · " + if (good) t("good ✓", "ভালো ✓") else t("min", "সর্বনিম্ন"),
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (good) WhiteLook.EqSoft else ResTile).clickable { state.watt = w }.padding(horizontal = 13.dp, vertical = 7.dp),
+                        modifier = Modifier.then(if (good) Modifier else Modifier.whiteLift(RoundedCornerShape(16.dp))).clip(RoundedCornerShape(16.dp)).background(if (good) WhiteLook.EqSoft else ResCard).clickable { state.watt = w }.padding(horizontal = 13.dp, vertical = 7.dp),
                         style = TextStyle(color = if (good) WhiteLook.BlueDeep else ResInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
                     )
                 }

@@ -440,7 +440,8 @@ private fun LiveCircuitCard(onValues: (LiveVals) -> Unit) {
             breakers.forEachIndexed { i, a ->
                 val chosen = i == breaker
                 Box(
-                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) AccentFill else GColors.SurfaceHigh).clickable { breaker = i },
+                    Modifier.weight(1f).height(32.dp).then(if (WhiteLook.on && !chosen) Modifier.whiteLift(RoundedCornerShape(16.dp)) else Modifier).clip(RoundedCornerShape(16.dp))
+                        .background(if (chosen) AccentFill else if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh).clickable { breaker = i },
                     contentAlignment = Alignment.Center,
                 ) { BasicText(elecFmt(a, 0) + " A", maxLines = 1, style = label(12, if (chosen) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
             }
@@ -689,7 +690,6 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
     if (WhiteLook.on && showSettings) {
         val ink = Color(0xFF22252B)
         val grey = Color(0xFF6B7079)
-        val tile = Color(0xFFF3F5F8)
         val shape = RoundedCornerShape(18.dp)
         @Composable
         fun Step(n: Int, title: String, sub: String, content: @Composable () -> Unit) {
@@ -708,12 +708,12 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         }
         @Composable
         fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tile).padding(3.dp)) {
+            Row(Modifier.fillMaxWidth().whiteBox(RoundedCornerShape(12.dp)).padding(3.dp)) {
                 options.forEachIndexed { i, o ->
                     val on = i == selected
                     Box(
-                        Modifier.weight(1f).then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
-                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 7.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
+                            .background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 7.dp),
                         contentAlignment = Alignment.Center,
                     ) { BasicText(o, maxLines = 1, style = label(12, if (on) WhiteLook.BlueDeep else grey, FontWeight.SemiBold)) }
                 }
@@ -778,7 +778,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                     BasicText(if (connected > 0.0) elecFmt(used / connected * 100.0, 0) + " %" else "–", style = label(16, ink, FontWeight.Bold))
                     BasicText(t("of ", "") + elecFmt(connected, 0) + t(" W connected", " W সংযুক্তের"), maxLines = 1, style = label(10, grey))
                 }
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(tile).padding(horizontal = 11.dp, vertical = 8.dp)) {
+                Column(Modifier.weight(1f).whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 11.dp, vertical = 8.dp)) {
                     BasicText(t("Max demand", "সর্বোচ্চ চাহিদা"), style = label(10, grey))
                     BasicText(elecFmt(used / 1000.0) + " kW", style = label(16, ink, FontWeight.Bold))
                     BasicText((if (volt > 0.0) elecFmt(amp, 1) + " A" else "–") + (if (mainSize != null) t(" · breaker ", " · ব্রেকার ") + elecFmt(mainSize, 0) + " A" else ""), maxLines = 1, style = label(10, grey))
@@ -847,7 +847,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tile).padding(horizontal = 11.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 11.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     BasicText(t("Lifeline: up to", "লাইফলাইন: পর্যন্ত"), style = label(11, ink))
@@ -1342,7 +1342,6 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
 
 private val HouseInk = Color(0xFF22252B)
 private val HouseGrey = Color(0xFF6B7079)
-private val HouseTile = Color(0xFFF3F5F8)
 private val HouseCard = Color(0xFFFFFFFE)
 private val HouseTrack = Color(0xFFEEF0F3)
 private val HouseRed = Color(0xFFD93025)
@@ -1417,7 +1416,7 @@ private fun HouseSummaryCard(
         }
         @Composable
         fun RowScope.Tile(name: String, value: String) = Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(HouseTile).padding(horizontal = 11.dp, vertical = 8.dp),
+            Modifier.weight(1f).whiteBox(RoundedCornerShape(12.dp)).padding(horizontal = 11.dp, vertical = 8.dp),
         ) {
             BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(11, HouseGrey))
             BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(16, HouseInk, FontWeight.Bold))
@@ -1537,7 +1536,7 @@ private fun HouseStepRow(name: String, unit: String, value: String, onChange: (S
 /** A chip of the edit sheet. */
 @Composable
 private fun HouseChip(text: String, chosen: Boolean, onClick: () -> Unit) = Box(
-    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) WhiteLook.EqSoft else HouseTile).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    Modifier.height(32.dp).then(if (chosen) Modifier else Modifier.whiteLift(RoundedCornerShape(16.dp))).clip(RoundedCornerShape(16.dp)).background(if (chosen) WhiteLook.EqSoft else HouseCard).clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
 ) { BasicText(text, maxLines = 1, style = label(12, if (chosen) WhiteLook.BlueDeep else HouseInk, FontWeight.SemiBold)) }
 
