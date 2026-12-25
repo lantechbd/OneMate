@@ -668,9 +668,12 @@ private fun LabBlockLight(kind: String, name: String, value: String, selected: B
     }
 }
 
-/** The two wires between two light blocks, with a dot of current that runs along the upper one. */
+/**
+ * The two wires between two light blocks, with a dot of current that runs along the upper one and an arrow that shows the
+ * way the current goes; [leftward] for the middle row, which runs from right to left.
+ */
 @Composable
-private fun LabWireLight(phase: Float, dc: Boolean, modifier: Modifier) {
+private fun LabWireLight(phase: Float, dc: Boolean, modifier: Modifier, leftward: Boolean = false) {
     val top = if (dc) LabLightP else LabLightL
     val bottom = if (dc) LabLightM else LabLightN
     Canvas(modifier) {
@@ -679,40 +682,66 @@ private fun LabWireLight(phase: Float, dc: Boolean, modifier: Modifier) {
         val sw = 2.dp.toPx()
         drawLine(top, Offset(0f, y1), Offset(size.width, y1), sw)
         drawLine(bottom, Offset(0f, y2), Offset(size.width, y2), sw)
-        val x = size.width * phase
+        // v0.1.414 (sample E187): the arrow of the way the current goes
+        val cx = size.width / 2f
+        val ah = 4.5.dp.toPx()
+        val aw = 7.dp.toPx()
+        val tri = Path().apply {
+            if (leftward) { moveTo(cx - aw / 2f, y1); lineTo(cx + aw / 2f, y1 - ah); lineTo(cx + aw / 2f, y1 + ah) }
+            else { moveTo(cx + aw / 2f, y1); lineTo(cx - aw / 2f, y1 - ah); lineTo(cx - aw / 2f, y1 + ah) }
+            close()
+        }
+        drawPath(tri, top)
+        val x = size.width * (if (leftward) 1f - phase else phase)
         // v0.1.412: the running dot is filled with the wire colour (no ring)
         drawCircle(top, 3.dp.toPx(), Offset(x, y1))
     }
 }
 
-/** The two wires that go down at the right end from one row of blocks to the next. */
+/** The two wires that go down from one row of blocks to the next, at the right end or ([left]) at the left end, with an arrow down. */
 @Composable
-private fun LabDropLight(dc: Boolean, modifier: Modifier) {
+private fun LabDropLight(dc: Boolean, modifier: Modifier, left: Boolean = false) {
     Canvas(modifier) {
         val block = (size.width - 2f * 20.dp.toPx()) / 3f
-        val xa = size.width - block * 0.5f - 5.dp.toPx()
-        val xb = size.width - block * 0.5f + 5.dp.toPx()
+        val mid = if (left) block * 0.5f else size.width - block * 0.5f
+        val xa = mid - 5.dp.toPx()
+        val xb = mid + 5.dp.toPx()
         val sw = 2.dp.toPx()
-        drawLine(if (dc) LabLightP else LabLightL, Offset(xa, 0f), Offset(xa, size.height), sw)
+        val a = if (dc) LabLightP else LabLightL
+        drawLine(a, Offset(xa, 0f), Offset(xa, size.height), sw)
         drawLine(if (dc) LabLightM else LabLightN, Offset(xb, 0f), Offset(xb, size.height), sw)
+        val ah = 4.5.dp.toPx()
+        val cy = size.height / 2f
+        val tri = Path().apply { moveTo(xa, cy + ah); lineTo(xa - ah, cy - ah); lineTo(xa + ah, cy - ah); close() }
+        drawPath(tri, a)
     }
 }
 
 /** The light circuit: three rows of three blocks, and the key of the wire colours. */
 @Composable
 private fun LabCircuitLight(phase: Float, block: @Composable (String, Modifier) -> Unit) {
-    val rows = listOf(listOf("ac", "fuse", "xf"), listOf("br", "cap", "ind"), listOf("res", "relay", "lamp"))
+    // v0.1.414 (sample E187): the blocks follow the path like a snake: the first row left to right, down at the right, the
+    // middle row right to left (shown as inductor, capacitor, bridge), down at the left, the last row left to right
+    val rows = listOf(listOf("ac", "fuse", "xf"), listOf("ind", "cap", "br"), listOf("res", "relay", "lamp"))
+    val order = listOf("ac", "fuse", "xf", "br", "cap", "ind", "res", "relay", "lamp")
     // v0.1.412 (sample E175): no big grey box round the blocks; they sit on the white card with their own shadows
     Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp)) {
         rows.forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 row.forEachIndexed { n, key ->
                     // Before the bridge the wires are mains (L and N); from the bridge on they are DC
-                    if (n > 0) LabWireLight(phase, r > 0, Modifier.width(20.dp).height(88.dp))
-                    block(key, Modifier.weight(1f))
+                    if (n > 0) LabWireLight(phase, r > 0, Modifier.width(20.dp).height(88.dp), leftward = r == 1)
+                    // the step number of the block in blue at its top left, no round fill
+                    Box(Modifier.weight(1f)) {
+                        block(key, Modifier.fillMaxWidth())
+                        BasicText(
+                            (order.indexOf(key) + 1).toString(), modifier = Modifier.padding(start = 9.dp, top = 6.dp),
+                            style = TextStyle(color = WhiteLook.BlueDeep, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
+                        )
+                    }
                 }
             }
-            if (r < 2) LabDropLight(r > 0, Modifier.fillMaxWidth().height(16.dp))
+            if (r < 2) LabDropLight(r > 0, Modifier.fillMaxWidth().height(22.dp), left = r == 1)
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             listOf(LabLightL to "L", LabLightN to "N", LabLightP to "DC +", LabLightM to "DC −").forEach { (c, name) ->
@@ -722,6 +751,12 @@ private fun LabCircuitLight(phase: Float, block: @Composable (String, Modifier) 
                 }
             }
         }
+        // v0.1.414 (sample E187): the whole path in one line
+        BasicText(
+            t("Mains → Fuse → Transformer → Bridge → Capacitor → Inductor → Resistor → Relay → Lamp", "মেইনস → ফিউজ → ট্রান্সফর্মার → ব্রিজ → ক্যাপাসিটর → ইন্ডাক্টর → রেজিস্টর → রিলে → বাতি"),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = TextStyle(color = LabGrey, fontSize = 11.sp, textAlign = TextAlign.Center, fontFamily = InterFamily),
+        )
     }
 }
 

@@ -131,7 +131,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 // v0.1.323: [oneBox] puts the warning, the download and the pages icons (all amber since v0.1.325) into this box with the ? and the globe
                 if (oneBox) {
                     if (refIcon) {
-                        RefNoteIcon(tint = WhiteLook.Accent, cell = true)
+                        RefNoteIcon(tint = WarnInk, cell = true)
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                     if (onExport != null) {

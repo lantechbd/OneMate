@@ -36,9 +36,12 @@ internal fun referenceBn() =
         "নিয়ম দেশ ও জায়গাভেদে আলাদা। এই মান ব্যবহারে কোনো ক্ষতি, দুর্ঘটনা বা আঘাতের দায় অ্যাপ বা ডেভেলপারের নয়। " +
         "সবসময় স্থানীয় বৈদ্যুতিক নিয়ম মানুন এবং কাজ লাইসেন্সপ্রাপ্ত ইলেকট্রিশিয়ানকে দিয়ে দেখিয়ে নিন ও করান।"
 
+/** v0.1.414 (sample E188-1): the warning sign is warning yellow in the light look, the amber otherwise. */
+internal val WarnInk: androidx.compose.ui.graphics.Color get() = if (WhiteLook.on) androidx.compose.ui.graphics.Color(0xFFF2A900) else GColors.Amber
+
 /** A small warning triangle without a box; a tap opens the reference-only note. Sits on the Ohm / More row or in the tool header. */
 @Composable
-internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graphics.Color = WhiteLook.Accent, cell: Boolean = false) {
+internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graphics.Color = WarnInk, cell: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     // v0.1.255: on the Ohm / More row the icon sits in a small rounded box like the chips (no outline)
     val shapeMod = if (cell) Modifier.size(width = 38.dp, height = 36.dp) else if (boxed) Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface) else Modifier.size(36.dp)

@@ -199,6 +199,8 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
                             style = if (WhiteLook.on) slabel(13, if (warn) Color(0xFFD93025) else WhiteLook.BlueDeep, FontWeight.Medium) else slabel(11, if (warn) RedText else GColors.TextSecondary),
                         )
                     }
+                    // v0.1.414 (samples E188-2, E189): what is written on the front of this MCB, and what each mark means
+                    if (WhiteLook.on) McbFaceLight("C" + sf(mcb), if (safe.phase3) "4P" else "2P")
                 }
             }
         } else {
@@ -707,4 +709,73 @@ private fun UpsLight(watts: Double, u: Protect.Ups?, safe: SafeState, edit: LabE
             style = slabel(11, UpGrey),
         )
     }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.414 (samples E188-2, E189): the front of an MCB as it is printed (IEC 60898-1 marks) and what each mark means.
+// [code] is the curve letter and the rating (C10), [poles] 2P or 4P. Light look only; white boxes with the soft shadow.
+// ---------------------------------------------------------------------------------------------------------------------
+
+@Composable
+private fun McbFaceLight(code: String, poles: String) {
+    val ink = Color(0xFF22252B)
+    val grey = Color(0xFF6B7079)
+    val blue = WhiteLook.BlueDeep
+    BasicText(t("ON THE FRONT OF YOUR MCB", "আপনার MCB-র গায়ে যা লেখা থাকে"), modifier = Modifier.padding(top = 14.dp, bottom = 8.dp), style = slabel(10, grey, FontWeight.SemiBold))
+    // The face of the breaker
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(190.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF4F5F7)).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE9EBEE)))
+            BasicText(code, style = slabel(22, ink, FontWeight.ExtraBold))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText("6000", modifier = Modifier.whiteSoft(RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 12.dp, vertical = 2.dp), style = slabel(14, ink, FontWeight.Bold))
+                BasicText("3", modifier = Modifier.whiteSoft(RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 7.dp, vertical = 2.dp), style = slabel(14, ink, FontWeight.Bold))
+            }
+            BasicText("230/400 V~  50/60 Hz", style = slabel(11, ink))
+            Column(
+                Modifier.width(112.dp).whiteSoft(RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Color(0xFFFFFFFE)).padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BasicText("I  ON", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(blue).padding(vertical = 5.dp), style = slabel(11, Color.White, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+                BasicText("O  OFF", style = slabel(11, grey, FontWeight.SemiBold))
+            }
+            BasicText("IEC/EN 60898-1", style = slabel(10, ink))
+            BasicText("$poles · 30 °C", style = slabel(10, ink))
+            Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE9EBEE)))
+        }
+    }
+    // What each mark means
+    val rating = code.drop(1)
+    listOf(
+        code to (t("Curve and rating", "কার্ভ ও রেটিং") to t("C curve, $rating A. B$rating = B curve, D$rating = D curve.", "C কার্ভ, $rating A। B$rating = B কার্ভ, D$rating = D কার্ভ।")),
+        "6000" to (t("Breaking capacity (in a box)", "ব্রেকিং ক্যাপাসিটি (ঘরের ভেতরে)") to t("It can safely cut 6000 A = 6 kA of short-circuit current.", "৬০০০ A = 6 kA শর্ট-সার্কিট কারেন্ট নিরাপদে কাটতে পারে।")),
+        "3" to (t("Energy class (in a square)", "এনার্জি ক্লাস (চার-কোণা ঘরে)") to t("Class 3 lets the least energy through a fault; the best for homes.", "ক্লাস ৩ ফল্টে সবচেয়ে কম শক্তি যেতে দেয়; বাসার জন্য সবচেয়ে ভালো।")),
+        "230/400 V~" to (t("Rated voltage", "রেটেড ভোল্টেজ") to t("230 V for one phase, 400 V for three phase; ~ means AC.", "একক-ফেজে ২৩০ V, তিন-ফেজে ৪০০ V; ~ মানে AC।")),
+        "50/60 Hz" to (t("Frequency", "ফ্রিকোয়েন্সি") to t("Works on 50 Hz (Bangladesh) and 60 Hz mains.", "৫০ Hz (বাংলাদেশ) ও ৬০ Hz দুই সাপ্লাইয়ে চলে।")),
+        "IEC/EN 60898-1" to (t("Standard", "মান") to t("The safety standard for home and shop MCBs; look for it.", "বাসা ও দোকানের MCB-র নিরাপত্তা মান; কেনার সময় দেখে নিন।")),
+        poles to (t("Poles", "পোল") to (if (poles == "4P") t("4P cuts the three phases and N.", "4P তিন ফেজ ও N কাটে।") else t("2P cuts both L and N (1P+N); 1P cuts only L.", "2P L ও N দুটোই কাটে (1P+N); 1P শুধু L কাটে।"))),
+        "I ON · O OFF" to (t("Handle", "হ্যান্ডেল") to t("I = on, O = off; the handle drops by itself on a fault.", "I = চালু, O = বন্ধ; ফল্টে হ্যান্ডেল নিজেই নেমে যায়।")),
+        "30 °C" to (t("Reference temperature", "রেফারেন্স তাপমাত্রা") to t("The rating holds at 30 °C; in a hot board it carries a little less.", "৩০ °C-এ রেটিং ঠিক থাকে; গরম বোর্ডে একটু কম বহন করে।")),
+    ).forEach { (key, words) ->
+        val shape = RoundedCornerShape(14.dp)
+        Row(
+            Modifier.padding(top = 8.dp).fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(key, modifier = Modifier.width(78.dp), style = slabel(13, blue, FontWeight.ExtraBold))
+            Column(Modifier.weight(1f)) {
+                BasicText(words.first, style = slabel(13, ink, FontWeight.SemiBold))
+                BasicText(words.second, modifier = Modifier.padding(top = 1.dp), style = slabel(12, grey))
+            }
+        }
+    }
+    BasicText(
+        t("Ask the shop for: ", "দোকানে চাইবেন: ") + code + ", " + poles + ", 6000 (6 kA), class 3, IEC 60898-1",
+        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WhiteLook.EqSoft).padding(horizontal = 12.dp, vertical = 9.dp),
+        style = slabel(12, blue, FontWeight.Medium),
+    )
 }
