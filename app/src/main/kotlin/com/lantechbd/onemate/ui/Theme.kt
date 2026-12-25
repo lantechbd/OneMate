@@ -676,8 +676,19 @@ object UiSettings {
         if (!p.getBoolean("whiteLook361", false)) {
             p.edit().putBoolean("whiteLook361", true).putBoolean("dark", false).putInt("skin", 0).putInt("appTheme", 0)
                 .putInt("basicKeys", KeyStyles.DEFAULT_BASIC).putInt("sciKeys", KeyStyles.DEFAULT_SCI)
-                .putInt("barL", BarStyles.DEFAULT).putInt("cdL", DEFAULT_CARD).apply()
+                .putInt("barL", BarStyles.DEFAULT).putInt("cdL", DEFAULT_CARD)
+                // v0.1.426.1: the box number written here already uses the new numbering, so the 0.1.225 renumbering
+                // (which moved 1 to 2, the white "Soft card") and the 0.1.205 step must not run after it
+                .putBoolean("cardOrder225", true).putBoolean("greyBoxSet", true).apply()
             K1.setOn(context, false)
+        }
+        // v0.1.426.1, once: phones that got the "Soft card" (2) from that renumbering on a new install go back to the
+        // standard box (1), which shows no box in the simple light look, the same as after "Default all"
+        if (!p.getBoolean("cardFix4261", false)) {
+            val e = p.edit().putBoolean("cardFix4261", true)
+            if (p.getInt("cdL", DEFAULT_CARD) == 2) e.putInt("cdL", DEFAULT_CARD)
+            if (p.getInt("cdD", DEFAULT_CARD) == 2) e.putInt("cdD", DEFAULT_CARD)
+            e.apply()
         }
         // Keyboard 1 keeps its own two settings (on, design)
         K1.load(context)
