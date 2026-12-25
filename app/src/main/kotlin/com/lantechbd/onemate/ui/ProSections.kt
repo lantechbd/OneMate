@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -67,15 +68,19 @@ internal fun LabEditPad(edit: LabEdit) {
 @Composable
 internal fun ProFold(title: String, note: String, startOpen: Boolean = false, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(startOpen) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface)) {
-        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    // v0.1.407 (owner pictures): in the light look a pale grey panel with a soft shadow, the title bigger, a plain grey chevron
+    val light = WhiteLook.on
+    val shape = RoundedCornerShape(if (light) 24.dp else 18.dp)
+    Column(Modifier.fillMaxWidth().then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) Color(0xFFF5F6F9) else GColors.Surface)) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = if (light) 18.dp else 14.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                BasicText(title, maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
-                if (note.isNotEmpty()) BasicText(note, maxLines = 2, style = label(11, GColors.TextSecondary))
+                BasicText(title, maxLines = 1, style = label(if (light) 18 else 15, GColors.TextPrimary, FontWeight.Bold))
+                if (note.isNotEmpty()) BasicText(note, maxLines = 2, style = label(if (light) 13 else 11, GColors.TextSecondary))
             }
-            BasicText(if (open) "▾" else "▸", style = label(16, GColors.Amber, FontWeight.Bold))
+            if (light) SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 20.dp, Color(0xFF6B7079), 2f)
+            else BasicText(if (open) "▾" else "▸", style = label(16, GColors.Amber, FontWeight.Bold))
         }
-        if (open) Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        if (open) Column(Modifier.fillMaxWidth().padding(start = if (light) 14.dp else 8.dp, end = if (light) 14.dp else 8.dp, bottom = if (light) 16.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
 }
 
