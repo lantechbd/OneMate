@@ -669,8 +669,7 @@ internal fun ConvertDisplay(
         }
         val bigZero = WhiteLook.on && text.isEmpty()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // The amber "#" while a number blinks: a tap writes its note
-            if (numberTerm >= 0) HashBubble(pulse ?: 0f, Modifier.padding(end = 8.dp)) { ConvUi.noteFor = numberTerm }
+            // v0.1.420: no "#" beside the blinking number; a tap on the number itself writes its note
             BasicText(
                 line, modifier = Modifier.weight(1f).then(if (numberTerm >= 0) Modifier.clickable { ConvUi.noteFor = numberTerm } else Modifier),
                 style = TextStyle(

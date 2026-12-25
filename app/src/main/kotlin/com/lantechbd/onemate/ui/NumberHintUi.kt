@@ -49,13 +49,11 @@ internal fun rememberHintPulse(hint: NumberHint?): Float? {
     return if (hint != null && running == hint.serial) pulse.value else null
 }
 
-/** The amber "#" above the blinking number: tap it to write a note for that number. */
+/**
+ * Above the blinking number. v0.1.420 (owner): no "#" on any page any more; only the number itself blinks. What is left
+ * is an invisible tap spot over the number, so a tap there still writes a note for it.
+ */
 @Composable
 internal fun HashBubble(pulse: Float, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.size(22.dp).clip(CircleShape).background(GColors.Amber.copy(alpha = 0.35f + 0.65f * pulse)).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText("#", style = TextStyle(color = GColors.Ink, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
-    }
+    Box(modifier.size(22.dp).clip(CircleShape).clickable(onClick = onClick))
 }
