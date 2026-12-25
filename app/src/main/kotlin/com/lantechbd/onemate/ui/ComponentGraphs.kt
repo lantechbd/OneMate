@@ -38,7 +38,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
 import com.lantechbd.onemate.engine.ToolFmt
 
-private fun gnum(d: Double): String = ToolFmt.text(ToolFmt.fromDouble(d, 4))
+// v0.1.425.1: an empty or impossible value (NaN, infinity, e.g. R = 0) shows a dash instead of crashing the page
+private fun gnum(d: Double): String = if (d.isNaN() || d.isInfinite()) "—" else ToolFmt.text(ToolFmt.fromDouble(d, 4))
 
 private fun List<Double>.at(i: Int): Double = if (i < size) this[i] else Double.NaN
 
