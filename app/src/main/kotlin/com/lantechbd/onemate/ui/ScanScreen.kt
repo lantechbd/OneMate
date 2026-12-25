@@ -342,14 +342,14 @@ private fun ScanLightHero(picture: Bitmap?, onPhoto: () -> Unit, onGallery: () -
         )
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ScanLightButton(t("Take a photo", "ছবি তুলুন"), ScanLight.CameraIcon, ScanLight.BlueSoft, ScanLight.Blue, Modifier.weight(1f), onPhoto)
-            ScanLightButton(t("Gallery", "গ্যালারি"), ScanLight.GalleryIcon, Color(0xFFFFFFFE), ScanLight.Ink, Modifier.weight(1f), onGallery, lift = true)
+            ScanLightButton(t("Take a photo", "ছবি তুলুন"), ScanLight.CameraIcon, ScanLight.BlueSoft, ScanLight.Blue, Modifier.weight(1f), onClick = onPhoto)
+            ScanLightButton(t("Gallery", "গ্যালারি"), ScanLight.GalleryIcon, Color(0xFFFFFFFE), ScanLight.Ink, Modifier.weight(1f), lift = true, onClick = onGallery)
         }
     }
 }
 
 @Composable
-private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Color, modifier: Modifier, onClick: () -> Unit, lift: Boolean = false) {
+private fun ScanLightButton(text: String, icon: List<String>, bg: Color, ink: Color, modifier: Modifier, lift: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier.height(46.dp).then(if (lift) Modifier.whiteLift(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
@@ -471,7 +471,7 @@ private fun ScanCropDialog(picture: Bitmap, onDone: (Bitmap) -> Unit, onDismiss:
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ScanLightButton(t("Cancel", "বাতিল"), listOf("M6 6l12 12", "M18 6L6 18"), ScanLight.Grey, ScanLight.Ink, Modifier.weight(1f), onDismiss)
+                ScanLightButton(t("Cancel", "বাতিল"), listOf("M6 6l12 12", "M18 6L6 18"), ScanLight.Grey, ScanLight.Ink, Modifier.weight(1f), onClick = onDismiss)
                 ScanLightButton(t("Read", "পড়ুন"), ScanLight.CropIcon, ScanLight.BlueSoft, ScanLight.Blue, Modifier.weight(1f)) {
                     val x = (fl * picture.width).toInt().coerceIn(0, picture.width - 1)
                     val y = (ft * picture.height).toInt().coerceIn(0, picture.height - 1)

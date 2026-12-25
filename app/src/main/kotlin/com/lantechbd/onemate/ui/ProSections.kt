@@ -372,7 +372,7 @@ internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.one
     fun num(): String = if (light) sectionDigits(nextNum++) else ""
     if (picked != null && picked.kind == BoardKind.RESISTOR) {
         val w = state.parts[picked.id]?.watts ?: 0.0
-        ProFold(t("This resistor", "এই রেজিস্টর"), t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = true, startOpen = light, num = num()) {
+        ProFold(t("This resistor", "এই রেজিস্টর"), t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = true, num = num()) {
             ResistorPanel(resistor, picked.first, w)
         }
     }
