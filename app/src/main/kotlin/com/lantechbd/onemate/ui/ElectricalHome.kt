@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
@@ -665,7 +666,258 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         }
     }
 
-    if (!WhiteLook.on || showSettings) ElecCard {
+    // v0.1.402 (sample E160): the house settings in six steps in the light look
+    if (WhiteLook.on && showSettings) {
+        val ink = Color(0xFF22252B)
+        val grey = Color(0xFF6B7079)
+        val tile = Color(0xFFF3F5F8)
+        val shape = RoundedCornerShape(18.dp)
+        @Composable
+        fun Step(n: Int, title: String, sub: String, content: @Composable () -> Unit) {
+            Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(WhiteLook.BlueDeep), contentAlignment = Alignment.Center) {
+                        BasicText(n.toString(), style = label(11, Color.White, FontWeight.Bold))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        BasicText(title, style = label(15, ink, FontWeight.Bold))
+                        if (sub.isNotEmpty()) BasicText(sub, style = label(11, grey))
+                    }
+                }
+                content()
+            }
+        }
+        @Composable
+        fun Seg(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tile).padding(3.dp)) {
+                options.forEachIndexed { i, o ->
+                    val on = i == selected
+                    Box(
+                        Modifier.weight(1f).then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { BasicText(o, maxLines = 1, style = label(12, if (on) WhiteLook.BlueDeep else grey, FontWeight.SemiBold)) }
+                }
+            }
+        }
+        // The head of the settings with a close button
+        Row(
+            Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                BasicText(t("House settings", "বাসার সেটিং"), style = label(16, ink, FontWeight.Bold))
+                BasicText(t("supply, demand rule, bill and charges", "সাপ্লাই, চাহিদার নিয়ম, বিল ও চার্জ"), style = label(11, grey))
+            }
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(WhiteLook.EqSoft).clickable { showSettings = false }, contentAlignment = Alignment.Center) {
+                SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 14.dp, WhiteLook.BlueDeep, 2.4f)
+            }
+        }
+        // 1. Supply
+        Step(1, t("Supply", "সাপ্লাই"), t("the voltage at your main board", "মেইন বোর্ডের ভোল্টেজ")) {
+            val presets = listOf("220", "230", "240")
+            val own = voltText !in presets
+            Seg(listOf("220 V", "230 V", "240 V", t("Own", "নিজের")), if (own) 3 else presets.indexOf(voltText)) { i -> if (i < 3) voltText = presets[i] else if (!own) voltText = "" }
+            if (own) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Your voltage", "আপনার ভোল্টেজ"), modifier = Modifier.weight(1f), style = label(13, ink))
+                ElecField(voltText, { voltText = it.take(5) }, Modifier.width(78.dp), hint = "V")
+            }
+        }
+        // 2. Demand rule
+        Step(2, t("Demand rule", "চাহিদার নিয়ম"), t("how much of the load runs at once", "একসাথে কতটা লোড চলে")) {
+            listOf(
+                Triple(0, "USA (NEC)", t("first 10 kVA at 100 %, the rest at 40 %; AC and heaters 100 %", "প্রথম 10 kVA ১০০%, বাকিটা ৪০%; এসি ও হিটার ১০০%")),
+                Triple(1, "UK (BS 7671)", t("the biggest load 100 %, every other 40 %", "সবচেয়ে বড় লোড ১০০%, বাকি প্রতিটি ৪০%")),
+                Triple(2, t("Australia", "অস্ট্রেলিয়া"), t("by the type of each load, AS/NZS 3000 Table C1", "প্রতিটি লোডের ধরন অনুযায়ী, AS/NZS 3000 Table C1")),
+                Triple(3, t("Own %", "নিজের %"), t("your own percentage, not a code value", "আপনার নিজের শতাংশ, কোডের মান নয়")),
+            ).forEach { (m, name, about) ->
+                val on = method == m
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) WhiteLook.EqSoft else tile)
+                        .then(if (on) Modifier.border(1.5.dp, WhiteLook.BlueDeep, RoundedCornerShape(12.dp)) else Modifier)
+                        .clickable { method = m }.padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        Modifier.size(18.dp).clip(RoundedCornerShape(9.dp)).background(if (on) WhiteLook.BlueDeep else Color.Transparent)
+                            .border(2.dp, if (on) WhiteLook.BlueDeep else Color(0xFFC7CBD1), RoundedCornerShape(9.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) { if (on) Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White)) }
+                    Column(Modifier.weight(1f)) {
+                        BasicText(name, style = label(13, if (on) WhiteLook.BlueDeep else ink, FontWeight.SemiBold))
+                        BasicText(about, style = label(10, grey))
+                    }
+                }
+            }
+            if (method == 3) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Demand %", "চাহিদা %"), modifier = Modifier.weight(1f), style = label(13, ink))
+                ElecField(ownText, { ownText = it.take(4) }, Modifier.width(78.dp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF3E0)).padding(horizontal = 11.dp, vertical = 8.dp)) {
+                    BasicText(t("Demand used", "ধরা চাহিদা"), style = label(10, Color(0xFFC77700)))
+                    BasicText(if (connected > 0.0) elecFmt(used / connected * 100.0, 0) + " %" else "–", style = label(16, ink, FontWeight.Bold))
+                    BasicText(t("of ", "") + elecFmt(connected, 0) + t(" W connected", " W সংযুক্তের"), maxLines = 1, style = label(10, grey))
+                }
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(tile).padding(horizontal = 11.dp, vertical = 8.dp)) {
+                    BasicText(t("Max demand", "সর্বোচ্চ চাহিদা"), style = label(10, grey))
+                    BasicText(elecFmt(used / 1000.0) + " kW", style = label(16, ink, FontWeight.Bold))
+                    BasicText((if (volt > 0.0) elecFmt(amp, 1) + " A" else "–") + (if (mainSize != null) t(" · breaker ", " · ব্রেকার ") + elecFmt(mainSize, 0) + " A" else ""), maxLines = 1, style = label(10, grey))
+                }
+            }
+            BasicText(
+                "ⓘ " + t("Short summaries from the web, not the text of the codes. Check your local code (in Bangladesh: BNBC) and ask a licensed electrician.", "ওয়েব থেকে নেওয়া সংক্ষিপ্ত সারাংশ, কোডের মূল লেখা নয়। স্থানীয় কোড (বাংলাদেশে BNBC) দেখুন ও লাইসেন্সধারী ইলেকট্রিশিয়ানকে জিজ্ঞাসা করুন।"),
+                style = label(11, grey),
+            )
+        }
+        // 3. Electricity bill
+        Step(3, t("Electricity bill", "বিদ্যুৎ বিল"), elecFmt(units, 0) + t(" kWh a month", " kWh মাসে")) {
+            Seg(listOf(t("One price", "একই দাম"), t("By slabs", "স্ল্যাব অনুযায়ী")), if (slabOn) 1 else 0) { slabOn = it == 1; saveSlabs() }
+            if (!slabOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Price of one unit (kWh)", "এক ইউনিটের (kWh) দাম"), modifier = Modifier.weight(1f), style = label(13, ink))
+                ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = t("optional", "ঐচ্ছিক"))
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WhiteLook.EqSoft).clickable {
+                        slabs.clear(); slabs.addAll(ElecHomeStore.bdSlabs()); lifeTo = "50"; lifeRate = "4.63"; saveSlabs()
+                    }.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SvgIcon(listOf("M20 6L9 17l-5-5"), 16.dp, WhiteLook.BlueDeep, 2.2f)
+                    BasicText(t("Bangladesh home rates · BERC 2026", "বাংলাদেশ আবাসিক রেট · BERC ২০২৬"), modifier = Modifier.weight(1f), style = label(12, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                    BasicText(t("reset", "আবার বসান"), style = label(11, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+                    BasicText(t("UNITS", "ইউনিট"), modifier = Modifier.width(96.dp), style = label(10, grey, FontWeight.SemiBold))
+                    BasicText(t("৳ / UNIT", "৳ / ইউনিট"), modifier = Modifier.width(70.dp), style = label(10, grey, FontWeight.SemiBold))
+                    BasicText(t("USED", "খরচ"), modifier = Modifier.weight(1f), style = label(10, grey, FontWeight.SemiBold))
+                    BasicText("৳", modifier = Modifier.width(52.dp), style = label(10, grey, FontWeight.SemiBold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
+                }
+                slabs.forEachIndexed { i, row ->
+                    val last = i == slabs.size - 1
+                    val from = if (i == 0) 0.0 else slabTos.getOrElse(i - 1) { 0.0 }
+                    val usedHere = slabUnits.getOrElse(i) { 0.0 }
+                    val size = if (last) Math.max(usedHere, 1.0) else Math.max(slabTos.getOrElse(i) { 0.0 } - from, 1.0)
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFF0F1F3)))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.width(96.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (last) BasicText(t("above ", "উপরে ") + elecFmt(slabTos.maxOrNull() ?: 0.0, 0), style = label(12, ink, FontWeight.SemiBold))
+                            else {
+                                BasicText(elecFmt(from, 0) + "–", style = label(12, ink, FontWeight.SemiBold))
+                                ElecField(row.to, { slabs[i] = row.copy(to = it.take(6)); saveSlabs() }, Modifier.width(52.dp), hint = t("to", "পর্যন্ত"))
+                            }
+                        }
+                        ElecField(row.rate, { slabs[i] = row.copy(rate = it.take(7)); saveSlabs() }, Modifier.width(62.dp), hint = t("price", "দাম"))
+                        Spacer(Modifier.width(8.dp))
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFEEF0F3))) {
+                                val f = (usedHere / size).toFloat().coerceIn(0f, 1f)
+                                if (f > 0f) Box(Modifier.fillMaxWidth(f).height(6.dp).background(WhiteLook.BlueDeep))
+                            }
+                            BasicText(elecFmt(usedHere, 0), style = label(10, grey))
+                        }
+                        val amount = usedHere * slabRates.getOrElse(i) { 0.0 }
+                        BasicText(
+                            if (!lifeApplies && amount > 0.0) elecFmt(amount, 0) else "—",
+                            modifier = Modifier.width(52.dp),
+                            style = label(12, if (amount > 0.0) ink else grey, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.End),
+                        )
+                        if (!last && slabs.size > 2) Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).clickable { slabs.removeAt(i); saveSlabs() }, contentAlignment = Alignment.Center) {
+                            SvgIcon(listOf("M6 6l12 12", "M18 6L6 18"), 11.dp, grey, 2.2f)
+                        } else Spacer(Modifier.width(22.dp))
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tile).padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    BasicText(t("Lifeline: up to", "লাইফলাইন: পর্যন্ত"), style = label(11, ink))
+                    ElecField(lifeTo, { lifeTo = it.take(6); saveSlabs() }, Modifier.width(52.dp), hint = t("units", "ইউনিট"))
+                    BasicText(t("units at", "ইউনিট, দাম"), style = label(11, ink))
+                    ElecField(lifeRate, { lifeRate = it.take(7); saveSlabs() }, Modifier.width(58.dp), hint = t("price", "দাম"))
+                    Spacer(Modifier.weight(1f))
+                    BasicText(if (lifeApplies) t("used", "চালু") else t("not used", "লাগেনি"), style = label(10, if (lifeApplies) Color(0xFF1E8E3E) else grey, FontWeight.SemiBold))
+                }
+                BasicText(
+                    t("+ Add a slab", "+ স্ল্যাব যোগ"),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, Color(0xFFC7CBD1), RoundedCornerShape(12.dp)).clickable {
+                        val before = slabs.dropLast(1).map { elecNum(it.to) }.maxOrNull() ?: 0.0
+                        slabs.add(slabs.size - 1, SlabRow(elecFmt(before + 100.0, 0), ""))
+                        saveSlabs()
+                    }.padding(vertical = 9.dp),
+                    style = label(13, WhiteLook.BlueDeep, FontWeight.SemiBold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                )
+            }
+        }
+        // 4. Other charges
+        Step(4, t("Other charges", "অন্য চার্জ"), t("optional, blank = 0", "ঐচ্ছিক, ফাঁকা = ০")) {
+            listOf(
+                Triple(t("Demand charge per kW", "ডিমান্ড চার্জ প্রতি কিলোওয়াট"), demandText, 0),
+                Triple(t("Fixed charge a month", "ফিক্সড চার্জ মাসে"), fixedText, 1),
+                Triple(t("VAT %", "ভ্যাট %"), vatText, 2),
+            ).forEach { (name, value, k) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(name, modifier = Modifier.weight(1f), style = label(13, ink))
+                    ElecField(value, {
+                        val v = it.take(7)
+                        when (k) { 0 -> demandText = v; 1 -> fixedText = v; else -> vatText = v }
+                        saveExtras()
+                    }, Modifier.width(84.dp), hint = "0")
+                }
+            }
+        }
+        // 5. The bill like a receipt
+        Step(5, t("Your bill", "আপনার বিল"), t("a month, 30 days", "মাসে, ৩০ দিন")) {
+            listOf(
+                (if (slabOn) t("Energy (by slabs)", "ইউনিট চার্জ (স্ল্যাব)") else t("Energy", "ইউনিট চার্জ")) to (energyBill ?: 0.0),
+                (t("Demand ", "ডিমান্ড ") + elecFmt(used / 1000.0) + " kW × " + elecFmt(elecNum(demandText))) to demandCharge,
+                t("Fixed charge", "ফিক্সড চার্জ") to fixedCharge,
+                (t("VAT ", "ভ্যাট ") + elecFmt(vatPct) + " %") to beforeVat * vatPct / 100.0,
+            ).forEach { (name, v) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(name, modifier = Modifier.weight(1f), style = label(12, grey))
+                    BasicText("৳ " + elecFmt(v, 0), style = label(13, ink, FontWeight.SemiBold))
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEEF0F3)))
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                BasicText(t("Total", "মোট"), modifier = Modifier.weight(1f), style = label(14, ink, FontWeight.Bold))
+                BasicText(if (billText == "–") "–" else "৳ " + billText, style = label(26, ink, FontWeight.Bold))
+            }
+            BasicText(t("Check the rates and the rule on your own bill.", "রেট ও নিয়ম নিজের বিলের সাথে মিলিয়ে নিন।"), style = label(11, grey))
+        }
+        // 6. Safety check
+        Step(6, t("Safety check", "নিরাপত্তা যাচাই"), "") {
+            val allAmp = if (volt > 0.0) connected / volt else 0.0
+            val over = mainSize != null && allAmp > mainSize
+            if (allAmp > 0.0) Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (over) Color(0xFFFDECEA) else Color(0xFFFFF3E0)).padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BasicText("!", style = label(15, if (over) Color(0xFFD93025) else Color(0xFFC77700), FontWeight.Bold))
+                BasicText(
+                    t("If everything runs together: ", "সব একসাথে চললে: ") + elecFmt(connected, 0) + " W = " + elecFmt(allAmp, 1) + " A. " +
+                        if (over) t("That is above the main breaker, so it can trip after some time.", "এটা মেইন ব্রেকারের উপরে, তাই কিছুক্ষণ পরে ট্রিপ করতে পারে।")
+                        else if (mainSize != null) t("Below the ", "") + elecFmt(mainSize, 0) + t(" A main breaker, so it holds.", " A মেইন ব্রেকারের নিচে, তাই টিকে যাবে।") else "",
+                    modifier = Modifier.weight(1f), style = label(12, ink),
+                )
+            }
+            listOf(
+                t("Main current = max demand ÷ supply", "মেইন কারেন্ট = সর্বোচ্চ চাহিদা ÷ সাপ্লাই"),
+                t("Main breaker = the first size at or above 125 % of it", "মেইন ব্রেকার = এর ১২৫%-এর সমান বা বড় প্রথম মাপ"),
+                t("The breaker is never bigger than the wire can carry", "ব্রেকার কখনো তারের ক্ষমতার চেয়ে বড় হবে না"),
+                t("Units = watts × hours a day × 30 ÷ 1000", "ইউনিট = ওয়াট × দিনে ঘণ্টা × ৩০ ÷ ১০০০"),
+            ).forEach { rule ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Box(Modifier.size(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFFE6F4EA)), contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M20 6L9 17l-5-5"), 11.dp, Color(0xFF1E8E3E), 3f)
+                    }
+                    BasicText(rule, style = label(11, grey))
+                }
+            }
+        }
+    }
+    if (!WhiteLook.on) ElecCard {
         if (WhiteLook.on) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText(t("House settings", "বাসার সেটিং"), modifier = Modifier.weight(1f), style = label(15, GColors.TextPrimary, FontWeight.Bold))
             Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(WhiteLook.EqSoft).clickable { showSettings = false }, contentAlignment = Alignment.Center) {

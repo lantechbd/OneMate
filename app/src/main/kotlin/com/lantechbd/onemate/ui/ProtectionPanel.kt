@@ -7,6 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -84,7 +92,10 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
     val fuse = SafeChoice.fuse(current)
     val poles = if (safe.phase3) "4P (3P+N)" else "2P (1P+N)"
     val volt = if (safe.phase3) "400 V" else "220 V"
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on) 10.dp else 8.dp),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(t("1-phase 220 V", "একক-ফেজ ২২০ V"), !safe.phase3) { safe.phase3 = false }
             Chip(t("3-phase 400 V", "তিন-ফেজ ৪০০ V"), safe.phase3) { safe.phase3 = true }
@@ -95,7 +106,9 @@ internal fun ProtectionPanel(watts: Double, amps: Double, safe: SafeState) {
         )
         val chain = if (big) t("Isolator → MCCB ", "আইসোলেটর → MCCB ") + (if (mccb.isNaN()) "" else sf(mccb) + " A") + " → RCD 30 mA → " + t("Load", "লোড")
         else t("Isolator → MCB ", "আইসোলেটর → MCB ") + (if (mcb.isNaN()) "" else sf(mcb) + " A") + " → RCBO / RCCB 30 mA → " + t("Load", "লোড")
-        BasicText(chain, style = slabel(14, GColors.Amber, FontWeight.Bold))
+        // v0.1.401 (sample E158-2): the light look shows the chain as cards from the meter to the load
+        if (WhiteLook.on) ProtectChainLight(watts, current, if (big) mccb else mcb, big, rcd, poles, safe)
+        else BasicText(chain, style = slabel(14, GColors.Amber, FontWeight.Bold))
         FoldBar(listOf("p_mcb", "p_mccb", "p_rcd", "p_rcbo", "p_fuse", "p_mccb2", "p_elcb", "p_spd", "p_relay", "p_iso"), safe)
         BasicText(t("An SPD (surge protector) sits at the main board, before these.", "মেইন বোর্ডে এগুলোর আগে SPD (সার্জ প্রটেক্টর) থাকে।"), style = slabel(11, GColors.TextSecondary))
 
@@ -195,6 +208,8 @@ internal fun UpsPanel(watts: Double, safe: SafeState, edit: LabEdit) {
         if (edit.key == "backup" && d > 0.0 && d <= 240.0) safe.backup = d
     }
     val u = Protect.ups(watts, safe.pf, safe.backup, safe.lithium)
+    // v0.1.402 (sample E159): the light look
+    if (WhiteLook.on) { UpsLight(watts, u, safe, edit); return }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(
             t("Load ", "লোড ") + sf(Math.round(watts * 10.0) / 10.0) + " W" + t(" from the page. Choose what it is and how long it must run on the battery.", " পেজ থেকে। এটা কী ধরনের লোড আর ব্যাটারিতে কতক্ষণ চলবে, বেছে নিন।"),
@@ -296,5 +311,331 @@ internal fun UpsPanel(watts: Double, safe: SafeState, edit: LabEdit) {
                 style = slabel(11, GColors.TextSecondary),
             )
         }
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.401 (sample E158-2): the protection chain in the light look: isolator, breaker, leakage breaker and surge
+// protector one under the other on a line, each with its size and what it does, then the load. Under it where the
+// circuit is (home, bath or outdoor, shop) and whether the breaker fits the wire.
+// ---------------------------------------------------------------------------------------------------------------------
+
+@Composable
+private fun ProtectChainLight(watts: Double, current: Double, breaker: Double, big: Boolean, rcd: Double, poles: String, safe: SafeState) {
+    val ink = Color(0xFF22252B)
+    val grey = Color(0xFF6B7079)
+    val shape = RoundedCornerShape(18.dp)
+    val bRating = if (breaker.isNaN()) "—" else sf(breaker) + " A"
+    val items = listOf(
+        listOf(t("Main isolator", "মেইন আইসোলেটর"), (if (breaker.isNaN()) "" else "≥ " + bRating + " · ") + poles, t("turns the whole line off", "পুরো লাইন বন্ধ করে")) to (WhiteLook.BlueDeep to listOf("M6 3h12v18H6z", "M12 7v6")),
+        listOf(if (big) "MCCB" else "MCB", bRating + (if (big) "" else " · " + t("type B or C", "টাইপ B বা C")), t("trips on overload and short circuit", "ওভারলোড ও শর্ট সার্কিটে ট্রিপ করে")) to (Color(0xFF1E8E3E) to listOf("M6 3h12v18H6z", "M9 7h6v5H9z", "M12 15v3")),
+        listOf(if (big) "RCD" else "RCBO / RCCB", "30 mA" + (if (rcd.isNaN()) "" else " · " + sf(rcd) + " A"), t("stops an electric shock", "বিদ্যুৎ শক থেকে বাঁচায়")) to (Color(0xFFD93025) to listOf("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z", "M13 8l-3 5h4l-3 5")),
+        listOf("SPD", "Type 2 · " + (if (safe.phase3) "3P+N" else "1P+N"), t("guards against lightning surges", "বজ্রপাতের সার্জ থেকে রক্ষা করে")) to (Color(0xFF7B3FB5) to listOf("M13 2L5 14h7l-1 8 8-12h-7z")),
+    )
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp)) {
+        BasicText(t("FROM THE METER TO THE LOAD", "মিটার থেকে লোড পর্যন্ত"), modifier = Modifier.padding(bottom = 10.dp), style = slabel(10, grey, FontWeight.SemiBold))
+        items.forEachIndexed { i, (text, look) ->
+            val (c, icon) = look
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        SvgIcon(icon, 21.dp, c, 1.8f)
+                    }
+                    // The line that joins the devices
+                    if (i < items.size - 1) Box(Modifier.width(2.dp).weight(1f).background(Color(0xFFE4E6EA)))
+                }
+                Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(text[0], modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.SemiBold))
+                        BasicText(text[1], maxLines = 1, style = slabel(13, c, FontWeight.Bold))
+                    }
+                    BasicText(text[2], style = slabel(11, grey))
+                }
+            }
+        }
+        BasicText(
+            t("Load · ", "লোড · ") + sf(Math.round(watts).toDouble()) + " W · " + sf(Math.round(current * 10.0) / 10.0) + " A",
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 12.dp, vertical = 9.dp),
+            style = slabel(13, ink, FontWeight.SemiBold),
+        )
+    }
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(t("Where", "কোথায়"), modifier = Modifier.weight(1f), style = slabel(14, ink, FontWeight.Medium))
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                listOf(t("Home", "বাসা"), t("Bath / outdoor", "বাথ / বাইরে"), t("Shop", "দোকান")).forEachIndexed { n, name ->
+                    val on = safe.place == n
+                    BasicText(
+                        name, maxLines = 1,
+                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { safe.place = n }.padding(horizontal = 9.dp, vertical = 5.dp),
+                        style = slabel(12, if (on) WhiteLook.BlueDeep else grey, FontWeight.SemiBold),
+                    )
+                }
+            }
+        }
+        BasicText(
+            when (safe.place) {
+                1 -> t("Bathroom and outdoor sockets: a 30 mA RCD is a must, and the fittings should be splash proof (IP44 or better).", "বাথরুম ও বাইরের সকেট: 30 mA RCD অবশ্যই লাগবে, আর ফিটিং পানি-ছিটা প্রতিরোধী (IP44 বা ভালো) হওয়া উচিত।")
+                2 -> t("Shop or workshop: 30 mA on the socket circuits, a 100 or 300 mA RCD at the main board for fire, and curve C for motors.", "দোকান বা ওয়ার্কশপ: সকেট সার্কিটে 30 mA, আগুনের জন্য মেইন বোর্ডে 100 বা 300 mA RCD, আর মোটরে কার্ভ C।")
+                else -> t("Home: 30 mA on every socket circuit; curve B for lights and heaters, C for fans and pumps.", "বাসা: প্রতিটি সকেট সার্কিটে 30 mA; বাতি ও হিটারে কার্ভ B, ফ্যান ও পাম্পে C।")
+            },
+            style = slabel(12, grey),
+        )
+        if (!breaker.isNaN()) {
+            val wire = SafeChoice.wire(breaker, false, safe.conduit, 0.0)
+            if (wire != null && !wire.tooBig) Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WhiteLook.EqSoft).padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SvgIcon(listOf("M20 6L9 17l-5-5"), 16.dp, WhiteLook.BlueDeep, 2.2f)
+                BasicText(
+                    (if (big) "MCCB " else "MCB ") + bRating + t(" needs at least ", " এর জন্য কমপক্ষে ") + sf(wire.minArea) + t(" mm² copper wire", " mm² তামার তার"),
+                    style = slabel(12, WhiteLook.BlueDeep, FontWeight.SemiBold),
+                )
+            }
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.402 (sample E159): UPS / IPS and battery in the light look. The backup kit on top (IPS, battery, charger,
+// cable and fuse), the setup (load type, backup time, battery kind), the backup of other battery sizes, then the
+// size, battery (with the bank drawn and the charge used), charger, cable and fuse, and UPS or IPS.
+// ---------------------------------------------------------------------------------------------------------------------
+
+private val UpInk = Color(0xFF22252B)
+private val UpGrey = Color(0xFF6B7079)
+private val UpTile = Color(0xFFF3F5F8)
+private val UpCard = Color(0xFFFFFFFE)
+private val UpGreen = Color(0xFF1E8E3E)
+private val UpAmber = Color(0xFFC77700)
+private val UpPurple = Color(0xFF7B3FB5)
+private val UpOrange = Color(0xFFE8641B)
+private val UP_ICON_UPS = listOf("M4 3h16v18H4z", "M13 7l-3 5h4l-3 5")
+private val UP_ICON_BAT = listOf("M3 7h16v11H3z", "M19 11h2v3h-2", "M7 12.5h4", "M9 10.5v4")
+private val UP_ICON_CHG = listOf("M12 2v6", "M8 8h8v4a4 4 0 0 1-8 0z", "M12 16v6")
+private val UP_ICON_CAB = listOf("M4 18c4 0 4-12 8-12s4 12 8 12")
+
+@Composable
+private fun UpBox(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(UpCard).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+}
+
+@Composable
+private fun UpHead(icon: List<String>, c: Color, title: String, sub: String, right: String = "") {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { SvgIcon(icon, 20.dp, c, 1.8f) }
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = slabel(15, UpInk, FontWeight.Bold))
+            if (sub.isNotEmpty()) BasicText(sub, style = slabel(11, UpGrey))
+        }
+        if (right.isNotEmpty()) BasicText(right, style = slabel(17, UpInk, FontWeight.Bold))
+    }
+}
+
+/** A row of choices: a grey track, the chosen one white with blue text, all of the same width. */
+@Composable
+private fun UpSeg(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(UpTile).padding(3.dp)) {
+        options.forEachIndexed { i, o ->
+            val on = i == selected
+            Box(
+                Modifier.weight(1f).then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                    .background(if (on) UpCard else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) { BasicText(o, maxLines = 1, style = slabel(12, if (on) WhiteLook.BlueDeep else UpGrey, FontWeight.SemiBold)) }
+        }
+    }
+}
+
+@Composable
+private fun UpGoodNot(good: String, goodSub: String, not: String, notSub: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Cell(t("GOOD", "ভালো"), good, goodSub, true, Modifier.weight(1f))
+        Cell(t("NOT BELOW", "এর নিচে নয়"), not, notSub, false, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun UpsLight(watts: Double, u: Protect.Ups?, safe: SafeState, edit: LabEdit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val cable = if (u != null) SafeChoice.wire(u.batteryAmps, false, false, 0.0) else null
+        val fuse = if (u != null) SafeChoice.fuse(u.batteryAmps) else Double.NaN
+        val count = if (u != null) Math.max(1, u.systemVolts / 12) else 1
+        // ---- The backup kit
+        if (u != null && !u.tooBig) UpBox {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("YOUR BACKUP KIT", "আপনার ব্যাকআপ কিট"), modifier = Modifier.weight(1f), style = slabel(10, UpGrey, FontWeight.SemiBold))
+                BasicText("● " + sf(Math.round(u.runHours * 10.0) / 10.0) + t(" h backup", " ঘণ্টা ব্যাকআপ"), style = slabel(12, UpGreen, FontWeight.SemiBold))
+            }
+            val kit = listOf(
+                Triple(UP_ICON_UPS, WhiteLook.BlueDeep, listOf("IPS · " + u.systemVolts + " V", sf(u.goodVa) + " VA")),
+                Triple(UP_ICON_BAT, UpGreen, listOf(t("Battery", "ব্যাটারি"), (if (count > 1) count.toString() + " × " else "") + sf(u.batteryGoodAh) + " Ah")),
+                Triple(UP_ICON_CHG, UpPurple, listOf(t("Charger", "চার্জার"), sf(Math.round(u.chargerAmps * 10.0) / 10.0) + " A")),
+                Triple(UP_ICON_CAB, UpOrange, listOf(t("Cable · fuse", "তার · ফিউজ"), (if (cable != null && !cable.tooBig) sf(cable.goodArea) + " mm²" else "—") + (if (!fuse.isNaN()) " · " + sf(fuse) + " A" else ""))),
+            )
+            kit.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (icon, c, text) ->
+                        Row(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(UpTile).padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(c.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { SvgIcon(icon, 16.dp, c, 1.9f) }
+                            Column {
+                                BasicText(text[0], maxLines = 1, style = slabel(10, UpGrey))
+                                BasicText(text[1], maxLines = 1, style = slabel(13, UpInk, FontWeight.Bold))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // ---- The setup
+        UpBox {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("What is the load?", "লোড কী ধরনের?"), modifier = Modifier.weight(1f), style = slabel(13, UpInk, FontWeight.Medium))
+                BasicText(t("power factor ", "পাওয়ার ফ্যাক্টর ") + sf(safe.pf), style = slabel(11, UpGrey))
+            }
+            val pfs = listOf(1.0, 0.8, 0.6)
+            UpSeg(listOf(t("Resistive", "রেজিস্টিভ"), t("Electronic", "ইলেকট্রনিক"), t("Motor", "মোটর")), pfs.indexOf(safe.pf).coerceAtLeast(0)) { safe.pf = pfs[it] }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Backup time", "ব্যাকআপ সময়"), modifier = Modifier.weight(1f), style = slabel(13, UpInk, FontWeight.Medium))
+                listOf(false, true).forEachIndexed { i, up ->
+                    if (i == 1) NumBox(safe.backup, t("h", "ঘণ্টা"), "backup", edit, 52.dp)
+                    Box(
+                        Modifier.padding(horizontal = 4.dp).size(34.dp).clip(RoundedCornerShape(17.dp)).background(WhiteLook.EqSoft).clickable {
+                            safe.backup = if (up) Math.min(240.0, safe.backup + 0.5) else Math.max(0.5, safe.backup - 0.5)
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { SvgIcon(if (up) listOf("M12 5v14", "M5 12h14") else listOf("M5 12h14"), 16.dp, WhiteLook.BlueDeep, 2.2f) }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0.5, 1.0, 2.0, 4.0, 8.0).forEach { h -> Chip(if (h < 1.0) t("30 min", "৩০ মিনিট") else sf(h) + " h", safe.backup == h) { safe.backup = h } }
+            }
+            BasicText(t("Battery", "ব্যাটারি"), style = slabel(13, UpInk, FontWeight.Medium))
+            UpSeg(listOf(t("Lead-acid tubular", "লেড-অ্যাসিড টিউবুলার"), t("Lithium LiFePO4", "লিথিয়াম LiFePO4")), if (safe.lithium) 1 else 0) { safe.lithium = it == 1 }
+        }
+        if (u == null) {
+            BasicText(t("Type a voltage and a current to see the sizes.", "সাইজ দেখতে ভোল্টেজ ও কারেন্ট লিখুন।"), style = slabel(12, UpGrey))
+            return@Column
+        }
+        if (u.tooBig) {
+            BasicText(t("This load is above the size lists. Use several units or ask an engineer.", "এই লোড সাইজের তালিকার উপরে। কয়েকটা ইউনিট নিন বা ইঞ্জিনিয়ারের পরামর্শ নিন।"), style = slabel(12, RedText))
+            return@Column
+        }
+        val dod = if (safe.lithium) 0.8 else 0.5
+        // ---- Backup of other battery sizes at the same system voltage
+        UpBox {
+            BasicText(t("BACKUP BY BATTERY SIZE · ", "ব্যাটারির মাপে ব্যাকআপ · ") + u.systemVolts + " V", style = slabel(10, UpGrey, FontWeight.SemiBold))
+            val sizes = listOf(100.0, 150.0, 200.0, 250.0, 300.0).let { base -> if (u.batteryGoodAh in base) base else (base + u.batteryGoodAh).sorted() }
+            val runs = sizes.map { it * u.systemVolts * dod * 0.85 / watts }
+            val top = Math.max(runs.maxOrNull() ?: 1.0, safe.backup) * 1.15
+            sizes.forEachIndexed { i, ah ->
+                val mine = ah == u.batteryGoodAh
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BasicText(sf(ah) + " Ah", modifier = Modifier.width(58.dp), style = slabel(12, if (mine) WhiteLook.BlueDeep else UpInk, if (mine) FontWeight.Bold else FontWeight.Medium))
+                    Box(Modifier.weight(1f).height(16.dp), contentAlignment = Alignment.CenterStart) {
+                        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFFEEF0F3))) {
+                            Box(Modifier.fillMaxWidth((runs[i] / top).toFloat().coerceIn(0.02f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(if (mine) WhiteLook.BlueDeep else Color(0xFFB9CDF3)))
+                        }
+                        // The mark of the backup time asked for
+                        Box(Modifier.fillMaxWidth((safe.backup / top).toFloat().coerceIn(0.01f, 1f)), contentAlignment = Alignment.CenterEnd) {
+                            Box(Modifier.width(2.dp).height(16.dp).background(UpInk))
+                        }
+                    }
+                    BasicText(sf(Math.round(runs[i] * 10.0) / 10.0) + " h", modifier = Modifier.width(40.dp), style = slabel(12, if (mine) WhiteLook.BlueDeep else UpInk, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
+                }
+            }
+            BasicText(t("The dark line marks your ", "কালো দাগ আপনার চাওয়া ") + sf(safe.backup) + t(" h. Blue is the size worked out above.", " ঘণ্টা। নীলটা ওপরের হিসাবের মাপ।"), style = slabel(11, UpGrey))
+        }
+        // ---- UPS / IPS size
+        UpBox {
+            UpHead(UP_ICON_UPS, WhiteLook.BlueDeep, t("UPS / IPS size", "UPS / IPS সাইজ"), t("load ÷ power factor + 25 %", "লোড ÷ পাওয়ার ফ্যাক্টর + ২৫%"))
+            UpGoodNot(sf(u.goodVa) + " VA", t("standard size", "প্রচলিত সাইজ"), sf(Math.round(u.needVa * 1.25)) + " VA", sf(Math.round(watts).toDouble()) + " W ÷ " + sf(safe.pf) + " × 1.25")
+            BasicText(
+                t("System voltage ", "সিস্টেম ভোল্টেজ ") + u.systemVolts + " V · " + t("up to 1000 VA 12 V, up to 2000 VA 24 V, above 48 V", "১০০০ VA পর্যন্ত 12 V, ২০০০ VA পর্যন্ত 24 V, তার উপরে 48 V"),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WhiteLook.EqSoft).padding(horizontal = 12.dp, vertical = 9.dp),
+                style = slabel(12, WhiteLook.BlueDeep, FontWeight.SemiBold),
+            )
+            BasicText(t("A motor or fridge pulls about 3 times its rating for a moment when it starts; check the surge rating of the unit.", "মোটর বা ফ্রিজ চালু হওয়ার মুহূর্তে প্রায় ৩ গুণ টানে; ইউনিটের সার্জ রেটিং দেখে নিন।"), style = slabel(11, UpGrey))
+        }
+        // ---- Battery
+        UpBox {
+            UpHead(UP_ICON_BAT, UpGreen, t("Battery", "ব্যাটারি"), t("for ", "") + sf(safe.backup) + t(" h, ", " ঘণ্টার জন্য, ") + (if (safe.lithium) t("lithium down to 80 %", "লিথিয়াম ৮০% পর্যন্ত") else t("lead-acid down to 50 %", "লেড-অ্যাসিড ৫০% পর্যন্ত")))
+            // The bank: 12 V blocks in series
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                repeat(Math.min(count, 4)) { i ->
+                    if (i > 0) BasicText(" + ", style = slabel(12, UpGrey, FontWeight.SemiBold))
+                    Box(Modifier.padding(top = 6.dp)) {
+                        Box(Modifier.size(width = 84.dp, height = 42.dp).clip(RoundedCornerShape(9.dp)).background(UpTile), contentAlignment = Alignment.Center) {
+                            BasicText("12 V " + sf(u.batteryGoodAh) + " Ah", maxLines = 1, style = slabel(11, UpInk, FontWeight.Bold))
+                        }
+                        Box(Modifier.offset(x = 12.dp, y = (-5).dp).size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFD93025)))
+                        Box(Modifier.offset(x = 60.dp, y = (-5).dp).size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF3A3F47)))
+                    }
+                }
+            }
+            if (count > 1) BasicText(count.toString() + t(" in series = ", "টি সিরিজে = ") + u.systemVolts + " V", modifier = Modifier.fillMaxWidth(), style = slabel(11, UpGrey).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+            UpGoodNot(sf(u.batteryGoodAh) + " Ah", (if (count > 1) count.toString() + " × 12 V" else "12 V") + if (safe.lithium) " LiFePO4" else t(" tubular", " টিউবুলার"), sf(Math.ceil(u.batteryMinAh)) + " Ah", t("energy ", "শক্তি ") + sf(Math.round(u.whNeeded).toDouble()) + " Wh")
+            val used = (u.whNeeded / (u.batteryGoodAh * u.systemVolts)).coerceIn(0.0, 1.0)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("CHARGE USED AT ", "ব্যবহৃত চার্জ ") + sf(safe.backup) + " h", modifier = Modifier.weight(1f), style = slabel(10, UpGrey, FontWeight.SemiBold))
+                BasicText(Math.round(used * 100.0).toString() + " %", style = slabel(13, if (used <= dod) UpGreen else Color(0xFFD93025), FontWeight.Bold))
+            }
+            Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFEEF0F3))) {
+                    Box(Modifier.fillMaxWidth(used.toFloat().coerceIn(0.02f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(if (used <= dod) UpGreen else Color(0xFFD93025)))
+                }
+                Box(Modifier.fillMaxWidth(dod.toFloat()), contentAlignment = Alignment.CenterEnd) { Box(Modifier.width(2.dp).height(14.dp).background(UpAmber)) }
+            }
+            BasicText(sf(Math.round(dod * 100.0).toDouble()) + t(" % limit · a ", "% সীমা · ") + sf(u.batteryGoodAh) + t(" Ah bank runs this load about ", " Ah ব্যাটারি এই লোড চালায় প্রায় ") + sf(Math.round(u.runHours * 10.0) / 10.0) + t(" h when new.", " ঘণ্টা (নতুন অবস্থায়)।"), style = slabel(11, UpGrey))
+        }
+        // ---- Charger
+        UpBox {
+            UpHead(UP_ICON_CHG, UpPurple, t("Charger", "চার্জার"), if (safe.lithium) t("20 % of the battery Ah", "ব্যাটারি Ah-র ২০%") else t("10 % of the battery Ah", "ব্যাটারি Ah-র ১০%"), sf(Math.round(u.chargerAmps * 10.0) / 10.0) + " A")
+            BasicText(
+                if (safe.lithium) t("Only if the maker of the battery allows it.", "শুধু ব্যাটারির প্রস্তুতকারক অনুমতি দিলে।") else t("A full charge takes about 10 to 12 hours.", "পুরো চার্জ হতে প্রায় ১০ থেকে ১২ ঘণ্টা লাগে।"),
+                style = slabel(12, UpGrey),
+            )
+        }
+        // ---- Battery cable and fuse
+        UpBox {
+            UpHead(UP_ICON_CAB, UpOrange, t("Battery cable and fuse", "ব্যাটারির তার ও ফিউজ"), t("battery current about ", "ব্যাটারির কারেন্ট প্রায় ") + sf(Math.round(u.batteryAmps).toDouble()) + " A")
+            if (cable != null && !cable.tooBig && !fuse.isNaN()) UpGoodNot(
+                sf(cable.goodArea) + " mm² · " + sf(fuse) + " A", t("cable · fuse", "তার · ফিউজ"),
+                sf(cable.minArea) + " mm² · " + sf(Math.ceil(u.batteryAmps * 1.25)) + " A", t("cable · fuse", "তার · ফিউজ"),
+            )
+            BasicText(t("Keep the cable under 1 m; put the fuse next to the battery plus.", "তার ১ মিটারের কম রাখুন; ফিউজ ব্যাটারির প্লাসের কাছে বসান।"), style = slabel(12, UpGrey))
+        }
+        // ---- UPS or IPS
+        UpBox {
+            BasicText(t("UPS OR IPS?", "UPS না IPS?"), style = slabel(10, UpGrey, FontWeight.SemiBold))
+            // Electronics (power factor 0.8) with a short backup suit a UPS; the rest an IPS
+            val ups = safe.pf == 0.8 && safe.backup <= 1.0
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple("UPS", t("no break · for computers and routers · short backup", "বিরতি নেই · কম্পিউটার ও রাউটারে · অল্প ব্যাকআপ"), ups),
+                    Triple("IPS", t("fans, lights, TV · big outside battery · hours of backup", "ফ্যান, বাতি, টিভি · বড় বাইরের ব্যাটারি · ঘণ্টার পর ঘণ্টা"), !ups),
+                ).forEach { (name, about, pick) ->
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (pick) WhiteLook.EqSoft else UpTile)
+                            .then(if (pick) Modifier.border(1.5.dp, WhiteLook.BlueDeep, RoundedCornerShape(12.dp)) else Modifier).padding(10.dp),
+                    ) {
+                        BasicText(name + if (pick) " ✓" else "", style = slabel(13, if (pick) WhiteLook.BlueDeep else UpInk, FontWeight.Bold))
+                        BasicText(about, style = slabel(11, UpGrey))
+                    }
+                }
+            }
+        }
+        BasicText(
+            t("Careful general figures. Battery age, heat and the real efficiency of the unit change the result. Have a technician check big systems.", "সাবধানি সাধারণ হিসাব। ব্যাটারির বয়স, তাপ ও ইউনিটের আসল দক্ষতায় ফল বদলায়। বড় সিস্টেম টেকনিশিয়ানকে দিয়ে দেখিয়ে নিন।"),
+            style = slabel(11, UpGrey),
+        )
     }
 }

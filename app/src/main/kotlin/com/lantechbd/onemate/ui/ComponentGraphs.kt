@@ -32,6 +32,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import com.lantechbd.onemate.engine.ToolFmt
 
 private fun gnum(d: Double): String = ToolFmt.text(ToolFmt.fromDouble(d, 4))
@@ -79,7 +81,7 @@ private fun formulaOf(id: String, v: List<Double>): String = when (id) {
  */
 @Composable
 internal fun SchematicPanel(id: String, labels: List<String>, v: List<Double>) {
-    // v0.1.407 (owner picture source_load.png): the Ohm diagram in the light look
+    // v0.1.401 (sample E155-A): the Ohm diagram in the light look
     if (WhiteLook.on && id == "resistor") { OhmSchematicLight(v); return }
     val amber = GColors.Amber
     val wire = GColors.TextSecondary
@@ -337,18 +339,43 @@ internal fun GraphPanel(id: String, v: List<Double>, gauge: CompGauge?) {
 private fun OhmGraph(volts: Double, amps: Double) {
     var power by remember { mutableStateOf(false) }
     val valid = okNum(volts) && okNum(amps) && volts > 0.0 && amps > 0.0
+    // v0.1.409 (owner picture E156-1): the light look draws voltage across and current up, like the picture
+    if (WhiteLook.on && valid) { OhmGraphLight(volts, amps); return }
     val ink = Color(0xFF1B1F24)
     val soft = Color(0xFF5B6470)
-    val blue = Color(0xFF1F6FD1)
-    val orange = Color(0xFFE08A00)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // v0.1.401 (sample E156-1): the light look: blue line with a soft fill, a ringed dot, a dark label and a point to drag
+    val light = WhiteLook.on
+    val blue = if (light) WhiteLook.BlueDeep else Color(0xFF1F6FD1)
+    val orange = if (light) WhiteLook.BlueDeep else Color(0xFFE08A00)
+    var probe by remember { mutableStateOf(-1f) }
+    val cardShape = RoundedCornerShape(if (light) 18.dp else 14.dp)
+    Column(
+        Modifier.fillMaxWidth().then(if (light) Modifier.whiteSoft(cardShape) else Modifier).clip(cardShape).background(Color.White).padding(if (light) 14.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (!valid) {
             BasicText(t("Type a voltage and a current to see the graph.", "গ্রাফ দেখতে ভোল্টেজ ও কারেন্ট লিখুন।"), style = TextStyle(color = soft, fontSize = 13.sp, fontFamily = InterFamily))
             return@Column
         }
         val ohms = volts / amps
         val watts = volts * amps
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (light) Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            BasicText(
+                if (power) t("P-I CURVE OF THE LOAD", "লোডের P-I বক্ররেখা") else t("V-I LINE OF THE LOAD", "লোডের V-I রেখা"),
+                modifier = Modifier.weight(1f), style = TextStyle(color = soft, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily),
+            )
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                listOf(false to "V–I", true to "P–I").forEach { (isPower, name) ->
+                    val on = power == isPower
+                    BasicText(
+                        name,
+                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(9.dp)) else Modifier).clip(RoundedCornerShape(9.dp))
+                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { power = isPower; probe = -1f }.padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = TextStyle(color = if (on) WhiteLook.BlueDeep else soft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    )
+                }
+            }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(false to "V – I", true to "P – I").forEach { (isPower, name) ->
                 val on = power == isPower
                 BasicText(
@@ -359,7 +386,20 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 )
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(210.dp)) {
+        Canvas(
+            Modifier.fillMaxWidth().height(210.dp).then(
+                if (light) Modifier.pointerInput(power) {
+                    // A finger on the graph moves a point along the line (from the left axis to the right end)
+                    detectDragGestures(
+                        onDragStart = { o -> probe = ((o.x - 46.dp.toPx()) / (size.width - 60.dp.toPx())).coerceIn(0f, 1f) },
+                        onDragEnd = { },
+                    ) { change, _ ->
+                        probe = ((change.position.x - 46.dp.toPx()) / (size.width - 60.dp.toPx())).coerceIn(0f, 1f)
+                        change.consume()
+                    }
+                } else Modifier,
+            ),
+        ) {
             val l = 46.dp.toPx()
             val r = size.width - 14.dp.toPx()
             val top = 14.dp.toPx()
@@ -398,16 +438,54 @@ private fun OhmGraph(volts: Double, amps: Double) {
                 val y = if (power) ohms * i * i else ohms * i
                 if (n == 0) path.moveTo(px(i), py(y)) else path.lineTo(px(i), py(y))
             }
-            drawPath(path, blue, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
-            // Your numbers: a dot with dashed lines to both axes
+            if (light) {
+                // A soft fill under the line
+                val fill = Path()
+                fill.addPath(path)
+                fill.lineTo(px(amps * 1.5), bot)
+                fill.lineTo(l, bot)
+                fill.close()
+                drawPath(fill, blue.copy(alpha = 0.08f))
+            }
+            drawPath(path, blue, style = Stroke((if (light) 2.6 else 2.2).dp.toPx(), cap = StrokeCap.Round))
+            // Your numbers (or the point the finger moved to): a dot with dashed lines to both axes
             val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-            val dx = px(amps)
-            val dy = py(yPoint)
+            val pi = if (light && probe >= 0f) amps * 1.5 * probe else amps
+            val pyv = if (power) ohms * pi * pi else ohms * pi
+            val dx = px(pi)
+            val dy = py(pyv)
             drawLine(orange, Offset(dx, bot), Offset(dx, dy), 1.3.dp.toPx(), pathEffect = dash)
             drawLine(orange, Offset(l, dy), Offset(dx, dy), 1.3.dp.toPx(), pathEffect = dash)
-            drawCircle(orange, 5.dp.toPx(), Offset(dx, dy))
+            if (light) {
+                drawCircle(blue.copy(alpha = 0.18f), 9.dp.toPx(), Offset(dx, dy))
+                drawCircle(Color.White, 5.dp.toPx(), Offset(dx, dy))
+                drawCircle(blue, 5.dp.toPx(), Offset(dx, dy), style = Stroke(2.6.dp.toPx()))
+                // The dark label over the point: volts and amps, and the watts at this point
+                val vAt = ohms * pi
+                val head = gnum(vAt) + " V · " + gnum(pi) + " A"
+                val sub = gnum(vAt * pi) + t(" W at this point", " W এই বিন্দুতে")
+                val hp = android.graphics.Paint().apply { isAntiAlias = true; color = android.graphics.Color.WHITE; textSize = 11.5.sp.toPx(); isFakeBoldText = true; textAlign = android.graphics.Paint.Align.CENTER }
+                val sp2 = android.graphics.Paint().apply { isAntiAlias = true; color = android.graphics.Color.rgb(199, 203, 209); textSize = 10.sp.toPx(); textAlign = android.graphics.Paint.Align.CENTER }
+                val bw = Math.max(hp.measureText(head), sp2.measureText(sub)) + 20.dp.toPx()
+                val bh = 36.dp.toPx()
+                val bx = (dx - bw / 2f).coerceIn(l, r - bw)
+                val by = if (dy - bh - 14.dp.toPx() > top) dy - bh - 14.dp.toPx() else dy + 14.dp.toPx()
+                drawRoundRect(Color(0xFF22252B), Offset(bx, by), Size(bw, bh), CornerRadius(10.dp.toPx()))
+                nc.drawText(head, bx + bw / 2f, by + 15.dp.toPx(), hp)
+                nc.drawText(sub, bx + bw / 2f, by + 29.dp.toPx(), sp2)
+            } else drawCircle(orange, 5.dp.toPx(), Offset(dx, dy))
         }
-        BasicText(
+        if (light) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                Triple(if (power) t("P = R × I²", "P = R × I²") else t("Slope = R", "ঢাল = R"), gnum(ohms) + " Ω", false),
+                Triple(t("Drag on the graph", "গ্রাফে আঙুল টানুন"), t("see any point", "যেকোনো বিন্দু দেখুন"), true),
+            ).forEach { (name, value, blueText) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    BasicText(name, maxLines = 1, style = TextStyle(color = soft, fontSize = 10.5.sp, fontFamily = InterFamily))
+                    BasicText(value, maxLines = 1, style = TextStyle(color = if (blueText) WhiteLook.BlueDeep else ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                }
+            }
+        } else BasicText(
             "R = " + gnum(ohms) + " Ω  ·  " + gnum(volts) + " V  ·  " + gnum(amps) + " A  ·  " + gnum(watts) + " W",
             style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
         )
@@ -419,8 +497,9 @@ private fun OhmGraph(volts: Double, amps: Double) {
     }
 }
 
+
 // ---------------------------------------------------------------------------------------------------------------------
-// v0.1.407 (owner picture source_load.png): the source and load diagram of the Ohm page in the light look. Battery, switch S1 and the
+// v0.1.401 (sample E155-A): the source and load diagram of the Ohm page in the light look. Battery, switch S1 and the
 // load with the numbers in coloured pills on the wires, arrows for the current, the two formulas and four value tiles.
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -540,3 +619,124 @@ private fun OhmSchematicLight(v: List<Double>) {
 
 /** A Compose colour as an Android colour int, for the text paint of the light diagram. */
 private fun Color.toArgbInt(): Int = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v0.1.409 (owner picture E156-1): the graph of the load in the light look. Voltage across (0 to twice the page voltage),
+// current up (V–I) or power up (V–P); a blue line with a soft fill under it; a ringed dot with dashed lines to both axes
+// and a dark label; a finger on the graph moves the point; tiles Slope = 1 ÷ R and "Drag on the line".
+// ---------------------------------------------------------------------------------------------------------------------
+
+@Composable
+private fun OhmGraphLight(volts: Double, amps: Double) {
+    var power by remember { mutableStateOf(false) }
+    var probe by remember { mutableStateOf(-1f) }
+    val ohms = volts / amps
+    val blue = WhiteLook.BlueDeep
+    val ink = Color(0xFF22252B)
+    val grey = Color(0xFF6B7079)
+    val shape = RoundedCornerShape(20.dp)
+    val vMax = volts * 2.0
+    val yMax = if (power) vMax * vMax / ohms else vMax / ohms
+    Column(Modifier.fillMaxWidth().whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            BasicText(
+                if (power) t("V-P CURVE OF THE LOAD", "লোডের V-P বক্ররেখা") else t("V-I LINE OF THE LOAD", "লোডের V-I রেখা"),
+                modifier = Modifier.weight(1f), style = TextStyle(color = grey, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, fontFamily = InterFamily),
+            )
+            Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFF3F5F8)).padding(3.dp)) {
+                listOf(false to "V–I", true to "V–P").forEach { (isPower, name) ->
+                    val on = power == isPower
+                    BasicText(
+                        name,
+                        modifier = Modifier.then(if (on) Modifier.whiteSoft(RoundedCornerShape(11.dp)) else Modifier).clip(RoundedCornerShape(11.dp))
+                            .background(if (on) Color(0xFFFFFFFE) else Color.Transparent).clickable { power = isPower; probe = -1f }.padding(horizontal = 14.dp, vertical = 6.dp),
+                        style = TextStyle(color = if (on) blue else grey, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                    )
+                }
+            }
+        }
+        Canvas(
+            Modifier.fillMaxWidth().height(230.dp).pointerInput(power) {
+                // A finger on the graph moves the point along the line, from 0 V to the right end
+                detectDragGestures(
+                    onDragStart = { o -> probe = ((o.x - 50.dp.toPx()) / (size.width - 64.dp.toPx())).coerceIn(0f, 1f) },
+                ) { change, _ ->
+                    probe = ((change.position.x - 50.dp.toPx()) / (size.width - 64.dp.toPx())).coerceIn(0f, 1f)
+                    change.consume()
+                }
+            },
+        ) {
+            val nc = drawContext.canvas.nativeCanvas
+            val l = 50.dp.toPx()
+            val r = size.width - 14.dp.toPx()
+            val top = 28.dp.toPx()
+            val bot = size.height - 36.dp.toPx()
+            fun px(v: Double) = l + (r - l) * (v / vMax).toFloat()
+            fun py(y: Double) = bot - (bot - top) * (y / yMax).toFloat()
+            fun yAt(v: Double) = if (power) v * v / ohms else v / ohms
+            val tick = android.graphics.Paint().apply { isAntiAlias = true; color = android.graphics.Color.rgb(107, 112, 121); textSize = 11.sp.toPx() }
+            // Grid across and the tick numbers
+            tick.textAlign = android.graphics.Paint.Align.RIGHT
+            for (k in 0..4) {
+                val y = yMax * k / 4.0
+                drawLine(Color(0xFFEEF0F3), Offset(l, py(y)), Offset(r, py(y)), 1.dp.toPx())
+                nc.drawText(gnum(y), l - 8.dp.toPx(), py(y) + 4.dp.toPx(), tick)
+            }
+            tick.textAlign = android.graphics.Paint.Align.CENTER
+            for (k in 0..4) nc.drawText(gnum(vMax * k / 4.0), px(vMax * k / 4.0), bot + 18.dp.toPx(), tick)
+            tick.textAlign = android.graphics.Paint.Align.RIGHT
+            nc.drawText(t("Voltage (V)", "ভোল্টেজ (V)"), r, bot + 33.dp.toPx(), tick)
+            tick.textAlign = android.graphics.Paint.Align.LEFT
+            nc.drawText(if (power) t("P (W)", "P (W)") else t("I (A)", "I (A)"), 4.dp.toPx(), 14.dp.toPx(), tick)
+            // The line (or curve) with a soft fill under it
+            val path = Path()
+            for (n in 0..60) {
+                val v = vMax * n / 60.0
+                if (n == 0) path.moveTo(px(v), py(yAt(v))) else path.lineTo(px(v), py(yAt(v)))
+            }
+            val fill = Path()
+            fill.addPath(path)
+            fill.lineTo(r, bot)
+            fill.lineTo(l, bot)
+            fill.close()
+            drawPath(fill, blue.copy(alpha = 0.07f))
+            drawPath(path, blue, style = Stroke(2.8.dp.toPx(), cap = StrokeCap.Round))
+            // The point: the page's numbers, or where the finger is
+            val v = if (probe >= 0f) vMax * probe else volts
+            val y = yAt(v)
+            val dx = px(v)
+            val dy = py(y)
+            val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 7f))
+            drawLine(blue, Offset(dx, bot), Offset(dx, dy), 1.4.dp.toPx(), pathEffect = dash)
+            drawLine(blue, Offset(l, dy), Offset(dx, dy), 1.4.dp.toPx(), pathEffect = dash)
+            drawCircle(blue.copy(alpha = 0.18f), 10.dp.toPx(), Offset(dx, dy))
+            drawCircle(Color.White, 6.dp.toPx(), Offset(dx, dy))
+            drawCircle(blue, 6.dp.toPx(), Offset(dx, dy), style = Stroke(2.8.dp.toPx()))
+            // The dark label above the point
+            val i = v / ohms
+            val head = gnum(v) + " V · " + gnum(i) + " A"
+            val sub = gnum(v * i) + t(" W at this point", " W এই বিন্দুতে")
+            val hp = android.graphics.Paint().apply { isAntiAlias = true; color = android.graphics.Color.WHITE; textSize = 13.sp.toPx(); isFakeBoldText = true; textAlign = android.graphics.Paint.Align.CENTER }
+            val sp2 = android.graphics.Paint().apply { isAntiAlias = true; color = android.graphics.Color.rgb(214, 217, 222); textSize = 11.sp.toPx(); textAlign = android.graphics.Paint.Align.CENTER }
+            val bw = Math.max(hp.measureText(head), sp2.measureText(sub)) + 24.dp.toPx()
+            val bh = 42.dp.toPx()
+            val bx = (dx - bw * 0.7f).coerceIn(l, r - bw)
+            val by = if (dy - bh - 16.dp.toPx() > 0f) dy - bh - 16.dp.toPx() else dy + 16.dp.toPx()
+            drawRoundRect(ink, Offset(bx, by), Size(bw, bh), CornerRadius(12.dp.toPx()))
+            nc.drawText(head, bx + bw / 2f, by + 18.dp.toPx(), hp)
+            nc.drawText(sub, bx + bw / 2f, by + 34.dp.toPx(), sp2)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                Triple(if (power) "P = V² ÷ R" else t("Slope = 1 ÷ R", "ঢাল = 1 ÷ R"), if (power) gnum(ohms) + " Ω" else gnum(1.0 / ohms) + " A/V", false),
+                Triple(t("Drag on the line", "রেখার ওপর আঙুল টানুন"), t("see any point", "যেকোনো বিন্দু দেখুন"), true),
+            ).forEach { (name, value, blueText) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFFF3F5F8)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    BasicText(name, maxLines = 1, style = TextStyle(color = grey, fontSize = 12.sp, fontFamily = InterFamily))
+                    BasicText(value, maxLines = 1, style = TextStyle(color = if (blueText) blue else ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                }
+            }
+        }
+    }
+}

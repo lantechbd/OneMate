@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import android.content.Intent
@@ -66,21 +67,31 @@ internal fun LabEditPad(edit: LabEdit) {
 
 /** A card whose body opens with a tap on its head; [note] is the small grey line in the head. */
 @Composable
-internal fun ProFold(title: String, note: String, startOpen: Boolean = false, content: @Composable () -> Unit) {
+internal fun ProFold(title: String, note: String, startOpen: Boolean = false, headCard: Boolean = false, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(startOpen) }
     // v0.1.407 (owner pictures): in the light look a pale grey panel with a soft shadow, the title bigger, a plain grey chevron
     val light = WhiteLook.on
     val shape = RoundedCornerShape(if (light) 24.dp else 18.dp)
     Column(Modifier.fillMaxWidth().then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) Color(0xFFF5F6F9) else GColors.Surface)) {
-        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = if (light) 18.dp else 14.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        // v0.1.409 (owner pictures E158, E159): [headCard] puts the head on its own white card with a blue chevron in a soft blue circle
+        val card = light && headCard
+        val headShape = RoundedCornerShape(20.dp)
+        Row(
+            Modifier.fillMaxWidth().then(if (card) Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).whiteSoft(headShape).clip(headShape).background(Color(0xFFFFFFFE)) else Modifier)
+                .clickable { open = !open }.padding(horizontal = if (light) 18.dp else 14.dp, vertical = if (card) 16.dp else 14.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 BasicText(title, maxLines = 1, style = label(if (light) 18 else 15, GColors.TextPrimary, FontWeight.Bold))
                 if (note.isNotEmpty()) BasicText(note, maxLines = 2, style = label(if (light) 13 else 11, GColors.TextSecondary))
             }
-            if (light) SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 20.dp, Color(0xFF6B7079), 2f)
+            if (card) androidx.compose.foundation.layout.Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(WhiteLook.EqSoft), contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 18.dp, WhiteLook.BlueDeep, 2.2f) }
+            else if (light) SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 20.dp, Color(0xFF6B7079), 2f)
             else BasicText(if (open) "▾" else "▸", style = label(16, GColors.Amber, FontWeight.Bold))
         }
-        if (open) Column(Modifier.fillMaxWidth().padding(start = if (light) 14.dp else 8.dp, end = if (light) 14.dp else 8.dp, bottom = if (light) 16.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        if (open) Column(Modifier.fillMaxWidth().padding(top = if (card) 12.dp else 0.dp, start = if (light) 14.dp else 8.dp, end = if (light) 14.dp else 8.dp, bottom = if (light) 16.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
 }
 
@@ -125,11 +136,11 @@ internal fun ProSections(
     if (safeChoices) ProFold(t("Safe choices", "নিরাপদ বাছাই"), from + " · " + t("wire, fuse, MCB, supply size", "তার, ফিউজ, MCB, সাপ্লাই সাইজ")) {
         SafeChoicesPanel(volts, amps, watts, ohms, safe, edit)
     }
-    if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল")) { CostPanel(watts, safe, edit) }
-    ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD")) {
+    if (cost) ProFold(t("Running cost", "চালানোর খরচ"), from + " · " + t("units and bill", "ইউনিট ও বিল"), headCard = true) { CostPanel(watts, safe, edit) }
+    ProFold(t("Protection devices", "প্রোটেকশন ডিভাইস"), from + " · " + t("MCB, RCD, RCBO, SPD", "MCB, RCD, RCBO, SPD"), headCard = true) {
         ProtectionPanel(watts, amps, safe)
     }
-    ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার")) {
+    ProFold(t("UPS / IPS and battery", "UPS / IPS ও ব্যাটারি"), from + " · " + t("size, battery, charger", "সাইজ, ব্যাটারি, চার্জার"), headCard = true) {
         UpsPanel(watts, safe, edit)
     }
 }
