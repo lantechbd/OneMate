@@ -244,7 +244,9 @@ internal fun SciFullKeypad(
                 "123".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
                     // v0.1.369: SHIFT + this key opens the list of pages (Basic, Scientific, Convert, Electrical, Electronics, CNC)
-                    shiftFace = { icon(GridIcon, amber = true) }, shiftTap = { PageChooser.show() }, cornerFace = { cornerIcon(GridIcon) })
+                    // v0.1.423 (sample SH1): light look: the page-chooser squares in black with half the line
+                    shiftFace = { if (WhiteLook.on) icon(GridIcon, ink = WhiteLook.NumInk, stroke = 1f) else icon(GridIcon, amber = true) }, shiftTap = { PageChooser.show() },
+                    cornerFace = { if (WhiteLook.on) cornerIcon(GridIcon, WhiteLook.NumInk, 1.3f) else cornerIcon(GridIcon) })
                 FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
                     shiftFace = { word("M", 15.sp, bold = true, amber = true) }, shiftTap = { onMemory() }, cornerFace = { cornerWord("M") })
                 FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }
@@ -413,8 +415,8 @@ private fun RowScope.FullEditKey(
 /** Helper scope so a key face can be written as a short lambda. */
 private object BoxScope2 {
     @Composable
-    fun icon(paths: List<String>, amber: Boolean = false) {
-        SvgIcon(paths, 17.6.dp, if (amber) solidAmber(UiSettings.shownDark, false) else solidInk(UiSettings.shownDark), 2f)
+    fun icon(paths: List<String>, amber: Boolean = false, ink: Color? = null, stroke: Float = 2f) {
+        SvgIcon(paths, 17.6.dp, ink ?: if (amber) solidAmber(UiSettings.shownDark, false) else solidInk(UiSettings.shownDark), stroke)
     }
 
     @Composable
@@ -426,8 +428,8 @@ private object BoxScope2 {
     }
 
     @Composable
-    fun cornerIcon(paths: List<String>) {
-        SvgIcon(paths, 11.dp, if (WhiteLook.on) WhiteLook.CornerBlue else solidAmber(UiSettings.shownDark, true), 2.6f)
+    fun cornerIcon(paths: List<String>, ink: Color? = null, stroke: Float = 2.6f) {
+        SvgIcon(paths, 11.dp, ink ?: if (WhiteLook.on) WhiteLook.CornerBlue else solidAmber(UiSettings.shownDark, true), stroke)
     }
 
     @Composable

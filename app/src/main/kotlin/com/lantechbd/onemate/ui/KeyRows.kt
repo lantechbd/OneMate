@@ -294,7 +294,7 @@ internal fun fnAction(id: FnId, onAction: (CalcAction) -> Unit, onMemory: () -> 
 internal fun PillRow(
     ids: List<FnId>, height: Dp, size: FaceSize,
     onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools,
-    modifier: Modifier = Modifier, mirrorBack: Boolean = false, sci: Boolean = false,
+    modifier: Modifier = Modifier, mirrorBack: Boolean = false, sci: Boolean = false, moreLast: Boolean = false,
 ) {
     val view = LocalView.current
     // v0.1.358: the editing keys of the upright Scientific keypad have their own colours (as in the Expand keyboard), whatever key style is chosen
@@ -302,8 +302,10 @@ internal fun PillRow(
         val dark = UiSettings.shownDark
         // v0.1.370: simple light look: the gap beside a key equals the gap between the two rows (6 dp, was 2 dp; sample E31)
         Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(if (WhiteLook.on) 6.dp else 2.dp)) {
-            ids.forEach { id ->
-                val act = fnAction(id, onAction, onMemory, tools)
+            ids.forEachIndexed { idx, id ->
+                // v0.1.423 (sample SC1): with [moreLast] the last key is the More key (Mate blue four squares)
+                val more = moreLast && idx == ids.size - 1
+                val act = if (more) ({ tools.onMore() }) else fnAction(id, onAction, onMemory, tools)
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val kind = when (id) {
@@ -323,7 +325,8 @@ internal fun PillRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     // v0.1.361: the light theme has solid keys, so the signs are white and the four squares a light amber
-                    if (wl) FnFace(id, size, tools.tagOn, mirrorBack, if (id == FnId.AC || id == FnId.BACK) WhiteLook.Red else WhiteLook.SoftInk)
+                    if (wl && more) SvgIcon(GridIcon, size.icon, WhiteLook.BlueDeep, 1.5f)
+                    else if (wl) FnFace(id, size, tools.tagOn, mirrorBack, if (id == FnId.AC || id == FnId.BACK) WhiteLook.Red else WhiteLook.SoftInk)
                     else if (!dark && id == FnId.SWITCH) SvgIcon(GridIcon, size.icon, Color(0xFFFFC552), 1.7f)
                     else FnFace(id, size, tools.tagOn, mirrorBack, if (dark) null else Color.White)
                 }

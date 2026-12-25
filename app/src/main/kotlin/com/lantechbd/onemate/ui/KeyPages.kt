@@ -409,7 +409,8 @@ internal fun ConvTop(rowH: Dp = 38.dp, mirror: Boolean = false) {
             // v0.1.243: the same four squares, over the "/" key; it floats the field tiles (only the fields) over the answer box
             val lit = ConvUi.fields
             // v0.1.297: it does not float the field tiles any more; it opens the home menu
-            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, if (WhiteLook.on) WhiteLook.Num else Color.Black, 15, MenuIcon, soft) { if (lit) ConvUi.fields = false; ConvUi.openModes?.invoke() }
+            // v0.1.423 (sample P2): the More key at the right end in Mate blue in the light look
+            ConvKeyBoxW(Modifier.weight(1f).height(rowH), "", if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, if (WhiteLook.on) WhiteLook.Num else Color.Black, 15, MenuIcon, soft) { if (lit) ConvUi.fields = false; ConvUi.openModes?.invoke() }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (rowH < 38.dp) 5.dp else 7.dp)) {
             val small = if (rowH < 38.dp) 13 else 15

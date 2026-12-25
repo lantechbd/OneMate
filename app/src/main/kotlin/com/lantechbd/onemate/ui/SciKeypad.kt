@@ -533,7 +533,9 @@ private fun SciSmallKeypad(
             )
         }
         val faces = FaceSize(18, 27, 23, 25.dp)
-        PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true)
+        // v0.1.423 (sample SC1): light look: no mouse key, brackets one place to the left, the More key above backspace
+        if (WhiteLook.on) PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.OPEN, FnId.CLOSE, FnId.SWITCH), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true, moreLast = true)
+        else PillRow(listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.TAG, FnId.OPEN, FnId.CLOSE), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true)
         PillRow(listOf(FnId.AC, FnId.MEM, FnId.SIGN, FnId.PERCENT, FnId.CE, FnId.BACK), SCI_PILL_H, faces, onAction, onMemory, tools, Modifier.fillMaxWidth(), sci = true)
         NumberRows(onAction, Modifier.padding(top = 3.dp))
     }
