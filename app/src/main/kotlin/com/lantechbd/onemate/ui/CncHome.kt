@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -316,21 +317,26 @@ private fun cncAuto(machine: CncMachine, material: CncMaterial, bit: CncBit): Cn
 }
 
 @Composable
-internal fun CncCard(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(14.dp),
+internal fun CncCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
+    // v0.1.418 (sample C1): in the light look a white card with a soft shadow, as the sections of the Electrical page
+    modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp)).background(Color(0xFFFFFFFE)).padding(horizontal = 14.dp, vertical = 16.dp)
+        else Modifier.clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(14.dp)),
     verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
 )
 
 @Composable
 internal fun CncPill(text: String, modifier: Modifier = Modifier, lit: Boolean = false, tone: Color = GColors.Amber, onClick: () -> Unit) = Box(
-    modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (lit) tone else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    // v0.1.418: light look: white with a light shadow, the chosen one soft blue (a red or green tone keeps its colour)
+    modifier.height(34.dp).then(if (WhiteLook.on && !lit) Modifier.whiteLift(RoundedCornerShape(17.dp)) else Modifier).clip(RoundedCornerShape(17.dp))
+        .background(if (WhiteLook.on) (if (!lit) Color(0xFFFFFFFE) else if (tone == GColors.Amber) WhiteLook.EqSoft else tone) else if (lit) tone else GColors.SurfaceHigh)
+        .clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
-) { BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
+) { BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, if (WhiteLook.on && lit && tone == GColors.Amber) WhiteLook.BlueDeep else if (WhiteLook.on && lit) Color.White else if (lit) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
 
 /** A box with a name over a value that can be typed. */
 @Composable
 internal fun RowScope.CncValue(name: String, value: String, color: Color, onChange: (String) -> Unit) = Column(
-    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
+    Modifier.weight(1f).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh)).padding(horizontal = 10.dp, vertical = 7.dp),
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
     BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.Bold))
@@ -348,7 +354,7 @@ internal fun RowScope.CncValue(name: String, value: String, color: Color, onChan
 /** v0.1.301.1: a wide box with a name over a text that can be typed (the name of a machine, a material or a bit). */
 @Composable
 internal fun CncNameBox(name: String, value: String, onChange: (String) -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
+    Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh)).padding(horizontal = 10.dp, vertical = 7.dp),
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
     BasicText(name, maxLines = 1, style = label(9, GColors.TextSecondary, FontWeight.Bold))
@@ -362,7 +368,7 @@ internal fun CncNameBox(name: String, value: String, onChange: (String) -> Unit)
 /** A box with a name over a value that follows from the others. */
 @Composable
 internal fun RowScope.CncShown(name: String, value: String, color: Color) = Column(
-    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(horizontal = 10.dp, vertical = 7.dp),
+    Modifier.weight(1f).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh)).padding(horizontal = 10.dp, vertical = 7.dp),
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
     BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(9, GColors.TextSecondary, FontWeight.Bold))
@@ -413,7 +419,8 @@ internal fun CncDrop(
     val tone = if (open) GColors.Amber else GColors.TextSecondary
     Box(modifier) {
         Column(
-            Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(16.dp)).background(if (open) accentTint(0.16f) else base)
+            Modifier.fillMaxWidth().height(70.dp).then(if (WhiteLook.on && !open) Modifier.whiteLift(RoundedCornerShape(16.dp)) else Modifier).clip(RoundedCornerShape(16.dp))
+                .background(if (open) accentTint(0.16f) else if (WhiteLook.on) Color(0xFFFFFFFE) else base)
                 .clickable { onOpen(!open) }.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -424,7 +431,7 @@ internal fun CncDrop(
             }
         }
         if (open) Popup(popupPositionProvider = remember(gap) { CncMenuPos(gap) }, onDismissRequest = { onOpen(false) }, properties = PopupProperties(focusable = true)) {
-            Column(Modifier.width(menuWidth.dp).clip(RoundedCornerShape(18.dp)).background(GColors.SurfaceHigh).padding(8.dp), content = menu)
+            Column(Modifier.width(menuWidth.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(18.dp)) else Modifier.clip(RoundedCornerShape(18.dp)).background(GColors.SurfaceHigh)).padding(8.dp), content = menu)
         }
     }
 }
@@ -455,7 +462,8 @@ private fun CncMenuFoot(left: String?, right: String, onLeft: () -> Unit, onRigh
 
 /** v0.1.320: a row that folds: the title and a short summary while it is closed, the content when it is open. */
 @Composable
-internal fun CncFold(title: String, summary: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun CncFold(title: String, summary: String, open: Boolean, onToggle: () -> Unit, num: String = "", content: @Composable ColumnScope.() -> Unit) {
+    if (WhiteLook.on && num.isNotEmpty()) { CncSection(num, title, summary, open, onToggle, content); return }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface)) {
         Row(Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onToggle).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BasicText(title, maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
@@ -464,6 +472,33 @@ internal fun CncFold(title: String, summary: String, open: Boolean, onToggle: ()
             SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 18.dp, GColors.TextSecondary, 2.4f)
         }
         if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+/**
+ * v0.1.418 (sample C1): a numbered section of the light look: a white card with a soft shadow, the number in blue on the
+ * left, the title and a grey note, a blue chevron in a soft blue circle; listed for the export. With no [num] (dark look)
+ * the content stands as it is, with no card.
+ */
+@Composable
+private fun CncSection(num: String, title: String, note: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    if (!WhiteLook.on || num.isEmpty()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        return
+    }
+    val shape = RoundedCornerShape(22.dp)
+    Column(Modifier.fillMaxWidth().sectionMark(num, title).whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE))) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(sectionNumberShown(num), modifier = Modifier.width(34.dp), style = label(20, WhiteLook.BlueDeep, FontWeight.Bold))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                BasicText(title, maxLines = 1, style = label(17, Color(0xFF22252B), FontWeight.SemiBold))
+                if (note.isNotEmpty()) BasicText(note, maxLines = 2, overflow = TextOverflow.Ellipsis, style = label(12, Color(0xFF6B7079)))
+            }
+            Box(Modifier.padding(start = 8.dp).size(30.dp).clip(RoundedCornerShape(15.dp)).background(WhiteLook.EqSoft), contentAlignment = Alignment.Center) {
+                SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 16.dp, WhiteLook.BlueDeep, 2.4f)
+            }
+        }
+        if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
@@ -483,14 +518,18 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     // Which dropdown is open: 0 machine, 1 material, 2 bit, 3 type, 4 kind of cut, 5 side; -1 none
     var openDrop by remember { mutableStateOf(-1) }
     // The folded rows, kept after the page is closed
-    var openCut by remember { mutableStateOf(CncKeep.flag(context, "fCut", false)) }
-    var openLive by remember { mutableStateOf(CncKeep.flag(context, "fLive", false)) }
-    var openFeeds by remember { mutableStateOf(CncKeep.flag(context, "fFeeds", false)) }
-    var openTools by remember { mutableStateOf(CncKeep.flag(context, "fTools", false)) }
-    var openRef by remember { mutableStateOf(CncKeep.flag(context, "fRef", false)) }
-    var openMore by remember { mutableStateOf(CncKeep.flag(context, "fMore", false)) }
+    var openCut by remember { mutableStateOf(WhiteLook.on || CncKeep.flag(context, "fCut", false)) }
+    var openLive by remember { mutableStateOf(WhiteLook.on || CncKeep.flag(context, "fLive", false)) }
+    var openFeeds by remember { mutableStateOf(WhiteLook.on || CncKeep.flag(context, "fFeeds", false)) }
+    var openTools by remember { mutableStateOf(WhiteLook.on || CncKeep.flag(context, "fTools", false)) }
+    var openRef by remember { mutableStateOf(WhiteLook.on || CncKeep.flag(context, "fRef", false)) }
+    // v0.1.418: section 1 (machine, material and bit) folds too in the light look
+    var openMachine by remember { mutableStateOf(true) }
+    var openMore by remember { mutableStateOf(WhiteLook.on || CncKeep.flag(context, "fMore", false)) }
     LaunchedEffect(typeAt) { CncKeep.putTypeAt(context, typeAt) }
     LaunchedEffect(openCut, openLive, openFeeds, openTools, openRef, openMore) {
+        // v0.1.418: the light look opens every section at the start, so its folds are not kept
+        if (WhiteLook.on) return@LaunchedEffect
         CncKeep.putFlag(context, "fCut", openCut); CncKeep.putFlag(context, "fLive", openLive); CncKeep.putFlag(context, "fFeeds", openFeeds)
         CncKeep.putFlag(context, "fTools", openTools); CncKeep.putFlag(context, "fRef", openRef); CncKeep.putFlag(context, "fMore", openMore)
     }
@@ -654,7 +693,9 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
     val amber = GColors.Amber
     val ink = GColors.TextPrimary
     val exportPage = rememberChromePage()
-    PageExportLayer(exportPage, "OneMate CNC")
+    // v0.1.418: the numbered sections of the page, for the section choice of the export
+    val sectionSink = remember { SectionSink() }
+    PageExportLayer(exportPage, "OneMate CNC", if (WhiteLook.on) sectionSink else null)
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
@@ -666,27 +707,25 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
             // v0.1.317: no row of page words; the four squares open the list of pages
             ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompositionLocalProvider(LocalSectionSink provides sectionSink) {
+                sectionSink.firstTitle = t("Machine, material and bit", "মেশিন, ম্যাটেরিয়াল ও বিট")
                 // v0.1.320: the machine type is a dropdown (Router, Laser, then the owner's own types)
                 val typeNames = listOf(t("Router", "রাউটার"), t("Laser", "লেজার")) + ownTypes
-                CncDrop(
-                    t("MACHINE TYPE", "মেশিনের ধরন"), typeNames[typeAt.coerceIn(0, typeNames.size - 1)], openDrop == 3, { openDrop = if (it) 3 else -1 }, menuWidth = 280,
-                ) {
-                    CncMenuList(typeNames, typeAt) { typeAt = it; openDrop = -1 }
-                    CncMenuFoot(null, t("+ Add type", "+ নতুন ধরন"), {}, { typeNew = true; typeName = ""; openDrop = -1 })
-                }
-                if (typeNew) CncCard {
-                    BasicText(t("New type", "নতুন ধরন"), style = label(14, ink, FontWeight.Bold))
-                    CncNameBox(t("NAME", "নাম"), typeName) { typeName = it }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CncPill(t("Save", "সেভ"), Modifier.weight(1f), lit = true) {
-                            val n = typeName.trim().replace('|', ' ').replace('\n', ' ')
-                            if (n.isNotEmpty() && n !in typeNames) { ownTypes.add(n); CncKeep.putTypes(context, ownTypes); typeAt = ownTypes.size + 1; typeNew = false }
-                        }
-                        CncPill(t("Cancel", "বাতিল"), Modifier.weight(1f)) { typeNew = false }
+                // v0.1.418 (sample C1): the light look numbers the sections (1 machine, material and bit, then the cut,
+                // the live cut, feeds and speeds, the tools and the reference), each a white card open at the start
+                var cncNum = 1
+                fun nextNum(): String = if (WhiteLook.on) sectionDigits(cncNum++) else ""
+                val machineNum = nextNum()
+                val machineNote = typeNames[typeAt.coerceIn(0, typeNames.size - 1)] + if (typeAt == 0) " · " + machine.name + " · " + t(material.en, material.bn) + " · " + bit.name else ""
+                CncSection(machineNum, t("Machine, material and bit", "মেশিন, ম্যাটেরিয়াল ও বিট"), machineNote, openMachine, { openMachine = !openMachine }) {
+                // v0.1.320: the machine type is a dropdown (Router, Laser, then the owner's own types)
+                        CncDrop(
+                        t("MACHINE TYPE", "মেশিনের ধরন"), typeNames[typeAt.coerceIn(0, typeNames.size - 1)], openDrop == 3, { openDrop = if (it) 3 else -1 }, menuWidth = 280,
+                    ) {
+                        CncMenuList(typeNames, typeAt) { typeAt = it; openDrop = -1 }
+                        CncMenuFoot(null, t("+ Add type", "+ নতুন ধরন"), {}, { typeNew = true; typeName = ""; openDrop = -1 })
                     }
-                    BasicText(t("Your own type keeps four boxes of your own on this phone.", "আপনার নিজের ধরনে চারটি নিজের ঘর এই ফোনে থাকে।"), style = label(10, GColors.TextSecondary))
-                }
-                if (typeAt == 0) {
+                    if (typeAt == 0) {
                     // v0.1.320: opens the editor of the machine (0), the material (1) or the bit (2); a ready-made one is kept and saved as an own copy
                     fun startEdit(which: Int) {
                         shelf = which
@@ -724,6 +763,21 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                             CncMenuFoot(t("Edit", "এডিট"), t("+ New", "+ নতুন"), { startEdit(2) }, { startNew(2) })
                         }
                     }
+                    }
+                }
+                if (typeNew) CncCard {
+                    BasicText(t("New type", "নতুন ধরন"), style = label(14, ink, FontWeight.Bold))
+                    CncNameBox(t("NAME", "নাম"), typeName) { typeName = it }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CncPill(t("Save", "সেভ"), Modifier.weight(1f), lit = true) {
+                            val n = typeName.trim().replace('|', ' ').replace('\n', ' ')
+                            if (n.isNotEmpty() && n !in typeNames) { ownTypes.add(n); CncKeep.putTypes(context, ownTypes); typeAt = ownTypes.size + 1; typeNew = false }
+                        }
+                        CncPill(t("Cancel", "বাতিল"), Modifier.weight(1f)) { typeNew = false }
+                    }
+                    BasicText(t("Your own type keeps four boxes of your own on this phone.", "আপনার নিজের ধরনে চারটি নিজের ঘর এই ফোনে থাকে।"), style = label(10, GColors.TextSecondary))
+                }
+                if (typeAt == 0) {
 
                     // v0.1.301.1: the editor of a machine, a material or a bit (own entries are marked with a dot on the shelf)
                     if (editOpen) CncCard {
@@ -775,7 +829,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         1 -> kindNames[1] + " · " + pocketW + " x " + pocketL + " mm"
                         else -> kindNames[2] + " · " + holesText + t(" holes", " গর্ত")
                     }
-                    CncFold(t("Cut", "কাট"), cutSummary, openCut, { openCut = !openCut }) {
+                    CncFold(t("Cut", "কাট"), cutSummary, openCut, { openCut = !openCut }, num = nextNum()) {
                         // v0.1.320: the kind of cut and the side are dropdowns; the side belongs to Profile only
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CncDrop(t("KIND", "ধরন"), kindNames[cutKind], openDrop == 4, { openDrop = if (it) 4 else -1 }, Modifier.weight(1f), base = GColors.SurfaceHigh, menuWidth = 200) {
@@ -810,7 +864,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                     }
 
                     // The live picture: the bit turns with the rpm, moves with the feed and goes down pass by pass
-                    CncFold(t("Live cut", "লাইভ কাট"), cncFmt(now.rpm, 0) + " rpm · " + cncFmt(now.feed, 0) + " mm/min", openLive, { openLive = !openLive }) {
+                    CncFold(t("Live cut", "লাইভ কাট"), cncFmt(now.rpm, 0) + " rpm · " + cncFmt(now.feed, 0) + " mm/min", openLive, { openLive = !openLive }, num = nextNum()) {
                         // v0.1.316: On, Off and Reset (back to the start of the cut); the switch is kept after the app is closed
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             RefChip(t("On", "চালু"), animate) { animate = true }
@@ -861,12 +915,14 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         )
                     }
 
-                    CncCard {
+                    val feedsNum = nextNum()
+                    CncCard(Modifier.sectionMark(feedsNum, t("Feeds and speeds", "ফিড ও স্পিড"))) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BasicText(t("Feeds and speeds", "ফিড ও স্পিড"), modifier = Modifier.weight(1f).clickable { openFeeds = !openFeeds }.padding(vertical = 10.dp), style = label(15, ink, FontWeight.Bold))
+                            if (feedsNum.isNotEmpty()) BasicText(sectionNumberShown(feedsNum), modifier = Modifier.width(26.dp), style = label(20, WhiteLook.BlueDeep, FontWeight.Bold))
+                            BasicText(t("Feeds and speeds", "ফিড ও স্পিড"), modifier = Modifier.weight(1f).clickable { openFeeds = !openFeeds }.padding(vertical = 10.dp), style = if (feedsNum.isNotEmpty()) label(17, Color(0xFF22252B), FontWeight.SemiBold) else label(15, ink, FontWeight.Bold))
                             CncPill(if (auto) t("AUTO on", "অটো চালু") else t("AUTO off", "অটো বন্ধ"), lit = auto) { if (auto) typed(now) else auto = true }
-                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).clickable { openFeeds = !openFeeds }, contentAlignment = Alignment.Center) {
-                                SvgIcon(listOf(if (openFeeds) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 18.dp, GColors.TextSecondary, 2.4f)
+                            Box(Modifier.size(if (feedsNum.isNotEmpty()) 30.dp else 34.dp).clip(RoundedCornerShape(if (feedsNum.isNotEmpty()) 15.dp else 12.dp)).background(if (feedsNum.isNotEmpty()) WhiteLook.EqSoft else Color.Transparent).clickable { openFeeds = !openFeeds }, contentAlignment = Alignment.Center) {
+                                SvgIcon(listOf(if (openFeeds) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), if (feedsNum.isNotEmpty()) 16.dp else 18.dp, if (feedsNum.isNotEmpty()) WhiteLook.BlueDeep else GColors.TextSecondary, 2.4f)
                             }
                         }
                         // v0.1.320: closed, the three main values stay in view
@@ -960,13 +1016,14 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                     }
                 }
                 // v0.1.320: "Everything CNC": small tools in tiles in a folded row; a tap opens one under the tiles
-                CncFold(t("Everything CNC", "সব CNC"), CNC_TOOLS.size.toString() + t(" tools", " টুল"), openTools, { openTools = !openTools }) {
+                CncFold(t("Everything CNC", "সব CNC"), CNC_TOOLS.size.toString() + t(" tools", " টুল"), openTools, { openTools = !openTools }, num = nextNum()) {
                 CNC_TOOLS.indices.chunked(2).forEach { line ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         line.forEach { i ->
                             val tool = CNC_TOOLS[i]
                             Column(
-                                Modifier.weight(1f).height(66.dp).clip(RoundedCornerShape(14.dp)).background(if (toolAt == i) amber.copy(alpha = 0.18f) else GColors.SurfaceHigh)
+                                Modifier.weight(1f).height(66.dp).then(if (WhiteLook.on && toolAt != i) Modifier.whiteLift(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(14.dp))
+                                    .background(if (toolAt == i) (if (WhiteLook.on) WhiteLook.EqSoft else amber.copy(alpha = 0.18f)) else if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh)
                                     .clickable { if (toolAt == i) toolAt = -1 else { toolAt = i; toolVals = tool.inputs.map { it.third } } }.padding(10.dp),
                                 verticalArrangement = Arrangement.SpaceBetween,
                             ) {
@@ -1004,7 +1061,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                 }
                 }
                 // v0.1.322: the 28 further parts (CncMore.kt), one dropdown inside a folded row
-                CncFold(t("More CNC tools", "আরও CNC টুল"), CNC_MORE.size.toString() + t(" parts", " অংশ"), openMore, { openMore = !openMore }) {
+                CncFold(t("More CNC tools", "আরও CNC টুল"), CNC_MORE.size.toString() + t(" parts", " অংশ"), openMore, { openMore = !openMore }, num = nextNum()) {
                     val jobText = t("OneMate CNC job", "OneMate CNC কাজ") + "\n" +
                         t("Machine: ", "মেশিন: ") + machine.name + "\n" + t("Material: ", "মেটেরিয়াল: ") + material.en + "\n" + t("Bit: ", "বিট: ") + bit.name + "\n" +
                         "rpm " + cncFmt(now.rpm, 0) + " · " + t("feed ", "ফিড ") + cncFmt(now.feed, 0) + " mm/min · " + t("plunge ", "প্লাঞ্জ ") + cncFmt(now.plunge, 0) + "\n" +
@@ -1024,12 +1081,13 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                         ),
                     )
                 }
-                CncFold(t("Reference only", "শুধু রেফারেন্স"), t("tap to read", "পড়তে ট্যাপ করুন"), openRef, { openRef = !openRef }) {
+                CncFold(t("Reference only", "শুধু রেফারেন্স"), t("tap to read", "পড়তে ট্যাপ করুন"), openRef, { openRef = !openRef }, num = nextNum()) {
                     BasicText(
                         t("Demo values: rules of thumb, not the data of a maker. Check the chart of your bit and your machine before you cut.", "ডেমো মান: সাধারণ নিয়ম, কোনো কোম্পানির ডাটা নয়। কাটার আগে আপনার বিট ও মেশিনের চার্ট মিলিয়ে নিন।"),
                         style = label(11, amber, FontWeight.SemiBold),
                     )
                     ReferenceNoteCard()
+                }
                 }
                 Spacer(Modifier.height(16.dp))
             }

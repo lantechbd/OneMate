@@ -68,6 +68,23 @@ internal fun LabEditPad(edit: LabEdit) {
     }
 }
 
+/**
+ * v0.1.418: lists a numbered section [num] (with its [title]) for the section choice of the export, at the place of the
+ * element it is put on. Nothing without a number, outside the light look or on a page with no section list.
+ */
+@Composable
+internal fun Modifier.sectionMark(num: String, title: String): Modifier {
+    val sink = LocalSectionSink.current
+    if (sink == null || num.isEmpty() || !WhiteLook.on) return this
+    val mark = remember(num) { SectionMark(num) }
+    mark.title = title
+    androidx.compose.runtime.DisposableEffect(sink, mark) {
+        sink.marks.add(mark)
+        onDispose { sink.marks.remove(mark) }
+    }
+    return this.onGloballyPositioned { mark.y = it.positionInWindow().y }
+}
+
 /** A card whose body opens with a tap on its head; [note] is the small grey line in the head. */
 @Composable
 internal fun ProFold(title: String, note: String, startOpen: Boolean = false, headCard: Boolean = false, num: String = "", content: @Composable () -> Unit) {
@@ -240,7 +257,7 @@ internal fun ProCopyShare(text: String) {
 
 /** v0.1.343: how long a battery of [capMah] lasts under a load of [watts] on [volts] (80 % of the capacity is taken as usable). */
 @Composable
-private fun BatteryLifeCard(volts: Double, watts: Double, edit: LabEdit) {
+private fun BatteryLifeCard(volts: Double, watts: Double, edit: LabEdit, num: String = "") {
     var cap by remember { mutableStateOf(2000.0) }
     LaunchedEffect(edit.text, edit.key) {
         val d = edit.text.toDoubleOrNull() ?: return@LaunchedEffect
@@ -248,7 +265,7 @@ private fun BatteryLifeCard(volts: Double, watts: Double, edit: LabEdit) {
     }
     val amps = if (volts > 0.0) watts / volts else 0.0
     val hours = if (amps > 0.0) cap / 1000.0 * 0.8 / amps else 0.0
-    ProFold(t("Battery life", "ব্যাটারি কতক্ষণ চলবে"), t("how long a battery lasts on this board", "এই বোর্ডে ব্যাটারি কতক্ষণ চলবে")) {
+    ProFold(t("Battery life", "ব্যাটারি কতক্ষণ চলবে"), t("how long a battery lasts on this board", "এই বোর্ডে ব্যাটারি কতক্ষণ চলবে"), startOpen = num.isNotEmpty(), num = num) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(t("Battery capacity", "ব্যাটারির ক্ষমতা"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
             NumBox(cap, "mAh", "board_cap", edit, 96.dp)
@@ -293,8 +310,7 @@ private class StressRow(val name: String, val load: Double, val detail: String)
  * v0.1.344: how much every part of the board carries against its limit: resistor watts, LED mA, lamp and motor volts,
  * fuse amps, controller pins, diodes and small transistors. Below 70 % green, up to 100 % amber, above red.
  */
-@Composable
-private fun BoardStressCard(parts: List<BoardPart>, state: BoardState) {
+private fun stressRows(parts: List<BoardPart>, state: BoardState): List<StressRow> {
     val rows = ArrayList<StressRow>()
     for (p in parts) {
         val st = state.parts[p.id] ?: continue
@@ -313,9 +329,14 @@ private fun BoardStressCard(parts: List<BoardPart>, state: BoardState) {
             else -> Unit
         }
     }
-    if (rows.isEmpty()) return
     rows.sortByDescending { it.load }
-    ProFold(t("Load on every part", "প্রতিটা পার্টের উপর চাপ"), t("how much of its limit each part carries, the biggest first", "প্রতিটা পার্ট তার সীমার কতটুকু বইছে, বেশিটা আগে"), startOpen = true) {
+    return rows
+}
+
+@Composable
+private fun BoardStressCard(rows: List<StressRow>, num: String = "") {
+    if (rows.isEmpty()) return
+    ProFold(t("Load on every part", "প্রতিটা পার্টের উপর চাপ"), t("how much of its limit each part carries, the biggest first", "প্রতিটা পার্ট তার সীমার কতটুকু বইছে, বেশিটা আগে"), startOpen = true, num = num) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rows.forEach { r ->
                 val color = if (r.load > 1.0) androidx.compose.ui.graphics.Color(0xFFE5484D) else if (r.load > 0.7) GColors.Amber else androidx.compose.ui.graphics.Color(0xFF2FB36B)
@@ -345,27 +366,32 @@ internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.one
     val safe = remember { SafeState() }
     val resistor = remember { ResistorState() }
     val picked = parts.firstOrNull { it.id == selectedId }
+    // v0.1.418 (sample X2): in the light look the sections go on from 2 (the board is 1), each open at the start
+    val light = WhiteLook.on
+    var nextNum = 2
+    fun num(): String = if (light) sectionDigits(nextNum++) else ""
     if (picked != null && picked.kind == BoardKind.RESISTOR) {
         val w = state.parts[picked.id]?.watts ?: 0.0
-        ProFold(t("This resistor", "এই রেজিস্টর"), t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = true) {
+        ProFold(t("This resistor", "এই রেজিস্টর"), t("colour bands, market value, watt rating", "রঙের ব্যান্ড, বাজারের মান, ওয়াট রেটিং"), startOpen = true, startOpen = light, num = num()) {
             ResistorPanel(resistor, picked.first, w)
         }
     }
-    BoardStressCard(parts, state)
+    val stress = stressRows(parts, state)
+    BoardStressCard(stress, if (stress.isEmpty()) "" else num())
     // v0.1.353: the circuit diagram of what is drawn on the board
-    ProFold(t("Circuit diagram of the board", "বোর্ডের সার্কিট ডায়াগ্রাম"), t("the parts and wires you drew, numbered, with their values", "আপনার আঁকা পার্ট ও তার, নম্বর ও মানসহ")) {
+    ProFold(t("Circuit diagram of the board", "বোর্ডের সার্কিট ডায়াগ্রাম"), t("the parts and wires you drew, numbered, with their values", "আপনার আঁকা পার্ট ও তার, নম্বর ও মানসহ"), startOpen = light, num = num()) {
         com.lantechbd.onemate.ui.BoardDiagramCard(parts, wires, state)
     }
     // v0.1.344: the Circuit Lab of the Ohm page: the standard supply chain with every block typed in
     var imported by remember { mutableStateOf<LabImport?>(null) }
     var importNote by remember { mutableStateOf("") }
-    ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value, or import the values of the board", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন, বা বোর্ডের মান ইমপোর্ট করুন")) {
+    ProFold(t("Circuit Lab", "সার্কিট ল্যাব"), t("mains, fuse, transformer, bridge, capacitor and the load: tap a block and type its value, or import the values of the board", "উৎস, ফিউজ, ট্রান্সফর্মার, ব্রিজ, ক্যাপাসিটর ও লোড: ব্লকে চাপ দিয়ে মান লিখুন, বা বোর্ডের মান ইমপোর্ট করুন"), startOpen = light, num = num()) {
         RefButton(t("Import the values of the board", "বোর্ডের মান ইমপোর্ট করুন"), {
             val got = labFromBoard(parts)
             imported = LabImport(got)
             importNote = if (got.isEmpty()) t("Nothing to import: the board has none of the parts of the Lab.", "ইমপোর্ট করার কিছু নেই: বোর্ডে ল্যাবের কোনো পার্ট নেই।")
             else t("Imported: ", "ইমপোর্ট হয়েছে: ") + got.entries.joinToString(", ") { labName(it.key) + " " + sf(Math.round(it.value * 1000.0) / 1000.0) }
-        }, filled = false)
+        }, filled = light)
         if (importNote.isNotEmpty()) BasicText(importNote, modifier = Modifier.padding(horizontal = 6.dp), style = label(11, GColors.TextSecondary))
         LabPanel(LabOwn("", Double.NaN), edit, imported) { }
     }
@@ -374,8 +400,10 @@ internal fun BoardProCards(parts: List<BoardPart>, wires: List<com.lantechbd.one
     val volts = sources.firstOrNull()?.first ?: 0.0
     if (sources.isNotEmpty() && watts > 0.0 && volts > 0.0) {
         val amps = watts / volts
-        BatteryLifeCard(volts, watts, edit)
-        ProSections(volts, amps, watts, volts / amps, safe, edit, t("Board power ", "বোর্ডের পাওয়ার ") + sf(Math.round(watts * 1000.0) / 1000.0) + " W")
+        BatteryLifeCard(volts, watts, edit, num())
+        val boardFrom = t("Board power ", "বোর্ডের পাওয়ার ") + sf(Math.round(watts * 1000.0) / 1000.0) + " W"
+        val afterNum = ProSections(volts, amps, watts, volts / amps, safe, edit, boardFrom, numFrom = if (light) nextNum else 0)
+        if (light) ProResultFold(volts, amps, watts, volts / amps, boardFrom, sectionDigits(afterNum))
         ProCopyShare(
             t("OneMate board: supply ", "OneMate বোর্ড: সাপ্লাই ") + sf(volts) + " V, " + sf(Math.round(amps * 1000.0 * 100.0) / 100.0) + " mA, " + sf(Math.round(watts * 1000.0) / 1000.0) + " W (" +
                 parts.groupBy { it.kind }.filter { it.key != BoardKind.GROUND && it.key != BoardKind.NETTAG }.entries.joinToString(", ") { it.value.size.toString() + " × " + it.key.name } + ")",

@@ -57,6 +57,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
@@ -1005,7 +1007,8 @@ private fun RowScope.PaletteChip(kind: BoardKind, onTap: () -> Unit, onCarry: (O
     val drop = rememberUpdatedState(onDrop)
     val ink = GColors.TextPrimary
     Column(
-        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(GColors.Surface)
+        // v0.1.418: white tiles with a light shadow on the white card of the light look
+        Modifier.weight(1f).height(44.dp).then(if (WhiteLook.on) Modifier.whiteLift(RoundedCornerShape(10.dp)) else Modifier).clip(RoundedCornerShape(10.dp)).background(GColors.Surface)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .clickable(onClick = onTap)
             .pointerInput(kind) {
@@ -1039,7 +1042,7 @@ private fun BdField(caption: String, value: String, onChange: (String) -> Unit, 
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().height(32.dp).clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh).padding(horizontal = 8.dp),
+        modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().height(32.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(8.dp)) else Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh)).padding(horizontal = 8.dp),
         decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
     )
 }
@@ -1186,7 +1189,7 @@ private fun BdMenuWord(text: String, lit: Boolean, open: Boolean = false, onClic
         if (open && popup != null) androidx.compose.ui.window.Popup(
             alignment = Alignment.BottomStart, onDismissRequest = onDismiss, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
-            Column(Modifier.width(176.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { popup() }
+            Column(Modifier.width(176.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { popup() }
         }
     }
 }
@@ -1202,7 +1205,8 @@ private fun BdMenuItem(text: String, lit: Boolean = false, enabled: Boolean = tr
 
 @Composable
 private fun BdSmallButton(text: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) = Box(
-    modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (lit) AccentFill else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    modifier.height(32.dp).then(if (WhiteLook.on && !lit) Modifier.whiteLift(RoundedCornerShape(16.dp)) else Modifier).clip(RoundedCornerShape(16.dp))
+        .background(if (lit) AccentFill else if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
 ) { BasicText(text, maxLines = 1, style = label(12, if (lit) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 
@@ -1761,7 +1765,9 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
     val probeStyle = TextStyle(color = amber, fontSize = 11.sp, fontFamily = InterFamily, fontWeight = FontWeight.Bold)
 
     val exportPage = rememberChromePage()
-    PageExportLayer(exportPage, "OneMate Electronics")
+    // v0.1.418: the numbered sections of the page, for the section choice of the export
+    val sectionSink = remember { SectionSink() }
+    PageExportLayer(exportPage, "OneMate Electronics", if (WhiteLook.on && !fullBoard) sectionSink else null)
     Box(Modifier.fillMaxSize().onGloballyPositioned { pageOrigin = it.positionInRoot() }) {
         Column(
             modifier = Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage)
@@ -1773,7 +1779,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
         ) {
             // v0.1.309: the page words stand right under the OneMate row, as on the Basic page; no back arrow
             if (!fullBoard) {
-                ToolHeader(t("Electronics board", "ইলেকট্রনিক্স বোর্ড"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true, warnLit = tips.any { it.second })
+                ToolHeader(t("Electronics", "ইলেকট্রনিক্স"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true, warnLit = tips.any { it.second })
             }
 
             // v0.1.310.1: the page words and the title stay in place; everything below them (parts, board, readings) scrolls up
@@ -1781,8 +1787,13 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                 Modifier.weight(1f).fillMaxWidth().then(if (!fullBoard) Modifier.verticalScroll(pageScroll) else Modifier)
                     // v0.1.354.1: a tap on an empty place of the page closes the number keypad
                     .pointerInput(Unit) { detectTapGestures { proEdit.key = null; proEdit.text = ""; focusManager.clearFocus() } },
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (WhiteLook.on && !fullBoard) 10.dp else 8.dp),
             ) {
+            // v0.1.418 (sample X2): the sections of the page are numbered in the light look, as on the Electrical page
+            CompositionLocalProvider(LocalSectionSink provides sectionSink) {
+            sectionSink.firstTitle = t("Board", "বোর্ড")
+            // v0.1.418: the parts, the tools, the board and the picked part are section 1 (a white card, open at the start)
+            val boardBody: @Composable ColumnScope.() -> Unit = {
             // The parts, in two rows; the last box turns the row to the logic parts and back
             val shown = paletteKinds(group)
             val firstLines = shown.chunked(5)
@@ -1810,7 +1821,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                         if (examplesFitInGrid(group)) {
                             repeat(5 - line.size - 2) { Spacer(Modifier.weight(1f)) }
                             Column(
-                                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (examplesOpen) accentTint(0.22f) else GColors.SurfaceHigh).clickable { examplesOpen = !examplesOpen },
+                                Modifier.weight(1f).height(44.dp).then(if (WhiteLook.on && !examplesOpen) Modifier.whiteLift(RoundedCornerShape(10.dp)) else Modifier).clip(RoundedCornerShape(10.dp))
+                                    .background(if (examplesOpen) accentTint(0.22f) else if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh).clickable { examplesOpen = !examplesOpen },
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                             ) {
                                 SvgIcon(listOf("M5 8h14", "M5 12h14", "M5 16h14"), 14.dp, GColors.Amber, 2.4f)
@@ -1857,7 +1869,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // v0.1.331: the six tool words are a menu bar: Move opens a list; Probe, Pan and Scope switch on and off
-                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(horizontal = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.Surface)).padding(horizontal = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     val picked = partList.firstOrNull { it.id == selected }
                     BdMenuWord(t("Move", "সরান") + " ▾", lit = tool == 0, open = menuOpen == 0, onClick = { menuOpen = if (menuOpen == 0) -1 else 0 }, onDismiss = { menuOpen = -1 }) {
                         BdMenuItem(t("Move part", "পার্ট সরান"), lit = tool == 0) { tool = 0; menuOpen = -1 }
@@ -1919,7 +1931,8 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
 
             // The board
             val boardBoxMod = if (!fullBoard) Modifier.fillMaxWidth().height(with(density) { (boardH ?: (screenPx * 0.34f)).toDp() }) else Modifier.weight(1f).fillMaxWidth()
-            Box(boardBoxMod.unzoomedInZoom()) {
+            // v0.1.418: the board stands out from the white card with a light shadow (light look)
+            Box(boardBoxMod.then(if (WhiteLook.on && !fullBoard) Modifier.whiteLift(RoundedCornerShape(14.dp)) else Modifier).unzoomedInZoom()) {
             Canvas(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(boardFill)
                     // v0.1.307.1: two fingers on the board belong to the board, not to the app-wide page zoom
@@ -2382,7 +2395,7 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                             BasicText(group.first, modifier = Modifier.padding(start = 4.dp, top = 6.dp), style = label(11, GColors.Amber, FontWeight.ExtraBold))
                             ids.forEach { k ->
                                 Box(
-                                    Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(GColors.SurfaceHigh).clickable { pickExample(k) }.padding(horizontal = 16.dp),
+                                    Modifier.fillMaxWidth().height(50.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(16.dp)) else Modifier.clip(RoundedCornerShape(16.dp)).background(GColors.SurfaceHigh)).clickable { pickExample(k) }.padding(horizontal = 16.dp),
                                     contentAlignment = Alignment.CenterStart,
                                 ) { BasicText(list[k].first, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(14, GColors.TextPrimary, FontWeight.Bold)) }
                             }
@@ -2390,8 +2403,13 @@ internal fun ElectronicsBoardScreen(onBack: () -> Unit, onTool: (String) -> Unit
                     }
                 }
             }
+            }
+            if (WhiteLook.on && !fullBoard) ProFold(t("Board", "বোর্ড"), t("parts, wires and the live circuit", "পার্ট, তার ও লাইভ সার্কিট"), startOpen = true, num = sectionDigits(1)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { boardBody() }
+            } else boardBody()
             // v0.1.342: sections of the Ohm page: the picked resistor, and wire, cost, protection and UPS for the power of the board
             if (!fullBoard) BoardProCards(partList, wireList, state, selected, proEdit)
+            }
             // Room under the last line, so the end of the page can be pulled fully into view
             if (!fullBoard) Spacer(Modifier.height(96.dp))
             }
