@@ -598,8 +598,10 @@ internal fun MorePill(
     modifier: Modifier, h: Dp, onClick: () -> Unit, fs: androidx.compose.ui.unit.TextUnit = 13.sp,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(h / 2), badge: Dp = minOf(h - 6.dp, 18.dp),
 ) {
+    // v0.1.421 (sample L1): Mate blue in the simple light look, purple otherwise
+    val fill = if (WhiteLook.on) WhiteLook.BlueDeep else MorePurple
     Row(
-        modifier = modifier.height(h).clip(shape).background(MorePurple).clickable(onClick = onClick).padding(start = 9.dp, end = (h - badge) / 2),
+        modifier = modifier.height(h).clip(shape).background(fill).clickable(onClick = onClick).padding(start = 9.dp, end = (h - badge) / 2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -608,7 +610,7 @@ internal fun MorePill(
             style = TextStyle(color = Color.White, fontSize = fs, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
         )
         Box(Modifier.size(badge).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            SvgIcon(MoreArrowPaths, (badge - 6.dp).coerceAtLeast(10.dp), MorePurple, 2.6f)
+            SvgIcon(MoreArrowPaths, (badge - 6.dp).coerceAtLeast(10.dp), fill, 2.6f)
         }
     }
 }
@@ -1146,7 +1148,18 @@ internal fun LandBasicScreen(
     displayRight: Boolean, onSwipe: (Boolean) -> Unit, display: @Composable (Modifier) -> Unit,
 ) {
     // Display on the right = number keys on the left; each side has its own key order
-    val rows = if (displayRight) listOf(
+    // v0.1.421 (sample L4): simple light look, keys moved only (same rows, same sizes): no mouse key, the four squares at both ends,
+    // CE and AC change places, M and backspace change places, percent stands where M was
+    val wl = WhiteLook.on
+    val rows = if (wl && displayRight) listOf(
+        listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.SWITCH),
+        listOf(FnId.MEM, FnId.AC, FnId.CE, FnId.BACK),
+        listOf(FnId.PERCENT, FnId.SIGN, FnId.OPEN, FnId.CLOSE),
+    ) else if (wl) listOf(
+        listOf(FnId.SWITCH, FnId.UNDO, FnId.REDO, FnId.SWITCH),
+        listOf(FnId.BACK, FnId.CE, FnId.AC, FnId.MEM),
+        listOf(FnId.OPEN, FnId.CLOSE, FnId.SIGN, FnId.PERCENT),
+    ) else if (displayRight) listOf(
         listOf(FnId.SWITCH, FnId.TAG, FnId.UNDO, FnId.REDO),
         listOf(FnId.PERCENT, FnId.CE, FnId.AC, FnId.BACK),
         listOf(FnId.MEM, FnId.SIGN, FnId.OPEN, FnId.CLOSE),
@@ -1159,7 +1172,8 @@ internal fun LandBasicScreen(
         androidx.compose.foundation.layout.BoxWithConstraints(m) {
             val keyGap = 6.dp
             val rowH = (maxHeight * 0.153f).coerceAtLeast(32.dp)
-            val bg = if (UiSettings.shownDark) GColors.Surface else Color(0xFFDDE0E6)
+            // v0.1.421 (sample L1): white keys with a soft shadow in the simple light look
+            val bg = if (wl) WhiteLook.Num else if (UiSettings.shownDark) GColors.Surface else Color(0xFFDDE0E6)
             val faces = FaceSize(18, 26, 22, 22.dp)
             Column(Modifier.fillMaxSize()) {
                 Box(
@@ -1171,7 +1185,14 @@ internal fun LandBasicScreen(
                     Row(Modifier.fillMaxWidth().height(rowH), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
                         ids.forEach { id ->
                             val act = fnAction(id, onAction, onMemory, tools)
-                            FillKey(Modifier.weight(1f).fillMaxHeight(), bg, 12.dp, act) { FnFace(id, faces, tools.tagOn, !displayRight) }
+                            // Light look: AC and backspace red, the signs Mate blue, the others dark grey; backspace points left as upright
+                            val ink = if (wl) when (id) {
+                                FnId.AC, FnId.BACK -> WhiteLook.Red
+                                FnId.SIGN, FnId.OPEN, FnId.CLOSE, FnId.PERCENT -> WhiteLook.SignInk
+                                else -> WhiteLook.SoftInk
+                            } else null
+                            val keyMod = Modifier.weight(1f).fillMaxHeight().then(if (wl) Modifier.whiteSoft(RoundedCornerShape(12.dp)) else Modifier)
+                            FillKey(keyMod, bg, 12.dp, act) { FnFace(id, faces, tools.tagOn, if (wl) false else !displayRight, inkColor = ink) }
                         }
                     }
                 }

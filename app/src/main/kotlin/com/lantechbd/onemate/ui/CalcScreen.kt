@@ -1345,9 +1345,10 @@ private fun TopRow(
         // Sideways screens: one button swaps the display side and the key side
         val swapButton: @Composable () -> Unit = {
             Box(
-                Modifier.size(chipH).softShadow(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2C1E3C)).clickable(onClick = onSwap),
+                // v0.1.421 (sample L1): soft blue box with blue arrows in the simple light look
+                Modifier.size(chipH).softShadow(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(if (WhiteLook.on) WhiteLook.EqSoft else Color(0xFF2C1E3C)).clickable(onClick = onSwap),
                 contentAlignment = Alignment.Center,
-            ) { SvgIcon(listOf("M5 9h14l-4-4M19 15H5l4 4"), 22.dp, Color(0xFFD6B4F0), 2f) }
+            ) { SvgIcon(listOf("M5 9h14l-4-4M19 15H5l4 4"), 22.dp, if (WhiteLook.on) WhiteLook.BlueDeep else Color(0xFFD6B4F0), 2f) }
         }
         if (land) {
             // More, the icons and the swap button stand exactly over the right-hand column of the keyboard
