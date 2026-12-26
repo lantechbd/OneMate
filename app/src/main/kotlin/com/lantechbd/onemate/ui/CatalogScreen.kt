@@ -462,7 +462,8 @@ internal fun CatalogSearch(
 ) {
     val focus = LocalFocusManager.current
     val shape = if (homeLook != null || lightPill) RoundedCornerShape(height / 2) else RoundedCornerShape(14.dp)
-    val boxBg = if (lightPill) Color(0xFFEBEDF0) else if (homeLook != null) HomeStyles.cardBg(homeLook) else CatTileBg
+    // v0.1.429 (sample M2): the light search box is white with a soft shadow
+    val boxBg = if (lightPill) Color(0xFFFFFFFE) else if (homeLook != null) HomeStyles.cardBg(homeLook) else CatTileBg
     val boxEdge = if (homeLook != null) HomeStyles.edge(homeLook) else CatTileEdge
     val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     BasicTextField(
@@ -471,7 +472,7 @@ internal fun CatalogSearch(
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         textStyle = catText(15, GColors.TextPrimary),
         cursorBrush = SolidColor(GColors.Amber),
-        modifier = modifier.height(height).clip(shape).background(boxBg).focusRequester(req),
+        modifier = modifier.height(height).then(if (lightPill) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(boxBg).focusRequester(req),
         decorationBox = { inner ->
             // v0.1.396: no click handler over the field: the field fills the whole box, so any tap on it is the field's own tap
             Row(Modifier.fillMaxSize().padding(start = if (homeLook != null || lightPill) 16.dp else 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

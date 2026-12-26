@@ -456,6 +456,11 @@ private fun keypadGroup(): SetGroup {
                     SetRow.Options("hand", Words("One-hand keypad", "এক হাতের কিপ্যাড"), listOf(t("Off", "বন্ধ"), t("Left", "বাম"), t("Right", "ডান")), UiSettings.handSide.ordinal) {
                         UiSettings.handSide = HandSide.values()[it]; UiSettings.saveHand(context)
                     },
+                    // v0.1.429: history without "=" (off: only "=" saves a calculation)
+                    SetRow.Toggle(
+                        "keepLive", Words("Keep calculations without =", "= ছাড়া হিসাবও রাখুন"), UiSettings.keepLive,
+                        note = t("Off: only = puts a calculation in the history. On: a finished calculation (like 231 + 50) is also kept when you press AC or leave the page; an unfinished one (like 231 +) never is.", "বন্ধ থাকলে শুধু = চাপলে হিসাব হিস্টোরিতে ওঠে। চালু থাকলে AC চাপলে বা পেজ ছাড়লে পূর্ণ হিসাবও (যেমন 231 + 50) থাকে; অসমাপ্ত হিসাব (যেমন 231 +) কখনো ওঠে না।"),
+                    ) { UiSettings.setKeepLive(context, it) },
                     SetRow.Toggle(
                         "rotate", Words("Auto-rotate (Basic and Scientific)", "অটো-রোটেট (বেসিক ও সায়েন্টিফিক)"), UiSettings.autoRotate,
                         note = t("On: the calculator turns with the phone even when the phone's own auto-rotate is off. The same switch is the rotate icon in the top bar.", "চালু থাকলে ফোনের নিজের অটো-রোটেট বন্ধ থাকলেও ফোন কাত করলে ক্যালকুলেটর ঘুরবে। টপ বারের রোটেট আইকনও একই সুইচ।"),

@@ -1201,7 +1201,7 @@ private fun LightSectionHead(text: String, icon: List<String>?, ink: Color) {
 @Composable
 private fun LightTileBlock(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFFBFBFC)).padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Color(0xFFFFFFFE)) /* v0.1.429 (M2): white card with soft shadow */.padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )
@@ -1220,9 +1220,10 @@ private fun LightToolTile(name: String, icon: List<String>?, glyph: String?, tin
                 .graphicsLayer { alpha = if (faded) 0.5f else 1f },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(tint), contentAlignment = Alignment.Center) {
-                if (icon != null) SvgIcon(icon, 22.dp, ink, 1.8f)
-                else BasicText(glyph.orEmpty(), maxLines = 1, style = TextStyle(color = ink, fontSize = 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+            // v0.1.429 (sample M2): white tile with a soft shadow, a bolder icon in the group colour
+            Box(Modifier.size(46.dp).whiteSoft(RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(Color(0xFFFFFFFE)), contentAlignment = Alignment.Center) {
+                if (icon != null) SvgIcon(icon, 24.dp, ink, 2.1f)
+                else BasicText(glyph.orEmpty(), maxLines = 1, style = TextStyle(color = ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             }
             Spacer(Modifier.height(6.dp))
             BasicText(
@@ -1257,7 +1258,7 @@ private fun LightModeGroups(
             style = TextStyle(color = Color(0xFF8A9099), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.4.sp),
         )
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFFBFBFC)).padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().whiteSoft(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Color(0xFFFFFFFE)) /* v0.1.429 (M2): white card with soft shadow */.padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             part.chunked(cols).forEach { rowEntries ->
@@ -1276,12 +1277,13 @@ private fun LightModeGroups(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(
-                                    Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(if (isOpen) ink.copy(alpha = 0.22f) else tint),
+                                    // v0.1.429 (sample M2): white tile with a soft shadow (soft group colour while open), a bolder icon
+                                    Modifier.size(46.dp).whiteSoft(RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(if (isOpen) tint else Color(0xFFFFFFFE)),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     val icon = e.item.icon
-                                    if (icon != null) SvgIcon(icon, 22.dp, ink, 1.8f)
-                                    else BasicText(e.item.glyph.orEmpty(), maxLines = 1, style = TextStyle(color = ink, fontSize = 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                    if (icon != null) SvgIcon(icon, 24.dp, ink, 2.1f)
+                                    else BasicText(e.item.glyph.orEmpty(), maxLines = 1, style = TextStyle(color = ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 BasicText(

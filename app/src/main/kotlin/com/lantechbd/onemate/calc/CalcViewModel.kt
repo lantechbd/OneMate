@@ -105,8 +105,14 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
      * A lone number, a line that was just finished and an expression that is already the last line are left out.
      */
     fun saveLive() {
+        // v0.1.429: by default only "=" saves; the Settings switch "Keep calculations without =" turns this on
+        if (!com.lantechbd.onemate.ui.UiSettings.keepLive) return
         val now = _state.value
         if (now.expression == liveExpression) return
+        // An unfinished calculation (ending in an operator, like "231 +") or a lone number is never kept
+        val trimmed = now.expression.trimEnd()
+        if (trimmed.isEmpty() || trimmed.last() in "+\u2212\u00D7\u00F7^(-*/") return
+        if (numberSpans(now.expression).size < 2 && now.expression.none { it.isLetter() || it == '!' || it == '%' }) return
         val worked = now.expression.any { it in "+\u2212\u00D7\u00F7%^(!" || it.isLetter() }
         if (now.seeded || !worked || now.resultValue == null || now.result == "Error") return
         if (now.lines.lastOrNull()?.expression == now.expression) return

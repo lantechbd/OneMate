@@ -525,6 +525,8 @@ object UiSettings {
     var rotateLastTap by mutableStateOf(0L)
     /** Gentle colour blink of the whole More chip (can be switched off). */
     var blink by mutableStateOf(true)
+    /** v0.1.429: off = only "=" puts a calculation in the history; on = a finished calculation is also kept on AC or on leaving. */
+    var keepLive by mutableStateOf(false)
     /** Number of the blink colour in [BLINK_COLORS]. */
     var blinkColor by mutableStateOf(0)
     /** Number of the background colour of the More button in [MORE_COLORS]. */
@@ -765,6 +767,7 @@ object UiSettings {
         stamp = com.lantechbd.onemate.engine.StampOptions.decode(p.getString("stamp", "") ?: "")
         qrStyle = com.lantechbd.onemate.engine.QrStyle.decode(p.getString("qrStyle", "") ?: "")
         blink = p.getBoolean("blink", true)
+        keepLive = p.getBoolean("keepLive", false)
         flipStyle = p.getInt("flip", com.lantechbd.onemate.engine.FlipMath.SWEEP).coerceIn(0, com.lantechbd.onemate.engine.FlipMath.MAX)
         settingsStyle = p.getInt("setLook", com.lantechbd.onemate.engine.SettingsLayout.FOLD).coerceIn(0, com.lantechbd.onemate.engine.SettingsLayout.MAX)
         pageGear = p.getBoolean("pageGear", false)
@@ -940,6 +943,11 @@ object UiSettings {
         resultStyle = value.coerceIn(0, 2)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("resultStyle", resultStyle).apply()
         changed()
+    }
+
+    fun setKeepLive(context: Context, value: Boolean) {
+        keepLive = value
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("keepLive", value).apply()
     }
 
     fun setBlink(context: Context, value: Boolean) {
@@ -1124,6 +1132,8 @@ object UiSettings {
     }
 
     fun resetAllSettings(context: Context) {
+        // v0.1.429: "Default all" also turns the history-without-= switch back off
+        setKeepLive(context, false)
         val target = SettingsSpec.defaults()
         val local = mapOf(
             "resultSize" to MouseTuning.DEFAULT.toString(), "landKeyText" to MouseTuning.DEFAULT.toString(), "fullScreen" to "false",
