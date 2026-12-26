@@ -20,7 +20,14 @@ data class KhataCustomer(
     val deletedAt: Long = 0L,
     /** Only on this device: kept from a deleted account, never uploaded. */
     val archived: Boolean = false,
+    /** v0.1.430: 0 = customer, 1 = supplier (the shop buys from them on credit). */
+    val kind: Int = 0,
+    /** v0.1.430: highest credit allowed for this customer, plain decimal text, or empty for no limit. */
+    val limit: String = "",
+    /** v0.1.430: area or group name the shop gives this person (for example a street), or empty. */
+    val tag: String = "",
 ) {
+    val isSupplier: Boolean get() = kind == 1
     val phones: List<String> get() = phone.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
@@ -56,6 +63,8 @@ data class KhataEntry(
     val history: String = "",
     /** Small receipt picture (Base64 JPEG) or empty. */
     val receipt: String = "",
+    /** v0.1.430: when this entry was split into instalments, the number of parts; otherwise 0. */
+    val parts: Int = 0,
 ) {
     /** Amount with sign for balance maths: credit given is positive, money received is negative. */
     val signed: BigDecimal

@@ -134,8 +134,8 @@ class KhataRepository(
 
     // ---- Customers ----
 
-    fun addCustomer(name: String, phone: String, photo: String): String {
-        val c = KhataCustomer(UUID.randomUUID().toString(), name.trim(), phone.trim(), System.currentTimeMillis(), photo, geo = Geo.stamp())
+    fun addCustomer(name: String, phone: String, photo: String, kind: Int = 0, limit: String = "", tag: String = ""): String {
+        val c = KhataCustomer(UUID.randomUUID().toString(), name.trim(), phone.trim(), System.currentTimeMillis(), photo, geo = Geo.stamp(), kind = kind, limit = limit, tag = tag.trim())
         val uid = cloudUid()
         if (uid != null) customerCol(uid).document(c.id).set(c.toMap())
         else saveLocal(customers = _customers.value + c, entries = _entries.value)
@@ -334,6 +334,9 @@ class KhataRepository(
         "name" to name, "phone" to phone, "photo" to photo, "createdAt" to createdAt,
         "geo" to geo, "editGeo" to editGeo, "editedAt" to editedAt,
     ).let { if (deletedAt > 0L) it + ("deletedAt" to deletedAt) else it }
+        .let { if (kind != 0) it + ("kind" to kind.toLong()) else it }
+        .let { if (limit.isNotEmpty()) it + ("limit" to limit) else it }
+        .let { if (tag.isNotEmpty()) it + ("tag" to tag) else it }
 
     private fun KhataEntry.toMap() = mapOf(
         "customerId" to customerId, "kind" to (if (gave) "gave" else "got"), "amount" to amount,
@@ -343,11 +346,13 @@ class KhataRepository(
         .let { if (dueDate > 0L) it + ("dueDate" to dueDate) else it }
         .let { if (history.isNotEmpty()) it + ("history" to history) else it }
         .let { if (receipt.isNotEmpty()) it + ("receipt" to receipt) else it }
+        .let { if (parts > 0) it + ("parts" to parts.toLong()) else it }
 
     private fun DocumentSnapshot.toCustomer(): KhataCustomer? {
         val n = getString("name") ?: return null
         return KhataCustomer(id, n, getString("phone").orEmpty(), getLong("createdAt") ?: 0L, getString("photo").orEmpty(),
-            getString("geo").orEmpty(), getString("editGeo").orEmpty(), getLong("editedAt") ?: 0L, getLong("deletedAt") ?: 0L)
+            getString("geo").orEmpty(), getString("editGeo").orEmpty(), getLong("editedAt") ?: 0L, getLong("deletedAt") ?: 0L,
+            kind = (getLong("kind") ?: 0L).toInt(), limit = getString("limit").orEmpty(), tag = getString("tag").orEmpty())
     }
 
     private fun DocumentSnapshot.toEntry(): KhataEntry? {
@@ -360,6 +365,7 @@ class KhataRepository(
             geo = getString("geo").orEmpty(), editGeo = getString("editGeo").orEmpty(), editedAt = getLong("editedAt") ?: 0L,
             detail = getString("detail").orEmpty(), deletedAt = getLong("deletedAt") ?: 0L,
             dueDate = getLong("dueDate") ?: 0L, history = getString("history").orEmpty(), receipt = getString("receipt").orEmpty(),
+            parts = (getLong("parts") ?: 0L).toInt(),
         )
     }
 }

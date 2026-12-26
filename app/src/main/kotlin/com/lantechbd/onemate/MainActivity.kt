@@ -26,8 +26,15 @@ import com.lantechbd.onemate.ui.UiSettings
 
 /** FragmentActivity (a ComponentActivity) so the system lock screen / biometric prompt can be shown. */
 class MainActivity : androidx.fragment.app.FragmentActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("openKhata", false)) com.lantechbd.onemate.data.KhataAlerts.openAsked = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v0.1.430: a tap on a khata notification opens the khata
+        if (savedInstanceState == null && intent?.getBooleanExtra("openKhata", false) == true) com.lantechbd.onemate.data.KhataAlerts.openAsked = true
         setContent {
             val dark = UiSettings.shownDark
             val fullScreen = UiSettings.shownFullScreen

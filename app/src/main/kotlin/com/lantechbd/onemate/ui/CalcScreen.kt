@@ -121,6 +121,14 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
     fun askCalc(what: String) { if (what == "modes") nav.go(screen = Screen.Calc, modes = true) else nav.go(screen = Screen.Calc, tool = what) }
     // Amount and note carried from the calculator into the khata ("add to khata" by long-press)
     var khataPrefill by remember { mutableStateOf<KhataPrefill?>(null) }
+    // v0.1.430: opened from a khata notification
+    LaunchedEffect(com.lantechbd.onemate.data.KhataAlerts.openAsked) {
+        if (com.lantechbd.onemate.data.KhataAlerts.openAsked) {
+            com.lantechbd.onemate.data.KhataAlerts.openAsked = false
+            khataPrefill = null
+            nav.go(screen = Screen.Khata)
+        }
+    }
     // Pages the right-click menu of the mouse can open
     SideEffect {
         MouseUi.shortcuts = listOf(

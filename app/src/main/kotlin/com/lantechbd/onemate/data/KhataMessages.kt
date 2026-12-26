@@ -3,8 +3,10 @@ package com.lantechbd.onemate.data
 /** Texts for asking a customer to pay. The app only builds the text; the person sends it from WhatsApp, SMS or any other app. */
 object KhataMessages {
     /** [tone]: 0 = gentle, 1 = plain, 2 = urgent. [due] is a ready date text or empty. */
-    fun reminder(tone: Int, bangla: Boolean, customer: String, amount: String, due: String, shop: String): String {
+    fun reminder(tone: Int, bangla: Boolean, customer: String, amount: String, due: String, shop: String, pay: String = ""): String {
         val sign = if (shop.isBlank()) "" else "\n— $shop"
+        // v0.1.430: the shop's wallet numbers, so the customer can pay straight away
+        val payBlock = if (pay.isBlank()) "" else "\n\n" + (if (bangla) "টাকা পাঠাতে:" else "To pay:") + "\n" + pay
         val text = if (bangla) {
             val dueLine = if (due.isBlank()) "" else " ফেরতের তারিখ ছিল $due।"
             when (tone) {
@@ -20,7 +22,7 @@ object KhataMessages {
                 else -> "Hello $customer, $amount is due to us.$dueLine Please make the payment. Thank you."
             }
         }
-        return text + sign
+        return text + payBlock + sign
     }
 
     /** Digits (and a leading plus) only, as WhatsApp links need them: no spaces or dashes. */

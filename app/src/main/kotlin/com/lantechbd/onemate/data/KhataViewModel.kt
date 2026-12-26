@@ -13,7 +13,7 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
     val customers: StateFlow<List<KhataCustomer>> = repo.customers
     val entries: StateFlow<List<KhataEntry>> = repo.entries
 
-    fun addCustomer(name: String, phone: String, photo: String): String = repo.addCustomer(name, phone, photo)
+    fun addCustomer(name: String, phone: String, photo: String, kind: Int = 0, limit: String = "", tag: String = ""): String = repo.addCustomer(name, phone, photo, kind, limit, tag)
     fun updateCustomer(c: KhataCustomer) {
         // A removed or replaced photo goes to the Recycle Bin
         val old = repo.customers.value.firstOrNull { it.id == c.id }

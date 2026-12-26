@@ -3,6 +3,10 @@
     <!-- v0.1.284: this file is used when onemate.measure=true (see app/build.gradle.kts). Keep it the same as src/main/AndroidManifest.xml apart from the Measure lines. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v0.1.430: khata notifications (return dates in the morning, a summary at night), only after the user switches them on -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- v0.1.430: the daily khata alarms are set again after the phone restarts -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Approximate location (about 1 km): only after the user switches on "Save place with records" in Account. Used for the place stamp on records. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Precise location: only for Measure > Walk, asked on that page when the user starts a walk. The track stays on the phone. -->
@@ -36,6 +40,14 @@
         <!-- ARCore is optional: phones without it still run the app; Measure falls back to Photo -->
         <meta-data android:name="com.google.ar.core" android:value="optional" />
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
+        <receiver
+            android:name="com.lantechbd.onemate.data.KhataAlertReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <provider
             android:name="com.lantechbd.onemate.data.OneMateFileProvider"
             android:authorities="${applicationId}.fileprovider"

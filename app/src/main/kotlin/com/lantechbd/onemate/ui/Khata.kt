@@ -91,6 +91,9 @@ import java.util.UUID
 /** An amount and note coming from the calculator ("add to khata" from a history line). */
 data class KhataPrefill(val amount: String, val note: String = "", val detail: String = "")
 
+/** v0.1.430: what the customer dialog gives back. [kind] 0 = customer, 1 = supplier. */
+private data class CustomerForm(val name: String, val phone: String, val photo: String, val kind: Int, val limit: String, val tag: String)
+
 /** What the entry sheet is editing. [entry] is null for a new entry. */
 private data class EntryDraft(
     val customerId: String,
@@ -211,6 +214,8 @@ fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel =
     var draft by remember { mutableStateOf<EntryDraft?>(null) }
     var customerDialog by remember { mutableStateOf<KhataCustomer?>(null) }
     var showNewCustomer by remember { mutableStateOf(false) }
+    // v0.1.430: the kind of person the New button adds (0 = customer, 1 = supplier)
+    var newKind by remember { mutableStateOf(0) }
     var deleteCustomer by remember { mutableStateOf<KhataCustomer?>(null) }
     var deleteMany by remember { mutableStateOf<List<KhataCustomer>?>(null) }
     var showBin by remember { mutableStateOf(false) }
@@ -300,6 +305,20 @@ fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel =
         val byCustomer = entries.groupBy { it.customerId }
         customers.map { c -> KhataInsights.stat(c, byCustomer[c.id].orEmpty()) }
     }
+    // v0.1.430: what the khata notifications will show (return dates today and tomorrow, today's totals)
+    val shownBn = UiSettings.shownBangla
+    LaunchedEffect(summaries, entries, shownBn) {
+        val today = startOfToday()
+        val due = summaries.filter { it.balance.signum() > 0 && it.dueDate > 0L && !it.customer.isSupplier }
+            .map { com.lantechbd.onemate.data.KhataAlerts.Due(it.customer.name, UiSettings.currency + " " + money(it.balance), it.dueDate) }
+        val days = entries.filter { it.date >= today - 2 * 86_400_000L }.groupBy { it.date }.mapValues { (_, list) ->
+            val g = list.filter { it.gave }.fold(BigDecimal.ZERO) { a, e -> a + (e.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO) }
+            val r = list.filter { !it.gave }.fold(BigDecimal.ZERO) { a, e -> a + (e.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO) }
+            (UiSettings.currency + " " + money(g)) to (UiSettings.currency + " " + money(r))
+        }
+        val newToday = customers.count { KhataInsights.dayStart(it.createdAt) == today }
+        com.lantechbd.onemate.data.KhataAlerts.writeSnapshot(context, due, days, newToday, today, shownBn)
+    }
     if (current == null && showReports) {
         KhataReportsPage(
             stats = summaries, entries = entries,
@@ -311,7 +330,10 @@ fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel =
     } else if (current == null) {
         HomePage(
             summaries = summaries, pending = pending,
-            onBack = onBack, onOpen = ::open, onNew = { gate.require { showNewCustomer = true } },
+            onBack = onBack, onOpen = ::open, onNew = { newKind = 0; gate.require { showNewCustomer = true } },
+            onNewOf = { k -> newKind = k; gate.require { showNewCustomer = true } },
+            onShop = { showShop = true },
+            shopName = remember(showShop) { KhataShop.load(context).name },
             onDelete = { deleteCustomer = it },
             onBin = { showBin = true },
             onDeleteMany = { deleteMany = it },
@@ -338,18 +360,18 @@ fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel =
 
     if (showNewCustomer) {
         CustomerDialog(
-            initial = null,
-            onSave = { name, phone, photo ->
+            initial = null, startKind = newKind, tags = customers.map { it.tag }.filter { it.isNotBlank() }.distinct().sorted(),
+            onSave = { f ->
                 showNewCustomer = false
-                open(vm.addCustomer(name, phone, photo))
+                open(vm.addCustomer(f.name, f.phone, f.photo, f.kind, f.limit, f.tag))
             },
             onDismiss = { showNewCustomer = false },
         )
     }
     customerDialog?.let { c ->
         CustomerDialog(
-            initial = c,
-            onSave = { name, phone, photo -> vm.updateCustomer(c.copy(name = name, phone = phone, photo = photo)); customerDialog = null },
+            initial = c, startKind = c.kind, tags = customers.map { it.tag }.filter { it.isNotBlank() }.distinct().sorted(),
+            onSave = { f -> vm.updateCustomer(c.copy(name = f.name, phone = f.phone, photo = f.photo, kind = f.kind, limit = f.limit, tag = f.tag)); customerDialog = null },
             onDismiss = { customerDialog = null },
         )
     }
@@ -412,9 +434,13 @@ fun KhataScreen(onBack: () -> Unit, prefill: KhataPrefill?, vm: KhataViewModel =
         )
     }
     draft?.let { d ->
+        val who = customers.firstOrNull { it.id == d.customerId }
         EntrySheet(
             draft = d,
-            customerName = customers.firstOrNull { it.id == d.customerId }?.name.orEmpty(),
+            customerName = who?.name.orEmpty(),
+            supplier = who?.isSupplier == true,
+            limit = if (who?.isSupplier == true) null else who?.limit?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 },
+            balanceBefore = KhataMath.balance(entries.filter { it.customerId == d.customerId && it.id != d.entry?.id }),
             onSave = { vm.saveEntry(it); draft = null },
             onDelete = { id -> gate.require { vm.deleteEntry(id); draft = null } },
             onDismiss = { draft = null },
@@ -462,10 +488,11 @@ private fun HomePage(
     summaries: List<KhataStat>, pending: KhataPrefill?,
     onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit, onDelete: (KhataCustomer) -> Unit, onBin: () -> Unit,
     onDeleteMany: (List<KhataCustomer>) -> Unit, onReportMany: (List<KhataCustomer>, Boolean) -> Unit, onReports: () -> Unit,
+    onNewOf: (Int) -> Unit, onShop: () -> Unit, shopName: String,
 ) {
     // v0.1.377: the simple light look has its own, lighter page (samples E60-E63)
     if (WhiteLook.on) {
-        HomePageLight(summaries, pending, onBack, onOpen, onNew, onBin, onDeleteMany, onReportMany, onReports)
+        HomePageLight(summaries, pending, onBack, onOpen, onNewOf, onBin, onDeleteMany, onReportMany, onReports, onShop, shopName)
         return
     }
     // Marking mode: mark customers, then delete, PDF or export them together
@@ -847,6 +874,13 @@ private fun LedgerPage(
                         }
                         PlaceNote(t("Added: ", "যোগ: "), customer.geo, customer.createdAt)
                         if (customer.editedAt > 0L) PlaceNote(t("Edited: ", "এডিট: "), customer.editGeo, customer.editedAt)
+                        // v0.1.430: group name, supplier mark and the credit limit
+                        val lim = customer.limit.toBigDecimalOrNull()?.takeIf { it.signum() > 0 && !customer.isSupplier }
+                        if (customer.tag.isNotBlank() || customer.isSupplier || lim != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (customer.isSupplier) KhataTagPill(t("Supplier", "সাপ্লায়ার"))
+                            if (customer.tag.isNotBlank()) KhataTagPill(customer.tag)
+                            if (lim != null) BasicText(t("Limit ", "সীমা ") + UiSettings.currency + " " + money(lim), style = label(12, GColors.TextSecondary))
+                        }
                         if (customer.phones.isNotEmpty()) {
                             val context = LocalContext.current
                             Row(Modifier.wheelArea(sideways = true).horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -883,11 +917,11 @@ private fun LedgerPage(
                             ActionTile(KhataPhoneIcon, t("Call", "কল"), Modifier.weight(1f)) { if (firstPhone != null) openDial(pageContext, firstPhone) else noNumber() }
                             ActionTile(Icons.Chat, "WhatsApp", Modifier.weight(1f)) { if (firstPhone != null) openWhatsApp(pageContext, firstPhone, "") else noNumber() }
                             ActionTile(Icons.Mail, "SMS", Modifier.weight(1f)) { if (firstPhone != null) openSms(pageContext, firstPhone, "") else noNumber() }
-                            ActionTile(KhataBellIcon, t("Remind", "তাগাদা"), Modifier.weight(1f), onClick = onRemind)
+                            if (!customer.isSupplier) ActionTile(KhataBellIcon, t("Remind", "তাগাদা"), Modifier.weight(1f), onClick = onRemind)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(top = 4.dp)) {
                             BasicText(t("Edit", "সম্পাদনা"), modifier = Modifier.clickable(onClick = onEditCustomer), style = label(13, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, FontWeight.SemiBold))
-                            BasicText(t("Delete customer", "কাস্টমার মুছুন"), modifier = Modifier.clickable(onClick = onDeleteCustomer), style = label(13, GColors.Give, FontWeight.SemiBold))
+                            BasicText(if (customer.isSupplier) t("Delete supplier", "সাপ্লায়ার মুছুন") else t("Delete customer", "কাস্টমার মুছুন"), modifier = Modifier.clickable(onClick = onDeleteCustomer), style = label(13, GColors.Give, FontWeight.SemiBold))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -913,7 +947,11 @@ private fun LedgerPage(
             }
             }
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (WhiteLook.on) {
+                if (WhiteLook.on && customer.isSupplier) {
+                    // v0.1.430: a supplier: goods taken on credit (the shop owes more) and money paid to them
+                    LedgerSoftButton(t("Bought on credit", "বাকিতে নিলাম"), t("আমি নিলাম", ""), listOf("M12 5v14", "M6 13l6 6 6-6"), Color(0xFFFDECEA), Color(0xFFC5221F), Modifier.weight(1f)) { onAdd(false) }
+                    LedgerSoftButton(t("Paid", "টাকা দিলাম"), t("আমি দিলাম", ""), listOf("M12 19V5", "M6 11l6-6 6 6"), Color(0xFFE6F4EA), Color(0xFF137333), Modifier.weight(1f)) { onAdd(true) }
+                } else if (WhiteLook.on) {
                     // v0.1.428 (sample KD-A): soft red and soft green buttons with an arrow in a white circle
                     LedgerSoftButton(t("Gave credit", "বাকি দিলাম"), t("আমি দিলাম", ""), listOf("M12 19V5", "M6 11l6-6 6 6"), Color(0xFFFDECEA), Color(0xFFC5221F), Modifier.weight(1f)) { onAdd(true) }
                     LedgerSoftButton(t("Got payment", "টাকা পেলাম"), t("আমি পেলাম", ""), listOf("M12 5v14", "M6 13l6 6 6-6"), Color(0xFFE6F4EA), Color(0xFF137333), Modifier.weight(1f)) { onAdd(false) }
@@ -1054,6 +1092,7 @@ private fun EntryRow(r: LedgerRow, onDetails: () -> Unit, onClick: () -> Unit) {
 @Composable
 private fun EntrySheet(
     draft: EntryDraft, customerName: String,
+    supplier: Boolean = false, limit: BigDecimal? = null, balanceBefore: BigDecimal = BigDecimal.ZERO,
     onSave: (KhataEntry) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1071,6 +1110,12 @@ private fun EntrySheet(
     var dueDate by remember { mutableStateOf(old?.dueDate ?: 0L) }
     var receipt by remember { mutableStateOf(old?.receipt.orEmpty()) }
     var historyOpen by remember { mutableStateOf(false) }
+    // v0.1.430: instalment parts of this entry (0 = none) and an entry waiting while the credit limit warning is open
+    var parts by remember { mutableStateOf(old?.parts ?: 0) }
+    var overLimit by remember { mutableStateOf<KhataEntry?>(null) }
+    // Goods side: credit given to a customer, or goods bought on credit from a supplier
+    val goods = if (supplier) !gave else gave
+    val red = goods
 
     fun autoAmount() {
         if (amountTouched) return
@@ -1096,10 +1141,15 @@ private fun EntrySheet(
                 BasicText(customerName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(13))
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                KindTab(t("Gave credit", "বাকি দিলাম"), gave, GColors.Give, Modifier.weight(1f)) { gave = true }
-                KindTab(t("Got payment", "টাকা পেলাম"), !gave, GColors.Receive, Modifier.weight(1f)) { gave = false }
+                if (supplier) {
+                    KindTab(t("Bought on credit", "বাকিতে নিলাম"), !gave, GColors.Give, Modifier.weight(1f)) { gave = false }
+                    KindTab(t("Paid", "টাকা দিলাম"), gave, GColors.Receive, Modifier.weight(1f)) { gave = true }
+                } else {
+                    KindTab(t("Gave credit", "বাকি দিলাম"), gave, GColors.Give, Modifier.weight(1f)) { gave = true }
+                    KindTab(t("Got payment", "টাকা পেলাম"), !gave, GColors.Receive, Modifier.weight(1f)) { gave = false }
+                }
             }
-            if (gave) {
+            if (goods) {
                 KhataField(t("Product", "পণ্যের নাম"), item, { item = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     KhataField(t("Quantity", "পরিমাণ"), qty, { qty = it; autoAmount() }, Modifier.weight(1f))
@@ -1127,10 +1177,12 @@ private fun EntrySheet(
                 }
             }
             DueDateRow(dueDate) { dueDate = it }
-            if (gave) InstalmentBox(amount) { text, first ->
+            if (goods) InstalmentBox(amount) { text, first, n ->
                 note = (if (note.isBlank()) text else note.trim() + " · " + text).take(300)
                 dueDate = first
+                parts = n
             }
+            if (goods && parts > 1) BasicText(t("Instalments: $parts parts (progress shows on the list)", "কিস্তি: $parts ভাগ (অগ্রগতি তালিকায় দেখাবে)"), style = label(12, GColors.TextSecondary))
             KhataField(t("Who took it / note", "কে নিয়েছে / নোট"), note, { note = it.take(300) }, singleLine = false)
             ReceiptField(receipt) { receipt = it }
             // How the amount was made (copied from the history), shown exactly as it was there
@@ -1142,24 +1194,35 @@ private fun EntrySheet(
             val canSave = (amount.toBigDecimalOrNull() ?: BigDecimal.ZERO).signum() > 0
             Box(
                 Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp))
-                    .background(if (gave) GColors.Give else GColors.Receive).clickable {
+                    .background(if (red) GColors.Give else GColors.Receive).clickable {
                         if (!canSave) {
                             Toast.makeText(context, t("Enter an amount.", "টাকার পরিমাণ লিখুন।"), Toast.LENGTH_SHORT).show()
                         } else {
                             val now = System.currentTimeMillis()
-                            onSave(
-                                KhataEntry(
-                                    id = old?.id ?: UUID.randomUUID().toString(), customerId = draft.customerId, gave = gave,
-                                    amount = amount.trimEnd('.'), item = if (gave) item.trim() else "", qty = if (gave) qty.trim() else "",
-                                    rate = if (gave) rate.trim() else "", note = note.trim(), date = date, createdAt = old?.createdAt ?: now,
-                                    detail = old?.detail ?: draft.detail,
-                                    dueDate = dueDate, receipt = receipt, history = old?.history.orEmpty(),
-                                ),
+                            val e = KhataEntry(
+                                id = old?.id ?: UUID.randomUUID().toString(), customerId = draft.customerId, gave = gave,
+                                amount = amount.trimEnd('.'), item = if (goods) item.trim() else "", qty = if (goods) qty.trim() else "",
+                                rate = if (goods) rate.trim() else "", note = note.trim(), date = date, createdAt = old?.createdAt ?: now,
+                                detail = old?.detail ?: draft.detail,
+                                dueDate = dueDate, receipt = receipt, history = old?.history.orEmpty(),
+                                parts = if (goods) parts else 0,
                             )
+                            // v0.1.430: credit over the customer's limit asks first
+                            if (limit != null && gave && balanceBefore + e.signed > limit) overLimit = e else onSave(e)
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { BasicText(if (gave) t("Save credit", "বাকি লিখে রাখুন") else t("Save payment", "জমা লিখে রাখুন"), style = label(16, GColors.Ink, FontWeight.Bold)) }
+            ) {
+                BasicText(
+                    when {
+                        supplier && !gave -> t("Save purchase", "বাকিতে নেওয়া লিখে রাখুন")
+                        supplier -> t("Save payment", "দেওয়া লিখে রাখুন")
+                        gave -> t("Save credit", "বাকি লিখে রাখুন")
+                        else -> t("Save payment", "জমা লিখে রাখুন")
+                    },
+                    style = label(16, GColors.Ink, FontWeight.Bold),
+                )
+            }
             if (old != null) {
                 BasicText(
                     t("Delete this entry", "এই লেনদেন মুছুন"),
@@ -1179,6 +1242,19 @@ private fun EntrySheet(
         }
     }
     if (historyOpen && old != null) HistoryDialog(old) { historyOpen = false }
+    overLimit?.let { e ->
+        val lim = limit ?: BigDecimal.ZERO
+        ConfirmDialog(
+            title = t("Over the credit limit", "বাকির সীমা পার হবে"),
+            message = t(
+                "With this the balance becomes ${UiSettings.currency} ${money(balanceBefore + e.signed)}; the limit is ${UiSettings.currency} ${money(lim)}.",
+                "এটা দিলে মোট বাকি হবে ${UiSettings.currency} ${money(balanceBefore + e.signed)}; সীমা ${UiSettings.currency} ${money(lim)}।",
+            ),
+            confirmLabel = t("Give anyway", "তবুও দিন"),
+            onConfirm = { overLimit = null; onSave(e) },
+            onDismiss = { overLimit = null },
+        )
+    }
     if (confirmDelete && old != null) {
         ConfirmDialog(
             title = t("Delete this entry?", "এই লেনদেন মুছবেন?"),
@@ -1218,10 +1294,14 @@ private fun KhataAvatar(c: KhataCustomer, size: Int) {
 }
 
 @Composable
-private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, String) -> Unit, onDismiss: () -> Unit) {
+private fun CustomerDialog(initial: KhataCustomer?, startKind: Int = 0, tags: List<String> = emptyList(), onSave: (CustomerForm) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val noRipple = remember { MutableInteractionSource() }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    // v0.1.430: customer or supplier, credit limit and group name
+    var kind by remember { mutableStateOf(startKind) }
+    var limit by remember { mutableStateOf(initial?.limit.orEmpty()) }
+    var tag by remember { mutableStateOf(initial?.tag.orEmpty()) }
     val phones = remember {
         mutableStateListOf<PhoneRow>().apply {
             val stored = initial?.phones.orEmpty()
@@ -1271,7 +1351,19 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                 .verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            BasicText(if (initial == null) t("New customer", "নতুন কাস্টমার") else t("Edit customer", "কাস্টমার সম্পাদনা"), style = label(19, GColors.TextPrimary, FontWeight.SemiBold))
+            BasicText(
+                when {
+                    initial == null && kind == 1 -> t("New supplier", "নতুন সাপ্লায়ার")
+                    initial == null -> t("New customer", "নতুন কাস্টমার")
+                    kind == 1 -> t("Edit supplier", "সাপ্লায়ার সম্পাদনা")
+                    else -> t("Edit customer", "কাস্টমার সম্পাদনা")
+                },
+                style = label(19, GColors.TextPrimary, FontWeight.SemiBold),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KChip(t("Customer", "কাস্টমার"), kind == 0, { kind = 0 })
+                KChip(t("Supplier", "সাপ্লায়ার"), kind == 1, { kind = 1 })
+            }
             // Photo: take one with the camera or pick one from the gallery
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 KhataAvatar(preview, 72)
@@ -1279,6 +1371,15 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                 PhotoActions(photo) { photo = it }
             }
             KhataField(t("Name", "নাম"), name, { name = it.take(100) }, onSurface = true)
+            KhataField(t("Area or group (optional)", "এলাকা বা দল (ঐচ্ছিক)"), tag, { tag = it.take(40) }, onSurface = true)
+            val hints = tags.filter { it != tag.trim() && (tag.isBlank() || it.contains(tag.trim(), true)) }.take(8)
+            if (hints.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                hints.forEach { h -> KChip(h, false, { tag = h }) }
+            }
+            if (kind == 0) KhataField(
+                t("Credit limit (optional)", "বাকির সীমা (ঐচ্ছিক)") + " " + UiSettings.currency, limit,
+                { limit = cleanNumber(it).take(15) }, onSurface = true, keyboard = KeyboardType.Decimal,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("Mobile numbers (optional)", "মোবাইল নম্বর (ঐচ্ছিক)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextSecondary, FontWeight.Medium))
                 SmallPill(t("From contacts", "কন্টাক্ট থেকে")) {
@@ -1349,7 +1450,12 @@ private fun CustomerDialog(initial: KhataCustomer?, onSave: (String, String, Str
                 Box(
                     Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable {
                         if (name.isBlank()) Toast.makeText(context, t("Enter a name.", "নাম লিখুন।"), Toast.LENGTH_SHORT).show()
-                        else onSave(name.trim(), phones.map { Countries.build(it.region, it.national) }.filter { it.isNotEmpty() }.joinToString("\n").take(300), photo)
+                        else onSave(
+                            CustomerForm(
+                                name.trim(), phones.map { Countries.build(it.region, it.national) }.filter { it.isNotEmpty() }.joinToString("\n").take(300), photo,
+                                kind, if (kind == 0) limit.trimEnd('.') else "", tag.trim(),
+                            ),
+                        )
                     },
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Save", "সেভ"), style = label(15, AccentInk, FontWeight.SemiBold)) }
@@ -1546,8 +1652,9 @@ private fun KhataWhitePill(text: String, icon: List<String>, modifier: Modifier,
 @Composable
 private fun HomePageLight(
     summaries: List<KhataStat>, pending: KhataPrefill?,
-    onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit, onBin: () -> Unit,
+    onBack: () -> Unit, onOpen: (String) -> Unit, onNew: (Int) -> Unit, onBin: () -> Unit,
     onDeleteMany: (List<KhataCustomer>) -> Unit, onReportMany: (List<KhataCustomer>, Boolean) -> Unit, onReports: () -> Unit,
+    onShop: () -> Unit, shopName: String,
 ) {
     val context = LocalContext.current
     var selectMode by remember { mutableStateOf(false) }
@@ -1566,7 +1673,16 @@ private fun HomePageLight(
         if (summaries.isNotEmpty() && !demoGone) { demoGone = true; prefs.edit().putBoolean("demoGone", true).apply() }
     }
     val demo = summaries.isEmpty() && !demoGone
-    val list = if (demo) remember { khataDemo() } else summaries
+    val everyone = if (demo) remember { khataDemo() } else summaries
+    // v0.1.430 (sample CS-1): customers or suppliers, picked with the switch beside the khata name; then a group chip
+    var kindTab by remember { mutableStateOf(prefs.getInt("kindTab", 0)) }
+    var tagSel by remember { mutableStateOf<String?>(null) }
+    val ofKind = everyone.filter { it.customer.kind == kindTab }
+    val tagsHere = ofKind.map { it.customer.tag }.filter { it.isNotBlank() }.groupingBy { it }.eachCount().toSortedMap()
+    // A chosen group that no longer has anyone counts as no choice
+    val tagNow = tagSel?.takeIf { tagsHere.containsKey(it) }
+    val list = if (tagNow == null) ofKind else ofKind.filter { it.customer.tag == tagNow }
+    val signedIn = (context.applicationContext as com.lantechbd.onemate.OneMateApp).auth.user.collectAsState().value != null
     val demoTap = { InstantToast.show(context, t("A demo customer. Tap “New customer” to start your own khata; the demos then go away.", "এটি ডেমো কাস্টমার। নিজের খাতা শুরু করতে “নতুন কাস্টমার” চাপুন; তখন ডেমোগুলো চলে যাবে।")) }
     val receive = list.filter { it.balance.signum() > 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance }
     val give = list.filter { it.balance.signum() < 0 }.fold(BigDecimal.ZERO) { a, s -> a + s.balance.abs() }
@@ -1654,6 +1770,40 @@ private fun HomePageLight(
                     // v0.1.424 (sample K9-C): search with Report, Mark and Deleted inside it; the totals stand in the filter chips
                     item {
                         Column(Modifier.fillMaxWidth()) {
+                            // v0.1.430 (sample CS-1): the khata (shop) name, a cloud mark when it is kept in the account, and the customer / supplier switch
+                            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val pill = RoundedCornerShape(12.dp)
+                                Box(Modifier.weight(1f)) {
+                                Row(
+                                    Modifier.height(38.dp).whiteSoft(pill).clip(pill).background(Color(0xFFFFFFFE)).clickable(onClick = onShop).padding(horizontal = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    SvgIcon(KhataShopIcon, 17.dp, WhiteLook.BlueDeep, 1.8f)
+                                    Spacer(Modifier.width(7.dp))
+                                    BasicText(shopName.ifBlank { t("My shop", "আমার দোকান") }, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false), style = label(14, KL.Ink, FontWeight.SemiBold))
+                                    if (signedIn) { Spacer(Modifier.width(6.dp)); SvgIcon(KhataCloudIcon, 16.dp, KL.Get, 1.9f) }
+                                    Spacer(Modifier.width(4.dp))
+                                    SvgIcon(Icons.ChevronDown, 14.dp, KL.Soft, 2.2f)
+                                }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                val sw = RoundedCornerShape(12.dp)
+                                Row(Modifier.height(38.dp).whiteSoft(sw).clip(sw).background(Color(0xFFFFFFFE)).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    listOf(0 to KhataPersonIcon, 1 to KhataTruckIcon).forEach { (k, icon) ->
+                                        val on = kindTab == k
+                                        val n = everyone.count { it.customer.kind == k }
+                                        Row(
+                                            Modifier.fillMaxHeight().clip(RoundedCornerShape(9.dp)).background(if (on) WhiteLook.EqSoft else Color.Transparent)
+                                                .clickable { kindTab = k; tagSel = null; prefs.edit().putInt("kindTab", k).apply() }.padding(horizontal = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            SvgIcon(icon, 17.dp, if (on) WhiteLook.BlueDeep else KL.Soft, 1.9f)
+                                            Spacer(Modifier.width(5.dp))
+                                            BasicText(n.toString(), maxLines = 1, style = label(13, if (on) WhiteLook.BlueDeep else KL.Soft, if (on) FontWeight.Bold else FontWeight.Medium))
+                                        }
+                                    }
+                                }
+                            }
                             if (demo) Row(
                                 Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1691,7 +1841,16 @@ private fun HomePageLight(
                                     SvgIcon(listOf("M7 5v14", "M4 16l3 3 3-3", "M14 7h7", "M14 12h5", "M14 17h3"), 16.dp, if (sortOpen) KL.Blue else KL.Soft, 1.8f)
                                 }
                             }
-                            if (list.isEmpty()) BasicText(
+                            if (tagsHere.isNotEmpty()) Row(
+                                Modifier.fillMaxWidth().padding(top = 9.dp).horizontalScroll(rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                tagsHere.forEach { (name, n) -> KhataChip(name, n.toString(), KL.Soft, tagNow == name) { tagSel = if (tagNow == name) null else name } }
+                            }
+                            if (list.isEmpty() && kindTab == 1) BasicText(
+                                t("No suppliers yet. Tap “+ New supplier” to add the people you buy from on credit.", "এখনো কোনো সাপ্লায়ার নেই। যাদের কাছ থেকে বাকিতে মাল নেন, তাদের যোগ করতে “+ নতুন সাপ্লায়ার” চাপুন।"),
+                                style = label(14, KL.Soft), modifier = Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 6.dp),
+                            ) else if (list.isEmpty()) BasicText(
                                 t("No customers yet. Tap “+ New customer” to start your khata.", "এখনো কোনো কাস্টমার নেই। খাতা শুরু করতে “+ নতুন কাস্টমার” চাপুন।"),
                                 style = label(14, KL.Soft), modifier = Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 6.dp),
                             ) else if (shown.isEmpty()) BasicText(t("No customer matches.", "মেলে এমন কাস্টমার নেই।"), style = label(14, KL.Soft), modifier = Modifier.padding(top = 12.dp, start = 4.dp))
@@ -1727,12 +1886,12 @@ private fun HomePageLight(
                 Row(
                     Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 16.dp)
                         .shadow(8.dp, RoundedCornerShape(18.dp), false, Color(0x402F6FDB), Color(0x592F6FDB))
-                        .clip(RoundedCornerShape(18.dp)).background(WhiteLook.BlueDeep).clickable(onClick = onNew).padding(start = 18.dp, end = 22.dp, top = 15.dp, bottom = 15.dp),
+                        .clip(RoundedCornerShape(18.dp)).background(WhiteLook.BlueDeep).clickable { onNew(kindTab) }.padding(start = 18.dp, end = 22.dp, top = 15.dp, bottom = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SvgIcon(listOf("M12 5v14", "M5 12h14"), 18.dp, Color.White, 2.2f)
                     Spacer(Modifier.width(8.dp))
-                    BasicText(t("New customer", "নতুন কাস্টমার"), style = label(15, Color.White, FontWeight.SemiBold))
+                    BasicText(if (kindTab == 1) t("New supplier", "নতুন সাপ্লায়ার") else t("New customer", "নতুন কাস্টমার"), style = label(15, Color.White, FontWeight.SemiBold))
                 }
             }
             // The three-dot menu (help, how-to video, deleted customers)
@@ -1767,6 +1926,19 @@ private fun KhataChip(name: String, value: String, valueInk: Color, on: Boolean,
         BasicText(name, maxLines = 1, style = label(13, if (on) KL.Blue else KL.Ink, if (on) FontWeight.SemiBold else FontWeight.Medium))
         Spacer(Modifier.width(5.dp))
         BasicText(value, maxLines = 1, style = label(13, if (on && valueInk == KL.Blue) KL.Blue else valueInk, FontWeight.SemiBold))
+    }
+}
+
+private val KhataShopIcon = listOf("M4 9l1.5-5h13L20 9", "M4 9h16v2a3 3 0 0 1-5.3 1.8A3 3 0 0 1 12 14a3 3 0 0 1-2.7-1.2A3 3 0 0 1 4 11z", "M5 13v7h14v-7")
+private val KhataCloudIcon = listOf("M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11.3 2A3.5 3.5 0 0 1 18 18z", "M9.5 14l1.8 1.8 3.5-3.5")
+private val KhataPersonIcon = listOf("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0")
+private val KhataTruckIcon = listOf("M3 6h11v10H3z", "M14 10h4l3 3v3h-7", "M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z")
+
+/** v0.1.430: a small soft blue label (group name, Supplier). */
+@Composable
+private fun KhataTagPill(text: String) {
+    Box(Modifier.clip(RoundedCornerShape(6.dp)).background(if (WhiteLook.on) WhiteLook.EqSoft else GColors.SurfaceHigh).padding(horizontal = 7.dp, vertical = 1.dp)) {
+        BasicText(text, maxLines = 1, style = label(11, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.TextSecondary, FontWeight.Medium))
     }
 }
 
@@ -1856,6 +2028,15 @@ private fun LightCustomerRow(s: KhataStat, last: Boolean, selectMode: Boolean, m
             BasicText((if (phone != null) "$phone · " else "") + agoText(KhataInsights.days(KhataInsights.dayStart(s.last), today)), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(12, KL.Soft))
             if (s.dueDate > 0L) BasicText(t("Return: ", "ফেরত: ") + dateText(s.dueDate), style = label(12, KL.FabInk))
             KhataInsights.badge(s, today)?.let { b -> Spacer(Modifier.height(3.dp)); StatusBadge(b) }
+            if (s.customer.tag.isNotBlank()) { Spacer(Modifier.height(3.dp)); KhataTagPill(s.customer.tag) }
+            // v0.1.430: instalments paid of the open plan
+            s.inst?.let { (done, all) ->
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.width(130.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFE9ECEF))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(done / all.toFloat()).clip(RoundedCornerShape(3.dp)).background(KL.Get))
+                }
+                BasicText(t("Instalment $done/$all", "কিস্তি $done/$all"), style = label(11, KL.Soft), modifier = Modifier.padding(top = 2.dp))
+            }
         }
         Column(horizontalAlignment = Alignment.End) {
             BasicText(UiSettings.currency + " " + (if (WhiteLook.on) moneyCompact(s.balance.abs()) else moneyShort(s.balance.abs())), maxLines = 1, softWrap = false, style = label(16, color, FontWeight.SemiBold))

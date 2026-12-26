@@ -36,6 +36,8 @@ class OneMateApp : Application() {
         profile
         settingsSync
         sync
+        // v0.1.430: the daily khata notifications (return dates, night summary), when switched on
+        com.lantechbd.onemate.data.KhataAlerts.schedule(this)
         // Recycle Bin: remove what has stayed there for more than 90 days (a few seconds after start, when the cloud copy has loaded)
         appScope.launch { delay(6000); trash.purgeExpired() }
     }

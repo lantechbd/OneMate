@@ -14,6 +14,8 @@ data class KhataStat(
     val owingSince: Long,
     /** Promised return day of the latest entry that has one, or 0. Only kept while something is owed. */
     val dueDate: Long,
+    /** v0.1.430: instalments paid and planned (done, parts) of the latest open plan, or null. */
+    val inst: Pair<Int, Int>? = null,
 )
 
 enum class KhataTab { ALL, GET, GIVE, SETTLED }
@@ -54,7 +56,22 @@ object KhataInsights {
         }
         val due = entries.filter { it.dueDate > 0L }.maxByOrNull { it.createdAt }?.dueDate ?: 0L
         val owed = run.signum() > 0
-        return KhataStat(customer, run, sorted.maxOfOrNull { it.date } ?: customer.createdAt, if (owed) since else 0L, if (owed) due else 0L)
+        return KhataStat(customer, run, sorted.maxOfOrNull { it.date } ?: customer.createdAt, if (owed) since else 0L, if (owed) due else 0L, instalments(entries))
+    }
+
+    /**
+     * v0.1.430: progress of the latest instalment plan: the entry that was split into parts, and the
+     * payments in the other direction made on or after its day. Null when there is no open plan.
+     */
+    fun instalments(entries: List<KhataEntry>): Pair<Int, Int>? {
+        val plan = entries.filter { it.parts > 1 }.maxByOrNull { it.createdAt } ?: return null
+        val total = plan.amount.toBigDecimalOrNull() ?: return null
+        if (total.signum() <= 0) return null
+        val paid = entries.filter { it.gave != plan.gave && it.date >= plan.date }
+            .fold(BigDecimal.ZERO) { a, e -> a + (e.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO) }
+        val per = total.divide(BigDecimal(plan.parts), 6, java.math.RoundingMode.HALF_UP)
+        val done = if (per.signum() > 0) paid.divide(per, 0, java.math.RoundingMode.DOWN).toInt().coerceIn(0, plan.parts) else 0
+        return if (done >= plan.parts) null else done to plan.parts
     }
 
     fun owingDays(s: KhataStat, today: Long): Int = if (s.owingSince > 0L) days(s.owingSince, today).coerceAtLeast(0) else 0
@@ -92,7 +109,7 @@ object KhataInsights {
     fun filter(stats: List<KhataStat>, tab: KhataTab, query: String, dueOnly: Boolean, today: Long): List<KhataStat> =
         stats.filter { s ->
             inTab(s, tab) &&
-                (query.isBlank() || s.customer.name.contains(query, true) || s.customer.phone.contains(query)) &&
+                (query.isBlank() || s.customer.name.contains(query, true) || s.customer.phone.contains(query) || s.customer.tag.contains(query, true)) &&
                 (!dueOnly || isDueToday(s, today) || isOverdue(s, today))
         }
 

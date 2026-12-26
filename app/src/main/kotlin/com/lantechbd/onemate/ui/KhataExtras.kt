@@ -177,7 +177,7 @@ internal fun ReminderDialog(customer: KhataCustomer, balance: BigDecimal, dueDat
     val dueText = if (dueDate > 0L) shortDate(dueDate) else ""
     var tone by remember { mutableStateOf(0) }
     var english by remember { mutableStateOf(!UiSettings.shownBangla) }
-    fun build() = KhataMessages.reminder(tone, !english, customer.name, amountText, dueText, shop.name)
+    fun build() = KhataMessages.reminder(tone, !english, customer.name, amountText, dueText, shop.name, shop.payLines)
     var text by remember { mutableStateOf(build()) }
     val phone = customer.phones.firstOrNull().orEmpty()
     BackHandler(onBack = onDismiss)
@@ -272,6 +272,30 @@ internal fun ShopDialog(onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(start.name) }
     var phone by remember { mutableStateOf(start.phone) }
     var address by remember { mutableStateOf(start.address) }
+    // v0.1.430: wallet numbers for reminders, and the two khata notifications
+    var bkash by remember { mutableStateOf(start.bkash) }
+    var nagad by remember { mutableStateOf(start.nagad) }
+    var rocket by remember { mutableStateOf(start.rocket) }
+    var dueOn by remember { mutableStateOf(com.lantechbd.onemate.data.KhataAlerts.dueOn(context)) }
+    var nightOn by remember { mutableStateOf(com.lantechbd.onemate.data.KhataAlerts.nightOn(context)) }
+    // Which switch asked for the notification permission: 1 = return date, 2 = night summary
+    var asking by remember { mutableStateOf(0) }
+    val notifyAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            if (asking == 1) { dueOn = true; com.lantechbd.onemate.data.KhataAlerts.setDueOn(context, true) }
+            if (asking == 2) { nightOn = true; com.lantechbd.onemate.data.KhataAlerts.setNightOn(context, true) }
+        } else Toast.makeText(context, t("Notifications are off for OneMate in the phone settings.", "ফোনের সেটিংসে OneMate-এর নোটিফিকেশন বন্ধ আছে।"), Toast.LENGTH_LONG).show()
+        asking = 0
+    }
+    fun switchAlert(which: Int, on: Boolean) {
+        if (on && !com.lantechbd.onemate.data.KhataAlerts.allowed(context) && android.os.Build.VERSION.SDK_INT >= 33) {
+            asking = which
+            notifyAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        if (which == 1) { dueOn = on; com.lantechbd.onemate.data.KhataAlerts.setDueOn(context, on) }
+        else { nightOn = on; com.lantechbd.onemate.data.KhataAlerts.setNightOn(context, on) }
+    }
     BackHandler(onBack = onDismiss)
     Box(
         Modifier.fillMaxSize().imePadding().background(Color.Black.copy(alpha = 0.62f)).clickable(interactionSource = noRipple, indication = null, onClick = onDismiss),
@@ -287,17 +311,44 @@ internal fun ShopDialog(onDismiss: () -> Unit) {
             KhataField(t("Shop name", "দোকানের নাম"), name, { name = it.take(80) }, onSurface = true)
             KhataField(t("Phone", "ফোন"), phone, { phone = it.take(40) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
             KhataField(t("Address", "ঠিকানা"), address, { address = it.take(160) }, onSurface = true, singleLine = false)
+            BasicText(t("Payment numbers (added to reminders)", "পেমেন্ট নম্বর (তাগাদার বার্তায় যোগ হবে)"), style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
+            KhataField("bKash", bkash, { bkash = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
+            KhataField("Nagad", nagad, { nagad = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
+            KhataField("Rocket", rocket, { rocket = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
+            BasicText(t("Notifications", "নোটিফিকেশন"), style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
+            KhataSwitchRow(t("Return date reminder", "ফেরতের তারিখে মনে করানো"), t("On the day, at 9 in the morning", "তারিখের দিন সকাল ৯টায়"), dueOn) { switchAlert(1, it) }
+            KhataSwitchRow(t("Night summary", "রাতের সারসংক্ষেপ"), t("Every day at 9 at night", "প্রতিদিন রাত ৯টায়"), nightOn) { switchAlert(2, it) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
                     BasicText(t("Cancel", "বাতিল"), style = label(15, GColors.TextPrimary, FontWeight.Medium))
                 }
                 Box(
                     Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill)
-                        .clickable { KhataShop.save(context, KhataShop.Info(name, phone, address)); onDismiss() },
+                        .clickable { KhataShop.save(context, KhataShop.Info(name, phone, address, bkash, nagad, rocket)); onDismiss() },
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Save", "সংরক্ষণ"), style = label(15, AccentInk, FontWeight.Bold)) }
             }
         }
+    }
+}
+
+/** v0.1.430: a line with a name, a small note and an on / off switch (Mate blue when on). */
+@Composable
+internal fun KhataSwitchRow(title: String, note: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh)
+            .clickable { onChange(!on) }.padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = label(14, GColors.TextPrimary, FontWeight.Medium))
+            BasicText(note, style = label(12, GColors.TextSecondary))
+        }
+        Box(
+            Modifier.size(width = 42.dp, height = 24.dp).clip(RoundedCornerShape(12.dp))
+                .background(if (on) WhiteLook.BlueDeep else Color(0xFFD5D9DF)).padding(3.dp),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        ) { Box(Modifier.size(18.dp).clip(RoundedCornerShape(9.dp)).background(Color.White)) }
     }
 }
 
@@ -456,7 +507,7 @@ internal fun DueDateRow(due: Long, onChange: (Long) -> Unit) {
 
 /** Splits an amount into equal instalments and writes the plan into the note. The first instalment date becomes the return date. */
 @Composable
-internal fun InstalmentBox(amount: String, onApply: (note: String, firstDue: Long) -> Unit) {
+internal fun InstalmentBox(amount: String, onApply: (note: String, firstDue: Long, parts: Int) -> Unit) {
     var parts by remember { mutableStateOf(3) }
     var every by remember { mutableStateOf(30) }
     val total = amount.toBigDecimalOrNull()
@@ -478,7 +529,7 @@ internal fun InstalmentBox(amount: String, onApply: (note: String, firstDue: Lon
             plan.forEachIndexed { i, (day, v) -> BasicText("${i + 1}. ${fmt.format(Date(day))} — ${UiSettings.currency} ${money(v)}", style = label(13, GColors.TextPrimary)) }
             SmallPill(t("Write the plan in the note", "পরিকল্পনা নোটে লিখুন")) {
                 val text = t("Instalments: ", "কিস্তি: ") + plan.joinToString(", ") { (day, v) -> SimpleDateFormat("d/M", Locale.US).format(Date(day)) + " " + money(v) }
-                onApply(text, plan.first().first)
+                onApply(text, plan.first().first, parts)
             }
         }
     }
