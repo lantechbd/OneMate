@@ -814,6 +814,11 @@ private fun LedgerPage(
     Page(
         title = customer.name, onBack = onBack,
         action = {
+            // v0.1.428 (sample KD-A): light look: two small white buttons with an icon, Mate blue
+            if (WhiteLook.on) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LedgerTopButton(t("Export", "এক্সপোর্ট"), listOf("M12 4v11", "M7 10l5 5 5-5", "M5 19h14")) { onReport(true) }
+                LedgerTopButton(t("Statement", "বিবরণ"), KhataDocIcon) { onReport(false) }
+            } else {
             BasicText(
                 t("Export", "এক্সপোর্ট"),
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onReport(true) }.padding(10.dp),
@@ -824,13 +829,14 @@ private fun LedgerPage(
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onReport(false) }.padding(10.dp),
                 style = label(14, GColors.Amber, FontWeight.Bold),
             )
+            }
         },
     ) {
         Box(Modifier.fillMaxSize()) {
             PullToRefresh(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
                 item {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(20.dp)) else Modifier).clip(RoundedCornerShape(20.dp)).background(GColors.Surface).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KhataAvatar(customer, 52)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -845,16 +851,21 @@ private fun LedgerPage(
                             val context = LocalContext.current
                             Row(Modifier.wheelArea(sideways = true).horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 customer.phones.forEach { number ->
-                                    Box(
-                                        Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh)
+                                    // v0.1.428 (sample KD-A): light look: no grey box, a small phone sign before the number
+                                    Row(
+                                        Modifier.clip(RoundedCornerShape(10.dp)).background(if (WhiteLook.on) Color.Transparent else GColors.SurfaceHigh)
                                             .clickable {
                                                 try {
                                                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(Countries.dialable(number)))))
                                                 } catch (ex: Exception) {
                                                     Toast.makeText(context, t("No dialer app found.", "ফোন অ্যাপ পাওয়া যায়নি।"), Toast.LENGTH_SHORT).show()
                                                 }
-                                            }.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    ) { BasicText(Countries.display(number), style = label(13, if (number == customer.phones.first() && customer.phones.size > 1) GColors.Amber else GColors.TextPrimary, FontWeight.Medium)) }
+                                            }.padding(horizontal = if (WhiteLook.on) 2.dp else 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (WhiteLook.on) { SvgIcon(KhataPhoneIcon, 15.dp, KL.Soft, 1.8f); Spacer(Modifier.width(6.dp)) }
+                                        BasicText(Countries.display(number), style = label(if (WhiteLook.on) 14 else 13, if (number == customer.phones.first() && customer.phones.size > 1) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber) else GColors.TextPrimary, FontWeight.Medium))
+                                    }
                                 }
                             }
                         }
@@ -875,7 +886,7 @@ private fun LedgerPage(
                             ActionTile(KhataBellIcon, t("Remind", "তাগাদা"), Modifier.weight(1f), onClick = onRemind)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            BasicText(t("Edit", "সম্পাদনা"), modifier = Modifier.clickable(onClick = onEditCustomer), style = label(13, GColors.Amber, FontWeight.SemiBold))
+                            BasicText(t("Edit", "সম্পাদনা"), modifier = Modifier.clickable(onClick = onEditCustomer), style = label(13, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, FontWeight.SemiBold))
                             BasicText(t("Delete customer", "কাস্টমার মুছুন"), modifier = Modifier.clickable(onClick = onDeleteCustomer), style = label(13, GColors.Give, FontWeight.SemiBold))
                         }
                     }
@@ -902,8 +913,14 @@ private fun LedgerPage(
             }
             }
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (WhiteLook.on) {
+                    // v0.1.428 (sample KD-A): soft red and soft green buttons with an arrow in a white circle
+                    LedgerSoftButton(t("Gave credit", "বাকি দিলাম"), t("আমি দিলাম", ""), listOf("M12 19V5", "M6 11l6-6 6 6"), Color(0xFFFDECEA), Color(0xFFC5221F), Modifier.weight(1f)) { onAdd(true) }
+                    LedgerSoftButton(t("Got payment", "টাকা পেলাম"), t("আমি পেলাম", ""), listOf("M12 5v14", "M6 13l6 6 6-6"), Color(0xFFE6F4EA), Color(0xFF137333), Modifier.weight(1f)) { onAdd(false) }
+                } else {
                 BigButton(t("Gave credit", "বাকি দিলাম"), GColors.Give, Modifier.weight(1f)) { onAdd(true) }
                 BigButton(t("Got payment", "টাকা পেলাম"), GColors.Receive, Modifier.weight(1f)) { onAdd(false) }
+                }
             }
             detailFor?.let { DetailDialog(it) { detailFor = null } }
         }
@@ -947,6 +964,36 @@ private fun DetailDialog(entry: KhataEntry, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onDismiss),
                 contentAlignment = Alignment.Center,
             ) { BasicText(t("Close", "বন্ধ"), style = label(15, GColors.TextPrimary, FontWeight.Medium)) }
+        }
+    }
+}
+
+/** v0.1.428 (sample KD-A): one small white button of the ledger header: icon and word in Mate blue. */
+@Composable
+private fun LedgerTopButton(text: String, icon: List<String>, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier.height(34.dp).whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SvgIcon(icon, 15.dp, WhiteLook.BlueDeep, 1.8f)
+        Spacer(Modifier.width(5.dp))
+        BasicText(text, maxLines = 1, style = label(13, WhiteLook.BlueDeep, FontWeight.SemiBold))
+    }
+}
+
+/** v0.1.428 (sample KD-A): a soft coloured ledger button: arrow in a white circle, the name and a small second line. */
+@Composable
+private fun LedgerSoftButton(text: String, note: String, icon: List<String>, fill: Color, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(60.dp).clip(RoundedCornerShape(18.dp)).background(fill).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { SvgIcon(icon, 17.dp, ink, 2.2f) }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            BasicText(text, maxLines = 1, style = label(16, ink, FontWeight.Bold))
+            if (note.isNotEmpty()) BasicText(note, maxLines = 1, style = label(11, ink.copy(alpha = 0.85f), FontWeight.Medium))
         }
     }
 }

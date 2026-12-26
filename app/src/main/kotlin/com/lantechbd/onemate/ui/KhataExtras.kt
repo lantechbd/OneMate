@@ -114,11 +114,13 @@ internal fun DueStrip(dueToday: Int, overdue: Int, active: Boolean, onClick: () 
 @Composable
 internal fun ActionTile(icon: List<String>, name: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onClick).padding(vertical = 9.dp),
+        // v0.1.428 (sample KD-A): light look: white tile with a soft shadow, icon and word in Mate blue
+        modifier.then(if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(14.dp))
+            .background(if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.SurfaceHigh).clickable(onClick = onClick).padding(vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        SvgIcon(icon, 20.dp, GColors.AmberText, 1.8f)
-        BasicText(name, maxLines = 1, style = label(11, GColors.TextSecondary, FontWeight.Medium))
+        SvgIcon(icon, 20.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText, 1.8f)
+        BasicText(name, maxLines = 1, style = label(11, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.TextSecondary, if (WhiteLook.on) FontWeight.SemiBold else FontWeight.Medium))
     }
 }
 

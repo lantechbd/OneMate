@@ -426,7 +426,7 @@ BasicText(
                                 layout?.let { l ->
                                     val r = l.getCursorRect(cursor.coerceIn(0, text.length))
                                     drawRoundRect(
-                                        color = GColors.Amber.copy(alpha = caretAlpha),
+                                        color = BlinkInk.copy(alpha = caretAlpha),
                                         topLeft = Offset(r.left - 1.dp.toPx(), r.top),
                                         size = Size(2.5.dp.toPx(), r.height),
                                         cornerRadius = CornerRadius(1.5.dp.toPx()),
@@ -578,7 +578,7 @@ private fun HistoryLineRow(line: HistoryLine, name: String, labels: Map<String, 
         androidx.compose.ui.text.buildAnnotatedString {
             append(line.expression)
             numbers.firstOrNull { it.key == hintKey }?.let {
-                addStyle(androidx.compose.ui.text.SpanStyle(background = GColors.Amber.copy(alpha = 0.08f + 0.34f * (pulse ?: 0f))), it.range.first, it.range.last + 1)
+                addStyle(androidx.compose.ui.text.SpanStyle(background = BlinkInk.copy(alpha = (if (WhiteLook.on) 0.05f + 0.16f * (pulse ?: 0f) else 0.08f + 0.34f * (pulse ?: 0f)))), it.range.first, it.range.last + 1)
             }
             numbers.filter { labels.containsKey(it.key) }.forEach {
                 addStyle(androidx.compose.ui.text.SpanStyle(color = GColors.Amber, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), it.range.first, it.range.last + 1)
@@ -752,8 +752,8 @@ internal fun Modifier.savePulse(pulse: Float): Modifier = drawBehind {
     val topLeft = Offset(-dx, -dy)
     val box = Size(size.width + 2 * dx, size.height + 2 * dy)
     val corner = CornerRadius(7.dp.toPx())
-    drawRoundRect(color = GColors.Amber.copy(alpha = 0.06f + 0.24f * pulse), topLeft = topLeft, size = box, cornerRadius = corner)
-    drawRoundRect(color = GColors.Amber.copy(alpha = 0.25f + 0.75f * pulse), topLeft = topLeft, size = box, cornerRadius = corner, style = Stroke(width = 1.5.dp.toPx()))
+    drawRoundRect(color = BlinkInk.copy(alpha = 0.06f + 0.24f * pulse), topLeft = topLeft, size = box, cornerRadius = corner)
+    drawRoundRect(color = BlinkInk.copy(alpha = 0.25f + 0.75f * pulse), topLeft = topLeft, size = box, cornerRadius = corner, style = Stroke(width = 1.5.dp.toPx()))
 }
 
 /** True when [pos] is on the number [m] of a laid-out text, or within [slack] pixels of it. */
@@ -826,7 +826,7 @@ private fun ExpressionText(state: CalcState, labels: Map<String, String>, onActi
         androidx.compose.ui.text.buildAnnotatedString {
             append(map.text)
             numbers.firstOrNull { it.key == hintKey }?.let {
-                addStyle(androidx.compose.ui.text.SpanStyle(background = GColors.Amber.copy(alpha = 0.08f + 0.34f * (pulse ?: 0f))), it.range.first, it.range.last + 1)
+                addStyle(androidx.compose.ui.text.SpanStyle(background = BlinkInk.copy(alpha = (if (WhiteLook.on) 0.05f + 0.16f * (pulse ?: 0f) else 0.08f + 0.34f * (pulse ?: 0f)))), it.range.first, it.range.last + 1)
             }
             // The number under the tag pin is highlighted
             if (hoverKey != null) numbers.firstOrNull { it.key == hoverKey }?.let {
@@ -937,7 +937,7 @@ BasicText(
                         val off = map.displayOffset(state.cursor).coerceIn(0, map.text.length)
                         val r = l.getCursorRect(off)
                         drawRoundRect(
-                            color = GColors.Amber.copy(alpha = alpha),
+                            color = BlinkInk.copy(alpha = alpha),
                             topLeft = Offset(r.left - 1.dp.toPx(), r.top),
                             size = Size(2.5.dp.toPx(), r.height),
                             cornerRadius = CornerRadius(1.5.dp.toPx()),
@@ -1438,3 +1438,6 @@ internal fun Modifier.holdOneSecond(onHold: () -> Unit): Modifier = pointerInput
         }
     }
 }
+
+/** v0.1.428 (sample BL1): the blinking number and the text cursor are Mate blue in the simple light look, amber otherwise. */
+internal val BlinkInk: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber
