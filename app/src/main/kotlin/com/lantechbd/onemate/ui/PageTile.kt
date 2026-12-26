@@ -56,7 +56,7 @@ internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean
 
 /** The icon of a [PageTile]; a dimmed one marks something that is not ready. */
 @Composable
-internal fun PageTileIcon(paths: List<String>, dim: Boolean = false) {
+internal fun PageTileIcon(paths: List<String>, dim: Boolean = false, ink: Color? = null, stroke: Float? = null) {
     val light = LocalLightTile.current
     if (light != null) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(light.first).then(if (dim) Modifier.alpha(0.6f) else Modifier), contentAlignment = Alignment.Center) {
@@ -64,7 +64,8 @@ internal fun PageTileIcon(paths: List<String>, dim: Boolean = false) {
         }
         return
     }
-    SvgIcon(paths, 30.dp, GColors.AmberText, 1.7f, if (dim) Modifier.alpha(0.6f) else Modifier)
+    // v0.1.431: [ink] and [stroke] let a page change the colour and line of its icons (the Manual, sample MN-2)
+    SvgIcon(paths, 30.dp, ink ?: GColors.AmberText, stroke ?: 1.7f, if (dim) Modifier.alpha(0.6f) else Modifier)
 }
 
 /** The name of a [PageTile], centred, on one to [maxLines] lines. */

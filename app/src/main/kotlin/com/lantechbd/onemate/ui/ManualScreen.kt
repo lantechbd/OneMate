@@ -117,9 +117,11 @@ internal fun ManualScreen(onBack: () -> Unit) {
     val chosen = items.firstOrNull { it.key == open }
     var query by remember { mutableStateOf("") }
     BackHandler(enabled = chosen != null) { open = null }
+    // v0.1.431: download (the open topic or the list as a picture / PDF) and the page list, as on the Electronics page
+    val exportPage = rememberChromePage()
 
     Column(
-        Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
+        Modifier.fillMaxSize().background(GColors.Background).exportPageRect(exportPage).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -130,16 +132,18 @@ internal fun ManualScreen(onBack: () -> Unit) {
                 "Tap a topic to read it. The search looks through the names of the topics. The globe switches the language of this page only.",
                 "একটি বিষয়ে চাপলে লেখাটি খোলে। সার্চ বিষয়ের নামে খোঁজে। গ্লোব শুধু এই পাতার ভাষা বদলায়।",
             ),
+            // v0.1.431: one box like the Electronics page: warning, download, pages, ?, globe, mouse
+            onExport = { exportPage.exportOpen = true }, onPages = { PageChooser.show() }, oneBox = true,
         )
         if (chosen == null) CatalogSearch(query, { query = it }, Modifier.fillMaxWidth(), t("Search a topic", "বিষয় খুঁজুন"))
         if (chosen != null) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(16.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(16.dp)) {
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     BasicText(chosen.text, style = label(15, GColors.TextPrimary))
                 }
             }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 @Composable
                 fun Rows(list: List<ManualItem>) {
                     list.chunked(3).forEach { row ->
@@ -147,7 +151,8 @@ internal fun ManualScreen(onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { it2 ->
                                 PageTile(Modifier.weight(1f).fillMaxHeight(), { open = it2.key }) {
-                                    PageTileIcon(MANUAL_ICONS[it2.key] ?: MANUAL_ICON_PAGE)
+                                    // v0.1.431 (sample MN-2): light look: Mate blue icons with a thinner line (1.2)
+                                    PageTileIcon(MANUAL_ICONS[it2.key] ?: MANUAL_ICON_PAGE, ink = if (WhiteLook.on) WhiteLook.BlueDeep else null, stroke = if (WhiteLook.on) 1.2f else null)
                                     PageTileName(it2.heading)
                                 }
                             }
@@ -158,9 +163,10 @@ internal fun ManualScreen(onBack: () -> Unit) {
                 val shown = items.filter { query.isBlank() || it.heading.contains(query.trim(), ignoreCase = true) }
                 if (shown.isEmpty()) BasicText(t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(start = 4.dp), style = label(13, GColors.TextSecondary))
                 Rows(shown.filter { !it.tool })
-                if (shown.any { it.tool }) BasicText(t("Tools", "টুল"), modifier = Modifier.padding(start = 4.dp, top = 8.dp), style = label(13, GColors.AmberText, FontWeight.SemiBold))
+                if (shown.any { it.tool }) BasicText(t("Tools", "টুল"), modifier = Modifier.padding(start = 4.dp, top = 8.dp), style = label(13, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText, FontWeight.SemiBold))
                 Rows(shown.filter { it.tool })
             }
         }
     }
+    PageExportLayer(exportPage, "OneMate Manual")
 }
