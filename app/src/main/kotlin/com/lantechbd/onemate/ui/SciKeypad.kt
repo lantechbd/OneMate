@@ -1173,7 +1173,8 @@ internal fun LandSciScreen(
                 .sideSwipe(onSwipe),
         ) { display(Modifier.fillMaxSize()) }
         SciPad(
-            if (panelAtStart) SCI_PAD_RIGHT_SIDE else SCI_PAD_LEFT_SIDE, mirrorBack = !panelAtStart,
+            // v0.1.430.1: light look: the backspace points left on the left-hand side too, as on the right-hand side
+            if (panelAtStart) SCI_PAD_RIGHT_SIDE else SCI_PAD_LEFT_SIDE, mirrorBack = !panelAtStart && !WhiteLook.on,
             onAction = onAction, onMemory = onMemory, tools = tools,
             modifier = Modifier.align(otherSide).padding(top = keysTop).width(padW).height((full - keysTop - 5.dp).coerceAtLeast(80.dp)),
         )
