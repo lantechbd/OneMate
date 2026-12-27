@@ -424,7 +424,8 @@ internal fun ModeSheet(
     val filtering = favOnly || pinOnly
     fun marked(id: String) = (favOnly && id in ModeMarks.favs) || (pinOnly && id in ModeMarks.pins)
     // Names of the tiles that are open
-    val open = remember { androidx.compose.runtime.mutableStateListOf<String>().apply { if (initialState.startsWith("c")) addAll(initialState.drop(1).split("|").filter { it.isNotEmpty() }) } }
+    // v0.1.432.3: only the last one of a saved state comes back open
+    val open = remember { androidx.compose.runtime.mutableStateListOf<String>().apply { if (initialState.startsWith("c")) initialState.drop(1).split("|").lastOrNull { it.isNotEmpty() }?.let { add(it) } } }
     // True when everything is open: the category tiles go away and every tool is listed under its category name.
     // A sheet opened afresh follows the setting (closed unless the user chose to keep everything open)
     var flat by remember { mutableStateOf(if (initialState.isEmpty()) UiSettings.moreOpenAll else initialState == "f") }
@@ -442,7 +443,8 @@ internal fun ModeSheet(
     val appear = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
     val small = TextStyle(color = GColors.TabText, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily, letterSpacing = 1.sp)
     // One tap on a tile: a mode with tools opens them under its row, a ready one opens its page, the others show the notice
-    val entryToggle: (ModeEntry) -> Unit = { e -> if (e.item.name in open) open.remove(e.item.name) else open.add(e.item.name) }
+    // v0.1.432.3: one open tile at a time; opening a tile closes the one opened before (Finance shows only Finance)
+    val entryToggle: (ModeEntry) -> Unit = { e -> if (e.item.name in open) open.remove(e.item.name) else { open.clear(); open.add(e.item.name) } }
     val entryClick: (ModeEntry) -> Unit = { e ->
         when {
             // A mode with a catalog opens its page; its double arrow still opens the tools under the row
