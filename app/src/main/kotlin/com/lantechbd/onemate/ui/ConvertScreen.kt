@@ -27,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -150,6 +153,26 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // A tile: an icon, a name, and (for a group) a star to keep it as a favourite
     @Composable
     fun Tile(modifier: Modifier, icon: List<String>, name: String, sub: String?, star: String?, onClick: () -> Unit) {
+        // v0.1.434 (sample CONVERT-NEW): light look: a white card, a thin Mate blue icon on the left, the name and its small line beside it
+        if (WhiteLook.on) {
+            val shape = RoundedCornerShape(16.dp)
+            Box(modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE)).clickable(onClick = onClick)) {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = if (star != null) 30.dp else 12.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SvgIcon(icon, 22.dp, WhiteLook.BlueDeep, 1.3f)
+                    Column(Modifier.weight(1f)) {
+                        BasicText(name, maxLines = 3, style = label(13, GColors.TextPrimary, FontWeight.Medium))
+                        if (sub != null) BasicText(sub, maxLines = 1, style = label(10, androidx.compose.ui.graphics.Color(0xFF9AA0A8)), modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+                if (star != null) {
+                    val fav = star in favorites
+                    Box(Modifier.align(Alignment.TopEnd).size(30.dp).clip(RoundedCornerShape(10.dp)).clickable { toggleFavorite(star) }, contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf(STAR_PATH), 15.dp, if (fav) GColors.Amber else GColors.TextSecondary, if (fav) 2.6f else 1.4f)
+                    }
+                }
+            }
+            return
+        }
         Box(modifier.height(108.dp).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).clickable(onClick = onClick).padding(8.dp)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 SvgIcon(icon, 30.dp, GColors.AmberText, 1.7f)
@@ -168,10 +191,12 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // Tiles in rows of exactly three (an empty cell keeps a short last row aligned)
     @Composable
     fun Grid(cells: List<@Composable (Modifier) -> Unit>) {
-        cells.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { cell -> cell(Modifier.weight(1f)) }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        // v0.1.434: two cards in a row in the light look (same height in a row), three tiles otherwise
+        val n = if (WhiteLook.on) 2 else 3
+        cells.chunked(n).forEach { row ->
+            Row(Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max) else Modifier), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { cell -> cell(Modifier.weight(1f).then(if (WhiteLook.on) Modifier.fillMaxHeight() else Modifier)) }
+                repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -192,6 +217,7 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // 0 = categories, 1 = a category, 2 = favourites
     var category by remember { mutableStateOf<Int?>(null) }
     BackHandler(enabled = category != null) { category = null }
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     Column(
         modifier = Modifier.fillMaxSize().background(GColors.Background)
@@ -202,17 +228,27 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         ToolHeader(
             if (category == null) t("Convert", "একক রূপান্তর") else if (category == -1) t("Favourites", "প্রিয়") else if (category == -2) t("More", "আরও") else t(sectionGroups[category!!].first.en, sectionGroups[category!!].first.bn),
             { if (category != null) category = null else onBack() }, toolHelp("convert"),
+            // v0.1.434: light look: search, language and the three-dot menu, as on the mode pages
+            onSearch = if (WhiteLook.on) ({ try { searchFocus.requestFocus() } catch (ex: Exception) { } }) else null,
+            onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, plainBack = WhiteLook.on, menu = WhiteLook.on,
         )
         BasicTextField(
             value = query, onValueChange = { query = it.take(40) }, singleLine = true,
             textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily),
             cursorBrush = SolidColor(GColors.Amber),
             // v0.1.396: the side space is inside the field, so a tap there opens the keyboard too
-            modifier = Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh),
+            // v0.1.434: light look: a round white field with a soft shadow and a search sign
+            modifier = Modifier.fillMaxWidth().height(46.dp).then(
+                if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(23.dp)).clip(RoundedCornerShape(23.dp)).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE))
+                else Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh),
+            ).focusRequester(searchFocus),
             decorationBox = { inner ->
-                Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) BasicText(t("Search a group or a unit", "গ্রুপ বা একক খুঁজুন"), style = label(15, GColors.TextSecondary))
-                    inner()
+                Row(Modifier.fillMaxSize().padding(horizontal = if (WhiteLook.on) 16.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (WhiteLook.on) { SvgIcon(Icons.Search, 18.dp, GColors.TextSecondary, 1.8f); Spacer(Modifier.width(10.dp)) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) BasicText(t("Search a group or a unit", "গ্রুপ বা একক খুঁজুন"), style = label(15, GColors.TextSecondary))
+                        inner()
+                    }
                 }
             },
         )
@@ -225,7 +261,7 @@ internal fun ConvertScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 val cells = ArrayList<@Composable (Modifier) -> Unit>()
                 if (starred.isNotEmpty()) cells.add { m -> Tile(m, listOf(STAR_PATH), t("Favourites", "প্রিয়"), starred.size.toString(), null) { category = -1 } }
                 sectionGroups.forEachIndexed { idx, (sec, list) ->
-                    cells.add { m -> Tile(m, CONVERT_ICONS[groups[list[0]].title] ?: CONVERT_ICON_DEFAULT, t(sec.en, sec.bn), list.size.toString() + t(" groups", "টি গ্রুপ"), null) { category = idx } }
+                    cells.add { m -> Tile(m, CONVERT_ICONS[groups[list[0]].title] ?: CONVERT_ICON_DEFAULT, t(sec.en, sec.bn), list.size.toString() + (if (list.size == 1) t(" group", "টি গ্রুপ") else t(" groups", "টি গ্রুপ")), null) { category = idx } }
                 }
                 if (restGroups.isNotEmpty()) cells.add { m -> Tile(m, CONVERT_ICON_DEFAULT, t("More", "আরও"), restGroups.size.toString(), null) { category = -2 } }
                 cells.add { m -> Tile(m, CONVERT_ICON_DEFAULT, t("Add or subtract", "যোগ বা বিয়োগ"), t("5 km + 300 m", "৫ কিমি + ৩০০ মি"), null) { open = extraKinds[0] } }

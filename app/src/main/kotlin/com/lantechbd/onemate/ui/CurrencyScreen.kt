@@ -100,15 +100,25 @@ internal fun CurrencyScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // v0.1.263: the page exports like every standard page (one-page scroll, scrollbar, export button)
     val page = rememberChromePage()
     Box(Modifier.fillMaxSize()) {
-        ChromePageHost(page, t("Currency", "মুদ্রা রূপান্তর"), header = { onExport -> ToolHeader(t("Currency", "মুদ্রা রূপান্তর"), onBack, toolHelp("currency"), onExport = onExport) }) {
+        ChromePageHost(page, t("Currency", "মুদ্রা রূপান্তর"), header = { onExport ->
+            // v0.1.434 (sample CONVERT-NEW): light look: search (opens the currency list), language and the three-dot menu
+            ToolHeader(
+                t("Currency", "মুদ্রা রূপান্তর"), onBack, toolHelp("currency"), onExport = onExport,
+                onSearch = if (WhiteLook.on) ({ picking = 0 }) else null, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null,
+                plainBack = WhiteLook.on, menu = WhiteLook.on,
+            )
+        }) {
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RefField(amount, { amount = it.take(15) }, t("Amount", "পরিমাণ"), keyboard = KeyboardType.Decimal)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CodeBox(from, Modifier.weight(1f)) { picking = 0 }
                     Box(
-                        Modifier.height(46.dp).width(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable { val x = from; from = to; to = x },
+                        Modifier.height(46.dp).width(if (WhiteLook.on) 52.dp else 46.dp).then(lightBox(RoundedCornerShape(14.dp))).clickable { val x = from; from = to; to = x },
                         contentAlignment = Alignment.Center,
-                    ) { BasicText("⇄", style = label(20, GColors.TextPrimary)) }
+                    ) {
+                        if (WhiteLook.on) SvgIcon(listOf("M17 4l3 3-3 3", "M4 7h16", "M7 20l-3-3 3-3", "M20 17H4"), 20.dp, WhiteLook.BlueDeep, 1.8f)
+                        else BasicText("⇄", style = label(20, GColors.TextPrimary))
+                    }
                     CodeBox(to, Modifier.weight(1f)) { picking = 1 }
                 }
                 if (r == null) {
@@ -137,7 +147,17 @@ internal fun CurrencyScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     BasicText(t("No rates yet. Connect to the internet and press Refresh, or type a rate above.", "এখনো রেট নেই। ইন্টারনেট চালু করে Refresh চাপুন, অথবা ওপরে রেট লিখুন।"), style = label(12, GColors.TextSecondary))
                 }
                 if (failed) BasicText(t("Could not load new rates. The kept rates are shown.", "নতুন রেট আনা যায়নি। আগের রেট দেখানো হচ্ছে।"), style = label(12, GColors.AmberText))
-                RefButton(if (busy) t("Loading…", "লোড হচ্ছে…") else t("Refresh rates", "রেট রিফ্রেশ"), { refresh += 1 }, enabled = !busy, filled = false)
+                if (WhiteLook.on) {
+                    // v0.1.434: a soft blue button with a turning arrow
+                    Row(
+                        Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(16.dp)).background(WhiteLook.EqSoft).clickable(enabled = !busy) { refresh += 1 },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                    ) {
+                        SvgIcon(listOf("M20 11a8 8 0 1 0-2 5.3", "M20 5v6h-6"), 18.dp, WhiteLook.BlueDeep, 1.8f)
+                        Box(Modifier.width(8.dp))
+                        BasicText(if (busy) t("Loading…", "লোড হচ্ছে…") else t("Refresh rates", "রেট রিফ্রেশ"), style = label(15, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                    }
+                } else RefButton(if (busy) t("Loading…", "লোড হচ্ছে…") else t("Refresh rates", "রেট রিফ্রেশ"), { refresh += 1 }, enabled = !busy, filled = false)
                 BasicText(t("Rates: exchangerate-api.com. They show the market rate, not a bank's selling rate.", "রেট: exchangerate-api.com। এটা বাজারের রেট, ব্যাংকের বিক্রয় রেট নয়।"), style = label(11, GColors.TextSecondary))
             }
         }
@@ -150,10 +170,15 @@ internal fun CurrencyScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     }
 }
 
+/** v0.1.434: white with a soft shadow in the light look, the raised grey of the dark look otherwise. */
+private fun lightBox(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    if (WhiteLook.on) Modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE))
+    else Modifier.clip(shape).background(GColors.SurfaceHigh)
+
 @Composable
 private fun CodeBox(code: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.height(46.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        modifier.height(46.dp).then(lightBox(RoundedCornerShape(14.dp))).clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         BasicText(code, maxLines = 1, style = label(16, GColors.TextPrimary, FontWeight.Bold))
