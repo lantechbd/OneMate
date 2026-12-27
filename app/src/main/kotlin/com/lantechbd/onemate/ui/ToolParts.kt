@@ -404,7 +404,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     if (pickerOpen) {
         // The full list as a grid: four columns, as many rows as the options need
         MouseDialog({ onPicker(false); pickQuery = "" }, sidePadding = 12.dp) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Surface).blockTaps().padding(10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (WhiteLook.on) 22.dp else 18.dp)).background(if (WhiteLook.on) Color(0xFFF6F8FB) else GColors.Surface).blockTaps().padding(if (WhiteLook.on) 14.dp else 10.dp)) {
                 if (veryTight && onExport != null) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).clickable { onPicker(false); pickQuery = ""; onExport() }.padding(12.dp),
@@ -416,11 +416,34 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                     Spacer(Modifier.height(8.dp))
                 }
                 // Search the long list by name, the same box as the calculator lists
-                CatalogSearch(pickQuery, { pickQuery = it.take(40) }, Modifier.fillMaxWidth(), t("Search a calculator", "ক্যালকুলেটর খুঁজুন"))
-                Spacer(Modifier.height(8.dp))
+                CatalogSearch(pickQuery, { pickQuery = it.take(40) }, Modifier.fillMaxWidth(), t("Search a calculator", "ক্যালকুলেটর খুঁজুন"), lightPill = WhiteLook.on)
+                Spacer(Modifier.height(if (WhiteLook.on) 12.dp else 8.dp))
                 val found = titles.indices.filter { pickQuery.isBlank() || titles[it].contains(pickQuery.trim(), ignoreCase = true) }
                 if (found.isEmpty()) BasicText(t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(13, GColors.TextSecondary))
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // v0.1.443 (sample PICKER-NEW): light look = two white cards to a row, a soft blue icon box and the name;
+                    // the chosen one is soft blue with a blue name
+                    if (WhiteLook.on) found.chunked(2).forEach { rowIdx ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowIdx.forEach { i ->
+                                val on = i == selected
+                                val card = RoundedCornerShape(14.dp)
+                                Row(
+                                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp).then(if (on) Modifier else Modifier.whiteSoft(card)).clip(card)
+                                        .background(if (on) WhiteLook.EqSoft else Color.White).clickable { onPicker(false); pickQuery = ""; onSelect(i) }.padding(11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else WhiteLook.EqSoft), contentAlignment = Alignment.Center) {
+                                        SvgIcon(kindIcon(titles[i]), 17.dp, WhiteLook.BlueDeep, 1.5f)
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    // The name wraps (never smaller)
+                                    BasicText(titles[i], maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = TextStyle(color = if (on) WhiteLook.BlueDeep else Color(0xFF22252B), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, fontFamily = InterFamily))
+                                }
+                            }
+                            if (rowIdx.size < 2) Spacer(Modifier.weight(1f))
+                        }
+                    } else
                     // Tiles in the look of the Application manual: an icon over the name, three to a row
                     found.chunked(3).forEach { rowIdx ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

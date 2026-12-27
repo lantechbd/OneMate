@@ -1,0 +1,72 @@
+# OneMate STATUS v0.1.443 (2026-12-27) — Convert and Currency pages in the new light style
+Everything in `notes/ONEMATE_STATUS_v0.1.433.md` and earlier notes still stands.
+
+## Khata plan (renumbered)
+- Step 2 = v0.1.435: 3 cashbook, 5 auto backup, 8 monthly chart, 9 several khatas, 13 one-by-one reminders, 14 memo / invoice.
+- Step 3 = v0.1.436: 15 staff khata, 16 voice entry, 17 stock list.
+
+## Changed (owner: "Final", sample CONVERT-NEW) — light look only
+- Convert (ConvertScreen.kt):
+  - Header: `ToolHeader(menu = true)`. The search icon puts the cursor in the search field.
+  - Search field: round, white, soft shadow, search sign.
+  - Categories and groups: two white cards per row (equal height per row), each with a thin Mate blue icon (22 dp, 1.3), the name, and a small grey line; favourite stars are kept.
+  - "1 groups" → "1 group".
+- Currency (CurrencyScreen.kt):
+  - Header: menu style; the search icon opens the currency list.
+  - From / swap / To boxes: white with a soft shadow; the swap sign is a Mate blue arrow icon.
+  - "Refresh rates" is a soft blue button with a turning-arrow icon.
+  - Keypad unchanged (same as the Electrical page).
+- Version 0.1.434 (versionCode 625).
+
+## Switches
+Full: `onemate.measure=true`, `onemate.draw=true`. Lite: both `false`. `onemate.fonts=false` in both.
+
+## v0.1.435 (versionCode 626) — QR code and Date pages, light look (sample QR-DATE-NEW, approved "Final")
+- QrScreen: header uses the three-dot menu (search, globe, ⋮; Page list goes to PageChooser), so the full title "QR code" shows.
+- QrScreen: new QrLightButton — Last answer / Paste / Clear as white cards with soft shadow; Paste blue with clipboard icon, Clear red with cross, Last answer grey when there is no last answer. Dark look unchanged (RefButton).
+- ToolParts ToolChips capsule tab row (used by Date and other 2-4 tab tools): in the light look a white block (whiteSoft, 44dp, 4dp padding), selected tab EqSoft with BlueDeep text.
+- Date page header, white input boxes and the Electrical keypad already came with v0.1.433 (GenericToolScreen).
+
+## v0.1.436 (versionCode 627) — Scan page tip label (sample SCAN-TIPS, approved "Final")
+- ScanScreen: the third "For a good scan" tip now reads "1 sum" / "১টি অঙ্ক" (was "One sum at a time" / "একবারে একটি অঙ্ক") so it fits on one line and the three tip cards stay the same height. Design unchanged.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.437 (versionCode 628) — Spreadsheet and Notebook pages, light look (samples SHEET-NEW, NOTES-NEW, approved "Final")
+- SheetScreen (light look only): header with search, globe and ⋮ menu; chart chip white with blue bar/grid icon; cells white with soft shadow and blue ring on the chosen cell; column letter and row number of the chosen cell blue; chart bars blue on a white card.
+- SheetScreen keypad (light): A–H, SUM…VLOOKUP white keys with blue text; ( ) × ÷ + − soft blue (EqSoft); , < > : ↓ light grey; Use = solid blue key with white text; cell errors red.
+- ToolPad ExprBox: new param `light: Boolean = false` (before onClick) — white box with a blue active ring; only Spreadsheet passes it.
+- NotebookScreen (light): header ⋮ menu (title "Notebook" now shows in full); search box white round pill (CatalogSearch lightPill); New note = soft blue button with a plus; empty notebook shows a blue page icon, "No notes yet." and the hint "Tap New note to write your first one"; note cards white with soft shadow.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.438 (versionCode 629) — Base-N and Program pages, light look (samples BASEN-KEYPAD, BASEN-PROGRAM, approved "Final")
+- BaseNScreen (light): header ⋮ menu; DEC/HEX/BIN/OCT in one white block, chosen one soft blue; Input/Result chip soft blue (ToolTabs new param `light: Boolean = false` before onSelect); A and B boxes white, active one blue ring and blue letter.
+- BaseNScreen keypad (light): A–F row (light grey, faded when not allowed) above the standard ToolKeypadCompact (the Electrical keypad). "00" sits where the dot is (ToolKeypadCompact new param `dotLabel: String = "."` before onSign; it still calls onDot). Long press on CE = ±. No "=" key: the Result tab does the same. Dark look keeps the old keypad.
+- ProgramScreen (light): header ⋮ menu; Slot 1–3 (white, bookmark or play mark) and Save 1–3 (soft blue, download mark) in two even rows — fixes "Save 3" breaking into one letter per line; inputs, code and answer boxes white; Run solid blue with a play mark; errors red.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.439 (versionCode 630) — More/home mode page: one open tile, pinned tiles may stay open
+- ModeSheet entryToggle: opening a tile closes every other open tile that is NOT pinned (ModeMarks.pins, long press → Pin). A pinned open tile stays open, so two can be open on purpose. Unpinned: only one open (Math formulas closes when Physics formulas opens).
+- Saved state (Back): pinned open tiles plus the last opened tile come back.
+- Note: single-open came first in v0.1.432.3; a phone on an older build still shows several open.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.440 (versionCode 631) — mode page open panels, FX-1 style (samples FX-PANEL, ALL-PANELS, approved "Final")
+- ModeSheet openPanel, light look only: no gold pointer; soft panel (#F6F8FB); heading = blue mode icon + blue name + grey tool count ("8 tools" / "1 tool"); tools two per row as white cards (whiteSoft) with a 34dp soft-blue icon box (catToolIcon, blue 1.5 stroke) and the name (13sp, wraps up to 3 lines, never smaller). Long press Favorite/Pin marks kept. Dark look unchanged.
+- Applies to every tile with tools: Mathematics, Chemistry, Finance, Converters, Utilities, Productivity, Programming, Engineering (arrow), Math formulas, Physics formulas.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.441 (versionCode 632) — single-tool tiles open their page directly
+- ModeSheet entryToggle: a tile with exactly one tool (now Finance) opens that tool's page at once (tap, arrow or the long-press open), no list of one. Tiles with two or more tools still open the FX-1 panel to choose.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.442 (versionCode 633) — new header style (search, globe, ⋮) on the remaining 22 pages
+- ToolHeader `menu = WhiteLook.on` and `onPages = PageChooser.show()` (light look only) added on: formula pages (Math and Physics formulas), Equation, Statistics, Matrix/Vector, Algebra (CAS), Graph, Function tools, My functions, Chemistry, Periodic table, Programmer text tools, Image to OLED, Algorithm animation, API·DNS·SSL, Device info, Scan/Draw, Measure, Saved results, Result picture, Flashcards and quiz, Pulse and breathing, Application manual.
+- Electrical, Electronics and CNC home pages keep their own box header (user's choice).
+- ToolHeader menu mode: a page with no onSearch uses onPages for the search icon, so the search icon always shows (QR, Notebook too).
+- Dark look unchanged.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.443 (versionCode 634) — tool list picker (four-squares list), new look (sample PICKER-NEW, approved "final")
+- ToolChips picker dialog, light look only: soft panel #F6F8FB (22dp corners), white round search box (CatalogSearch lightPill), options two per row as white cards (whiteSoft) with a 32dp soft-blue icon box (kindIcon, blue) and the name (13sp, wraps up to 3 lines); chosen option = soft blue card, blue SemiBold name. Long lists scroll inside (max 480dp). Dark look unchanged.
+- One change covers every page with more than four options: Program examples, generic tool pages (Engineering, Geometry, Agriculture, Medical, Electrical, Electronics… lists), Equation, Statistics, Function tools, Algebra, Base-N result ops, Programmer text tools, Matrix/Vector ops, My functions, Graph modes, OLED, Algorithm animation, API methods.
+- Khata step 2 now v0.1.444, step 3 v0.1.445.
