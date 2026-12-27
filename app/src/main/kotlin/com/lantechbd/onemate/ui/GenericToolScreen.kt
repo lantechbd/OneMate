@@ -216,9 +216,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     }
     // The unit chosen in each box of each kind (v0.1.223); kept with the typed values so a number keeps its meaning
     val unitSel = remember {
-        List(kinds.size) { i -> mutableStateListOf<Int>().apply { repeat(16) { j -> add(kinds[i].unitStart.getOrElse(j) { 0 }) } } }
+        List(kinds.size) { i -> mutableStateListOf<Int>().apply { repeat(16) { j -> add(kinds[i].unitStart.getOrElse(j) { autoUnit(kinds[i], j)?.start ?: 0 }) } } }
     }
-    val hasUnits = kinds.any { it.units.isNotEmpty() }
+    val hasUnits = kinds.any { kd -> kd.units.isNotEmpty() || kd.labels.indices.any { autoUnit(kd, it) != null } }
     remember {
         if (hasUnits) ToolMemory.read(context, memoryKey + "#units")?.let { old -> old.forEachIndexed { i, list -> if (i < unitSel.size) list.forEachIndexed { j, v -> if (j < unitSel[i].size) unitSel[i][j] = v.toIntOrNull() ?: 0 } } }
         true
@@ -254,7 +254,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val unitNow = unitSel[kind]
     // A box with a unit gives its number in the base unit (50 mA becomes 0.05)
     val ohmPick = k.panel == "resistor"
-    fun unitsOf(i: Int): List<Pair<String, String>>? = if (ohmPick) ohmUnits(slotQ[i]) else k.units.getOrNull(i)
+    fun unitsOf(i: Int): List<Pair<String, String>>? = if (ohmPick) ohmUnits(slotQ[i]) else k.units.getOrNull(i)?.takeIf { it.isNotEmpty() } ?: autoUnit(k, i)?.options
     val typed = texts.mapIndexed { i, text ->
         val n = parseToolNumber(text)
         val options = unitsOf(i)
@@ -265,7 +265,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val ohmZeroR = ohmPick && ohmUnknown == 1 && typed.getOrNull(if (slotQ[0] == 2) 0 else 1)?.signum() == 0
     val numbers: List<BigDecimal?> = if (ohmPick) ohmCanonical(slotQ.toList(), typed) else typed
     val kShown = if (ohmPick && ohmUnknown != 2) k.withMain(if (ohmUnknown == 0) "V" else "I") else k
-    val labelsNow = if (ohmPick) slotQ.map { ohmName(it) } else k.labels
+    // v0.1.445: a box with an automatic unit is saved with the unit chosen ("weight lb"), so history and export stay true
+    val labelsNow = if (ohmPick) slotQ.map { ohmName(it) } else k.labels.mapIndexed { i, l ->
+        autoUnit(k, i)?.let { a -> a.label + " " + a.options[unitNow[i].coerceIn(0, a.options.size - 1)].first } ?: l
+    }
     val result = remember(kind, texts.joinToString("|"), unitNow.take(count).joinToString(","), slotQ.joinToString(",")) {
         if (ohmZeroR) EqResult(emptyList(), "Resistance cannot be zero")
         else if (numbers.all { it != null }) {
@@ -303,7 +306,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // v0.1.254: puts the boxes, the units and every choice of this page back to what the page starts with
     fun resetPage() {
         for (j in 0 until current.size) current[j] = samples[kind].getOrElse(j) { "" }
-        for (j in 0 until unitNow.size) unitNow[j] = k.unitStart.getOrElse(j) { 0 }
+        for (j in 0 until unitNow.size) unitNow[j] = k.unitStart.getOrElse(j) { autoUnit(k, j)?.start ?: 0 }
         slotQ[0] = 0; slotQ[1] = 1
         active = 0
         keyOpen = false
@@ -454,7 +457,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                                 if (ohmPick) NameMenu(ohmName(slotQ[i]), listOf(0, 1, 2).map { ohmName(it) }, slotQ[i], ambText) { pickSlot(i, it) }
-                                else BasicText(k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
+                                else BasicText(autoUnit(k, i)?.label ?: k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
                                 val len = current[i].length
                                 val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -495,7 +498,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     collapse.bodyPlaced(bodyScroll, pos.y, h)
                 }
                 .nestedScroll(collapse.nested).verticalScroll(bodyScroll)
-                .then(if (panelTool) Modifier.pointerInput(Unit) { detectTapGestures { keyOpen = false; labEdit.key = null; labEdit.text = "" } } else Modifier),
+                // v0.1.445: a tap outside the boxes hides the keypad on every tool page (before only on panel pages)
+                .pointerInput(Unit) { detectTapGestures { keyOpen = false; labEdit.key = null; labEdit.text = "" } },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             androidx.compose.foundation.text.selection.SelectionContainer {
@@ -631,7 +635,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 
         // v0.1.259: the extra close bar above the keypad is gone (it was pressed by mistake); "close keypad" in the INPUTS row and a tap outside still close it
         // v0.1.384: in the light look the keypad sits on its own sheet that reaches the screen sides (sample E95-B)
-        if (!panelTool || keyOpen || labEdit.key != null) NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
+        // v0.1.445: plain tool pages open with the keypad shown; after a tap outside it comes back with a tap on a box
+        LaunchedEffect(kind, panelTool) { if (!panelTool) keyOpen = true }
+        if (keyOpen || labEdit.key != null) NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },
@@ -675,3 +681,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     }
     if (exporting) PageExportBusy()
 }
+
+/** v0.1.445: the automatic unit menu of box [i], only when the kind gives that box no units of its own. */
+private fun autoUnit(kind: ToolKind, i: Int): AutoUnits.Found? =
+    if (kind.units.getOrNull(i)?.isNotEmpty() == true) null else kind.labels.getOrNull(i)?.let { AutoUnits.of(it) }
