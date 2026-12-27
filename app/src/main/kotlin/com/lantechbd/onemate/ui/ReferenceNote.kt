@@ -48,8 +48,14 @@ internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graph
     Box(shapeMod.clickable { open = true }, contentAlignment = Alignment.Center) {
         SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), if (cell) 22.dp else 26.dp, tint, if (WhiteLook.on) 1.8f else 2f) // v0.1.412 (E171): blue, stroke 1.8 in the light look
     }
-    if (open) {
-        MouseDialog({ open = false }, sidePadding = 14.dp) {
+    if (open) RefNoteDialog { open = false }
+}
+
+/** v0.1.432: the reference-only note on its own, so a menu can open it too. */
+@Composable
+internal fun RefNoteDialog(onClose: () -> Unit) {
+    run {
+        MouseDialog(onClose, sidePadding = 14.dp) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(GColors.Surface).blockTaps().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -60,7 +66,7 @@ internal fun RefNoteIcon(boxed: Boolean = false, tint: androidx.compose.ui.graph
                 }
                 BasicText(t(referenceEn(), referenceBn()), style = slabel(13, GColors.TextPrimary))
                 Box(
-                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable { open = false },
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(AccentFill).clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) { BasicText(t("Got it", "বুঝেছি"), style = slabel(15, AccentInk, FontWeight.Bold)) }
             }

@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +83,7 @@ internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: B
  * With [onSearch] a small box with only a search icon sits before the capture/help/language box, on the title line.
  */
 @Composable
-internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false, plainBack: Boolean = false) {
+internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false, plainBack: Boolean = false, menu: Boolean = false) {
     val ambText = GColors.AmberText
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
     var open by remember { mutableStateOf(false) }
@@ -111,11 +112,59 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             )
             // Optional extra control (for example the language switch) just before the icon box
             extra?.invoke()
+            // v0.1.432 (samples MENU-2COL): [menu] = the search icon and a three-dot menu, both without a box. The menu holds
+            // Page list, Download (picture / PDF), Notes and warnings, Language, Mouse and Help, in that order.
+            if (menu) {
+                var menuOpen by remember { mutableStateOf(false) }
+                var refOpen by remember { mutableStateOf(false) }
+                val menuContext = androidx.compose.ui.platform.LocalContext.current
+                val drop = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onSearch != null) Box(Modifier.size(width = 34.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 20.dp, iconInk, 1.8f)
+                    }
+                    Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                            val r = 1.9.dp.toPx()
+                            for (i in 0..2) drawCircle(iconInk, r, androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * (0.2f + 0.3f * i)))
+                        }
+                        if (menuOpen) androidx.compose.ui.window.Popup(
+                            alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(0, drop),
+                            onDismissRequest = { menuOpen = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+                        ) {
+                            val shape = RoundedCornerShape(14.dp)
+                            Column(
+                                Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).shadow(14.dp, shape, clip = false).clip(shape)
+                                    .background(Color.White).padding(vertical = 6.dp),
+                            ) {
+                                val pick: (() -> Unit) -> () -> Unit = { act -> { menuOpen = false; act() } }
+                                val blue = WhiteLook.BlueDeep
+                                if (onPages != null) ToolMenuRow(t("Page list", "পেজের তালিকা"), { SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, blue, 1.8f) }, pick(onPages))
+                                if (onExport != null) ToolMenuRow(t("Download (picture / PDF)", "ডাউনলোড (ছবি / PDF)"), { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, blue, 1.8f) }, pick(onExport))
+                                if (refIcon) ToolMenuRow(t("Notes and warnings", "নোট ও সতর্কতা"), { SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 20.dp, WarnInk, 1.8f) }, pick { refOpen = true })
+                                ToolMenuRow(
+                                    t("Language", "ভাষা") + ": " + (if (UiSettings.shownBangla) "বাংলা" else "English"),
+                                    { SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 20.dp, iconInk, 1.8f) },
+                                    pick { UiSettings.pageLang = !UiSettings.shownBangla },
+                                )
+                                ToolMenuRow(t("Mouse", "মাউস"), { MouseGlyph(20.dp, if (MouseUi.on) GColors.Amber else iconInk, 1.8f) }, pick {
+                                    if (!MouseUi.on) UiSettings.noteMouseOpened(menuContext)
+                                    MouseUi.on = !MouseUi.on
+                                })
+                                if (!help.isNullOrEmpty()) ToolMenuRow(t("Help", "সাহায্য"), {
+                                    BasicText("?", style = TextStyle(color = iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+                                }, pick { open = !open })
+                            }
+                        }
+                    }
+                }
+                if (refOpen) RefNoteDialog { refOpen = false }
+            }
             // v0.1.252: pages with the Ohm / More row carry the warning icon there; all others carry it here
-            if (refIcon && !oneBox) RefNoteIcon(boxed = onExport != null)
-            if (onExport != null && !oneBox) ExportButton(onExport)
+            if (refIcon && !oneBox && !menu) RefNoteIcon(boxed = onExport != null)
+            if (onExport != null && !oneBox && !menu) ExportButton(onExport)
             // v0.1.317: the four squares right of the download icon open the list of pages (the pages without the row of page words)
-            if (onPages != null && !oneBox) PagesButton(onPages)
+            if (onPages != null && !oneBox && !menu) PagesButton(onPages)
             // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
             // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
             val boxShape = RoundedCornerShape(14.dp)
@@ -124,7 +173,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             val hasVideo = videos.isNotEmpty()
             val hasHelp = !help.isNullOrEmpty()
             val cut = GColors.TextSecondary.copy(alpha = 0.5f)
-            Row(
+            if (!menu) Row(
                 Modifier.height(36.dp).clip(boxShape).background(GColors.Surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -196,6 +245,18 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 BasicText(help, style = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontFamily = InterFamily))
             }
         }
+    }
+}
+
+/** v0.1.432: one line of the header's three-dot menu: an icon in a 22 dp box and the words. */
+@Composable
+private fun ToolMenuRow(label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).clickable(onClick = onClick).padding(start = 14.dp, end = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { icon() }
+        BasicText(label, maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontFamily = InterFamily))
     }
 }
 

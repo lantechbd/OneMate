@@ -185,7 +185,8 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
     BackHandler(enabled = query.isNotEmpty()) { setQuery("") }
 
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val cols = if (landscape) 6 else 3
+    // v0.1.432 (sample MP-4, two columns): the light look shows two cards in a row upright, four sideways
+    val cols = if (WhiteLook.on) (if (landscape) 4 else 2) else if (landscape) 6 else 3
     val title = when {
         dept != null -> t(dept.en, dept.bn)
         division != null -> t(division.en, division.bn)
@@ -215,6 +216,8 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
     // v0.1.381 (sample E85): the simple light look shows the tiles in one light block with tinted icon boxes in the colour of the mode
     val light = WhiteLook.on
     var showSearch by remember { mutableStateOf(false) }
+    // v0.1.432: the light look's three-dot menu has Download (picture / PDF) and the page list, as on the Electrical page
+    val exportPage = rememberChromePage()
     val lightTint: Pair<Color, Color>? = if (!light) null else when (modeKey) {
         "prog" -> Color(0xFFF1EBFD) to Color(0xFF7C4DDB)
         "med" -> Color(0xFFFDECEA) to Color(0xFFD93025)
@@ -223,12 +226,17 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalLightTile provides lightTint) {
     Column(
-        modifier = Modifier.fillMaxSize().background(GColors.Background)
+        modifier = Modifier.fillMaxSize().background(GColors.Background).then(if (light) Modifier.exportPageRect(exportPage) else Modifier)
             .pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }
             .padding(start = if (light) 12.dp else 16.dp, end = if (light) 12.dp else 16.dp, top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(if (light) 4.dp else 8.dp),
     ) {
-        ToolHeader(title, onBack, help, onSearch = if (light) ({ showSearch = !showSearch }) else null, plainBack = light)
+        // v0.1.432 (samples MENU-2COL): light look: the search icon and a three-dot menu, both without a box
+        ToolHeader(
+            title, onBack, help, onSearch = if (light) ({ showSearch = !showSearch }) else null, plainBack = light,
+            onExport = if (light) ({ exportPage.exportOpen = true }) else null, onPages = if (light) ({ PageChooser.show() }) else null,
+            menu = light,
+        )
         if (parent != null) BasicText(parent, style = catText(12, GColors.TextSecondary))
         val searching = query.isNotBlank()
         val tabs: @Composable (Modifier) -> Unit = { m ->
@@ -250,11 +258,10 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.weight(1f).fillMaxWidth().then(
-                if (light) Modifier.clip(RoundedCornerShape(topStart = if (basicList != null && !searching) 4.dp else 18.dp, topEnd = if (basicList != null && !searching) 4.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(Color(0xFFFBFBFC)) else Modifier,
-            ),
-            contentPadding = if (light) androidx.compose.foundation.layout.PaddingValues(start = 6.dp, end = 6.dp, top = 10.dp) else androidx.compose.foundation.layout.PaddingValues(0.dp),
-            verticalArrangement = Arrangement.spacedBy(if (light) 12.dp else 8.dp),
+            // v0.1.432: no big light block any more; each calculator is its own white card on the page
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = if (light) androidx.compose.foundation.layout.PaddingValues(start = 2.dp, end = 2.dp, top = 6.dp) else androidx.compose.foundation.layout.PaddingValues(0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (modeKey == "med") item(key = "note") { CatalogNote() }
             if (searching) {
@@ -303,6 +310,7 @@ internal fun CatalogScreen(path: String, onBack: () -> Unit, onPage: (String) ->
         }
     }
     }
+    if (light) PageExportLayer(exportPage, "OneMate " + title)
 }
 
 /** The departments of a division that may be shown: all of them, or (v0.1.284) only those with a working calculator. */
@@ -339,7 +347,16 @@ private fun <T> LazyListScope.tileRows(prefix: String, data: List<T>, cols: Int,
 }
 
 private fun LazyListScope.calculators(prefix: String, data: List<CatalogItem>, cols: Int, onOpen: (CatalogItem) -> Unit) =
-    tileRows(prefix, data, cols) { item, m -> ItemTile(item, m) { onOpen(item) } }
+    tileRows(prefix, data, cols) { item, m ->
+        if (WhiteLook.on) {
+            val live = item.target.isNotEmpty()
+            LightCard(
+                item.icon, t(item.en, item.bn), item.code,
+                when { item.ready -> openTag(); item.partial -> t("Partial", "আংশিক"); else -> t("Soon", "শীঘ্রই") },
+                live, m,
+            ) { onOpen(item) }
+        } else ItemTile(item, m) { onOpen(item) }
+    }
 
 private fun <T> LazyListScope.groups(prefix: String, data: List<T>, cols: Int, tile: @Composable (T, Modifier) -> Unit) =
     tileRows(prefix, data, cols, tile)
@@ -360,7 +377,8 @@ private fun LazyListScope.families(data: List<CatalogItem>, cols: Int, onOpen: (
 /** The engineering calculators that already work, given as kind number and title. */
 private fun LazyListScope.engineeringTools(tools: List<Pair<Int, String>>, cols: Int, onTool: (String) -> Unit) =
     tileRows("t", tools, cols) { (index, title), m ->
-        TileFrame(m, onClick = { onTool("eng@$index") }) {
+        if (WhiteLook.on) LightCard(ENGINEERING_TOOL_ICONS.getOrElse(index) { "calc" }, title, null, null, true, m) { onTool("eng@$index") }
+        else TileFrame(m, onClick = { onTool("eng@$index") }) {
             TileCorner(null, openTag(), true)
             PageTileIcon(CatalogIcons.of(ENGINEERING_TOOL_ICONS.getOrElse(index) { "calc" }))
             TileName(title)
@@ -414,6 +432,10 @@ internal fun ItemTile(item: CatalogItem, modifier: Modifier, onClick: () -> Unit
 /** A sub-category, division or department: it says "Soon" while nothing inside works. */
 @Composable
 private fun GroupTile(icon: String, name: String, count: String, working: Int, modifier: Modifier, onClick: () -> Unit) {
+    if (WhiteLook.on) {
+        LightCard(icon, name, count, if (working > 0) null else t("Soon", "শীঘ্রই"), working > 0, modifier, onClick)
+        return
+    }
     TileFrame(modifier, onClick = onClick) {
         TileCorner(null, if (working > 0) t("Open ", "চালু ") + working else t("Soon", "শীঘ্রই"), working > 0)
         PageTileIcon(CatalogIcons.of(icon))
@@ -422,8 +444,48 @@ private fun GroupTile(icon: String, name: String, count: String, working: Int, m
     }
 }
 
+/**
+ * v0.1.432 (sample MP-4, two columns): one calculator of the light look: a white card with a soft shadow, a thin Mate blue
+ * icon on the left, the name in one size (it wraps to more lines, it never gets smaller), and the list number with its tag under it.
+ */
+@Composable
+private fun LightCard(icon: String, name: String, code: String?, tag: String?, live: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.whiteSoft(shape).clip(shape).background(Color(0xFFFFFFFE)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SvgIcon(CatalogIcons.of(icon), 22.dp, if (live) WhiteLook.BlueDeep else WhiteLook.BlueDeep.copy(alpha = 0.45f), 1.3f)
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                name, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = catText(13, if (live) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Medium),
+            )
+            if (!code.isNullOrEmpty() || tag != null) Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!code.isNullOrEmpty()) BasicText(code, maxLines = 1, style = catText(10, Color(0xFF9AA0A8)))
+                if (tag != null) {
+                    if (!code.isNullOrEmpty()) Spacer(Modifier.width(5.dp))
+                    BasicText(
+                        tag, maxLines = 1, style = catText(9, if (live) Color(0xFFB86200) else GColors.TextSecondary, FontWeight.SemiBold),
+                        modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(if (live) Color(0xFFFCEBD2) else Color(0xFFECEEF1)).padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun CatalogHeading(name: String, count: Int) {
+    if (WhiteLook.on) {
+        // v0.1.432: Mate blue name, the count in grey, a thin line to the end
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(name, maxLines = 1, style = catText(13, WhiteLook.BlueDeep, FontWeight.SemiBold))
+            BasicText(count.toString(), maxLines = 1, style = catText(12, GColors.TextSecondary))
+            Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFDADDE2)))
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(name + "  ($count)", style = catText(13, CatGold, FontWeight.SemiBold))
         Box(Modifier.weight(1f).height(1.dp).background(GColors.TextSecondary.copy(alpha = 0.25f)))
@@ -438,9 +500,11 @@ private fun CatalogLine(text: String) {
 /** Shown over the medical lists. */
 @Composable
 private fun CatalogNote() {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(if (WhiteLook.on) 14.dp else 12.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).padding(10.dp),
+        // v0.1.432: its own white card in the light look
+        Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(shape) else Modifier).clip(shape)
+            .then(if (WhiteLook.on) Modifier.background(Color(0xFFFFFFFE)) else Modifier).padding(if (WhiteLook.on) 12.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SvgIcon(CatalogIcons.of("warning"), 20.dp, CatGold, 1.7f)
@@ -493,20 +557,23 @@ internal fun CatalogSearch(
 @Composable
 private fun CatalogTabs(selected: Int, basic: Int, all: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
     if (WhiteLook.on) {
-        // v0.1.381 (sample E85): two tabs in a light block; the chosen one blue with a blue line, the count small beside the name
+        // v0.1.432 (sample MP-4): one white block with a soft shadow; the chosen tab soft blue with blue words
+        val block = RoundedCornerShape(14.dp)
         Row(
-            modifier.height(46.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).background(Color(0xFFFBFBFC)).padding(horizontal = 6.dp),
+            modifier.height(46.dp).whiteSoft(block).clip(block).background(Color(0xFFFFFFFE)).padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             listOf(t("Basic", "বেসিক") to basic, t("Advanced", "অ্যাডভান্স") to all).forEachIndexed { i, (name, n) ->
                 val on = i == selected
-                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).clickable { onSelect(i) }, contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { onSelect(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(name, maxLines = 1, style = catText(14, if (on) Color(0xFF2F6FDB) else Color(0xFF6B7079), if (on) FontWeight.SemiBold else FontWeight.Medium))
-                        Spacer(Modifier.width(5.dp))
-                        BasicText(n.toString(), maxLines = 1, style = catText(12, if (on) Color(0xFF8FB0EE) else Color(0xFFA3A8B1)))
+                        BasicText(name, maxLines = 1, style = catText(14, if (on) WhiteLook.BlueDeep else Color(0xFF6B7079), if (on) FontWeight.SemiBold else FontWeight.Medium))
+                        Spacer(Modifier.width(6.dp))
+                        BasicText(n.toString(), maxLines = 1, style = catText(13, if (on) WhiteLook.BlueDeep else Color(0xFF8A9099), if (on) FontWeight.SemiBold else FontWeight.Normal))
                     }
-                    if (on) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).width(56.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF4D8DF7)))
                 }
             }
         }
