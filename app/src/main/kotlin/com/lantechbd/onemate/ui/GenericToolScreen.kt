@@ -484,8 +484,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         ) {
         ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }, hideBox = WhiteLook.on) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
         if (panelTool) inputBoxes()
-        // v0.1.246.1: panel pages show no keypad until a box is tapped; a tap outside or a scroll hides it again
-        LaunchedEffect(bodyScroll.isScrollInProgress) { if (panelTool && bodyScroll.isScrollInProgress) keyOpen = false }
+        // v0.1.246.1: panel pages show no keypad until a box is tapped; a tap outside hides it again
+        // v0.1.444.1: a scroll no longer hides it: the answer grows as a digit is typed, the page moves by itself and the
+        // keypad closed after every digit. Only a tap outside (or Next on the last box) closes it now.
         // The answer takes all the free room between the chips and the number boxes
         Column(
             Modifier.weight(1f).fillMaxWidth()
