@@ -61,7 +61,7 @@ internal fun TextToolScreen(title: String, kinds: List<TextKind>, onBack: () -> 
     ReportResult(null)
     val page = rememberChromePage()
     ChromePageHost(page, title, rootModifier = Modifier.imePadding(), header = { onExport ->
-        ToolHeader(title, onBack, help, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = onExport)
+        ToolHeader(title, onBack, help, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
     }) {
         // The chips move up with the page (v0.1.258)
         ToolChips(kinds.map { it.title }, kind, compact = true) { kind = it; copied = "" }

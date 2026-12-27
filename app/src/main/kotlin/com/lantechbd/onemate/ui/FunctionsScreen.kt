@@ -85,7 +85,7 @@ internal fun FunctionsScreen(angle: Int, ans: BigDecimal?, memory: Map<String, B
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("My functions", "আমার ফাংশন"), onBack, toolHelp("funcs"))
+        ToolHeader(t("My functions", "আমার ফাংশন"), onBack, toolHelp("funcs"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         ToolChips(UserFunctions.NAMES, slot) { select(it) }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ExprBox("$name(X) =", texts[0], "", active == 0, Modifier.fillMaxWidth()) { active = 0 }

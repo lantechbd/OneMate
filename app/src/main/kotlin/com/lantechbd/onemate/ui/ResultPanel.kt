@@ -349,7 +349,7 @@ internal fun ResultPanel(data: ResultData, onClose: () -> Unit, onPaste: ((Strin
             }
             return@Column
         }
-        if (!embedded) ToolHeader(t("Result picture", "ফলাফলের ছবি"), onClose, toolHelp("resultpic"))
+        if (!embedded) ToolHeader(t("Result picture", "ফলাফলের ছবি"), onClose, toolHelp("resultpic"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefChip(t("White board", "সাদা বোর্ড"), !dark) { dark = false }
             RefChip(t("Black board", "কালো বোর্ড"), dark) { dark = true }

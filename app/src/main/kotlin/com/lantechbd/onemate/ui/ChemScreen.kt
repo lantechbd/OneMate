@@ -78,7 +78,7 @@ internal fun ChemScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
 
     // v0.1.263: the page exports like every standard page
     val page = rememberChromePage()
-    ChromePageHost(page, t("Chemistry", "রসায়ন"), header = { onExport -> ToolHeader(t("Chemistry", "রসায়ন"), onBack, toolHelp("chem"), onExport = onExport) }) {
+    ChromePageHost(page, t("Chemistry", "রসায়ন"), header = { onExport -> ToolHeader(t("Chemistry", "রসায়ন"), onBack, toolHelp("chem"), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on) }) {
         Row(Modifier.wheelArea(sideways = true).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefChip(t("Balance", "সমীকরণ মেলান"), tab == 0) { tab = 0 }
             RefChip(t("Molar mass", "মোলার ভর"), tab == 1) { tab = 1 }

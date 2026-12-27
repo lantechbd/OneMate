@@ -122,7 +122,9 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 val drop = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // v0.1.432.2: search, language and the three dots side by side, half the earlier gap between them
-                    if (onSearch != null) Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
+                    // v0.1.442: a page without its own search uses the page list (it has a search box) so the search icon is always there
+                    val searchAct = onSearch ?: onPages
+                    if (searchAct != null) Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = searchAct), contentAlignment = Alignment.Center) {
                         SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 20.dp, iconInk, 1.8f)
                     }
                     Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { UiSettings.pageLang = !UiSettings.shownBangla }, contentAlignment = Alignment.Center) {

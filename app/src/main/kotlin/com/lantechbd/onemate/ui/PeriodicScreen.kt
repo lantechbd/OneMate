@@ -72,7 +72,7 @@ internal fun PeriodicScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     BackHandler(enabled = selected != null) { selected = null }
     Box(Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }) {
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToolHeader(t("Periodic table", "পর্যায় সারণি"), onBack, toolHelp("periodic"))
+            ToolHeader(t("Periodic table", "পর্যায় সারণি"), onBack, toolHelp("periodic"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
             CatalogSearch(query, { query = it.take(30) }, Modifier.fillMaxWidth(), t("Search by name, symbol or number", "নাম, প্রতীক বা নম্বর দিয়ে খুঁজুন"))
             if (search.isNotEmpty()) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {

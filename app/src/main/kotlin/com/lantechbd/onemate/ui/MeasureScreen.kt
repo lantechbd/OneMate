@@ -118,7 +118,7 @@ internal fun MeasureScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ }) {
         // The header keeps the same side room as the other tools, so the buttons are not cut by the screen edge
         if (!full) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp)) {
-            ToolHeader(t("Measure", "মাপ"), onBack, toolHelp("measure"), howTo = howEntriesMeasure(tab))
+            ToolHeader(t("Measure", "মাপ"), onBack, toolHelp("measure"), howTo = howEntriesMeasure(tab), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         }
         if (!full) Row(
             Modifier.fillMaxWidth().wheelArea(sideways = true).horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 8.dp),

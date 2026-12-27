@@ -77,8 +77,7 @@ internal fun FormulaScreen(physics: Boolean, onBack: () -> Unit, onUse: (String)
         ToolHeader(
             if (shownGroup != null) t(shownGroup.title, shownGroup.bn) else if (physics) t("Physics formulas", "পদার্থবিজ্ঞানের সূত্র") else t("Math formulas", "গণিতের সূত্র"),
             { if (shownGroup != null) chosen = null else onBack() }, toolHelp("formulas"),
-            onExport = onExport,
-        )
+            onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
     }) {
         CatalogSearch(query, { query = it.take(40) }, Modifier.fillMaxWidth(), t("Search a formula", "সূত্র খুঁজুন"))
         if (physics && query.isBlank() && shownGroup == null) {

@@ -48,7 +48,7 @@ internal fun SavedResultsScreen(onBack: () -> Unit) {
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Saved results", "সংরক্ষিত ফলাফল"), onBack, toolHelp("saved"))
+        ToolHeader(t("Saved results", "সংরক্ষিত ফলাফল"), onBack, toolHelp("saved"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         CatalogSearch(query, { query = it }, Modifier.fillMaxWidth(), t("Search by name, format or what was done", "নাম, ফরম্যাট বা কী করা হয়েছিল দিয়ে খুঁজুন"))
         if (shown.isEmpty()) {
             BasicText(

@@ -211,7 +211,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
     // v0.1.263: the page exports like every standard page
     val page = rememberChromePage()
     val pageTitle = if (vector) t("Vector", "ভেক্টর") else t("Matrix", "ম্যাট্রিক্স")
-    ChromePageHost(page, pageTitle, header = { onExport -> ToolHeader(pageTitle, onBack, toolHelp(if (vector) "vector" else "matrix"), onExport = onExport) }) {
+    ChromePageHost(page, pageTitle, header = { onExport -> ToolHeader(pageTitle, onBack, toolHelp(if (vector) "vector" else "matrix"), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on) }) {
         ToolTabs(listOf("A", "B", "C", "k", t("Result", "ফল")), tab) { tab = it; clampActive() }
 
         if (tab in 0..2) {

@@ -291,7 +291,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
 
     val page = rememberChromePage()
     ChromePageHost(page, t("Algebra", "বীজগণিত"), header = { onExport ->
-        ToolHeader(t("Algebra", "বীজগণিত"), onBack, toolHelp("cas"), refIcon = !ChipGrid.hasPicker(casModes.size), onExport = onExport)
+        ToolHeader(t("Algebra", "বীজগণিত"), onBack, toolHelp("cas"), refIcon = !ChipGrid.hasPicker(casModes.size), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
     }) {
         // The chips move up with the page (v0.1.258)
         ToolChips(casModes.map { it.title }, mode, compact = true) { selectMode(it); shown = emptyList() }

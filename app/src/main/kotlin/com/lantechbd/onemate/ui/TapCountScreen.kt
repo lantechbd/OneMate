@@ -52,7 +52,7 @@ internal fun TapCountScreen(onBack: () -> Unit, help: String? = null) {
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Pulse and breathing", "নাড়ি ও শ্বাস"), onBack, help)
+        ToolHeader(t("Pulse and breathing", "নাড়ি ও শ্বাস"), onBack, help, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         ToolChips(listOf(t("Pulse", "নাড়ি"), t("Breathing", "শ্বাস")), mode) { mode = it; taps = 0 }
         BasicText(
             if (mode == 0) t("Feel the pulse and tap the button once for every beat. Keep going for at least 15 beats.", "নাড়ি ধরুন, প্রতিটি স্পন্দনে একবার বোতাম চাপুন। অন্তত ১৫টা স্পন্দন পর্যন্ত চালিয়ে যান।")

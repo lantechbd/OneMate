@@ -273,7 +273,7 @@ fun FunctionScreen(
 
     val page = rememberChromePage()
     ChromePageHost(page, t("Function tools", "ফাংশন টুল"), header = { onExport ->
-        ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"), refIcon = !ChipGrid.hasPicker(functionKindTitles().size), onExport = onExport)
+        ToolHeader(t("Function tools", "ফাংশন টুল"), onBack, toolHelp("function"), refIcon = !ChipGrid.hasPicker(functionKindTitles().size), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
     }) {
         // The chips move up with the page (v0.1.258)
         ToolChips(functionKindTitles(), kind, compact = true) { kind = it; active = 0; tab = 0 }

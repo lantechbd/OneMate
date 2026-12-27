@@ -133,8 +133,7 @@ internal fun ManualScreen(onBack: () -> Unit) {
                 "একটি বিষয়ে চাপলে লেখাটি খোলে। সার্চ বিষয়ের নামে খোঁজে। গ্লোব শুধু এই পাতার ভাষা বদলায়।",
             ),
             // v0.1.431: one box like the Electronics page: warning, download, pages, ?, globe, mouse
-            onExport = { exportPage.exportOpen = true }, onPages = { PageChooser.show() }, oneBox = true,
-        )
+            onExport = { exportPage.exportOpen = true }, onPages = { PageChooser.show() }, oneBox = true, menu = WhiteLook.on)
         if (chosen == null) CatalogSearch(query, { query = it }, Modifier.fillMaxWidth(), t("Search a topic", "বিষয় খুঁজুন"))
         if (chosen != null) {
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(16.dp)) {

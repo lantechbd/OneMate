@@ -149,7 +149,7 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
 
     val page = rememberChromePage()
     ChromePageHost(page, t("Equation", "সমীকরণ"), header = { onExport ->
-        ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"), refIcon = !ChipGrid.hasPicker(kindTitles().size), onExport = onExport)
+        ToolHeader(t("Equation", "সমীকরণ"), onBack, toolHelp("equation"), refIcon = !ChipGrid.hasPicker(kindTitles().size), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
     }) {
         // The chips move up with the page (v0.1.258)
         ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }

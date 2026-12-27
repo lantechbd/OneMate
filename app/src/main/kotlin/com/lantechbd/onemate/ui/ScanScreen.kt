@@ -88,7 +88,7 @@ internal fun ScanScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the tool covers the calculator: touches stop here */ },
     ) {
-        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { ToolHeader(if (Features.draw) t("Scan / Draw", "স্ক্যান / হাতে লেখা") else t("Scan", "স্ক্যান"), onBack, toolHelp("scan"), plainBack = WhiteLook.on, oneBox = WhiteLook.on) }
+        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { ToolHeader(if (Features.draw) t("Scan / Draw", "স্ক্যান / হাতে লেখা") else t("Scan", "স্ক্যান"), onBack, toolHelp("scan"), plainBack = WhiteLook.on, oneBox = WhiteLook.on, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on) }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

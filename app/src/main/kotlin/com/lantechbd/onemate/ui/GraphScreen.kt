@@ -213,7 +213,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
 
     // v0.1.264: the page exports like every standard page
     val page = rememberChromePage()
-    ChromePageHost(page, t("Graph", "গ্রাফ"), header = { onExport -> ToolHeader(t("Graph", "গ্রাফ"), onBack, toolHelp("graph"), onExport = onExport) }) {
+    ChromePageHost(page, t("Graph", "গ্রাফ"), header = { onExport -> ToolHeader(t("Graph", "গ্রাফ"), onBack, toolHelp("graph"), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on) }) {
         ToolTabs(listOf(t("Functions", "ফাংশন"), t("Graph", "গ্রাফ")), tab) { tab = it }
         if (tab == 0) ToolChips(listOf("y = f(x)", "r = f(θ)", "x(t), y(t)", "f(x, y) = 0", "z = f(x, y)"), gmode) { gmode = it }
 

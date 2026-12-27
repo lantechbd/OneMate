@@ -59,7 +59,7 @@ internal fun FlashQuizScreen(onBack: () -> Unit, help: String? = null) {
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Flashcards and quiz", "ফ্ল্যাশকার্ড ও কুইজ"), onBack, help)
+        ToolHeader(t("Flashcards and quiz", "ফ্ল্যাশকার্ড ও কুইজ"), onBack, help, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         ToolChips(listOf(t("Flashcards", "ফ্ল্যাশকার্ড"), t("Quiz", "কুইজ")), if (quiz) 1 else 0) { quiz = it == 1; restart() }
         ToolChips(listOf(t("All", "সব"), t("Formulas", "সূত্র"), t("Scores", "স্কোর"), t("Values", "মান")), cat) { cat = it; restart() }
         BasicText(
