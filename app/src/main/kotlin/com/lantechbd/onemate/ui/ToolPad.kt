@@ -247,15 +247,16 @@ internal fun ExprPad(
 
 /** A labelled box that shows a typed expression (scrolled to its end); [hint] is shown while it is empty. */
 @Composable
-internal fun ExprBox(label: String, text: String, hint: String, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ExprBox(label: String, text: String, hint: String, active: Boolean, modifier: Modifier = Modifier, light: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val scroll = rememberScrollState()
     LaunchedEffect(text) { scroll.scrollTo(scroll.maxValue) }
     Column(modifier) {
         BasicText(label, maxLines = 1, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
         Box(
-            Modifier.fillMaxWidth().height(40.dp).clip(shape).background(GColors.SurfaceHigh)
-                .then(if (active) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
+            // v0.1.437: [light] = a white box with a blue ring (the Spreadsheet page in the light look)
+            Modifier.fillMaxWidth().height(40.dp).then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) Color.White else GColors.SurfaceHigh)
+                .then(if (active) Modifier.border(2.dp, if (light) WhiteLook.BlueDeep else GColors.Amber, shape) else Modifier)
                 .clickable(onClick = onClick).padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {

@@ -61,7 +61,9 @@ internal object SheetStore {
 
 @Composable
 fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, onBack: () -> Unit, onUse: (String) -> Unit) {
-    val ambText = GColors.AmberText
+    // v0.1.437 (sample SHEET-NEW): the light look uses Mate blue where the dark look uses amber
+    val lightLook = WhiteLook.on
+    val ambText = if (lightLook) WhiteLook.BlueDeep else GColors.AmberText
     val opBg = if (UiSettings.shownDark) Color(0xFF2A2A2A) else GColors.KeyOperator
     val context = androidx.compose.ui.platform.LocalContext.current
     var cells by remember { mutableStateOf(SheetStore.load(context)) }
@@ -121,8 +123,22 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(t("Spreadsheet", "স্প্রেডশিট"), onBack, toolHelp("sheet"))
-        BasicText(
+        ToolHeader(t("Spreadsheet", "স্প্রেডশিট"), onBack, toolHelp("sheet"), onPages = if (lightLook) ({ PageChooser.show() }) else null, menu = lightLook)
+        if (lightLook) {
+            // A white chip with a small blue icon (bars for the chart, a grid for the cells)
+            val chipShape = RoundedCornerShape(12.dp)
+            Row(
+                Modifier.whiteSoft(chipShape).clip(chipShape).background(Color.White).clickable { chart = !chart }.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SvgIcon(if (chart) listOf("M4 4h7v7H4z", "M13 4h7v7h-7z", "M4 13h7v7H4z", "M13 13h7v7h-7z") else listOf("M5 20V10", "M10 20V4", "M15 20v-8", "M20 20V7"), 17.dp, ambText, 1.6f)
+                Box(Modifier.width(8.dp))
+                BasicText(
+                    if (chart) t("Show cells", "ঘর দেখান") else t("Chart of column ", "চার্ট, কলাম ") + SheetEngine.COLUMN_NAMES[col],
+                    style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
+                )
+            }
+        } else BasicText(
             if (chart) t("▦ Show cells", "▦ ঘর দেখান") else t("▮▮ Chart of column ", "▮▮ চার্ট, কলাম ") + SheetEngine.COLUMN_NAMES[col],
             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).clickable { chart = !chart }.padding(horizontal = 12.dp, vertical = 6.dp),
             style = TextStyle(color = ambText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
@@ -139,9 +155,9 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         if (chart) {
             // Bars of the numbers in the chosen column (rows 1 to 30)
             val values = (0 until SheetEngine.ROWS).map { r -> shown[SheetEngine.ref(col, r)]?.numeric?.let { n -> parseToolNumber(n)?.toDouble() } }
-            val barColor = GColors.Amber
+            val barColor = if (lightLook) WhiteLook.BlueDeep else GColors.Amber
             val axisColor = GColors.TextSecondary
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(12.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (lightLook) Modifier.whiteSoft(RoundedCornerShape(12.dp)) else Modifier).clip(RoundedCornerShape(12.dp)).background(if (lightLook) Color.White else GColors.Surface).padding(12.dp)) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                     val nums = values.filterNotNull()
                     if (nums.isEmpty()) return@Canvas
@@ -172,14 +188,14 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                         val cell = shown[SheetEngine.ref(c, r)]
                         val shape = RoundedCornerShape(8.dp)
                         Box(
-                            Modifier.weight(1f).height(34.dp).clip(shape).background(GColors.SurfaceHigh)
-                                .then(if (on) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
+                            Modifier.weight(1f).height(34.dp).then(if (lightLook) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (lightLook) Color.White else GColors.SurfaceHigh)
+                                .then(if (on) Modifier.border(2.dp, if (lightLook) WhiteLook.BlueDeep else GColors.Amber, shape) else Modifier)
                                 .clickable { col = c; row = r }.padding(horizontal = 4.dp),
                             contentAlignment = Alignment.CenterEnd,
                         ) {
                             BasicText(
                                 cell?.text ?: "", maxLines = 1, softWrap = false,
-                                style = TextStyle(color = if (cell?.error == true) ambText else GColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
+                                style = TextStyle(color = if (cell?.error == true) (if (lightLook) Color(0xFFD93025) else ambText) else GColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
                             )
                         }
                     }
@@ -187,7 +203,7 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             }
         }
         PicturePeek()
-        ExprBox(selected, cells[selected].orEmpty(), t("Type a number or a formula", "সংখ্যা বা সূত্র লিখুন"), true) { }
+        ExprBox(selected, cells[selected].orEmpty(), t("Type a number or a formula", "সংখ্যা বা সূত্র লিখুন"), true, light = lightLook) { }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val keyRows = listOf(
                 listOf("A", "B", "C", "D", "E", "F", "G", "H"),
@@ -200,7 +216,16 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             keyRows.forEach { keys ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     keys.forEach { k ->
-                        when {
+                        // Light look: names and functions on white, brackets and the four signs soft blue, the rest light grey
+                        val soft = WhiteLook.EqSoft
+                        val grey = Color(0xFFF4F6FA)
+                        if (lightLook) when {
+                            k[0].isDigit() -> PadKey(k, GColors.KeyDigit, GColors.Ink, 20) { edit { it + k } }
+                            k.length > 1 -> PadKey(k, Color.White, ambText, 13) { edit { it + k + "(" } }
+                            k in SheetEngine.COLUMN_NAMES -> PadKey(k, Color.White, ambText, 16) { edit { it + k } }
+                            k in listOf("(", ")", "×", "÷", "+", "−") -> PadKey(k, soft, ambText, 18) { edit { it + k } }
+                            else -> PadKey(k, grey, GColors.TextPrimary, 18) { edit { it + k } }
+                        } else when {
                             k[0].isDigit() -> PadKey(k, GColors.KeyDigit, GColors.Ink, 20) { edit { it + k } }
                             k.length > 1 -> PadKey(k, GColors.SurfaceHigh, ambText, 13) { edit { it + k + "(" } }
                             k == "(" || k == ")" -> PadKey(k, opBg, GColors.TextPrimary, 18) { edit { it + k } }
@@ -213,16 +238,16 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PadKey("0", GColors.KeyDigit, GColors.Ink, 20) { edit { it + "0" } }
                 PadKey(".", GColors.KeyDigit, GColors.Ink, 20) { edit { it + "." } }
-                PadKey(":", opBg, GColors.TextPrimary, 18) { edit { it + ":" } }
+                PadKey(":", if (lightLook) Color(0xFFF4F6FA) else opBg, GColors.TextPrimary, 18) { edit { it + ":" } }
                 // One key in two halves; here AC clears only the chosen cell, so a whole sheet is never lost by a slip
                 SplitClearKey(2f, 38.dp, 10.dp, onClearAll = { edit { "" } }, onBack = { edit { if (it.isEmpty()) it else it.dropLast(1) } }, onClearField = { edit { "" } })
-                PadKey("↓", opBg, ambText, 18) { if (row < SheetEngine.ROWS - 1) row += 1 }
-                Key(modifier = Modifier.weight(1.3f), container = GColors.Surface, shape = RoundedCornerShape(10.dp), height = 38.dp, onClick = {
+                PadKey("↓", if (lightLook) Color(0xFFF4F6FA) else opBg, if (lightLook) GColors.TextPrimary else ambText, 18) { if (row < SheetEngine.ROWS - 1) row += 1 }
+                Key(modifier = Modifier.weight(1.3f), container = if (lightLook) WhiteLook.BlueDeep else GColors.Surface, shape = RoundedCornerShape(10.dp), height = 38.dp, onClick = {
                     val numeric = shown[selected]?.numeric
                     if (numeric != null) onUse(if (numeric.startsWith(TOOL_MINUS)) "($numeric)" else numeric)
                 }) {
-                    Box(Modifier.fillMaxSize().border(2.dp, GColors.Amber, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                        KeyLabel(t("Use", "নিন"), 15, FontWeight.Bold, ambText)
+                    Box(Modifier.fillMaxSize().then(if (lightLook) Modifier else Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(10.dp))), contentAlignment = Alignment.Center) {
+                        KeyLabel(t("Use", "নিন"), 15, FontWeight.Bold, if (lightLook) Color.White else ambText)
                     }
                 }
             }

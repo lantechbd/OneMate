@@ -6,6 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -84,16 +89,33 @@ internal fun NotebookScreen(insertText: String, onBack: () -> Unit) {
     BackHandler(enabled = editing != null) { finish() }
     // v0.1.263: the page exports like every standard page
     val page = rememberChromePage()
-    ChromePageHost(page, t("Notebook", "নোটবুক"), header = { onExport -> ToolHeader(t("Notebook", "নোটবুক"), { if (editing != null) finish() else onBack() }, toolHelp("notebook"), onExport = onExport) }) {
+    ChromePageHost(page, t("Notebook", "নোটবুক"), header = { onExport -> ToolHeader(t("Notebook", "নোটবুক"), { if (editing != null) finish() else onBack() }, toolHelp("notebook"), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on) }) {
         if (editing == null) {
-            CatalogSearch(query, { query = it.take(40) }, Modifier.fillMaxWidth(), t("Search the notes", "নোটে খুঁজুন"))
-            RefButton(t("New note", "নতুন নোট"), { startEdit(null) })
+            // v0.1.437 (sample NOTES-NEW): a white round search box and a soft blue New note button with a plus
+            CatalogSearch(query, { query = it.take(40) }, Modifier.fillMaxWidth(), t("Search the notes", "নোটে খুঁজুন"), lightPill = WhiteLook.on)
+            if (WhiteLook.on) {
+                Row(
+                    Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(WhiteLook.EqSoft).clickable { startEdit(null) },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                ) {
+                    SvgIcon(listOf("M12 5v14", "M5 12h14"), 18.dp, WhiteLook.BlueDeep, 1.6f)
+                    Spacer(Modifier.width(8.dp))
+                    BasicText(t("New note", "নতুন নোট"), style = label(15, WhiteLook.BlueDeep, FontWeight.SemiBold))
+                }
+            } else RefButton(t("New note", "নতুন নোট"), { startEdit(null) })
             val shown = NotebookStore.visible(notes, query)
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (shown.isEmpty()) BasicText(if (notes.isEmpty()) t("No notes yet.", "এখনো কোনো নোট নেই।") else t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
+                if (shown.isEmpty() && notes.isEmpty() && WhiteLook.on) {
+                    // v0.1.437: an empty notebook shows a blue page icon with a short hint
+                    Column(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SvgIcon(listOf("M7 3h7l5 5v13H7z", "M14 3v5h5", "M10 13h6", "M10 17h4"), 44.dp, WhiteLook.BlueDeep, 1.4f)
+                        BasicText(t("No notes yet.", "এখনো কোনো নোট নেই।"), style = label(15, GColors.TextSecondary))
+                        BasicText(t("Tap New note to write your first one", "প্রথম নোট লিখতে New note-এ চাপুন"), style = label(13, Color(0xFF9AA0A8)))
+                    }
+                } else if (shown.isEmpty()) BasicText(if (notes.isEmpty()) t("No notes yet.", "এখনো কোনো নোট নেই।") else t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
                 shown.forEach { n ->
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable { startEdit(n) }.padding(14.dp),
+                        Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) Color.White else GColors.Surface).clickable { startEdit(n) }.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         BasicText(n.title.ifBlank { n.body.lineSequence().firstOrNull().orEmpty() }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(16, GColors.TextPrimary, FontWeight.SemiBold))
