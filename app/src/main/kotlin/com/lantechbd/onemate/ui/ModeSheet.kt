@@ -454,8 +454,10 @@ internal fun ModeSheet(
     // One tap on a tile: a mode with tools opens them under its row, a ready one opens its page, the others show the notice
     // v0.1.432.3: one open tile at a time; opening a tile closes the one opened before (Finance shows only Finance)
     // v0.1.439: a pinned tile (long press, Pin) stays open when another tile opens, so the user can keep two open on purpose
+    // v0.1.441: a tile with only one tool (Finance) goes straight to that tool's page instead of opening a list of one
     val entryToggle: (ModeEntry) -> Unit = { e ->
-        if (e.item.name in open) open.remove(e.item.name)
+        if (e.subs.size == 1) { onSelect("tool:" + e.subs[0].key); onDismiss() }
+        else if (e.item.name in open) open.remove(e.item.name)
         else { open.removeAll { ("m:" + it) !in ModeMarks.pins }; open.add(e.item.name) }
     }
     val entryClick: (ModeEntry) -> Unit = { e ->
