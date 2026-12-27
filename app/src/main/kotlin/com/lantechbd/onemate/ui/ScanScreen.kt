@@ -367,7 +367,7 @@ private fun ScanLightTips(onLight: () -> Unit, onCrop: () -> Unit, onLines: () -
         listOf(
             Triple(ScanLight.SunIcon, Color(0xFFE08A00), t("Good light", "ভালো আলো")) to onLight,
             Triple(ScanLight.CropIcon, ScanLight.Line, t("Crop close", "কাছ থেকে")) to onCrop,
-            Triple(ScanLight.LinesIcon, Color(0xFF1E8E3E), t("One sum at a time", "একবারে একটি অঙ্ক")) to onLines,
+            Triple(ScanLight.LinesIcon, Color(0xFF1E8E3E), t("1 sum", "১টি অঙ্ক")) to onLines,
         ).forEach { (tip, action) ->
             val (icon, tint, word) = tip
             Column(
