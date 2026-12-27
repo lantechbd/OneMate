@@ -138,6 +138,20 @@ private fun LinkButton(on: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** v0.1.435: a light-look action button of the QR page: a white card with a soft shadow, an optional icon and a coloured word. */
+@Composable
+private fun QrLightButton(text: String, icon: List<String>?, ink: Color, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val c = if (enabled) ink else Color(0xFFA3A8B1)
+    Row(
+        modifier.height(46.dp).whiteSoft(shape).clip(shape).background(Color.White).clickable(enabled = enabled, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) { SvgIcon(icon, 16.dp, c, 1.6f); Box(Modifier.width(6.dp)) }
+        BasicText(text, maxLines = 1, style = TextStyle(color = c, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+    }
+}
+
 /** One corner style with a tiny picture of the corner. */
 @Composable
 private fun CornerKindChip(path: String, name: String, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -190,7 +204,7 @@ fun QrScreen(text: String?, onBack: () -> Unit) {
     // v0.1.264: the page exports like every standard page
     val page = rememberChromePage()
     // The page moves up above the keyboard while typing
-    ChromePageHost(page, title, rootModifier = Modifier.imePadding().mouseRoom(), header = { onExport -> ToolHeader(title, onBack, toolHelp("qr"), onExport = onExport) }) {
+    ChromePageHost(page, title, rootModifier = Modifier.imePadding().mouseRoom(), header = { onExport -> ToolHeader(title, onBack, toolHelp("qr"), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on) }) {
         val scene = remember(modules, style, dark, input, UiSettings.stamp) {
             if (modules == null || input.isEmpty()) null else QrScenes.scene(modules, style, input, dark, stampLine(context, title), UiSettings.stamp.pos, QrStampSize())
         }
@@ -221,9 +235,16 @@ fun QrScreen(text: String?, onBack: () -> Unit) {
             // A small box with a fixed height: a long text scrolls inside it and never pushes the buttons away
             RefField(input, { input = it.take(1200) }, t("Text or link, e.g. https://lantechbd.com", "লেখা বা লিংক, যেমন https://lantechbd.com"), singleLine = false, tall = true, modifier = Modifier.height(84.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RefButton(t("Last answer", "শেষ উত্তর"), { if (!text.isNullOrEmpty()) input = text }, modifier = Modifier.weight(1f), enabled = !text.isNullOrEmpty(), filled = false)
-                RefButton(t("Paste", "পেস্ট"), { ExportKit.pasteText(context)?.let { input = it.take(1200) } }, modifier = Modifier.weight(1f), filled = false)
-                RefButton(t("Clear", "মুছুন"), { input = "" }, modifier = Modifier.weight(1f), filled = false)
+                if (WhiteLook.on) {
+                    // v0.1.435 (sample QR-DATE-NEW): white cards; Paste in blue with a clipboard, Clear in red with a cross
+                    QrLightButton(t("Last answer", "শেষ উত্তর"), null, Color(0xFF22252B), !text.isNullOrEmpty(), Modifier.weight(1f)) { if (!text.isNullOrEmpty()) input = text }
+                    QrLightButton(t("Paste", "পেস্ট"), listOf("M9 4h6v3H9z", "M7 6H5v14h14V6h-2"), WhiteLook.BlueDeep, true, Modifier.weight(1f)) { ExportKit.pasteText(context)?.let { input = it.take(1200) } }
+                    QrLightButton(t("Clear", "মুছুন"), listOf("M6 6l12 12", "M18 6L6 18"), Color(0xFFD93025), true, Modifier.weight(1f)) { input = "" }
+                } else {
+                    RefButton(t("Last answer", "শেষ উত্তর"), { if (!text.isNullOrEmpty()) input = text }, modifier = Modifier.weight(1f), enabled = !text.isNullOrEmpty(), filled = false)
+                    RefButton(t("Paste", "পেস্ট"), { ExportKit.pasteText(context)?.let { input = it.take(1200) } }, modifier = Modifier.weight(1f), filled = false)
+                    RefButton(t("Clear", "মুছুন"), { input = "" }, modifier = Modifier.weight(1f), filled = false)
+                }
             }
             if (input.isEmpty()) {
                 BasicText(t("The QR code appears here as you type.", "লিখতে থাকলে কিউআর কোড এখানে দেখা যাবে।"), style = info)

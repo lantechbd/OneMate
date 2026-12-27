@@ -364,14 +364,16 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val capsule = RoundedCornerShape(14.dp)
             Row(
-                Modifier.weight(1f).height(40.dp).clip(capsule).background(GColors.Surface).padding(3.dp),
+                // v0.1.435: in the light look the tab row is a white block with a soft shadow (sample QR-DATE-NEW)
+                (if (WhiteLook.on) Modifier.weight(1f).height(44.dp).whiteSoft(capsule).clip(capsule).background(Color.White).padding(4.dp)
+                else Modifier.weight(1f).height(40.dp).clip(capsule).background(GColors.Surface).padding(3.dp)),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 cells.forEach { idx ->
                     val on = idx == selected
                     val shape = RoundedCornerShape(11.dp)
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (on) AccentFill else Color.Transparent)
+                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else AccentFill) else Color.Transparent)
                             .clickable { onSelect(idx) }
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
@@ -379,7 +381,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
                         BasicText(
                             titles[idx], maxLines = 2,
                             style = TextStyle(
-                                color = if (on) AccentInk else GColors.TextPrimary.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 13.sp,
+                                color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else AccentInk) else GColors.TextPrimary.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 13.sp,
                                 fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, textAlign = TextAlign.Center,
                             ),
                         )
