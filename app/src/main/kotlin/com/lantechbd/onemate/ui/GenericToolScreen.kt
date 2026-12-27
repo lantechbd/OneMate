@@ -406,7 +406,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolHeader(title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null, refIcon = !ChipGrid.hasPicker(kinds.size), onExport = if (ChipGrid.hasPicker(kinds.size)) null else ({ exportOpen = true }), plainBack = WhiteLook.on)
+        // v0.1.433 (sample FINANCE-NEW): the light look uses the header of the mode pages: search, language and the three-dot
+        // menu (page list, download, notes, video, mouse, help); the box beside the tool chip goes away
+        val lightHead = WhiteLook.on
+        ToolHeader(
+            title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null,
+            refIcon = lightHead || !ChipGrid.hasPicker(kinds.size),
+            onExport = if (lightHead || !ChipGrid.hasPicker(kinds.size)) ({ exportOpen = true }) else null,
+            plainBack = WhiteLook.on, onPages = if (lightHead) ({ PageChooser.show() }) else null, menu = lightHead,
+        )
         // v0.1.284: every medical calculator page carries the "not a medical device" note
         if (medical) MedicalNoteLine()
 
@@ -418,7 +426,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 if (panelTool && keyOpen) {
                     BasicText(t("close keypad ✕", "কীবোর্ড বন্ধ ✕"), modifier = Modifier.clickable { keyOpen = false }.padding(vertical = 2.dp), style = TextStyle(color = ambText, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                 } else {
-                    BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = if (panelTool) GColors.TextSecondary else ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    BasicText(t("tap a box to edit", "বদলাতে বাক্সে চাপ দিন"), style = TextStyle(color = if (panelTool) GColors.TextSecondary else if (WhiteLook.on) WhiteLook.BlueDeep else ambText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 }
             }
         }
@@ -431,8 +439,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         val shape = RoundedCornerShape(12.dp)
                         val on = i == active
                         Row(
-                            Modifier.weight(1f).height(if (many) 44.dp else 50.dp).clip(shape).background(GColors.SurfaceHigh)
-                                .then(if (on && !panelTool) Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape) else Modifier)
+                            // v0.1.433: light look: white boxes with a soft shadow; the box in typing gets a Mate blue ring
+                            Modifier.weight(1f).height(if (many) 44.dp else 50.dp)
+                                .then(if (WhiteLook.on) Modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE)) else Modifier.clip(shape).background(GColors.SurfaceHigh))
+                                .then(
+                                    if (on && !panelTool) {
+                                        if (WhiteLook.on) Modifier.border(2.dp, WhiteLook.BlueDeep, shape)
+                                        else Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape)
+                                    } else Modifier,
+                                )
                                 .clickable { active = i; keyOpen = true; KeypadGuard.touched(); labEdit.key = null; labEdit.text = "" }
                                 .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -467,7 +482,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             Modifier.weight(1f).fillMaxWidth().collapseHost(collapse).placedInWindow { pos, _, _ -> collapse.contentTop = pos.y; probe.lead = pos.y },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
+        ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }, hideBox = WhiteLook.on) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
         if (panelTool) inputBoxes()
         // v0.1.246.1: panel pages show no keypad until a box is tapped; a tap outside or a scroll hides it again
         LaunchedEffect(bodyScroll.isScrollInProgress) { if (panelTool && bodyScroll.isScrollInProgress) keyOpen = false }

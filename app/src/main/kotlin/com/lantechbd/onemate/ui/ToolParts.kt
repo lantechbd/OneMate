@@ -269,7 +269,7 @@ private fun ToolMenuRow(label: String, icon: @Composable () -> Unit, onClick: ()
  * button that opens the full list; the chosen option always stays visible.
  */
 @Composable
-internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, omega: Boolean = false, onExport: (() -> Unit)? = null, onSelect: (Int) -> Unit) {
+internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState<Boolean>? = null, compact: Boolean = false, omega: Boolean = false, onExport: (() -> Unit)? = null, hideBox: Boolean = false, onSelect: (Int) -> Unit) {
     // The state of the full list can be owned by the page (its header search icon opens it too)
     val own = remember { mutableStateOf(false) }
     val pickerState = picker ?: own
@@ -305,7 +305,8 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
             }
             Spacer(Modifier.weight(1f))
             val divider: @Composable () -> Unit = { Box(Modifier.width(1.dp).height(16.dp).background(Color(0xFFE3E6EA))) }
-            Row(
+            // v0.1.433: [hideBox] = the header's three-dot menu already holds the warning, the download and the list
+            if (!hideBox) Row(
                 Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFFFBFBFC)).padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -523,8 +524,10 @@ internal fun ToolKeypadCompact(
                 else KeyLabel("⌫", 18, FontWeight.Medium, ambText)
             }
             // CE clears the box that is being typed in; AC (bottom of the digits) clears every box
-            if (onSign == null) {
-                Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onClearField) {
+            // v0.1.433: the light look keeps the one CE key of the Electrical page; on a page with negative numbers a long
+            // press on CE changes the sign (the ± key is no longer drawn there)
+            if (onSign == null || light) {
+                Key(modifier = Modifier.fillMaxWidth(), container = opBg, shape = shape, height = keyHeight, onClick = onClearField, onLongClick = onSign) {
                     KeyLabel("CE", 15, FontWeight.Bold, ambText)
                 }
             } else {
