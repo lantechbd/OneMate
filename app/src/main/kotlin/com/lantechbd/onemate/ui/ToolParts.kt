@@ -113,17 +113,22 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
             // Optional extra control (for example the language switch) just before the icon box
             extra?.invoke()
             // v0.1.432 (samples MENU-2COL): [menu] = the search icon and a three-dot menu, both without a box. The menu holds
-            // Page list, Download (picture / PDF), Notes and warnings, Language, Mouse and Help, in that order.
+            // v0.1.432.2: Page list, Download (picture / PDF), Notes and warnings, How-to video, Mouse and Help, in that order;
+            // the language switch sits outside, between the search and the three dots.
             if (menu) {
                 var menuOpen by remember { mutableStateOf(false) }
                 var refOpen by remember { mutableStateOf(false) }
                 val menuContext = androidx.compose.ui.platform.LocalContext.current
                 val drop = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onSearch != null) Box(Modifier.size(width = 34.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
+                    // v0.1.432.2: search, language and the three dots side by side, half the earlier gap between them
+                    if (onSearch != null) Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
                         SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 20.dp, iconInk, 1.8f)
                     }
-                    Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { UiSettings.pageLang = !UiSettings.shownBangla }, contentAlignment = Alignment.Center) {
+                        SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 20.dp, iconInk, 1.8f)
+                    }
+                    Box(Modifier.size(width = 26.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
                         androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
                             val r = 1.9.dp.toPx()
                             for (i in 0..2) drawCircle(iconInk, r, androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * (0.2f + 0.3f * i)))
@@ -142,11 +147,10 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                                 if (onPages != null) ToolMenuRow(t("Page list", "পেজের তালিকা"), { SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, blue, 1.8f) }, pick(onPages))
                                 if (onExport != null) ToolMenuRow(t("Download (picture / PDF)", "ডাউনলোড (ছবি / PDF)"), { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, blue, 1.8f) }, pick(onExport))
                                 if (refIcon) ToolMenuRow(t("Notes and warnings", "নোট ও সতর্কতা"), { SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 20.dp, WarnInk, 1.8f) }, pick { refOpen = true })
-                                ToolMenuRow(
-                                    t("Language", "ভাষা") + ": " + (if (UiSettings.shownBangla) "বাংলা" else "English"),
-                                    { SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 20.dp, iconInk, 1.8f) },
-                                    pick { UiSettings.pageLang = !UiSettings.shownBangla },
-                                )
+                                // v0.1.432.1: the how-to videos of the page, when it has any (they were in the old icon box)
+                                if (videos.isNotEmpty()) ToolMenuRow(t("How-to video", "ভিডিও"), {
+                                    SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 20.dp, iconInk, 1.8f)
+                                }, pick { videoOpen = true })
                                 ToolMenuRow(t("Mouse", "মাউস"), { MouseGlyph(20.dp, if (MouseUi.on) GColors.Amber else iconInk, 1.8f) }, pick {
                                     if (!MouseUi.on) UiSettings.noteMouseOpened(menuContext)
                                     MouseUi.on = !MouseUi.on
@@ -154,10 +158,6 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                                 if (!help.isNullOrEmpty()) ToolMenuRow(t("Help", "সাহায্য"), {
                                     BasicText("?", style = TextStyle(color = iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                                 }, pick { open = !open })
-                                // v0.1.432.1: the how-to videos of the page, when it has any (they were in the old icon box)
-                                if (videos.isNotEmpty()) ToolMenuRow(t("How-to video", "ভিডিও"), {
-                                    SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 20.dp, iconInk, 1.8f)
-                                }, pick { videoOpen = true })
                             }
                         }
                     }
