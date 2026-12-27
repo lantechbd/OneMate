@@ -326,7 +326,9 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         }
         slotQ[i] = q
     }
-    val panelTool = k.panel != null
+    // v0.1.446 (sample STANDARD-PAGE): in the light look every tool page works like the Ohm page (boxes on top, keypad on a tap,
+    // numbered steps below); a kind with no panel of its own uses the plain answer panel
+    val panelTool = k.panel != null || WhiteLook.on
     // v0.1.247: the Back key closes the keypad of a panel page first
     androidx.activity.compose.BackHandler(enabled = panelTool && (keyOpen || labEdit.key != null)) { keyOpen = false; labEdit.key = null; labEdit.text = "" }
     // v0.1.354.2: a tap on an empty place of the app closes the keypad of this page while it is open
@@ -486,7 +488,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
         ToolChips(kinds.map { it.title }, kind, pickerState, compact = true, omega = k.panel == "resistor", onExport = { exportOpen = true }, hideBox = WhiteLook.on) { kind = it; active = 0; keyOpen = false; labEdit.key = null; labEdit.text = "" }
-        if (panelTool) inputBoxes()
+        // v0.1.446: in the light look the boxes sit in card 1 "Your values", like the first card of the Electrical page
+        if (panelTool) {
+            if (WhiteLook.on) ProFold(t("Your values", "আপনার মান"), "", startOpen = true, num = "১") { inputBoxes() } else inputBoxes()
+        }
         // v0.1.246.1: panel pages show no keypad until a box is tapped; a tap outside hides it again
         // v0.1.444.1: a scroll no longer hides it: the answer grows as a digit is typed, the page moves by itself and the
         // keypad closed after every digit. Only a tap outside (or Next on the last box) closes it now.
@@ -542,7 +547,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         else null
                     // v0.1.250: a warning above 50 V on the Ohm page
                     if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
-                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain") t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else if (k.panel == "gen:kwflow") t("From kW to amps", "kW থেকে অ্যাম্পিয়ার") else if (k.panel == "gen:cable") t("Cable and drop", "তার ও ড্রপ") else if (isChainPanel(k.panel)) t("Steps of the answer", "উত্তরের ধাপ") else t("Own circuit", "নিজের সার্কিট"))
+                    if (panelTool) SectionHead("২", if (k.panel == "gen:plain" || k.panel == null) t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else if (k.panel == "gen:kwflow") t("From kW to amps", "kW থেকে অ্যাম্পিয়ার") else if (k.panel == "gen:cable") t("Cable and drop", "তার ও ড্রপ") else if (isChainPanel(k.panel)) t("Steps of the answer", "উত্তরের ধাপ") else t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
                     ToolResultCard(kShown, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
                 }
@@ -575,7 +580,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 }
                 if (panelTool) {
                     // v0.1.247: the standard sections of a component page after its own circuit
-                    val panelName = k.panel ?: ""
+                    val panelName = k.panel ?: "gen:plain"
                     val nv = numbers.map { it?.toDouble() ?: Double.NaN }
                     // v0.1.262: a "gen:" page draws its circuit or part in step 2; it keeps only the steps that fit it, numbered in order
                     val gen = isGenPanel(panelName)
@@ -604,8 +609,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         else GraphPanel(panelName, nv, if (panelName.startsWith("comp:")) compGauge(panelName.removePrefix("comp:"), nv, comp) else null)
                     }
                     // v0.1.248: the result picture is the last step, open, without a button or a Close key
-                    SectionHead(stepNo(stepAt++), t("Result picture", "ফলাফলের ছবি"))
-                    PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
+                    // v0.1.446: in the light look the result picture is a closed card that opens with a tap
+                    if (WhiteLook.on) ProFold(t("Result picture", "ফলাফলের ছবি"), t("the answer as a picture to save or share", "উত্তরটি ছবি হিসেবে রাখা বা শেয়ারের জন্য"), startOpen = false, num = stepNo(stepAt++)) {
+                        PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
+                    } else {
+                        SectionHead(stepNo(stepAt++), t("Result picture", "ফলাফলের ছবি"))
+                        PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
+                    }
                     // v0.1.250: wire, fuse, split of the power, supply size and the running cost of the Ohm page
                     if (hasResistor) {
                         // v0.1.382: every step after the result picture is numbered in order, so a page that skips a step has no gap

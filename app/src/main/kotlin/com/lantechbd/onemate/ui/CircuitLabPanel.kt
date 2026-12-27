@@ -125,14 +125,16 @@ internal fun SectionHead(number: String, title: String, end: (@Composable () -> 
     // v0.1.279.8: on the plain Light look every heading is a full-width blue bar with a white title (design F)
     // v0.1.382 (samples E87 to E92): the simple light look has a soft blue number and a dark title, no bar
     if (WhiteLook.on) {
+        // v0.1.446 (sample STANDARD-PAGE): the head of a step is a white card like the cards of the Electrical page:
+        // the number big and blue on the left, the title beside it
+        val headShape = RoundedCornerShape(20.dp)
         Row(
-            Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(start = 2.dp, top = 18.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().onGloballyPositioned { mark.y = it.positionInWindow().y }.padding(top = 12.dp, bottom = 4.dp)
+                .whiteSoft(headShape).clip(headShape).background(Color(0xFFFFFFFE)).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFE3ECFD)), contentAlignment = Alignment.Center) {
-                BasicText(shown, style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
-            }
-            BasicText(title, style = TextStyle(color = Color(0xFF22252B), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            BasicText(shown, modifier = Modifier.width(34.dp), style = TextStyle(color = Color(0xFF2F6FDB), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
+            BasicText(title, style = TextStyle(color = Color(0xFF22252B), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             if (end != null) {
                 Spacer(Modifier.weight(1f))
                 end()

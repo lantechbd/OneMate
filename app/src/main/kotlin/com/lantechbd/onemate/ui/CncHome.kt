@@ -705,7 +705,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // v0.1.317: no row of page words; the four squares open the list of pages
-            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
+            ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true, menu = WhiteLook.on)
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompositionLocalProvider(LocalSectionSink provides sectionSink) {
                 sectionSink.firstTitle = t("Machine, material and bit", "মেশিন, ম্যাটেরিয়াল ও বিট")
