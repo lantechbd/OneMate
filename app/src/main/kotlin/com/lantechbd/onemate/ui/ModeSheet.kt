@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -480,7 +482,43 @@ internal fun ModeSheet(
     }
     // What is inside an open tile, over the full width; [column] is the place of the tile in its row (-1 draws no pointer)
     val openPanel: @Composable (ModeEntry, Int) -> Unit = { e, column ->
-                    Column {
+                    // v0.1.440 (samples FX-PANEL / ALL-PANELS, FX-1): in the light look the open part is a soft panel with a
+                    // blue heading and the tool count, and the tools sit two to a row as white cards with a blue icon on the left
+                    if (WhiteLook.on) Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF6F8FB)).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            e.item.icon?.let { SvgIcon(it, 18.dp, WhiteLook.BlueDeep, 1.5f) }
+                            Spacer(Modifier.width(8.dp))
+                            BasicText(tApp(e.item.name, e.item.bn), modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = TextStyle(color = WhiteLook.BlueDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            val count = e.subs.size
+                            BasicText(if (count == 1) t("1 tool", "১টি টুল") else t("$count tools", "${count}টি টুল"), style = TextStyle(color = Color(0xFF8A9099), fontSize = 12.sp, fontFamily = InterFamily))
+                        }
+                        e.subs.pinFirst { "t:" + it.key }.chunked(2).forEach { rowTools ->
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                rowTools.forEach { tool ->
+                                    val card = RoundedCornerShape(14.dp)
+                                    Box(Modifier.weight(1f).fillMaxHeight().markHold("t:" + tool.key, tApp(tool.name, tool.bn))) {
+                                        Row(
+                                            Modifier.fillMaxWidth().fillMaxHeight().heightIn(min = 56.dp).whiteSoft(card).clip(card).background(Color.White)
+                                                .clickable { onSelect("tool:" + tool.key); onDismiss() }.padding(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(WhiteLook.EqSoft), contentAlignment = Alignment.Center) {
+                                                SvgIcon(catToolIcon(tool), 18.dp, WhiteLook.BlueDeep, 1.5f)
+                                            }
+                                            Spacer(Modifier.width(10.dp))
+                                            // The name wraps (never smaller): up to three lines
+                                            BasicText(tApp(tool.name, tool.bn), maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = TextStyle(color = Color(0xFF22252B), fontSize = 13.sp, lineHeight = 16.sp, fontFamily = InterFamily))
+                                        }
+                                        MarkRow("t:" + tool.key, Modifier.align(Alignment.TopEnd))
+                                    }
+                                }
+                                if (rowTools.size < 2) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    } else Column {
                         if (column >= 0) Row(Modifier.fillMaxWidth().height(9.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             repeat(cols) { c ->
                                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
