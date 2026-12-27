@@ -647,7 +647,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         // v0.1.384: in the light look the keypad sits on its own sheet that reaches the screen sides (sample E95-B)
         // v0.1.445: plain tool pages open with the keypad shown; after a tap outside it comes back with a tap on a box
         LaunchedEffect(kind, panelTool) { if (!panelTool) keyOpen = true }
-        if (keyOpen || labEdit.key != null) NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
+        // v0.1.446.1: the whole keypad sheet (the gaps and the edge too) counts as part of the keypad, so a tap there does not close it
+        if (keyOpen || labEdit.key != null) Box(Modifier.fillMaxWidth().keypadTouch()) { NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },
@@ -658,7 +659,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             onClearAll = { if (labEdit.key != null) labEdit.text = "" else { for (i in 0 until count) current[i] = ""; active = 0 } },
             onClearField = { edit { "" } },
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
-        ) }
+        ) } }
     }
     PageScrollBar(collapse)
     }

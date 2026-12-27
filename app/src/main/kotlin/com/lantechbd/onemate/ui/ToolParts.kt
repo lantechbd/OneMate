@@ -528,7 +528,8 @@ internal fun ToolKeypadCompact(
     // v0.1.384: rounder keys in the light look (sample E95-B)
     val shape = RoundedCornerShape(if (light) 14.dp else 12.dp)
     // v0.1.259: no 00 key; AC sits at the bottom of the third digit column, CE under the delete key, and the page has no extra close bar
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+    // v0.1.446.1: keypadTouch keeps the keypad open while its keys are pressed
+    Row(Modifier.fillMaxWidth().keypadTouch(), horizontalArrangement = Arrangement.spacedBy(gap)) {
         // v0.1.438: [dotLabel] names the key under 2 ("00" on Base-N, which has no decimals); it still calls onDot
         listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", dotLabel), listOf("9", "6", "3", "AC")).forEach { column ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {

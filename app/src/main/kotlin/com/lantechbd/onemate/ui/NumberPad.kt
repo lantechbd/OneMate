@@ -86,6 +86,17 @@ internal object KeypadGuard {
     fun anyPadFocused(): Boolean = pads.any { it.focused }
 }
 
+/**
+ * v0.1.446.1: a touch on the keys of a keypad is noted like a touch on a number box. The root closes the keypad for every
+ * tap that touched no number box, and the keys were not counted, so the keypad closed after every digit that was typed.
+ */
+internal fun Modifier.keypadTouch(): Modifier = this.pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        KeypadGuard.touched()
+    }
+}
+
 /** The keypad sits on the bottom edge of the window, as wide as the window. */
 internal object BottomEdgePosition : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
