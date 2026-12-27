@@ -154,6 +154,10 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                                 if (!help.isNullOrEmpty()) ToolMenuRow(t("Help", "সাহায্য"), {
                                     BasicText("?", style = TextStyle(color = iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                                 }, pick { open = !open })
+                                // v0.1.432.1: the how-to videos of the page, when it has any (they were in the old icon box)
+                                if (videos.isNotEmpty()) ToolMenuRow(t("How-to video", "ভিডিও"), {
+                                    SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M10 8.5l5.5 3.5-5.5 3.5z"), 20.dp, iconInk, 1.8f)
+                                }, pick { videoOpen = true })
                             }
                         }
                     }
