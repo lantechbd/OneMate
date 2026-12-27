@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,10 +102,25 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
 
     val page = rememberChromePage()
     ChromePageHost(page, "Base-N", header = { onExport ->
-        ToolHeader("Base-N", onBack, toolHelp("basen"), refIcon = !ChipGrid.hasPicker(opTitles().size), onExport = onExport)
+        ToolHeader("Base-N", onBack, toolHelp("basen"), refIcon = !ChipGrid.hasPicker(opTitles().size), onExport = onExport, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
     }) {
         // The base of the numbers that are typed
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // v0.1.438 (sample BASEN-KEYPAD): in the light look the four bases sit in one white block, the chosen one soft blue
+        val lightLook = WhiteLook.on
+        if (lightLook) Row(
+            Modifier.fillMaxWidth().height(44.dp).whiteSoft(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            BASES.forEach { b ->
+                val on = b == base
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (on) WhiteLook.EqSoft else Color.Transparent).clickable { switchBase(b) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(BaseN.name(b), maxLines = 1, style = TextStyle(color = if (on) WhiteLook.BlueDeep else Color(0xFF5B616B), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                }
+            }
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BASES.forEach { b ->
                 val on = b == base
                 val shape = RoundedCornerShape(16.dp)
@@ -118,18 +134,18 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 }
             }
         }
-        ToolTabs(listOf(t("Input", "ইনপুট"), t("Result", "ফল")), tab) { tab = it }
+        ToolTabs(listOf(t("Input", "ইনপুট"), t("Result", "ফল")), tab, light = lightLook) { tab = it }
 
         if (tab == 0) {
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("A" to textA, "B" to textB).forEachIndexed { i, (name, text) ->
                     val value = if (i == 0) valueA else valueB
                     Column(Modifier.fillMaxWidth()) {
-                        BasicText(name, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        BasicText(name, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp), style = TextStyle(color = if (lightLook && i == active) WhiteLook.BlueDeep else GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         val shape = RoundedCornerShape(12.dp)
                         Box(
-                            Modifier.fillMaxWidth().height(52.dp).clip(shape).background(GColors.SurfaceHigh)
-                                .then(if (i == active) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
+                            Modifier.fillMaxWidth().height(52.dp).then(if (lightLook) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (lightLook) Color.White else GColors.SurfaceHigh)
+                                .then(if (i == active) Modifier.border(2.dp, if (lightLook) WhiteLook.BlueDeep else GColors.Amber, shape) else Modifier)
                                 .clickable { active = i }.padding(horizontal = 12.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
@@ -149,7 +165,26 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             }
 
             // Keypad: hexadecimal letters, digits and the right-hand column
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // v0.1.438: the light look uses the app's standard tool keypad (the Electrical page one) under the A to F row:
+            // 00 in place of the dot, a long press on CE changes the sign, the Result tab takes the place of the equals key
+            if (lightLook) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    "ABCDEF".forEach { ch ->
+                        val ok = BaseN.allowed(ch, base)
+                        ToolKey(ch.toString(), if (ok) Color(0xFFF4F6FA) else Color(0xFFF4F6FA).copy(alpha = 0.6f), if (ok) GColors.TextPrimary else GColors.TextSecondary.copy(alpha = 0.4f), 20) { digit(ch) }
+                    }
+                }
+                ToolKeypadCompact(
+                    onDigit = { d -> if (d.isNotEmpty() && BaseN.allowed(d[0], base)) digit(d[0]) },
+                    onDot = { if (BaseN.allowed('0', base)) { digit('0'); digit('0') } },
+                    onBack = { edit { it.dropLast(1) } },
+                    onNext = { active = 1 - active },
+                    onClearAll = { textA = ""; textB = "" },
+                    onClearField = { edit { "" } },
+                    dotLabel = "00",
+                    onSign = { negate() },
+                )
+            } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     "ABCDEF".forEach { ch ->
                         val ok = BaseN.allowed(ch, base)

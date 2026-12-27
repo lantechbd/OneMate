@@ -493,7 +493,7 @@ internal fun ToolKeypad(
 @Composable
 internal fun ToolKeypadCompact(
     onDigit: (String) -> Unit, onDot: () -> Unit, onBack: () -> Unit, onNext: () -> Unit,
-    onClearAll: () -> Unit, onClearField: () -> Unit, onSign: (() -> Unit)? = null,
+    onClearAll: () -> Unit, onClearField: () -> Unit, dotLabel: String = ".", onSign: (() -> Unit)? = null,
 ) {
     val light = WhiteLook.on
     val ambText = NumPadLook.clearInk()
@@ -504,7 +504,8 @@ internal fun ToolKeypadCompact(
     val shape = RoundedCornerShape(if (light) 14.dp else 12.dp)
     // v0.1.259: no 00 key; AC sits at the bottom of the third digit column, CE under the delete key, and the page has no extra close bar
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-        listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", "."), listOf("9", "6", "3", "AC")).forEach { column ->
+        // v0.1.438: [dotLabel] names the key under 2 ("00" on Base-N, which has no decimals); it still calls onDot
+        listOf(listOf("7", "4", "1", "0"), listOf("8", "5", "2", dotLabel), listOf("9", "6", "3", "AC")).forEach { column ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
                 column.forEach { key ->
                     if (key == "AC") {
@@ -512,7 +513,7 @@ internal fun ToolKeypadCompact(
                             KeyLabel("AC", 15, FontWeight.Bold, ambText)
                         }
                     } else {
-                        Key(modifier = Modifier.fillMaxWidth(), container = NumPadLook.digitBg(), shape = shape, height = keyHeight, onClick = { if (key == ".") onDot() else onDigit(key) }) {
+                        Key(modifier = Modifier.fillMaxWidth(), container = NumPadLook.digitBg(), shape = shape, height = keyHeight, onClick = { if (key == dotLabel) onDot() else onDigit(key) }) {
                             KeyLabel(key, 22, if (light) FontWeight.Normal else FontWeight.Medium, NumPadLook.digitInk())
                         }
                     }

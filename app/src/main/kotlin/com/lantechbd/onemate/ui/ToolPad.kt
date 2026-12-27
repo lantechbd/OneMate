@@ -275,19 +275,20 @@ internal fun ExprBox(label: String, text: String, hint: String, active: Boolean,
 
 /** A row of tabs (for example Input and Result); the chosen one has an amber ring. */
 @Composable
-internal fun ToolTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun ToolTabs(titles: List<String>, selected: Int, light: Boolean = false, onSelect: (Int) -> Unit) {
     val ambText = GColors.AmberText
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         titles.forEachIndexed { i, title ->
             val on = i == selected
             val shape = RoundedCornerShape(14.dp)
             Box(
-                Modifier.height(30.dp).clip(shape).background(if (on) GColors.SurfaceHigh else Color.Transparent)
-                    .then(if (on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                // v0.1.438: [light] = the chosen tab as a soft blue chip with no ring (Base-N in the light look)
+                Modifier.height(30.dp).clip(shape).background(if (on) (if (light) WhiteLook.EqSoft else GColors.SurfaceHigh) else Color.Transparent)
+                    .then(if (on && !light) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
                     .clickable { onSelect(i) }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(title, maxLines = 1, style = TextStyle(color = if (on) ambText else GColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                BasicText(title, maxLines = 1, style = TextStyle(color = if (on) (if (light) WhiteLook.BlueDeep else ambText) else GColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             }
         }
     }
