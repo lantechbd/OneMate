@@ -258,8 +258,16 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val typed = texts.mapIndexed { i, text ->
         val n = parseToolNumber(text)
         val options = unitsOf(i)
-        if (n == null || options.isNullOrEmpty()) n else n.multiply(BigDecimal(options[unitNow[i].coerceIn(0, options.size - 1)].second))
+        val main = if (n == null || options.isNullOrEmpty()) n else n.multiply(BigDecimal(options[unitNow[i].coerceIn(0, options.size - 1)].second))
+        // v0.1.447: a split height adds its second part (5 ft + 6 in) in the same base unit
+        if (!options.isNullOrEmpty() && isSplitBox(k, i, count)) {
+            val j = splitSlot(i)
+            val extra = parseToolNumber(current[j])?.multiply(BigDecimal(options[unitNow[j].coerceIn(0, options.size - 1)].second))
+            if (main == null && extra == null) null else (main ?: BigDecimal.ZERO).add(extra ?: BigDecimal.ZERO)
+        } else main
     }
+    // v0.1.447: the units of a box, the second part of a split height included
+    fun optsFor(id: Int): List<Pair<String, String>>? = if (id < count) unitsOf(id) else unitsOf(splitSlot(id))
     // On the Ohm page the rest of the page always works with voltage and current; a typed resistance is turned into the missing one
     val ohmUnknown = if (ohmPick) 3 - slotQ[0] - slotQ[1] else 2
     val ohmZeroR = ohmPick && ohmUnknown == 1 && typed.getOrNull(if (slotQ[0] == 2) 0 else 1)?.signum() == 0
@@ -437,48 +445,79 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         }
         val columns = Math.max(1, k.columns)
         val many = count > 6
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (rowStart in 0 until count step columns) {
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    for (i in rowStart until Math.min(rowStart + columns, count)) {
-                        val shape = RoundedCornerShape(12.dp)
-                        val on = i == active
-                        Row(
-                            // v0.1.433: light look: white boxes with a soft shadow; the box in typing gets a Mate blue ring
-                            Modifier.weight(1f).height(if (many) 44.dp else 50.dp)
-                                .then(if (WhiteLook.on) Modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE)) else Modifier.clip(shape).background(GColors.SurfaceHigh))
-                                .then(
-                                    if (on && !panelTool) {
-                                        if (WhiteLook.on) Modifier.border(2.dp, WhiteLook.BlueDeep, shape)
-                                        else Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape)
-                                    } else Modifier,
-                                )
-                                .clickable { active = i; keyOpen = true; KeypadGuard.touched(); labEdit.key = null; labEdit.text = "" }
-                                .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                if (ohmPick) NameMenu(ohmName(slotQ[i]), listOf(0, 1, 2).map { ohmName(it) }, slotQ[i], ambText) { pickSlot(i, it) }
-                                else BasicText(autoUnit(k, i)?.label ?: k.labels[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
-                                val len = current[i].length
-                                val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    BasicText(current[i], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
-                                    // v0.1.248: panel pages show the box in typing by a small amber cursor, not by a different box colour
-                                    if (panelTool && on && keyOpen) Box(Modifier.padding(start = 2.dp).width(2.dp).height((size + 4).dp).background(GColors.Amber))
-                                }
-                            }
-                            // The unit of the box: a tap opens a drop-down list of its units (v0.1.254)
-                            val options = unitsOf(i)
-                            if (!options.isNullOrEmpty()) {
-                                val at = unitNow[i].coerceIn(0, options.size - 1)
-                                UnitMenuChip(options.map { it.first }, at, ambText) { unitNow[i] = it }
-                            }
-                        }
+        // v0.1.447 (sample BMI-3BOX): one box of the grid. [id] is the slot of the value (a split height uses a spare slot for
+        // its second part); the unit chip sits beside the name so a long number is never covered
+        val boxCell: @Composable (Int, String, Modifier) -> Unit = { id, name, mod ->
+            val shape = RoundedCornerShape(12.dp)
+            val on = id == active
+            val sex = isSexBox(k, id)
+            Column(
+                mod.height(if (many) 48.dp else 56.dp)
+                    .then(if (WhiteLook.on) Modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE)) else Modifier.clip(shape).background(GColors.SurfaceHigh))
+                    .then(
+                        if (on && !sex && (!panelTool || WhiteLook.on)) {
+                            if (WhiteLook.on) Modifier.border(2.dp, WhiteLook.BlueDeep, shape)
+                            else Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape)
+                        } else Modifier,
+                    )
+                    .then(if (sex) Modifier else Modifier.clickable { active = id; keyOpen = true; KeypadGuard.touched(); labEdit.key = null; labEdit.text = "" })
+                    .padding(start = 10.dp, end = 6.dp, top = if (many) 4.dp else 6.dp, bottom = if (many) 4.dp else 6.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val options = optsFor(id)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (ohmPick && id < count) NameMenu(ohmName(slotQ[id]), listOf(0, 1, 2).map { ohmName(it) }, slotQ[id], ambText) { pickSlot(id, it) }
+                        else BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = GColors.TextSecondary, fontSize = 10.5.sp, fontFamily = InterFamily))
                     }
+                    // The unit of the box: a tap opens a drop-down list of its units (v0.1.254); beside the name since v0.1.447
+                    if (!options.isNullOrEmpty()) {
+                        val at = unitNow[id].coerceIn(0, options.size - 1)
+                        UnitMenuChip(options.map { it.first }, at, if (WhiteLook.on) WhiteLook.BlueDeep else ambText) { unitNow[id] = it }
+                    }
+                }
+                if (sex) {
+                    // v0.1.447: sex is picked from a list (Male / Female), no 1 or 2 to type; an empty box starts as Male
+                    if (current[id].isBlank()) LaunchedEffect(kind, id) { current[id] = "1" }
+                    val at = if (current[id].trim() == "2") 1 else 0
+                    ChoiceMenu(listOf(t("Male", "পুরুষ"), t("Female", "নারী")), at) { current[id] = (it + 1).toString() }
+                } else {
+                    val len = current[id].length
+                    val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(current[id], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        // v0.1.248: panel pages show the box in typing by a small amber cursor
+                        if (panelTool && on && keyOpen) Box(Modifier.padding(start = 2.dp).width(2.dp).height((size + 4).dp).background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber))
+                    }
+                }
+            }
+        }
+        val gridIds = (0 until count).filter { !isSplitBox(k, it, count) }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (rowIds in gridIds.chunked(columns)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for (i in rowIds) boxCell(i, if (ohmPick) "" else autoUnit(k, i)?.label ?: k.labels[i], Modifier.weight(1f))
                     // An unfinished last row keeps the box width of the full rows
-                    val used = Math.min(rowStart + columns, count) - rowStart
-                    repeat(columns - used) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - rowIds.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            // v0.1.447: a height box is two boxes side by side (5 ft + 6 in, 1 m + 65 cm), each with its own unit
+            for (i in 0 until count) if (isSplitBox(k, i, count)) {
+                val name = autoUnit(k, i)?.label ?: k.labels[i]
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) androidx.compose.ui.graphics.Color(0xFFF6F8FB) else GColors.Surface).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    BasicText(name, style = TextStyle(color = GColors.TextSecondary, fontSize = 11.sp, fontFamily = InterFamily))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        boxCell(i, "", Modifier.weight(1f))
+                        BasicText("+", style = TextStyle(color = GColors.TextSecondary, fontSize = 18.sp, fontFamily = InterFamily))
+                        boxCell(splitSlot(i), "", Modifier.weight(1f))
+                    }
+                    typed.getOrNull(i)?.let { total ->
+                        val unitName = autoUnit(k, i)?.let { a -> a.options[a.start].first } ?: ""
+                        BasicText(name + " = " + total.stripTrailingZeros().toPlainString().take(10) + " " + unitName, style = TextStyle(color = GColors.TextSecondary, fontSize = 11.5.sp, fontFamily = InterFamily))
+                    }
                 }
             }
         }
@@ -654,9 +693,12 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             onBack = { edit { ToolEdit.back(it) } },
             onNext = {
                 if (labEdit.key != null) { labEdit.key = null; labEdit.text = "" }
+                // v0.1.447: from a split height Next goes to its second part, then on to the box after the height
+                else if (active < count && isSplitBox(k, active, count)) active = splitSlot(active)
+                else if (active >= count) { val owner = splitSlot(active); if (panelTool && owner == count - 1) keyOpen = false else active = (owner + 1) % count }
                 else if (panelTool && active == count - 1) keyOpen = false else active = (active + 1) % count
             },
-            onClearAll = { if (labEdit.key != null) labEdit.text = "" else { for (i in 0 until count) current[i] = ""; active = 0 } },
+            onClearAll = { if (labEdit.key != null) labEdit.text = "" else { for (i in 0 until count) { current[i] = ""; if (isSplitBox(k, i, count)) current[splitSlot(i)] = "" }; active = 0 } },
             onClearField = { edit { "" } },
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
         ) } }
@@ -696,3 +738,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 /** v0.1.445: the automatic unit menu of box [i], only when the kind gives that box no units of its own. */
 private fun autoUnit(kind: ToolKind, i: Int): AutoUnits.Found? =
     if (kind.units.getOrNull(i)?.isNotEmpty() == true) null else kind.labels.getOrNull(i)?.let { AutoUnits.of(it) }
+
+/** v0.1.447: a "sex" box of a medical tool (1 male, 2 female) is picked from a list. */
+private fun isSexBox(kind: ToolKind, i: Int): Boolean =
+    i < kind.labels.size && kind.labels[i].trim().lowercase() == "sex"
+
+/** v0.1.447: a height box with a length unit is typed in two parts; its second part lives in a spare slot at the end. */
+private fun isSplitBox(kind: ToolKind, i: Int, count: Int): Boolean =
+    i < count && count <= 8 && kind.labels[i].trim().lowercase().startsWith("height") &&
+        autoUnit(kind, i)?.options?.any { it.first == "ft" } == true
+
+/** The spare slot that holds the second part of split box [i] (and back again: the slot gives the box). */
+private fun splitSlot(i: Int): Int = 15 - i

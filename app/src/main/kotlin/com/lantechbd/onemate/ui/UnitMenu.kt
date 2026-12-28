@@ -121,3 +121,38 @@ internal fun NameMenu(shown: String, names: List<String>, at: Int, textColor: Co
         }
     }
 }
+
+/** v0.1.447: a list choice shown as a big blue word with a chevron (sex: Male / Female in a value box). */
+@Composable
+internal fun ChoiceMenu(names: List<String>, at: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val ink = if (WhiteLook.on) WhiteLook.BlueDeep else AccentInk
+    Box {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(end = 4.dp, top = 1.dp, bottom = 1.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(names.getOrElse(at) { "" }, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            SvgIcon(listOf("M7 10l5 5 5-5"), 14.dp, ink, 2.4f)
+        }
+        if (open) {
+            val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
+            Popup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+                Column(
+                    Modifier.widthIn(min = 150.dp).clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) Color.White else GColors.SurfaceHigh).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    names.forEachIndexed { i, name ->
+                        val on = i == at
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else AccentFill) else Color.Transparent)
+                                .clickable { open = false; onPick(i) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
