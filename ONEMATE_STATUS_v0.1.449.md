@@ -1,0 +1,152 @@
+# OneMate STATUS v0.1.447 (2026-12-27) — Convert and Currency pages in the new light style
+Everything in `notes/ONEMATE_STATUS_v0.1.433.md` and earlier notes still stands.
+
+## Khata plan (renumbered)
+- Step 2 = v0.1.435: 3 cashbook, 5 auto backup, 8 monthly chart, 9 several khatas, 13 one-by-one reminders, 14 memo / invoice.
+- Step 3 = v0.1.436: 15 staff khata, 16 voice entry, 17 stock list.
+
+## Changed (owner: "Final", sample CONVERT-NEW) — light look only
+- Convert (ConvertScreen.kt):
+  - Header: `ToolHeader(menu = true)`. The search icon puts the cursor in the search field.
+  - Search field: round, white, soft shadow, search sign.
+  - Categories and groups: two white cards per row (equal height per row), each with a thin Mate blue icon (22 dp, 1.3), the name, and a small grey line; favourite stars are kept.
+  - "1 groups" → "1 group".
+- Currency (CurrencyScreen.kt):
+  - Header: menu style; the search icon opens the currency list.
+  - From / swap / To boxes: white with a soft shadow; the swap sign is a Mate blue arrow icon.
+  - "Refresh rates" is a soft blue button with a turning-arrow icon.
+  - Keypad unchanged (same as the Electrical page).
+- Version 0.1.434 (versionCode 625).
+
+## Switches
+Full: `onemate.measure=true`, `onemate.draw=true`. Lite: both `false`. `onemate.fonts=false` in both.
+
+## v0.1.435 (versionCode 626) — QR code and Date pages, light look (sample QR-DATE-NEW, approved "Final")
+- QrScreen: header uses the three-dot menu (search, globe, ⋮; Page list goes to PageChooser), so the full title "QR code" shows.
+- QrScreen: new QrLightButton — Last answer / Paste / Clear as white cards with soft shadow; Paste blue with clipboard icon, Clear red with cross, Last answer grey when there is no last answer. Dark look unchanged (RefButton).
+- ToolParts ToolChips capsule tab row (used by Date and other 2-4 tab tools): in the light look a white block (whiteSoft, 44dp, 4dp padding), selected tab EqSoft with BlueDeep text.
+- Date page header, white input boxes and the Electrical keypad already came with v0.1.433 (GenericToolScreen).
+
+## v0.1.436 (versionCode 627) — Scan page tip label (sample SCAN-TIPS, approved "Final")
+- ScanScreen: the third "For a good scan" tip now reads "1 sum" / "১টি অঙ্ক" (was "One sum at a time" / "একবারে একটি অঙ্ক") so it fits on one line and the three tip cards stay the same height. Design unchanged.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.437 (versionCode 628) — Spreadsheet and Notebook pages, light look (samples SHEET-NEW, NOTES-NEW, approved "Final")
+- SheetScreen (light look only): header with search, globe and ⋮ menu; chart chip white with blue bar/grid icon; cells white with soft shadow and blue ring on the chosen cell; column letter and row number of the chosen cell blue; chart bars blue on a white card.
+- SheetScreen keypad (light): A–H, SUM…VLOOKUP white keys with blue text; ( ) × ÷ + − soft blue (EqSoft); , < > : ↓ light grey; Use = solid blue key with white text; cell errors red.
+- ToolPad ExprBox: new param `light: Boolean = false` (before onClick) — white box with a blue active ring; only Spreadsheet passes it.
+- NotebookScreen (light): header ⋮ menu (title "Notebook" now shows in full); search box white round pill (CatalogSearch lightPill); New note = soft blue button with a plus; empty notebook shows a blue page icon, "No notes yet." and the hint "Tap New note to write your first one"; note cards white with soft shadow.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.438 (versionCode 629) — Base-N and Program pages, light look (samples BASEN-KEYPAD, BASEN-PROGRAM, approved "Final")
+- BaseNScreen (light): header ⋮ menu; DEC/HEX/BIN/OCT in one white block, chosen one soft blue; Input/Result chip soft blue (ToolTabs new param `light: Boolean = false` before onSelect); A and B boxes white, active one blue ring and blue letter.
+- BaseNScreen keypad (light): A–F row (light grey, faded when not allowed) above the standard ToolKeypadCompact (the Electrical keypad). "00" sits where the dot is (ToolKeypadCompact new param `dotLabel: String = "."` before onSign; it still calls onDot). Long press on CE = ±. No "=" key: the Result tab does the same. Dark look keeps the old keypad.
+- ProgramScreen (light): header ⋮ menu; Slot 1–3 (white, bookmark or play mark) and Save 1–3 (soft blue, download mark) in two even rows — fixes "Save 3" breaking into one letter per line; inputs, code and answer boxes white; Run solid blue with a play mark; errors red.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.439 (versionCode 630) — More/home mode page: one open tile, pinned tiles may stay open
+- ModeSheet entryToggle: opening a tile closes every other open tile that is NOT pinned (ModeMarks.pins, long press → Pin). A pinned open tile stays open, so two can be open on purpose. Unpinned: only one open (Math formulas closes when Physics formulas opens).
+- Saved state (Back): pinned open tiles plus the last opened tile come back.
+- Note: single-open came first in v0.1.432.3; a phone on an older build still shows several open.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.440 (versionCode 631) — mode page open panels, FX-1 style (samples FX-PANEL, ALL-PANELS, approved "Final")
+- ModeSheet openPanel, light look only: no gold pointer; soft panel (#F6F8FB); heading = blue mode icon + blue name + grey tool count ("8 tools" / "1 tool"); tools two per row as white cards (whiteSoft) with a 34dp soft-blue icon box (catToolIcon, blue 1.5 stroke) and the name (13sp, wraps up to 3 lines, never smaller). Long press Favorite/Pin marks kept. Dark look unchanged.
+- Applies to every tile with tools: Mathematics, Chemistry, Finance, Converters, Utilities, Productivity, Programming, Engineering (arrow), Math formulas, Physics formulas.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.441 (versionCode 632) — single-tool tiles open their page directly
+- ModeSheet entryToggle: a tile with exactly one tool (now Finance) opens that tool's page at once (tap, arrow or the long-press open), no list of one. Tiles with two or more tools still open the FX-1 panel to choose.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.442 (versionCode 633) — new header style (search, globe, ⋮) on the remaining 22 pages
+- ToolHeader `menu = WhiteLook.on` and `onPages = PageChooser.show()` (light look only) added on: formula pages (Math and Physics formulas), Equation, Statistics, Matrix/Vector, Algebra (CAS), Graph, Function tools, My functions, Chemistry, Periodic table, Programmer text tools, Image to OLED, Algorithm animation, API·DNS·SSL, Device info, Scan/Draw, Measure, Saved results, Result picture, Flashcards and quiz, Pulse and breathing, Application manual.
+- Electrical, Electronics and CNC home pages keep their own box header (user's choice).
+- ToolHeader menu mode: a page with no onSearch uses onPages for the search icon, so the search icon always shows (QR, Notebook too).
+- Dark look unchanged.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.443 (versionCode 634) — tool list picker (four-squares list), new look (sample PICKER-NEW, approved "final")
+- ToolChips picker dialog, light look only: soft panel #F6F8FB (22dp corners), white round search box (CatalogSearch lightPill), options two per row as white cards (whiteSoft) with a 32dp soft-blue icon box (kindIcon, blue) and the name (13sp, wraps up to 3 lines); chosen option = soft blue card, blue SemiBold name. Long lists scroll inside (max 480dp). Dark look unchanged.
+- One change covers every page with more than four options: Program examples, generic tool pages (Engineering, Geometry, Agriculture, Medical, Electrical, Electronics… lists), Equation, Statistics, Function tools, Algebra, Base-N result ops, Programmer text tools, Matrix/Vector ops, My functions, Graph modes, OLED, Algorithm animation, API methods.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.444 (versionCode 635) — icons for every picker option (sample NEW-ICONS, approved "Final")
+- CatalogIcons: 38 new line icons (circle, sphere, cylinder, cone, polygon, percent, trend, egg, sigma, fx, matrix, vector, terminal, key, tooth, ecg, drip, compass, paint, tiles, pile, wall, tank, log, cart, car, signal, magnet, segment, arm, level, layout, loop, dice, scissors, recycle, flipflop, led). Now 173 icons.
+- PageTile KIND_ICON_WORDS: about 400 more words appended after the old ones (old matches unchanged; the new words only apply where nothing matched before). All 449 options that showed the general calculator icon (list ONEMATE_NO_ICON_LIST.md) now get a theme icon.
+- A new calculator whose name matches no word still gets the general icon; add a word then.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.444.1 (versionCode 636) — fix: keypad closed after every digit on panel tool pages
+- GenericToolScreen (panel pages such as PF capacitor, Engineering): the keypad no longer closes when the page scrolls. Typing a digit grows the answer, the page moved by itself and that counted as a scroll, so the keypad hid after each digit. Now only a tap outside the boxes (or Next on the last box, or Back) closes it.
+
+## v0.1.445 (versionCode 637) — unit menu on every kg/cm box; keypad hides on an outside tap on every tool page
+- New AutoUnits.kt: a value box whose label ends in kg, g, cm, mm, m, L or mL (and that has no units of its own) gets the unit chip menu: kg → g, kg, lb, oz; g → mg, g, kg, oz, lb; cm → mm, cm, m, in, ft; mm → mm, cm, m, in; m → mm, cm, m, km, in, ft; L → mL, L, gal (US); mL → mL, L, fl oz. The number is turned into the label's unit before the formula (formulas unchanged). The box label drops the unit ("weight", "height"); history and export save the chosen unit ("weight lb"). About 700 boxes across Medical, Agriculture, Engineering, Civil, Mechanical… pages.
+- GenericToolScreen: a tap outside the boxes now hides the keypad on every tool page (before only on panel pages); a tap on a box opens it again; plain pages still open with the keypad shown.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.446 (versionCode 638) — one standard page for every tool (Electrical page style; sample STANDARD-PAGE, approved "Final")
+- GenericToolScreen, light look: every tool page now works like the Ohm page — `panelTool = k.panel != null || WhiteLook.on`. A kind with no panel uses the plain answer panel ("gen:plain" in panelName; step 2 is "Answer"). No more answer-above / arrow / fixed-keypad layout: boxes on top, keypad opens on a tap on a box and closes on a tap outside, numbered steps below. Covers the ~489 plain pages (Agriculture, Medical, Programmer, Finance, Geometry, Date, Complex, Stats plus, Polynomial, Inequality, Convert groups, CALC/SOLVE…). Dark look unchanged.
+- Card 1 "Your values": the boxes sit in a ProFold numbered card (the Electrical page's card: blue number, title, blue chevron in a soft circle, opens/closes).
+- SectionHead, light look: every step head is a white card head (number 20sp blue, title 17sp) like the Electrical cards (affects all pages that use SectionHead).
+- Result picture step: a closed ProFold card ("the answer as a picture to save or share"), opens with a tap.
+- (Electrical, Electronics and CNC header change was undone in v0.1.446.1.)
+- Not done in this build: the content of steps after the head (answer card, lab, graph…) is not yet inside the same white card as its head; it sits right under it.
+- (Khata step numbers moved again, see below.)
+
+## v0.1.446.1 (versionCode 639) — fixes
+- Electrical, Electronics and CNC home pages: header back to their own box (warning, download, pages, ?, globe, mouse), no ⋮. These three special pages are left out of every general change.
+- Keypad closed after every digit (BMI, PF capacitor and all tool pages): the root closes the keypad for any tap that touched no number box, and the keypad keys were not counted. New Modifier.keypadTouch() in NumberPad.kt marks a touch on the keys (and on the whole keypad sheet in GenericToolScreen) like a touch on a box. ToolKeypadCompact uses it, so every page with that keypad keeps it open while typing. (The v0.1.444.1 scroll change was not the cause.)
+
+## v0.1.447 (versionCode 640) — value boxes: unit chip beside the name, two-part height, sex as a list (sample BMI-3BOX, approved "Final")
+- GenericToolScreen inputBoxes rebuilt around one `boxCell(id, name, modifier)`: the unit chip (UnitMenuChip) sits on the name row, the number gets the full width below (a long number like 70.96 is no longer covered). Box height 56dp (48dp when more than 6 boxes). Light look: blue ring and blue cursor on the box in typing.
+- Two-part height: a box whose label starts with "height" and has a length unit (cm/mm/m auto units) is shown as a full-width "height" row with two boxes and a "+" (5 ft + 6 in, 1 m + 65 cm); each part has its own unit. The second part is kept in spare slot 15 - i (values and unitSel), added in the base unit in `typed`; a line under it shows the total ("height = 167.64 cm"). Next goes main → second part → next box; AC clears both. (BMI, BMR and other "height …" boxes.)
+- Sex: every box labelled "sex" (all are 1 male / 2 female) is a ChoiceMenu (new in UnitMenu.kt): big blue Male / Female with a chevron and a drop-down list; an empty box starts as Male (1). No keypad for it.
+- Khata step 2 now v0.1.448, step 3 v0.1.449.
+
+---
+
+## v0.1.448 (versionCode 641) — every code box is a drop-down list
+
+Owner's ask: "সবগুলো মেল ফিমেল ড্রপ ডাউন করে দেন। 1, 2 এগুলো রাখবেন না ... যে ক্ষেত্রেই হোক না কেন।"
+
+- New `ui/ChoiceBoxes.kt`: `Pick(value, name)` and the shared lists in `Choice` (yesNo, sex, child, area, metal, phases,
+  layer, layout, quizShow, often, limb, groups, unitsOf, plus builders n / from / list / v / score).
+- `ToolKind` got `picks: Map<Int, List<Pick>>` and `pickFn` (a list that follows another box: unit +/− and ×/÷ pages).
+- 146 calculators now pick their code boxes from a list (all of ToolKinds2–7, plus the two unit pages of ToolKinds.kt):
+  sex (10 tools, Glasgow-Blatchford, Ventilator and Heart risk included), boy/girl, every 0/1 yes-no box of the medical
+  scores, every land "unit" box (decimal, bigha, acre, hectare — found from the engine's area() / AK.ha()), materials,
+  shapes, kinds, cases, curves, layers, crops, animals, scores with their meaning (GCS, APGAR, NIHSS, Braden, PHQ-9,
+  GAD-7, PEWS, HEART, Child-Pugh, SOFA vasopressor, ASA, Mallampati, ECOG, Karnofsky, Bishop), and the rest.
+- Box names lost their codes ("sex 1/2" → "sex", "kind 1-6" → "kind", "1 T · 2 P" → "known" ...); hints lost every
+  "1 = ..., 2 = ..." sentence (English and Bengali). `AREA_HINT` and `YN` removed.
+- GenericToolScreen: a pick box is never typed into (keypad skips it, Next passes over it, AC keeps it); a value not in
+  the list starts at the first entry; a list with long names takes a full row and wraps to two lines; history and the
+  exported page show the picked name, not the number. Auto units never go on a pick box.
+- `ChoiceMenu`: long lists scroll (max 420dp), entries wrap.
+- Engine: name accessors `Electronics.pinoutNames`, `Agri.localUnitNames`, `MechAdvGeneral.materialNames/symbolNames`,
+  `CivilAdvSite.symbolNames/densityNames`; four notes no longer say "type 1 to N" / "give 1 or 2".
+- Kept as typed numbers on purpose (real numbers, not codes): K-map outputs 0/1, data bits, stop bits, SF, card number,
+  counts (risk factors, Caprini), corners, IP-code digits, 7-segment digit, HTTP code.
+- Bishop station starts at 0.
+- Not compiled here (Compose); bracket balance checked on every changed file.
+- Khata Step 2 / Step 3 move to v0.1.449 / v0.1.450.
+
+---
+
+## v0.1.449 (versionCode 642) — page-list icon is black
+
+Owner's rule: four squares that open the **page list** (Basic, Scientific, Electrical, Electronics, CNC, Measure ...) are a
+working icon → **black**. **Blue** four squares are only for the **menu of all modes / categories**.
+
+Searched the whole app for the four-squares icon and every `PageChooser.show()`:
+- ToolParts `ToolHeader` ⋮ menu row "Page list": blue → black (`iconInk`). Covers every tool page with the new header.
+- ToolParts `ToolHeader` one-box header (Electrical, Electronics, CNC, Manual): page-list icon blue → black in the light look.
+- PageExport `PagesButton`: blue → black in the light look.
+- Guide animation key strip: the page-list key is black in the light look.
+- Already black/grey, unchanged: page-list keys on the Basic keypad (CalcKeypad), Convert keypad (KeyPages), function row
+  (KeyRows), Scientific shift face (SciFullKeys).
+- Kept blue on purpose (they open the mode menu or the full tool list, not the page list): home "More" icon (CalcDisplay),
+  keypad More keys (CalcKeypad right end, SciKeypad, KeyRows), tool-chip "More" pickers (ToolParts), ModeSheet section head.
+- Dark theme keeps its amber.
+- Khata Step 2 / Step 3 now v0.1.450 / v0.1.451.

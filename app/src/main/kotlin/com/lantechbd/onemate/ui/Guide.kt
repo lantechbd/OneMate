@@ -256,7 +256,7 @@ private fun KeyStrip(lit: Int, modifier: Modifier = Modifier) {
     Row(modifier.width(ART_W), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         listOf(FOUR_SQUARES, UNDO_ART, REDO_ART, MOUSE_ART, null, null).forEachIndexed { i, icon ->
             ArtBox(Modifier.weight(1f).height(40.dp), lit = i == lit) {
-                if (icon != null) SvgIcon(icon, 18.dp, if (i == 0) GColors.Amber else GColors.TextPrimary, 1.8f)
+                if (icon != null) SvgIcon(icon, 18.dp, if (i == 0 && !WhiteLook.on) GColors.Amber else GColors.TextPrimary, 1.8f) // v0.1.449: page-list key black in the light look
                 else Label(if (i == 4) "(" else ")", 15)
             }
         }

@@ -146,7 +146,8 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                             ) {
                                 val pick: (() -> Unit) -> () -> Unit = { act -> { menuOpen = false; act() } }
                                 val blue = WhiteLook.BlueDeep
-                                if (onPages != null) ToolMenuRow(t("Page list", "পেজের তালিকা"), { SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, blue, 1.8f) }, pick(onPages))
+                                // v0.1.449: the page list is a working icon, so it is black; blue four squares mean the menu of all modes
+                                if (onPages != null) ToolMenuRow(t("Page list", "পেজের তালিকা"), { SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, iconInk, 1.8f) }, pick(onPages))
                                 if (onExport != null) ToolMenuRow(t("Download (picture / PDF)", "ডাউনলোড (ছবি / PDF)"), { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, blue, 1.8f) }, pick(onExport))
                                 if (refIcon) ToolMenuRow(t("Notes and warnings", "নোট ও সতর্কতা"), { SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 20.dp, WarnInk, 1.8f) }, pick { refOpen = true })
                                 // v0.1.432.1: the how-to videos of the page, when it has any (they were in the old icon box)
@@ -197,7 +198,7 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                     }
                     if (onPages != null) {
                         Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onPages), contentAlignment = Alignment.Center) {
-                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
+                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, if (WhiteLook.on) iconInk else WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f) // v0.1.449: black page-list icon
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }

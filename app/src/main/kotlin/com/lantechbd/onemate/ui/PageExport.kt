@@ -442,7 +442,8 @@ internal fun PagesButton(onClick: () -> Unit) {
         Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
+        // v0.1.449: the page list is black in the light look (blue four squares are kept for the menu of all modes)
+        SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, if (WhiteLook.on) GColors.TextPrimary else WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
     }
 }
 
