@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -77,9 +78,13 @@ internal class ToolKind(
     val units: List<List<Pair<String, String>>> = emptyList(),
     /** The unit each box starts with (index in its list of [units]). */
     val unitStart: List<Int> = emptyList(),
+    /** v0.1.448: boxes whose number is only a code, picked from a list (box index to its list). */
+    val picks: Map<Int, List<Pick>> = emptyMap(),
+    /** v0.1.448: a pick list that depends on the other boxes (box index and all box texts), or null. */
+    val pickFn: ((Int, List<String>) -> List<Pick>?)? = null,
 ) {
     /** The same kind with another answer shown large (v0.1.259: the Ohm page can show voltage or current as its answer). */
-    fun withMain(main: String?): ToolKind = ToolKind(title, labels, solve, line, hint, defaults, columns, diagram, main, signed, panel, units, unitStart)
+    fun withMain(main: String?): ToolKind = ToolKind(title, labels, solve, line, hint, defaults, columns, diagram, main, signed, panel, units, unitStart, picks, pickFn)
 }
 
 /** v0.1.259: the three quantities of the Ohm page: 0 voltage, 1 current, 2 resistance. */
@@ -252,6 +257,11 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val count = k.labels.size
     val texts = current.take(count)
     val unitNow = unitSel[kind]
+    // v0.1.448: a box whose number is only a code is picked from a list; the list may follow another box (unit pages)
+    fun picksOf(i: Int): List<Pick>? = if (i >= count) null else k.pickFn?.invoke(i, texts) ?: k.picks[i]
+    fun typeable(i: Int): Boolean = picksOf(i) == null
+    // The box a code shows as its name, for the history and the exported page
+    val textsShown = texts.mapIndexed { i, s -> picksOf(i)?.let { p -> p.getOrNull(pickIndex(p, s))?.name } ?: s }
     // A box with a unit gives its number in the base unit (50 mA becomes 0.05)
     val ohmPick = k.panel == "resistor"
     fun unitsOf(i: Int): List<Pair<String, String>>? = if (ohmPick) ohmUnits(slotQ[i]) else k.units.getOrNull(i)?.takeIf { it.isNotEmpty() } ?: autoUnit(k, i)?.options
@@ -304,7 +314,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // v0.1.250: choices of the safe-choice and cost sections of the Ohm page
     val safe = remember(resetTick.value) { SafeState() }
     fun edit(change: (String) -> String) {
-        if (labEdit.key != null) labEdit.text = change(labEdit.text) else current[active] = change(current[active])
+        if (labEdit.key != null) labEdit.text = change(labEdit.text) else if (typeable(active)) current[active] = change(current[active])
     }
     // The resistor part of the Ohm page: its choices, and the resistance and power it draws from
     val resistor = remember(resetTick.value) { ResistorState() }
@@ -356,7 +366,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val picture = if (result != null && result.rows.isNotEmpty()) {
         ResultData(
             title, k.title,
-            labelsNow.take(count).zip(texts).filter { it.second.isNotBlank() },
+            labelsNow.take(count).zip(textsShown).filter { it.second.isNotBlank() },
             result.rows.map { it.label to it.text },
             k.diagram, numbers.map { it?.toDouble() ?: Double.NaN },
             // Complex tools draw their numbers on the Argand plane
@@ -450,9 +460,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         val boxCell: @Composable (Int, String, Modifier) -> Unit = { id, name, mod ->
             val shape = RoundedCornerShape(12.dp)
             val on = id == active
-            val sex = isSexBox(k, id)
+            val pk = picksOf(id)
+            val sex = pk != null
             Column(
-                mod.height(if (many) 48.dp else 56.dp)
+                mod.then(if (sex) Modifier.heightIn(min = if (many) 48.dp else 56.dp) else Modifier.height(if (many) 48.dp else 56.dp))
                     .then(if (WhiteLook.on) Modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE)) else Modifier.clip(shape).background(GColors.SurfaceHigh))
                     .then(
                         if (on && !sex && (!panelTool || WhiteLook.on)) {
@@ -476,11 +487,12 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         UnitMenuChip(options.map { it.first }, at, if (WhiteLook.on) WhiteLook.BlueDeep else ambText) { unitNow[id] = it }
                     }
                 }
-                if (sex) {
-                    // v0.1.447: sex is picked from a list (Male / Female), no 1 or 2 to type; an empty box starts as Male
-                    if (current[id].isBlank()) LaunchedEffect(kind, id) { current[id] = "1" }
-                    val at = if (current[id].trim() == "2") 1 else 0
-                    ChoiceMenu(listOf(t("Male", "পুরুষ"), t("Female", "নারী")), at) { current[id] = (it + 1).toString() }
+                if (pk != null) {
+                    // v0.1.448 (from v0.1.447 sex): a code box is picked from its list, nothing to type; a box with no
+                    // value of the list (empty, or a unit list that changed with its group) starts at the first one
+                    val at = pickIndex(pk, current[id])
+                    if (at < 0 && pk.isNotEmpty()) LaunchedEffect(kind, id, pk.size, current[id]) { current[id] = pk[0].value }
+                    ChoiceMenu(pk.map { it.name }, at.coerceAtLeast(0)) { current[id] = pk[it].value }
                 } else {
                     val len = current[id].length
                     val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
@@ -493,12 +505,24 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             }
         }
         val gridIds = (0 until count).filter { !isSplitBox(k, it, count) }
+        // v0.1.448: a pick box with long names takes a row of its own, so its name is never cut
+        val fit = when { columns >= 4 -> 7; columns == 3 -> 10; columns == 2 -> 16; else -> 99 }
+        val rows = ArrayList<List<Int>>()
+        run {
+            var row = ArrayList<Int>()
+            for (i in gridIds) {
+                val wide = picksOf(i)?.any { it.name.length > fit } == true
+                if (wide) { if (row.isNotEmpty()) { rows.add(row); row = ArrayList() }; rows.add(listOf(i)) }
+                else { row.add(i); if (row.size == columns) { rows.add(row); row = ArrayList() } }
+            }
+            if (row.isNotEmpty()) rows.add(row)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (rowIds in gridIds.chunked(columns)) {
+            for (rowIds in rows) {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     for (i in rowIds) boxCell(i, if (ohmPick) "" else autoUnit(k, i)?.label ?: k.labels[i], Modifier.weight(1f))
-                    // An unfinished last row keeps the box width of the full rows
-                    repeat(columns - rowIds.size) { Spacer(Modifier.weight(1f)) }
+                    // An unfinished last row keeps the box width of the full rows (a wide pick box fills its row)
+                    if (!(rowIds.size == 1 && picksOf(rowIds[0])?.any { it.name.length > fit } == true)) repeat(columns - rowIds.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             // v0.1.447: a height box is two boxes side by side (5 ft + 6 in, 1 m + 65 cm), each with its own unit
@@ -686,6 +710,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         // v0.1.384: in the light look the keypad sits on its own sheet that reaches the screen sides (sample E95-B)
         // v0.1.445: plain tool pages open with the keypad shown; after a tap outside it comes back with a tap on a box
         LaunchedEffect(kind, panelTool) { if (!panelTool) keyOpen = true }
+        // v0.1.448: the keypad never writes into a pick box; it starts on the first box that takes typing
+        LaunchedEffect(kind, active) { if (active < count && !typeable(active)) (0 until count).firstOrNull { typeable(it) }?.let { active = it } }
         // v0.1.446.1: the whole keypad sheet (the gaps and the edge too) counts as part of the keypad, so a tap there does not close it
         if (keyOpen || labEdit.key != null) Box(Modifier.fillMaxWidth().keypadTouch()) { NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
@@ -696,9 +722,15 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                 // v0.1.447: from a split height Next goes to its second part, then on to the box after the height
                 else if (active < count && isSplitBox(k, active, count)) active = splitSlot(active)
                 else if (active >= count) { val owner = splitSlot(active); if (panelTool && owner == count - 1) keyOpen = false else active = (owner + 1) % count }
-                else if (panelTool && active == count - 1) keyOpen = false else active = (active + 1) % count
+                else {
+                    // v0.1.448: Next passes over the pick boxes (they take no typing)
+                    var nx = active
+                    var steps = 0
+                    do { if (panelTool && nx == count - 1) { nx = -1; break }; nx = (nx + 1) % count; steps++ } while (!typeable(nx) && steps < count)
+                    if (nx < 0 || !typeable(nx)) keyOpen = false else active = nx
+                }
             },
-            onClearAll = { if (labEdit.key != null) labEdit.text = "" else { for (i in 0 until count) { current[i] = ""; if (isSplitBox(k, i, count)) current[splitSlot(i)] = "" }; active = 0 } },
+            onClearAll = { if (labEdit.key != null) labEdit.text = "" else { for (i in 0 until count) { if (typeable(i)) current[i] = ""; if (isSplitBox(k, i, count)) current[splitSlot(i)] = "" }; active = (0 until count).firstOrNull { typeable(it) } ?: 0 } },
             onClearField = { edit { "" } },
             onSign = if (k.signed) ({ edit { ToolEdit.sign(it) } }) else null,
         ) } }
@@ -737,11 +769,13 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
 
 /** v0.1.445: the automatic unit menu of box [i], only when the kind gives that box no units of its own. */
 private fun autoUnit(kind: ToolKind, i: Int): AutoUnits.Found? =
-    if (kind.units.getOrNull(i)?.isNotEmpty() == true) null else kind.labels.getOrNull(i)?.let { AutoUnits.of(it) }
+    if (kind.units.getOrNull(i)?.isNotEmpty() == true || kind.picks.containsKey(i)) null else kind.labels.getOrNull(i)?.let { AutoUnits.of(it) }
 
-/** v0.1.447: a "sex" box of a medical tool (1 male, 2 female) is picked from a list. */
-private fun isSexBox(kind: ToolKind, i: Int): Boolean =
-    i < kind.labels.size && kind.labels[i].trim().lowercase() == "sex"
+/** v0.1.448: the place of a box text in its pick list (1, 1.0 and 01 are the same value), or -1 when it is not there. */
+private fun pickIndex(list: List<Pick>, text: String): Int {
+    val n = text.trim().toBigDecimalOrNull() ?: return list.indexOfFirst { it.value == text.trim() }
+    return list.indexOfFirst { p -> p.value.toBigDecimalOrNull()?.compareTo(n) == 0 }
+}
 
 /** v0.1.447: a height box with a length unit is typed in two parts; its second part lives in a spare slot at the end. */
 private fun isSplitBox(kind: ToolKind, i: Int, count: Int): Boolean =

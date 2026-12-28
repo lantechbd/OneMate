@@ -14,6 +14,10 @@ import kotlin.math.sqrt
  * rules of thumb; where a figure depends on a local code or on the market, it is a typed input and the note says so.
  */
 object CivilAdvSite {
+    /** v0.1.448: names for the pick lists of the Drawing symbols and Density pages. */
+    internal fun symbolNames(): List<String> = SYMB.map { it.first + "  " + it.second }
+    internal fun densityNames(): List<String> = DENS.map { it.first }
+
     private fun fail(n: String) = MA.fail(n)
     private fun r(l: String, d: Double) = MA.r(l, d)
     private fun text(l: String, v: String) = MA.text(l, v)
@@ -179,7 +183,7 @@ object CivilAdvSite {
     /** CV68: civil drawing symbols (v = number 1 to 30; 0 lists all). */
     fun symbols(v: List<BigDecimal>): EqResult {
         val i = d(v, 0).toInt()
-        if (i == 0) return EqResult(SYMB.mapIndexed { k, s -> text("${k + 1}  ${s.first}", s.second) }, "All the symbols; type 1 to ${SYMB.size} for one")
+        if (i == 0) return EqResult(SYMB.mapIndexed { k, s -> text("${k + 1}  ${s.first}", s.second) }, "All the symbols; pick one to see just that one")
         if (i !in 1..SYMB.size) return fail("Symbol number 0 to ${SYMB.size}")
         return EqResult(listOf(text(SYMB[i - 1].first, SYMB[i - 1].second)), "Common symbols and short forms of civil drawings")
     }
@@ -191,7 +195,7 @@ object CivilAdvSite {
     /** CV69: densities of building materials (v = material number 1 to 24, volume m³; 0 for the number lists them). */
     fun density(v: List<BigDecimal>): EqResult {
         val i = d(v, 0).toInt(); val vol = d(v, 1)
-        if (i == 0) return EqResult(DENS.mapIndexed { k, s -> text("${k + 1}  ${s.first}", MA.num(s.second) + " kg/m³") }, "All the materials; type 1 to ${DENS.size} for one")
+        if (i == 0) return EqResult(DENS.mapIndexed { k, s -> text("${k + 1}  ${s.first}", MA.num(s.second) + " kg/m³") }, "All the materials; pick one to see just that one")
         if (i !in 1..DENS.size || vol < 0) return fail("Material number 1 to ${DENS.size}; volume not below zero")
         val m = DENS[i - 1]
         return EqResult(listOf(text("material", m.first), r("density (kg/m³)", m.second), r("unit weight (kN/m³)", m.second * 9.80665 / 1000), r("mass of the volume (kg)", m.second * vol), r("weight of the volume (kN)", m.second * vol * 9.80665 / 1000)), "Typical values of common handbooks; the real value changes with the source, the moisture and the compaction. Weigh a sample for important work")
@@ -210,7 +214,7 @@ object CivilAdvSite {
         val i = d(v, 0).toInt(); val show = d(v, 1).toInt()
         if (i !in 1..QUIZ.size) return fail("Card number 1 to ${QUIZ.size}")
         val c = QUIZ[i - 1]
-        return EqResult(if (show == 2) listOf(text("question", c.first), text("answer", c.second)) else listOf(text("question", c.first)), "Revision cards of basic civil formulas. Give 1 for the question only and 2 for the answer too")
+        return EqResult(if (show == 2) listOf(text("question", c.first), text("answer", c.second)) else listOf(text("question", c.first)), "Revision cards of basic civil formulas. Show the question only, or the answer too")
     }
 
     /** CV71: brick chips from bricks and back (v = bricks, brick L mm, W mm, H mm, voids in the heap %, waste %, chips wanted m³). */

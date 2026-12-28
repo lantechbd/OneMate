@@ -18,6 +18,10 @@ import kotlin.math.sqrt
  * The table tools hold common typical values and say so; check the supplier's data for real work.
  */
 object MechAdvGeneral {
+    /** v0.1.448: names for the pick lists of the Materials and Symbols pages. */
+    internal fun materialNames(): List<String> = MATS.map { it.name }
+    internal fun symbolNames(): List<String> = SYM.map { it.first + "  " + it.second }
+
     private fun fail(n: String) = MA.fail(n)
     private fun r(l: String, d: Double) = MA.r(l, d)
     private fun text(l: String, v: String) = MA.text(l, v)
@@ -173,7 +177,7 @@ object MechAdvGeneral {
     /** MC75: drawing symbols (v = the symbol number 1 to 30; 0 lists them all). */
     fun symbols(v: List<BigDecimal>): EqResult {
         val i = d(v, 0).toInt()
-        if (i == 0) return EqResult(SYM.mapIndexed { k, s -> text("${k + 1}  ${s.first}", s.second) }, "All the symbols; type a number from 1 to ${SYM.size} to see just one")
+        if (i == 0) return EqResult(SYM.mapIndexed { k, s -> text("${k + 1}  ${s.first}", s.second) }, "All the symbols; pick one to see just that one")
         if (i !in 1..SYM.size) return fail("Symbol number must be 0 to ${SYM.size}")
         return EqResult(listOf(text(SYM[i - 1].first, SYM[i - 1].second)), "Common drawing and tolerance symbols, in the ISO and ASME style")
     }
@@ -192,7 +196,7 @@ object MechAdvGeneral {
         val i = d(v, 0).toInt(); val show = d(v, 1).toInt()
         if (i !in 1..QUIZ.size) return fail("Card number must be 1 to ${QUIZ.size}")
         val c = QUIZ[i - 1]
-        return EqResult(if (show == 2) listOf(text("question", c.first), text("answer", c.second)) else listOf(text("question", c.first)), "Revision cards of basic mechanical formulas. Give 1 to see only the question and 2 for the answer too")
+        return EqResult(if (show == 2) listOf(text("question", c.first), text("answer", c.second)) else listOf(text("question", c.first)), "Revision cards of basic mechanical formulas. Show the question only, or the answer too")
     }
 
     /** MC77: braking, tyre size and fuel (v = speed km/h, road friction µ, reaction time s, width mm, aspect %, rim inch, distance km, fuel litres, price per litre). */

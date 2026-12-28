@@ -132,14 +132,17 @@ internal fun ChoiceMenu(names: List<String>, at: Int, onPick: (Int) -> Unit) {
             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(end = 4.dp, top = 1.dp, bottom = 1.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(names.getOrElse(at) { "" }, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+            // v0.1.448: a long name wraps to a second line instead of being cut
+            BasicText(names.getOrElse(at) { "" }, modifier = Modifier.weight(1f), maxLines = 2, style = TextStyle(color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
             SvgIcon(listOf("M7 10l5 5 5-5"), 14.dp, ink, 2.4f)
         }
         if (open) {
             val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
             Popup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+                // v0.1.448: a long list (crops, materials, units) scrolls inside the menu
                 Column(
-                    Modifier.widthIn(min = 150.dp).clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) Color.White else GColors.SurfaceHigh).padding(6.dp),
+                    Modifier.widthIn(min = 150.dp, max = 320.dp).heightIn(max = 420.dp).clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) Color.White else GColors.SurfaceHigh)
+                        .verticalScroll(rememberScrollState()).padding(6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     names.forEachIndexed { i, name ->
@@ -148,7 +151,7 @@ internal fun ChoiceMenu(names: List<String>, at: Int, onPick: (Int) -> Unit) {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else AccentFill) else Color.Transparent)
                                 .clickable { open = false; onPick(i) }.padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
-                            BasicText(name, maxLines = 1, style = TextStyle(color = if (on) ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                            BasicText(name, style = TextStyle(color = if (on) ink else GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         }
                     }
                 }

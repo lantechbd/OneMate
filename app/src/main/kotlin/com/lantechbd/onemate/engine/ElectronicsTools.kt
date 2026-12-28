@@ -7,6 +7,9 @@ import java.math.BigDecimal
  * colour/number code rules; nothing is copied from a datasheet table except the short pinout list, which says so.
  */
 object Electronics {
+    /** v0.1.448: names of the connectors, for the pick list of the Pinout page. */
+    internal fun pinoutNames(): List<String> = PINOUTS.map { it.first }
+
     private fun fail(note: String) = EqResult(emptyList(), note)
     private fun r(label: String, d: Double) = ToolFmt.row(label, ToolFmt.fromDouble(d, 10))
     private fun text(label: String, value: String) = ToolFmt.note(label, value)

@@ -120,16 +120,20 @@ internal fun convertKinds(): List<ToolKind> = UnitConvert.GROUPS.mapIndexed { g,
 
 /** Adds or subtracts two quantities of the same group, for example 5 km + 300 m. */
 internal fun unitArithmeticKind(): ToolKind = ToolKind(
-    t("Unit +/−", "একক যোগ/বিয়োগ"), listOf("group #", "value 1", "unit 1 #", "value 2", "unit 2 #", "answer #", "+1 / −1"), UnitConvert::arithmetic,
-    hint = UnitConvert.GROUPS.mapIndexed { i, g -> "${i + 1} ${g.title}" }.joinToString("   ") + t("   (unit numbers as in each group's page)", "   (একক নম্বর প্রতিটি গ্রুপের পাতার মতো)"),
+    t("Unit +/−", "একক যোগ/বিয়োগ"), listOf("group", "value 1", "unit 1", "value 2", "unit 2", "answer in", "add or take away"), UnitConvert::arithmetic,
+    hint = t("Two quantities of one group, added or taken away", "একই গ্রুপের দুটি রাশি যোগ বা বিয়োগ"),
     defaults = listOf("1", "", "1", "", "1", "1", "1"), columns = 4,
+    // v0.1.448: group, units and the sign are picked from lists; the units follow the group picked
+    pickFn = { i, v -> when (i) { 0 -> Choice.groups(); 2, 4, 5 -> Choice.unitsOf(v.getOrElse(0) { "" }); 6 -> Choice.v("1" to t("Add +", "যোগ +"), "-1" to t("Take away −", "বিয়োগ −")); else -> null } },
 )
 
 /** Multiplies or divides two quantities, for example length ÷ time = speed, and shows the answer in the units of the result. */
 internal fun unitProductKind(): ToolKind = ToolKind(
-    t("Unit ×/÷", "একক গুণ/ভাগ"), listOf("group 1 #", "value 1", "unit 1 #", "×1 / ÷−1", "group 2 #", "value 2", "unit 2 #"), UnitConvert::product,
-    hint = UnitConvert.GROUPS.mapIndexed { i, g -> "${i + 1} ${g.title}" }.joinToString("   "),
+    t("Unit ×/÷", "একক গুণ/ভাগ"), listOf("group 1", "value 1", "unit 1", "× or ÷", "group 2", "value 2", "unit 2"), UnitConvert::product,
+    hint = t("Two quantities multiplied or divided; the answer comes in the units of the result", "দুটি রাশি গুণ বা ভাগ; উত্তর ফলাফলের এককে"),
     defaults = listOf("1", "", "1", "-1", "5", "", "1"), columns = 4,
+    // v0.1.448: groups, units and × or ÷ are picked from lists; each unit list follows its group
+    pickFn = { i, v -> when (i) { 0, 4 -> Choice.groups(); 2 -> Choice.unitsOf(v.getOrElse(0) { "" }); 6 -> Choice.unitsOf(v.getOrElse(4) { "" }); 3 -> Choice.v("1" to t("Multiply ×", "গুণ ×"), "-1" to t("Divide ÷", "ভাগ ÷")); else -> null } },
 )
 
 /** The equation of degree four. */

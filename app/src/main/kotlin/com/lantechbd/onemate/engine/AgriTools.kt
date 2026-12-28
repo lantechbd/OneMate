@@ -8,6 +8,9 @@ import java.util.GregorianCalendar
  * of thumb; every rule is named in the note of its answer so the farmer can put in a local value instead.
  */
 object Agri {
+    /** v0.1.448: names of the local land units, for the pick list of the Local units page. */
+    internal fun localUnitNames(): List<String> = LOCAL_UNITS.map { it.first }
+
     private fun fail(n: String) = ModeFmt.fail(n)
     private fun r(l: String, d: Double) = ModeFmt.r(l, d)
     private fun text(l: String, v: String) = ModeFmt.text(l, v)
