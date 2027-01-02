@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
@@ -225,6 +224,9 @@ private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modif
     // v0.1.333: a number box takes its digits from the tools' keypad
     val pad = rememberNumberPad()
     NumberPadHost(pad, number, value, onChange, allowDot = true)
+    // v0.1.454: an empty box shows a faint sample number (its first value, or the number of the hint); words of a hint stay as they were
+    val sample = rememberSample(value, hint)
+    val faintNumber = sample.isNotEmpty() && sample[0].isDigit()
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true, readOnly = number,
         textStyle = TextStyle(
@@ -240,7 +242,7 @@ private fun ElecField(value: String, onChange: (String) -> Unit, modifier: Modif
         },
         decorationBox = { inner ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) BasicText(hint, maxLines = 1, style = label(12, GColors.TextSecondary))
+                if (value.isEmpty()) BasicText(if (faintNumber) sample else hint, modifier = Modifier.faint(faintNumber), maxLines = 1, style = label(if (look == 1) 21 else if (look == 2) 15 else 12, if (faintNumber) color else GColors.TextSecondary))
                 inner()
             }
         },
@@ -739,7 +741,7 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             Seg(listOf("220 V", "230 V", "240 V", t("Own", "নিজের")), if (own) 3 else presets.indexOf(voltText)) { i -> if (i < 3) voltText = presets[i] else if (!own) voltText = "" }
             if (own) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("Your voltage", "আপনার ভোল্টেজ"), modifier = Modifier.weight(1f), style = label(13, ink))
-                ElecField(voltText, { voltText = it.take(5) }, Modifier.width(78.dp), hint = "V")
+                ElecField(voltText, { voltText = it.take(5) }, Modifier.width(78.dp), hint = "220")
             }
         }
         // 2. Demand rule
@@ -793,8 +795,8 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
         Step(3, t("Electricity bill", "বিদ্যুৎ বিল"), elecFmt(units, 0) + t(" kWh a month", " kWh মাসে")) {
             Seg(listOf(t("One price", "একই দাম"), t("By slabs", "স্ল্যাব অনুযায়ী")), if (slabOn) 1 else 0) { slabOn = it == 1; saveSlabs() }
             if (!slabOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(t("Price of one unit (kWh)", "এক ইউনিটের (kWh) দাম"), modifier = Modifier.weight(1f), style = label(13, ink))
-                ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = t("optional", "ঐচ্ছিক"))
+                BasicText(t("Price of one unit (kWh), optional", "এক ইউনিটের (kWh) দাম, ঐচ্ছিক"), modifier = Modifier.weight(1f), style = label(13, ink))
+                ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = "7.20")
             } else {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WhiteLook.EqSoft).clickable {
@@ -1007,8 +1009,8 @@ private fun HouseLoadCards(onTotals: (LiveVals) -> Unit) {
             }
         }
         if (!slabOn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(t("Price of one unit (kWh)", "এক ইউনিটের (kWh) দাম"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
-            ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = t("optional", "ঐচ্ছিক"))
+            BasicText(t("Price of one unit (kWh), optional", "এক ইউনিটের (kWh) দাম, ঐচ্ছিক"), modifier = Modifier.weight(1f), style = label(12, GColors.TextPrimary))
+            ElecField(priceText, { priceText = it.take(7) }, Modifier.width(84.dp), hint = "7.20")
         } else {
             // v0.1.350: the residential rates of Bangladesh (BERC order of 3 June 2026, the first two tiers as kept on 4 June 2026)
             RefButton(t("Bangladesh home rates (BERC 2026)", "বাংলাদেশ আবাসিক রেট (BERC ২০২৬)"), {
@@ -1144,71 +1146,10 @@ internal fun PageWords(active: String, onPick: (String) -> Unit) {
 }
 
 
-/** v0.1.297: the chooser of pages, opened by the four squares on the keyboards. */
+/** v0.1.297: opened by the shortcut key of the keyboards and "Page list" in the three-dot menus; the folder of shortcuts since v0.1.455 (see ShortcutHost). */
 internal object PageChooser {
     var open by mutableStateOf(false)
     fun show() { open = true }
-}
-
-/**
- * The chooser of pages: Basic, Scientific, Convert, Electrical, Electronics, one under the other. The page that is
- * open is amber; a tap on a page calls [onPick] with its word ("basic", "sci", "conv", "elec", "elcn"), a tap beside
- * the list closes it.
- */
-@Composable
-internal fun PageChooserSheet(onPick: (String) -> Unit, current: String? = null) {
-    // v0.1.300: the system Back key closes the list before anything else
-    androidx.activity.compose.BackHandler { PageChooser.open = false }
-    // v0.1.317: [current] is the full page that is open (Electrical, Electronics, CNC); the list then hangs under the icon at the top right
-    val here = current ?: if (UiSettings.sci) "sci" else if (ConvUi.active) "conv" else "basic"
-    val words = listOf(
-        "basic" to t("Basic", "বেসিক"), "sci" to t("Scientific", "সায়েন্টিফিক"), "conv" to t("Convert", "কনভার্ট"),
-        "elec" to t("Electrical", "ইলেকট্রিক্যাল"), "elcn" to t("Electronics", "ইলেকট্রনিক্স"), "cnc" to "CNC",
-        // v0.1.370: a fourth row: the Khata on the left, the theme switch on the right (it names the theme a tap changes to)
-        "khata" to t("Khata", "খাতা"), "theme" to if (UiSettings.dark) t("Light", "লাইট") else t("Dark", "ডার্ক"),
-    )
-    Box(
-        Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = 0.55f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { PageChooser.open = false },
-        contentAlignment = if (current != null) Alignment.TopEnd else Alignment.Center,
-    ) {
-        // v0.1.323: the pages as 2 x 3 tiles; the icon and the name stand in the middle of each tile, the open page is amber
-        Column(
-            (if (current != null) Modifier.padding(top = 150.dp, end = 16.dp) else Modifier).width(310.dp).clip(RoundedCornerShape(24.dp)).background(GColors.Surface)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // v0.1.387 (sample E106): no "Choose a page" title; the 14 dp padding is the same on all four sides
-            val icons = mapOf(
-                "basic" to listOf("M5 12h14", "M12 5v14"),
-                "sci" to listOf("M3 13l4 6 5-14h9"),
-                "conv" to listOf("M4 8h14", "M14 4l4 4-4 4", "M20 16H6", "M10 12l-4 4 4 4"),
-                "elec" to listOf("M13 2L5 14h7l-1 8 8-12h-7z"),
-                "elcn" to listOf("M8 8h8v8H8z", "M10 4v4", "M14 4v4", "M10 16v4", "M14 16v4", "M4 10h4", "M4 14h4", "M16 10h4", "M16 14h4"),
-                "khata" to Icons.LedgerFlat,
-                "theme" to if (UiSettings.dark) listOf("M12 8a4 4 0 1 0 0.01 0", "M12 2v2.5", "M12 19.5V22", "M2 12h2.5", "M19.5 12H22", "M4.9 4.9l1.8 1.8", "M17.3 17.3l1.8 1.8", "M4.9 19.1l1.8-1.8", "M17.3 6.7l1.8-1.8")
-                else listOf("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"),
-                "cnc" to listOf("M12 9a3 3 0 1 0 0.01 0", "M12 3v3", "M12 18v3", "M3 12h3", "M18 12h3", "M5.6 5.6l2.1 2.1", "M16.3 16.3l2.1 2.1", "M5.6 18.4l2.1-2.1", "M16.3 7.7l2.1-2.1"),
-            )
-            words.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { word ->
-                        val open = word.first == here
-                        Column(
-                            Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp)).background(if (open) AccentFill else GColors.SurfaceHigh)
-                                .clickable { PageChooser.open = false; if (!open) onPick(word.first) },
-                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                        ) {
-                            SvgIcon(icons[word.first] ?: emptyList(), 28.dp, if (open) AccentInk else GColors.Amber, 2f)
-                            Spacer(Modifier.height(8.dp))
-                            BasicText(word.second, maxLines = 1, style = label(14, if (open) AccentInk else GColors.TextPrimary, FontWeight.Bold).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -1269,7 +1210,7 @@ internal fun ElectricalHomeScreen(onBack: () -> Unit, onTool: (String) -> Unit, 
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // v0.1.317: no row of page words; the four squares right of the download icon open the list of pages
+        // v0.1.317: no row of page words; the sign right of the download icon opens the folder of shortcuts
         ToolHeader(t("Electrical", "ইলেকট্রিক্যাল"), onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
         Column(
             Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage)
@@ -1515,6 +1456,7 @@ private fun HouseStepRow(name: String, unit: String, value: String, onChange: (S
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(name, modifier = Modifier.weight(1f), style = label(14, HouseInk, FontWeight.Medium))
         Btn(false)
+        val sample = rememberSample(value)
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true,
             textStyle = TextStyle(color = HouseInk, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
@@ -1523,7 +1465,10 @@ private fun HouseStepRow(name: String, unit: String, value: String, onChange: (S
             modifier = Modifier.width(92.dp),
             decorationBox = { inner ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { inner() }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (value.isEmpty()) BasicText(sample, modifier = Modifier.faint(true), maxLines = 1, style = label(17, HouseInk, FontWeight.Bold))
+                        inner()
+                    }
                     if (unit.isNotEmpty()) BasicText(unit, style = label(10, HouseGrey))
                 }
             },
@@ -1547,7 +1492,7 @@ private fun HouseEditSheet(
     acTons: List<Double>, acPerTon: List<Double>, acClass: Int, acClassNames: List<String>, onAcClass: (Int) -> Unit,
     onChange: (LoadItem) -> Unit, onDelete: () -> Unit, onClose: () -> Unit,
 ) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
             contentAlignment = Alignment.BottomCenter,

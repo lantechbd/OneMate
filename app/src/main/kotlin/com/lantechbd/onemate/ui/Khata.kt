@@ -4,7 +4,6 @@ import androidx.compose.ui.focus.focusRequester
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -732,7 +731,7 @@ internal fun ShareDownloadDialog(
                 }
                 Row(
                     Modifier.weight(1f).height(52.dp).then(if (wl && ready) Modifier.whiteSoft(shp) else Modifier).clip(shp)
-                        .then(if (wl) Modifier.background(if (ready) AccentFill else GColors.SurfaceHigh) else Modifier.border(1.5.dp, if (ready) GColors.Amber else Color.Transparent, shp))
+                        .then(if (wl) Modifier.background(if (ready) AccentFill else GColors.SurfaceHigh) else Modifier.clip(shp).chosen(ready))
                         .clickable(enabled = ready) { onShare(chosen) },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
@@ -775,7 +774,7 @@ private fun CustomerRow(s: KhataStat, selectMode: Boolean, marked: Boolean, toda
     }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (marked) GColors.SurfaceHigh else GColors.Surface)
-            .then(if (marked) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(18.dp)) else Modifier)
+            .chosen(marked)
             .combinedClickable(onClick = onClick, onLongClick = onLongPress).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -793,8 +792,7 @@ private fun CustomerRow(s: KhataStat, selectMode: Boolean, marked: Boolean, toda
         // One tap on the bin asks to confirm, then needs the app PIN (deleting a customer removes all entries)
         if (selectMode) {
             Box(
-                Modifier.size(26.dp).clip(CircleShape).background(if (marked) GColors.Amber else Color.Transparent)
-                    .border(2.dp, if (marked) GColors.Amber else GColors.TextSecondary, CircleShape),
+                Modifier.size(26.dp).clip(CircleShape).background(if (marked) GColors.Amber else RestFill),
                 contentAlignment = Alignment.Center,
             ) { if (marked) SvgIcon(listOf("M5 12.5l4.5 4.5L19 7.5"), 16.dp, GColors.Ink, 3f) }
         } else {
@@ -1150,15 +1148,15 @@ private fun EntrySheet(
                 }
             }
             if (goods) {
-                KhataField(t("Product", "পণ্যের নাম"), item, { item = it })
+                KhataField(t("Product", "পণ্যের নাম"), item, { item = it }, demo = t("Rice", "চাল"))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    KhataField(t("Quantity", "পরিমাণ"), qty, { qty = it; autoAmount() }, Modifier.weight(1f))
-                    KhataField(t("Rate (per unit)", "দর (প্রতি একক)"), rate, { rate = cleanNumber(it); autoAmount() }, Modifier.weight(1f), KeyboardType.Decimal)
+                    KhataField(t("Quantity", "পরিমাণ"), qty, { qty = it; autoAmount() }, Modifier.weight(1f), demo = "5")
+                    KhataField(t("Rate (per unit)", "দর (প্রতি একক)"), rate, { rate = cleanNumber(it); autoAmount() }, Modifier.weight(1f), KeyboardType.Decimal, demo = "70")
                 }
             }
             KhataField(
                 t("Amount (${UiSettings.currency})", "মোট টাকা (${UiSettings.currency})"), amount, { amount = cleanNumber(it); amountTouched = true },
-                keyboard = KeyboardType.Decimal, big = true,
+                keyboard = KeyboardType.Decimal, big = true, demo = if (goods) "350" else "500",
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1167,7 +1165,7 @@ private fun EntrySheet(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GColors.Surface)
                             .clickable {
                                 val cal = Calendar.getInstance().apply { timeInMillis = date }
-                                DatePickerDialog(context, { _, y, m, d ->
+                                DatePickerDialog(context, dateBoxTheme, { _, y, m, d ->
                                     date = Calendar.getInstance().apply {
                                         set(y, m, d, 0, 0, 0); set(Calendar.MILLISECOND, 0)
                                     }.timeInMillis
@@ -1183,7 +1181,7 @@ private fun EntrySheet(
                 parts = n
             }
             if (goods && parts > 1) BasicText(t("Instalments: $parts parts (progress shows on the list)", "কিস্তি: $parts ভাগ (অগ্রগতি তালিকায় দেখাবে)"), style = label(12, GColors.TextSecondary))
-            KhataField(t("Who took it / note", "কে নিয়েছে / নোট"), note, { note = it.take(300) }, singleLine = false)
+            KhataField(t("Who took it / note", "কে নিয়েছে / নোট"), note, { note = it.take(300) }, singleLine = false, demo = t("His son took it", "ছেলে এসে নিয়ে গেছে"))
             ReceiptField(receipt) { receipt = it }
             // How the amount was made (copied from the history), shown exactly as it was there
             val detail = old?.detail ?: draft.detail
@@ -1370,15 +1368,15 @@ private fun CustomerDialog(initial: KhataCustomer?, startKind: Int = 0, tags: Li
                 // The same take / choose / edit / remove buttons as the account photo
                 PhotoActions(photo) { photo = it }
             }
-            KhataField(t("Name", "নাম"), name, { name = it.take(100) }, onSurface = true)
-            KhataField(t("Area or group (optional)", "এলাকা বা দল (ঐচ্ছিক)"), tag, { tag = it.take(40) }, onSurface = true)
+            KhataField(t("Name", "নাম"), name, { name = it.take(100) }, onSurface = true, demo = t("Rahim Uddin", "রহিম উদ্দিন"))
+            KhataField(t("Area or group (optional)", "এলাকা বা দল (ঐচ্ছিক)"), tag, { tag = it.take(40) }, onSurface = true, demo = t("North side", "উত্তরপাড়া"))
             val hints = tags.filter { it != tag.trim() && (tag.isBlank() || it.contains(tag.trim(), true)) }.take(8)
             if (hints.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 hints.forEach { h -> KChip(h, false, { tag = h }) }
             }
             if (kind == 0) KhataField(
                 t("Credit limit (optional)", "বাকির সীমা (ঐচ্ছিক)") + " " + UiSettings.currency, limit,
-                { limit = cleanNumber(it).take(15) }, onSurface = true, keyboard = KeyboardType.Decimal,
+                { limit = cleanNumber(it).take(15) }, onSurface = true, keyboard = KeyboardType.Decimal, demo = "5000",
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("Mobile numbers (optional)", "মোবাইল নম্বর (ঐচ্ছিক)"), modifier = Modifier.weight(1f), style = label(12, GColors.TextSecondary, FontWeight.Medium))
@@ -1406,7 +1404,7 @@ private fun CustomerDialog(initial: KhataCustomer?, startKind: Int = 0, tags: Li
                         }
                         KhataInput(
                             value = row.national, onChange = { v -> row.national = v.filter { c -> c.isDigit() || c == ' ' || c == '-' }.take(18) },
-                            hint = t("Number", "নম্বর"), modifier = Modifier.weight(1f),
+                            hint = "1700 000000".takeIf { row.region == "BD" } ?: t("Number", "নম্বর"), modifier = Modifier.weight(1f), sample = row.region == "BD", tag = false,
                             keyboard = KeyboardType.Phone, background = GColors.Surface,
                         )
                         Box(
@@ -1527,11 +1525,11 @@ internal fun SmallPill(text: String, onClick: () -> Unit) {
 @Composable
 internal fun KhataField(
     title: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
-    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, big: Boolean = false, onSurface: Boolean = false,
+    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, big: Boolean = false, onSurface: Boolean = false, demo: String = "",
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(title, style = label(12, GColors.TextSecondary, FontWeight.Medium))
-        KhataInput(value, onChange, "", Modifier.fillMaxWidth(), keyboard, singleLine, big, if (onSurface) GColors.SurfaceHigh else GColors.Surface, highlight = big)
+        KhataInput(value, onChange, demo, Modifier.fillMaxWidth(), keyboard, singleLine, big, if (onSurface) GColors.SurfaceHigh else GColors.Surface, highlight = big, sample = demo.isNotEmpty())
     }
 }
 
@@ -1539,7 +1537,7 @@ internal fun KhataField(
 internal fun KhataInput(
     value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier,
     keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, big: Boolean = false,
-    background: Color = GColors.Surface, highlight: Boolean = false,
+    background: Color = GColors.Surface, highlight: Boolean = false, sample: Boolean = false, tag: Boolean = true,
 ) {
     // v0.1.333: a number box takes its digits from the tools' keypad, the phone keyboard stays shut
     val pad = rememberNumberPad()
@@ -1551,11 +1549,17 @@ internal fun KhataInput(
         textStyle = TextStyle(color = if (big) GColors.Amber else GColors.TextPrimary, fontSize = if (big) 24.sp else 15.sp, fontWeight = if (big) FontWeight.Bold else FontWeight.Normal, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         modifier = modifier.numberPadFocus(pad, padOn).clip(RoundedCornerShape(14.dp)).background(background)
-            .then(if (highlight) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(14.dp)) else Modifier),
+            .chosen(highlight),
         decorationBox = { inner ->
             // v0.1.396: the inner space is part of the field, so a tap anywhere on the box opens it
             Box(Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
-                if (value.isEmpty() && hint.isNotEmpty()) BasicText(hint, style = label(15, GColors.TextSecondary))
+                // v0.1.454: [sample] marks the hint as a sample value: faint, with the word Demo at the end of the box ([tag] false where the box is narrow)
+                if (value.isEmpty() && hint.isNotEmpty()) {
+                    if (sample) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(hint, modifier = Modifier.weight(1f).faint(true), maxLines = 1, overflow = TextOverflow.Ellipsis, style = label(if (big) 24 else 15, if (big) GColors.Amber else GColors.TextPrimary, if (big) FontWeight.Bold else FontWeight.Normal))
+                        if (tag) DemoTag()
+                    } else BasicText(hint, style = label(15, GColors.TextSecondary))
+                }
                 inner()
             }
         },
@@ -1731,9 +1735,8 @@ private fun HomePageLight(
                         BasicText("?", style = label(17, KL.Ink, FontWeight.Bold))
                     }
                     Box(Modifier.width(1.dp).height(18.dp).background(cut))
-                    Box(Modifier.size(width = 32.dp, height = 36.dp).clickable { UiSettings.pageLang = !UiSettings.shownBangla }, contentAlignment = Alignment.Center) {
-                        SvgIcon(Icons.Globe, 19.dp, KL.Ink, 1.8f)
-                    }
+                    // v0.1.454: the language button in place of the globe
+                    LangButton()
                     Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     Box(
                         Modifier.size(width = 32.dp, height = 36.dp).clickable {
@@ -2043,7 +2046,7 @@ private fun LightCustomerRow(s: KhataStat, last: Boolean, selectMode: Boolean, m
             BasicText(tag, style = label(11, color))
         }
         if (selectMode) Box(
-            Modifier.size(24.dp).clip(CircleShape).background(if (marked) KL.BlueLine else Color.Transparent).border(2.dp, if (marked) KL.BlueLine else KL.Mute, CircleShape),
+            Modifier.size(24.dp).clip(CircleShape).background(if (marked) KL.BlueLine else RestFill),
             contentAlignment = Alignment.Center,
         ) { if (marked) SvgIcon(listOf("M5 12.5l4.5 4.5L19 7.5"), 15.dp, Color.White, 3f) }
     }

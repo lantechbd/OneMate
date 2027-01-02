@@ -42,7 +42,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lantechbd.onemate.engine.Pcb
 import com.lantechbd.onemate.engine.PcbLayout
@@ -227,7 +226,7 @@ internal fun PcbExportSheet(layout: PcbLayout, pads: List<PcbPad>, names: Map<In
         }
     }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    AppDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(GColors.Background).windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("PCB Export", "PCB এক্সপোর্ট"), modifier = Modifier.weight(1f), style = label(22, GColors.TextPrimary, FontWeight.ExtraBold))

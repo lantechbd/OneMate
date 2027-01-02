@@ -120,6 +120,9 @@ object UnitConvert {
         Triple("Flow", '*', "Time") to "Volume", Triple("Power", '/', "Force") to "Speed", Triple("Force", '*', "Speed") to "Power",
     )
 
+    /** The same list for the Convert page (v0.1.454). */
+    val PAIRS: Map<Triple<String, Char, String>, String> get() = COMBOS
+
     /** Multiplies or divides two quantities (v = group 1, value 1, unit 1, 1 = multiply or −1 = divide, group 2, value 2, unit 2). */
     fun product(v: List<BigDecimal>): EqResult {
         val g1 = GROUPS.getOrNull(v[0].toInt() - 1); val g2 = GROUPS.getOrNull(v[4].toInt() - 1)
@@ -133,13 +136,16 @@ object UnitConvert {
         val b = v[5].toDouble() * u2.factor
         if (divide && b == 0.0) return EqResult(emptyList(), "Cannot divide by zero")
         val value = if (divide) a / b else a * b
+        // v0.1.454: volumes and flows are counted in litres here but the other measures in metres, so an answer across the two is brought together
+        fun size(title: String) = if (title == "Volume" || title == "Flow") 0.001 else 1.0
         val base1 = g1.units[0].name; val base2 = g2.units[0].name
         val text = if (divide) "$base1/$base2" else "$base1·$base2"
         val rows = arrayListOf(row(text, value))
         val target = COMBOS[Triple(g1.title, if (divide) '/' else '*', g2.title)]?.let { name -> GROUPS.firstOrNull { it.title == name } }
         if (target != null) {
             rows.add(EqRow("", target.title + ":", null))
-            for (u in target.units) rows.add(row(u.name, value / u.factor))
+            val fit = (if (divide) size(g1.title) / size(g2.title) else size(g1.title) * size(g2.title)) / size(target.title)
+            for (u in target.units) rows.add(row(u.name, value * fit / u.factor))
         }
         return EqResult(rows, null)
     }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
@@ -68,7 +67,7 @@ private data class ModeItem(
 )
 
 private val modeItemsAll = listOf(
-    ModeItem("Basic", "বেসিক", icon = listOf("M12 4v8M8 8h8M8 17h8"), available = true),
+    ModeItem("Basic", "বেসিক", icon = BASIC_ICON, available = true),
     ModeItem("Scientific", "সায়েন্টিফিক", glyph = "\u03C0", available = true),
     ModeItem("Khata", "হিসাব", icon = listOf("M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z", "M6 19a2 2 0 0 1 2-2h11", "M10 8h6M10 12h6"), available = true),
     ModeItem("Measure", "মাপ", icon = listOf("M3 17L17 3l4 4L7 21z", "M7 13l2 2M10 10l2 2M13 7l2 2"), available = true),
@@ -127,6 +126,7 @@ private val toolCategories = listOf(
 /** The name of a tool page, as the box of its own settings calls it. */
 internal fun toolPageName(key: String): String {
     toolCategories.flatMap { it.tools }.firstOrNull { it.key == key }?.let { return t(it.name, it.bn) }
+    EVERY_TILES.firstOrNull { "ev_" + it.id == key }?.let { return t(it.full, it.fullBn) }
     return when (key) {
         "measure" -> t("Measure", "মাপ")
         "cat" -> t("Calculator lists", "ক্যালকুলেটরের তালিকা")
@@ -178,7 +178,7 @@ internal fun boxKinds(id: String, angle: Int): List<ToolKind>? = when (id) {
 }
 
 /** Number-box tools that a catalog link may open on a chosen calculator ("eng@3"). */
-internal val BOX_PICK = setOf("finance", "eng", "agri", "med", "prog", "elec", "elcn")
+internal val BOX_PICK = setOf("finance", "eng", "agri", "med", "prog", "elec", "elcn", "date")
 
 /** The heading of a number-box tool page. */
 internal fun boxTitle(id: String): String = when (id) {
@@ -239,8 +239,8 @@ private const val MOST_SLOTS = 12
 private val MOST_ICON = listOf("M5 20v-8M12 20V5M19 20v-11")
 
 // Favorite star and Pin icons of the More sheet (24 x 24 grid)
-private val STAR_ICON = listOf("M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z")
-private val PIN_ICON = listOf("M9 4h6l-1 6 3 3v2H7v-2l3-3z", "M12 15v6")
+internal val STAR_ICON = listOf("M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z")
+internal val PIN_ICON = listOf("M9 4h6l-1 6 3 3v2H7v-2l3-3z", "M12 15v6")
 
 /** Favorites and pins of the More sheet tiles. An id is "m:" + mode name or "t:" + tool key. Saved on the phone only. */
 internal object ModeMarks {
@@ -254,6 +254,15 @@ internal object ModeMarks {
         val p = context.getSharedPreferences("ui_settings", android.content.Context.MODE_PRIVATE)
         favs.addAll((p.getString("modeFavs", "") ?: "").split("|").filter { it.isNotEmpty() })
         pins.addAll((p.getString("modePins", "") ?: "").split("|").filter { it.isNotEmpty() })
+        // v0.1.455: the Password tile was kept under the name of its whole page and so never came up under Favorite or Pin
+        listOf(favs, pins).forEach { l -> val i = l.indexOf("t:progtext"); if (i >= 0) l[i] = "t:progtext@9" }
+    }
+
+    /** v0.1.455: puts both lists in place at once (Reset, and bringing back what was there before it). */
+    fun put(context: android.content.Context, favorites: List<String>, pinned: List<String>) {
+        favs.clear(); favs.addAll(favorites)
+        pins.clear(); pins.addAll(pinned)
+        context.getSharedPreferences("ui_settings", android.content.Context.MODE_PRIVATE).edit().putString("modeFavs", favs.joinToString("|")).putString("modePins", pins.joinToString("|")).apply()
     }
 
     private fun flip(list: androidx.compose.runtime.snapshots.SnapshotStateList<String>, id: String) { if (!list.remove(id)) list.add(id) }
@@ -330,7 +339,7 @@ private fun MarkMenuRow(icon: List<String>, label: String, on: Boolean, onClick:
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SvgIcon(icon, 22.dp, if (on) GColors.Amber else GColors.TextPrimary, 1.9f, fill = on)
+        SvgIcon(icon, 22.dp, if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber) else GColors.TextPrimary, 1.9f, fill = on && icon === STAR_ICON)
         BasicText(label, style = TextStyle(color = GColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
     }
 }
@@ -343,7 +352,7 @@ private fun MarkMenuHost() {
     val fav = t.id in ModeMarks.favs
     val pin = t.id in ModeMarks.pins
     val shape = RoundedCornerShape(22.dp)
-    androidx.compose.ui.window.Dialog(onDismissRequest = { MarkMenu.target = null }) {
+    AppDialog(onDismissRequest = { MarkMenu.target = null }) {
         Column(Modifier.fillMaxWidth().clip(shape).background(SheetBg).padding(vertical = 8.dp)) {
             BasicText(
                 t.title, maxLines = 1,
@@ -355,6 +364,14 @@ private fun MarkMenuHost() {
             }
             MarkMenuRow(PIN_ICON, if (pin) tApp("Unpin", "পিন খুলুন") else tApp("Pin to the top", "উপরে পিন করুন"), pin) {
                 ModeMarks.togglePin(context, t.id); MarkMenu.target = null
+            }
+            // v0.1.455: the same three choices as in the three-dot menu of a page
+            shortcutPlace(context, t.id)?.let { place ->
+                val on = Shortcuts.has(place.id) && place.id !in com.lantechbd.onemate.engine.ShortcutList.FIRST
+                MarkMenuRow(SHORTCUT_ICON, if (on) tApp("Take the shortcut away", "শর্টকাট সরান") else tApp("Add a shortcut", "শর্টকাট যোগ করুন"), false) {
+                    MarkMenu.target = null
+                    if (on) dropShortcut(context, place) else openShortcutSheet(place)
+                }
             }
             if (t.canOpen) MarkMenuRow(
                 if (t.isOpen) DOUBLE_UP else DOUBLE_DOWN,
@@ -669,7 +686,6 @@ internal fun ModeSheet(
                     Row(
                         Modifier.then(if (wide) Modifier.weight(1f) else Modifier).clip(RoundedCornerShape(if (homeStyle.classic) 16.dp else 19.dp))
                             .background(if (homeStyle.classic) (if (on) OpenGold.copy(alpha = 0.22f) else TileBg) else if (on) GColors.Amber else TileBg)
-                            .border(1.dp, if (homeStyle.classic) (if (on) OpenGold else Color.Transparent) else if (on) GColors.Amber else Color.Transparent, RoundedCornerShape(if (homeStyle.classic) 16.dp else 19.dp))
                             .clickable {
                                 when (i) {
                                     0 -> favOnly = !favOnly
@@ -715,7 +731,7 @@ internal fun ModeSheet(
             if (filtering) {
                 // Marked tiles only: marked modes and categories first (they open like on the collapsed sheet), then marked tools
                 val shownEntries = modeEntries.filter { it.item.available && marked("m:" + it.item.name) }.pinFirst { "m:" + it.item.name }
-                val allTools = toolCategories.flatMap { it.tools } + listOf("Engineering", "Math formulas", "Physics formulas").flatMap { subToolsOf(it) }
+                val allTools = toolCategories.flatMap { it.tools } + listOf("Engineering", "Math formulas", "Physics formulas").flatMap { subToolsOf(it) } + everydayTools()
                 val shownTools = allTools.filter { marked("t:" + it.key) }.pinFirst { "t:" + it.key }
                 if (shownEntries.isEmpty() && shownTools.isEmpty()) {
                     BasicText(
@@ -844,8 +860,12 @@ internal fun ModeSheet(
                 }
             } else if (WhiteLook.on) {
                 // v0.1.381 (sample E84): the modes in four named groups, each group one light block of small tinted tiles
-                LightModeGroups(modeEntries.pinFirst { "m:" + it.item.name }, open, openPanel, entryClick, entryToggle)
+                LightModeGroups(modeEntries.pinFirst { "m:" + it.item.name }, open, openPanel, entryClick, entryToggle) { pick ->
+                    if (pick.isEmpty()) onUnavailable() else { onSelect(pick); onDismiss() }
+                }
             } else {
+                // v0.1.455: the EVERYDAY block in the dark looks too; until now its tools could only be found there with the search
+                EverydayBlock { pick -> if (pick.isEmpty()) onUnavailable() else { onSelect(pick); onDismiss() } }
                 val all = modeEntries.pinFirst { "m:" + it.item.name }
                 if (!homeStyle.classic && homeStyle.layout != 0) HomeLayouts(
                     homeStyle, all, open, entryGrid, entryCell, openPanel, entryClick, entryToggle,
@@ -974,7 +994,8 @@ private fun HomeCarouselRow(
 private val ENG_TILE_ICON = listOf("M12 9a3 3 0 1 0 0.01 0M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1")
 
 /** The icon of a tool of the More sheet. */
-private fun catToolIcon(tool: CatTool): List<String> = TOOL_ICONS[tool.key]
+private fun catToolIcon(tool: CatTool): List<String> = EVERY_TILES.firstOrNull { "ev_" + it.id == tool.key || ('@' in tool.key && it.pick == "tool:" + tool.key) }?.let { it.icon.ifEmpty { CalIcons.calendar } }
+    ?: TOOL_ICONS[tool.key]
     ?: if (tool.key.startsWith("eng@")) ENG_TILE_ICON else if (tool.key.contains('@')) formulaGroupIcon(tool.name) else listOf("M12 12h.01")
 
 /** One small button of the Most used panel; [pick] is what the More sheet is told when it is pressed. */
@@ -983,7 +1004,7 @@ private class MostEntry(val pick: String, val name: String, val bn: String, val 
 /** Three tiles, each cut into four small buttons: the twelve tools opened most often, the most used one first. */
 @Composable
 private fun MostUsedPanel(useCounts: List<Pair<String, Int>>, cols: Int, onPick: (String) -> Unit) {
-    val subTools = toolCategories.flatMap { it.tools } + listOf("Engineering", "Math formulas", "Physics formulas").flatMap { subToolsOf(it) }
+    val subTools = toolCategories.flatMap { it.tools } + listOf("Engineering", "Math formulas", "Physics formulas").flatMap { subToolsOf(it) } + everydayTools()
     // The two calculators are always at hand, so they take no place here
     val plainModes = modeItems.filter { it.available && it.name != "Basic" && it.name != "Scientific" }
     val valid = (subTools.map { "t:" + it.key } + plainModes.map { "m:" + it.name }).toSet()
@@ -1075,7 +1096,9 @@ private fun MoreResults(query: String, cols: Int, modifier: Modifier, onUnavaila
     val tools = remember(query) {
         // A tool is also found by the name of its group
         val groups = toolCategories.flatMap { c -> c.tools.map { it to c.name + " " + c.bn } } +
-            listOf("Engineering", "Math formulas", "Physics formulas").flatMap { m -> subToolsOf(m).map { it to m } }
+            listOf("Engineering", "Math formulas", "Physics formulas").flatMap { m -> subToolsOf(m).map { it to m } } +
+            // The full names of the Everyday tiles are searchable too
+            everydayTools().map { tool -> tool to EVERY_TILES.first { it.pick == "tool:" + tool.key }.let { it.full + " " + it.fullBn } }
         MoreSearch.filter(query, groups, { listOf(it.first.name, it.first.bn) }, { it.second }).map { it.first }
     }
     val found = remember(query) { MoreSearch.filter(query, calculators, { listOf(it.code, it.en, it.bn) }) }
@@ -1126,6 +1149,27 @@ private fun MoreResults(query: String, cols: Int, modifier: Modifier, onUnavaila
         item(key = "end") { Spacer(Modifier.height(18.dp)) }
     }
 }
+
+/** The Everyday tiles that have their own page, as tools for search, Favorite, Pin and Most used. */
+private fun everydayTools(): List<CatTool> =
+    // v0.1.455: Age and Password too; they open a part of another page ("date@3", "progtext@9") and were not found here
+    EVERY_TILES.filter { it.pick.startsWith("tool:ev_") || (it.pick.startsWith("tool:") && '@' in it.pick) }.map { CatTool(it.name, it.bn, it.pick.removePrefix("tool:")) }
+
+/** v0.1.455: a mode or a tool of the home page, for the list of everything a shortcut can open (see [Places]). [owner] = its group. */
+internal class HomeTool(val pick: String, val en: String, val bn: String, val icon: List<String>?, val glyph: String?, val owner: String, val ownerBn: String)
+
+internal fun homeModes(): List<HomeTool> =
+    modeItems.filter { it.available && it.name != "Basic" && it.name != "Scientific" && it.name != "Khata" }.map { HomeTool(it.name, it.name, it.bn, it.icon, it.glyph, it.name, it.bn) }
+
+internal fun homeTools(): List<HomeTool> =
+    toolCategories.flatMap { c -> c.tools.map { HomeTool("tool:" + it.key, it.name, it.bn, catToolIcon(it), null, c.name, c.bn) } } +
+        listOf("Engineering", "Math formulas", "Physics formulas").flatMap { m ->
+            val own = modeItems.first { it.name == m }
+            subToolsOf(m).map { HomeTool("tool:" + it.key, it.name, it.bn, catToolIcon(it), null, own.name, own.bn) }
+        }
+
+/** The colour of a mode or a group of tools on the home page, as a number of [Places]. */
+internal fun homeInk(owner: String): Int = when (if (owner == "Agriculture") 9 else homeColorOf(owner)) { 1 -> Places.BLUE; 2 -> Places.GREEN; 3 -> Places.RED; 4 -> Places.VIOLET; 9 -> Places.TEAL; else -> Places.AMBER }
 
 /** One tool of a category: its icon above its name. */
 @Composable
@@ -1218,10 +1262,11 @@ private fun ModeTile(item: ModeItem, selected: Boolean, modifier: Modifier, onAr
 
 /** The four groups of the light Home page (sample E84); a mode not named here goes by its design group. */
 private val LIGHT_GROUPS: List<Pair<Words, List<String>>> = listOf(
-    Words("EVERYDAY", "প্রতিদিনের") to listOf("Basic", "Scientific", "Khata", "Programmer", "Measure"),
+    // v0.1.450: the first block is drawn by EverydayBlock; its three modes are listed here so they are not repeated below
+    Words("EVERYDAY", "প্রতিদিনের") to listOf("Basic", "Scientific", "Khata"),
     Words("ENGINEERING", "ইঞ্জিনিয়ারিং") to listOf("Electrical", "Electronics", "Mechanical", "Civil", "Engineering", "CNC"),
     Words("SCIENCE & FORMULAS", "বিজ্ঞান ও সূত্র") to listOf("Math formulas", "Physics formulas", "Mathematics"),
-    Words("LIFE & WORK", "জীবন ও কাজ") to listOf("Medical", "Agriculture", "Manual"),
+    Words("LIFE & WORK", "জীবন ও কাজ") to listOf("Programmer", "Measure", "Finance", "Utilities", "Productivity", "Medical", "Agriculture", "Manual"),
 )
 
 /** Light tint and ink of a mode tile, by its colour group (amber, blue, green, red, violet). */
@@ -1294,7 +1339,7 @@ private fun LightToolTile(name: String, icon: List<String>?, glyph: String?, tin
 @Composable
 private fun LightModeGroups(
     all: List<ModeEntry>, open: List<String>, panel: @Composable (ModeEntry, Int) -> Unit,
-    click: (ModeEntry) -> Unit, toggle: (ModeEntry) -> Unit,
+    click: (ModeEntry) -> Unit, toggle: (ModeEntry) -> Unit, onEveryday: (String) -> Unit,
 ) {
     val cols = 4
     // A mode in none of the four lists joins the group that fits its design group
@@ -1303,11 +1348,14 @@ private fun LightModeGroups(
         if (i >= 0) return i
         return when (homeGroupOf(name)) { 0 -> 0; 1 -> 2; 2 -> 1; else -> 3 }
     }
+    EverydayBlock(onEveryday)
     LIGHT_GROUPS.forEachIndexed { g, (head, _) ->
-        val part = all.filter { groupOf(it.item.name) == g }
+        if (g == 0) return@forEachIndexed
+        // Unit Converter and Currency are direct tiles of Everyday, so their category tile is left out here
+        val part = all.filter { groupOf(it.item.name) == g && it.item.name != "Converters" }
         if (part.isEmpty()) return@forEachIndexed
         BasicText(
-            head.text, modifier = Modifier.padding(start = 4.dp, top = if (g == 0) 2.dp else 8.dp),
+            head.text, modifier = Modifier.padding(start = 4.dp, top = 8.dp),
             style = TextStyle(color = Color(0xFF8A9099), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily, letterSpacing = 0.4.sp),
         )
         Column(

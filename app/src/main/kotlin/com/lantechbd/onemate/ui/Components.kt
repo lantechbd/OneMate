@@ -3,7 +3,6 @@ package com.lantechbd.onemate.ui
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -166,7 +165,7 @@ fun RowScope.CircleKey(
                         (if (rounded && !oneHandMode) Modifier else Modifier.softShadow(keyShape)).clip(keyShape).background(bg)
                     } else KeyStyles.face(Modifier, look, role, keyShape, container, pressed),
                 )
-                .then(if (ring != null) Modifier.border(1.5.dp, ring, keyShape) else Modifier),
+                .then(if (ring != null) Modifier.clip(keyShape).background(ring.copy(alpha = 0.24f)) else Modifier),
             contentAlignment = Alignment.Center,
             content = content,
         )

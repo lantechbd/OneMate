@@ -332,7 +332,7 @@ object MoreScenes {
             val a = points[i]; val b = points[i + 1]
             val len = sqrt((b.first - a.first).let { it * it } + (b.second - a.second).let { it * it })
             val mx = (px(a.first) + px(b.first)) / 2; val my = (py(a.second) + py(b.second)) / 2
-            items.add(Shape.Box(mx - 48.0, my - 30.0, 96.0, 28.0, 14.0, c.bg, c.blue, 1.5))
+            items.add(Shape.Box(mx - 48.0, my - 30.0, 96.0, 28.0, 14.0, c.bg))
             items.add(Shape.Label(mx, my - 10.0, ResultScenes.fmt(len * unitPerMetre) + " " + unitName, 18.0, c.text, true, 1))
         }
         points.forEachIndexed { i, p ->

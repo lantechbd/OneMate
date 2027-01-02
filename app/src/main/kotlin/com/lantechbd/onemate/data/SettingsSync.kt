@@ -39,7 +39,8 @@ class SettingsSync(private val auth: AuthManager, scope: CoroutineScope) {
 
     private fun read(snapshot: com.google.firebase.firestore.DocumentSnapshot): Map<String, String>? {
         val raw = snapshot.get("values") as? Map<*, *> ?: return null
-        return SettingsSpec.sanitize(raw.entries.associate { it.key.toString() to it.value.toString() })
+        // v0.1.456: a dark look kept in the account is no difference to ask about while the dark look is switched off
+        return UiSettings.lightOnly(SettingsSpec.sanitize(raw.entries.associate { it.key.toString() to it.value.toString() }))
     }
 
     /** Looks at the saved copy after a sign-in. */

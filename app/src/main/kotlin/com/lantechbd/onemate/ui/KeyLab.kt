@@ -56,7 +56,6 @@ import kotlinx.coroutines.delay
 import com.lantechbd.onemate.engine.PadForm
 import com.lantechbd.onemate.engine.SettingsSpec
 import com.lantechbd.onemate.engine.PadOptions
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlin.math.abs
 
@@ -118,7 +117,7 @@ internal fun KeyLabMock(s: KeyStyle, bar: BarStyle, card: AnswerCard, pal: BarPa
         // The two rows of small keys
         val rowH = 38.dp
         val top = listOf<@Composable () -> Unit>(
-            { SvgIcon(GridIcon, 18.dp, pal.amber, 1.8f) }, { SvgIcon(UndoIcon, 18.dp, pal.ink, 2f) }, { SvgIcon(RedoIcon, 18.dp, pal.ink, 2f) },
+            { SvgIcon(ShortcutIcon, 18.dp, pal.amber, 1.8f) }, { SvgIcon(UndoIcon, 18.dp, pal.ink, 2f) }, { SvgIcon(RedoIcon, 18.dp, pal.ink, 2f) },
             { MouseGlyph(18.dp, pal.ink, 2f) }, { BasicText("(", style = labText(16, pal.ink)) }, { BasicText(")", style = labText(16, pal.ink)) },
         )
         val bottom = listOf("AC", "M", "±", "%", "CE", "⌫").map<String, @Composable () -> Unit> { w -> { BasicText(w, style = labText(12, pal.ink, FontWeight.SemiBold)) } }
@@ -160,7 +159,7 @@ internal fun KeyLabMock(s: KeyStyle, bar: BarStyle, card: AnswerCard, pal: BarPa
                         } else {
                             var m = cell
                             m = KeyStyles.face(m, s, role, shape, KeyStyles.eqBase(s, pal), false, pal)
-                            if (role == KeyRole.EQUALS && KeyStyles.eqRing(s)) m = m.border(1.5.dp, pal.amber, shape)
+                            if (role == KeyRole.EQUALS && KeyStyles.eqRing(s)) m = m.clip(shape).background(pal.amber.copy(alpha = 0.24f))
                             Box(m, contentAlignment = Alignment.Center) { keyText() }
                         }
                     }
@@ -210,16 +209,18 @@ private fun LabChip(text: String, on: Boolean, modifier: Modifier, size: Int = 1
     ) { BasicText(text, maxLines = 1, style = labText(size, if (on) GColors.Ink else GColors.TextPrimary, FontWeight.SemiBold)) }
 }
 
-/** The four choices that say which page is shown: Basic or Scientific, and Light or Dark. */
+/** The choices that say which page is shown: Basic or Scientific, and (with the dark look) Light or Dark. */
 @Composable
 internal fun ModeThemeSelector(sci: Boolean, dark: Boolean, onSci: (Boolean) -> Unit, onDark: (Boolean) -> Unit) {
     // One row of four columns; a wider gap between the two pairs (Basic / Scientific and Light / Dark)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         LabChip(tApp("Basic", "বেসিক"), !sci, Modifier.weight(1f), 11) { onSci(false) }
         LabChip(tApp("Scientific", "সায়েন্টিফিক"), sci, Modifier.weight(1f), 11) { onSci(true) }
-        Spacer(Modifier.width(3.dp))
-        LabChip(tApp("Light", "লাইট"), !dark, Modifier.weight(1f), 11) { onDark(false) }
-        LabChip(tApp("Dark", "ডার্ক"), dark, Modifier.weight(1f), 11) { onDark(true) }
+        if (Features.darkMode) {
+            Spacer(Modifier.width(3.dp))
+            LabChip(tApp("Light", "লাইট"), !dark, Modifier.weight(1f), 11) { onDark(false) }
+            LabChip(tApp("Dark", "ডার্ক"), dark, Modifier.weight(1f), 11) { onDark(true) }
+        }
     }
 }
 
@@ -287,7 +288,7 @@ private val PadDesignIcons = listOf(
 private fun LabIcon(modifier: Modifier, on: Boolean, open: Boolean, name: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(11.dp)
     val frame = when {
-        open -> Modifier.border(2.dp, GColors.Amber, shape)
+        open -> Modifier.clip(shape).chosen(true)
         on -> Modifier
         else -> Modifier
     }
@@ -305,9 +306,11 @@ private fun LabIconRow(sci: Boolean, dark: Boolean, tab: LabTab, onSci: (Boolean
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         LabIcon(Modifier.weight(1f), !sci, false, tApp("Basic", "বেসিক"), { onSci(false) }) { SvgIcon(BasicIcon, 20.dp, if (!sci) onInk else ink, 1.8f) }
         LabIcon(Modifier.weight(1f), sci, false, tApp("Scientific", "সায়েন্টিফিক"), { onSci(true) }) { SvgIcon(SciIcon, 20.dp, if (sci) onInk else ink, 1.8f) }
-        Spacer(Modifier.width(5.dp))
-        LabIcon(Modifier.weight(1f), !dark, false, tApp("Light", "লাইট"), { onDark(false) }) { SvgIcon(SunIcon, 20.dp, if (!dark) onInk else ink, 1.8f) }
-        LabIcon(Modifier.weight(1f), dark, false, tApp("Dark", "ডার্ক"), { onDark(true) }) { SvgIcon(MoonIcon, 20.dp, if (dark) onInk else ink, 1.8f) }
+        if (Features.darkMode) {
+            Spacer(Modifier.width(5.dp))
+            LabIcon(Modifier.weight(1f), !dark, false, tApp("Light", "লাইট"), { onDark(false) }) { SvgIcon(SunIcon, 20.dp, if (!dark) onInk else ink, 1.8f) }
+            LabIcon(Modifier.weight(1f), dark, false, tApp("Dark", "ডার্ক"), { onDark(true) }) { SvgIcon(MoonIcon, 20.dp, if (dark) onInk else ink, 1.8f) }
+        }
         Spacer(Modifier.width(5.dp))
         LabIcon(Modifier.weight(1f), false, tab == LabTab.SCREEN, tApp("Screen", "স্ক্রিন"), { onTab(LabTab.SCREEN) }) {
             Box(
@@ -353,7 +356,7 @@ private fun LabChoice(on: Boolean, width: Int, name: String, onClick: () -> Unit
     val shape = RoundedCornerShape(9.dp)
     Box(
         Modifier.size(width = width.dp, height = 30.dp).clip(shape).background(GColors.SurfaceHigh)
-            .border(if (on) 2.dp else 1.dp, if (on) GColors.Amber else Color.Transparent, shape).labPress(name, onClick),
+            .chosen(on).labPress(name, onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -378,7 +381,7 @@ private fun LabScreenOptions(dark: Boolean, skinList: List<Int>, skinPos: Int, o
             Box(Modifier.size(32.dp).labPress(if (skinInfo == null) tApp("Standard", "স্ট্যান্ডার্ড") else tApp(skinInfo.name, skinInfo.bn)) { byTouch = true; onPick(k) }, contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(24.dp).clip(CircleShape).background(colour)
-                        .border(if (on) 2.dp else 1.dp, if (on) GColors.Amber else Color.Transparent, CircleShape),
+                        .chosenTick(on, middle = true),
                 )
             }
         }
@@ -496,8 +499,10 @@ private fun LabPadOptions(onDesign: (Int) -> Unit, onColour: (Int) -> Unit, onSt
         { scope.launch { scroll.animateScrollTo((scroll.value + page).coerceAtMost(scroll.maxValue)) } },
         scroll,
     ) {
-        LabStrokeChoice(!UiSettings.padStroke) { onStroke(!UiSettings.padStroke) }
-        LabDivider()
+        if (Features.padOutline) {
+            LabStrokeChoice(!UiSettings.padStroke) { onStroke(!UiSettings.padStroke) }
+            LabDivider()
+        }
         for (i in 0 until designs) LabChoice(i == curDesign, 27, padDesignName(i), { onDesign(i) }) { SvgIcon(PadDesignIcons[i], 19.dp, GColors.TextPrimary, 1.6f) }
         LabDivider()
         for (i in PAD_PALETTES.indices) {
@@ -506,7 +511,7 @@ private fun LabPadOptions(onDesign: (Int) -> Unit, onColour: (Int) -> Unit, onSt
             val swatch = RoundedCornerShape(8.dp)
             Box(
                 Modifier.size(26.dp).clip(swatch).background(look.panelTop)
-                    .border(if (on) 2.dp else 1.5.dp, if (on) GColors.Amber else Color.Transparent, swatch).labPress(padColourName(i)) { onColour(i) },
+                    .chosenTick(on, middle = true).labPress(padColourName(i)) { onColour(i) },
             )
         }
         LabDivider()
@@ -576,7 +581,7 @@ internal fun KeyLabDialog(onClose: () -> Unit) {
     val answerH = if (sci) 112.dp else 160.dp
     val fnH = 77.dp
     val rowsH = 92.dp
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
       androidx.compose.runtime.CompositionLocalProvider(LocalLabHint provides { text: String -> hint = text; hintTick++ }) {
         Column(Modifier.fillMaxSize().background(GColors.Background).systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -652,7 +657,7 @@ internal fun KeyLabDialog(onClose: () -> Unit) {
                 } else {
                     Row(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).height(34.dp).clip(RoundedCornerShape(17.dp))
-                            .background(GColors.Amber.copy(alpha = 0.30f)).border(1.dp, GColors.Amber.copy(alpha = 0.7f), RoundedCornerShape(17.dp))
+                            .background(GColors.Amber.copy(alpha = 0.30f))
                             .labPress(tApp("Undo the reset", "রিসেট আনডু")) { labRestore(undo, context); undoTo = null }
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -725,7 +730,7 @@ internal fun KeyStyleLive() {
                     ) {
                         ScaledBox(
                             LAB_W, labH(sci, false),
-                            Modifier.fillMaxWidth().aspectRatio(LAB_W / labH(sci, false)).clip(shape).border(if (on) 2.5.dp else 1.dp, if (on) GColors.Amber else Color.Transparent, shape),
+                            Modifier.fillMaxWidth().aspectRatio(LAB_W / labH(sci, false)).clip(shape).chosenTick(on),
                         ) { KeyLabMock(s, BarStyles.all[BarStyles.DEFAULT], AnswerCard.NONE, BarPal.of(dark), sci, showAnswer = false) }
                         BasicText(
                             (if (s.classic) "" else s.code + " · ") + tApp(s.en, s.bn), maxLines = 2, overflow = TextOverflow.Ellipsis,

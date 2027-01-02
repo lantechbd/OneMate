@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 /** Round photo, or the given letter on an amber circle when there is no photo. */
@@ -86,7 +85,7 @@ fun PhotoActions(photo: String, onChange: (String) -> Unit) {
         }
     }
     editing?.let { b ->
-        Dialog(onDismissRequest = { editing = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        AppDialog(onDismissRequest = { editing = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Box(Modifier.fillMaxSize()) {
                 PhotoEditor(source = b, onDone = { onChange(PhotoUtil.finish(it)); editing = null }, onCancel = { editing = null })
                 MouseHost()

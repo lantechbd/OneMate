@@ -2,7 +2,6 @@ package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +58,6 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.unit.IntSize
@@ -343,11 +341,19 @@ internal fun RowScope.CncValue(name: String, value: String, color: Color, onChan
     // v0.1.333: the digits come from the tools' keypad
     val pad = rememberNumberPad()
     NumberPadHost(pad, true, value, { onChange(it.take(8)) }, allowDot = true)
+    val sample = rememberSample(value)
     BasicTextField(
         value = value, onValueChange = { onChange(it.take(8)) }, singleLine = true, readOnly = true,
         textStyle = TextStyle(color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().height(24.dp),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                // v0.1.454: an emptied box keeps its first number there, faint
+                if (value.isEmpty()) BasicText(sample, modifier = Modifier.faint(true), maxLines = 1, style = label(15, color, FontWeight.Bold))
+                inner()
+            }
+        },
     )
 }
 
@@ -362,6 +368,12 @@ internal fun CncNameBox(name: String, value: String, onChange: (String) -> Unit)
         value = value, onValueChange = { onChange(it.take(28)) }, singleLine = true,
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber), modifier = Modifier.fillMaxWidth().height(24.dp),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) BasicText(t("Type here", "এখানে লিখুন"), modifier = Modifier.faint(true), maxLines = 1, style = label(15, GColors.TextPrimary, FontWeight.Bold))
+                inner()
+            }
+        },
     )
 }
 
@@ -430,7 +442,7 @@ internal fun CncDrop(
                 SvgIcon(listOf(if (open) "M6 15l6-6 6 6" else "M6 9l6 6 6-6"), 16.dp, tone, 2.4f)
             }
         }
-        if (open) Popup(popupPositionProvider = remember(gap) { CncMenuPos(gap) }, onDismissRequest = { onOpen(false) }, properties = PopupProperties(focusable = true)) {
+        if (open) AppPopup(popupPositionProvider = remember(gap) { CncMenuPos(gap) }, onDismissRequest = { onOpen(false) }, properties = PopupProperties(focusable = true)) {
             Column(Modifier.width(menuWidth.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(18.dp)) else Modifier.clip(RoundedCornerShape(18.dp)).background(GColors.SurfaceHigh)).padding(8.dp), content = menu)
         }
     }
@@ -704,7 +716,7 @@ internal fun CncHomeScreen(onBack: () -> Unit, onPage: (String) -> Unit) {
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // v0.1.317: no row of page words; the four squares open the list of pages
+            // v0.1.317: no row of page words; the sign in the header opens the folder of shortcuts
             ToolHeader("CNC", onBack, help, onExport = { exportPage.exportOpen = true }, showBack = false, onPages = { PageChooser.show() }, oneBox = true)
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompositionLocalProvider(LocalSectionSink provides sectionSink) {

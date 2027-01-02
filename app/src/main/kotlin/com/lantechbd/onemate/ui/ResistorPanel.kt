@@ -3,7 +3,6 @@ package com.lantechbd.onemate.ui
 import com.lantechbd.onemate.engine.SafeChoice
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -590,7 +589,7 @@ internal fun PickDialog(title: String, note: String?, count: Int, selected: Int,
                     val shape = RoundedCornerShape(10.dp)
                     Row(
                         Modifier.fillMaxWidth().clip(shape).background(if (on) accentTint(0.14f) else Color.Transparent)
-                            .then(if (on && !WhiteLook.on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                            .chosen(on && !WhiteLook.on)
                             .clickable { onPick(i) }.padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) { row(i) }
@@ -648,7 +647,7 @@ internal fun WattDialog(
                         val shape = RoundedCornerShape(12.dp)
                         Column(
                             Modifier.weight(1f).height(70.dp).clip(shape).background(if (on) accentTint(0.14f) else GColors.Background)
-                                .then(if (on && !WhiteLook.on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                                .chosen(on && !WhiteLook.on)
                                 .clickable { onPick(w) }.padding(vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
                         ) {

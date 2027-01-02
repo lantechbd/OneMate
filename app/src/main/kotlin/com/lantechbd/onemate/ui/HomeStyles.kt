@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.text.selection.DisableSelection
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 // ---------------------------------------------------------------------------------------------
@@ -166,6 +164,15 @@ internal object HomeStyles {
 
     val dark: Boolean get() = GColors.Surface.luminance() < 0.5f
 
+    /** v0.1.456: the looks that can be chosen. The dark twins are left out while the dark look is switched off ([Features.darkMode]). */
+    val open: List<Int> get() = all.indices.filter { Features.darkMode || !all[it].darkTone }
+
+    /** v0.1.456: while the dark look is switched off a dark twin is shown as the look it was made from. */
+    fun lightTwin(index: Int): Int {
+        val style = all.getOrNull(index) ?: return index
+        return if (Features.darkMode || !style.darkTone) index else all.indexOfFirst { !it.darkTone && it.code + "2" == style.code }.coerceAtLeast(0)
+    }
+
     /** The colour of a tile group: 0 amber (the accent), 1 blue, 2 green, 3 rose, 4 violet; brighter in the dark theme. */
     fun tint(i: Int): Color = if (dark) when (i) {
         0 -> GColors.Amber
@@ -269,15 +276,15 @@ internal fun StyledTile(
     val shell = modifier.height(h.dp).clip(shape)
     val body: Modifier = when (style.card) {
         CardKind.FILLED -> shell.background(HomeStyles.cardBg(style))
-        CardKind.OUTLINE -> shell.background(if (selected) tint.copy(alpha = 0.10f) else Color.Transparent).border(1.dp, if (selected) GColors.Amber else Color.Transparent, shape)
+        CardKind.OUTLINE -> shell.background(if (selected) tint.copy(alpha = 0.10f) else Color.Transparent).chosen(selected)
         CardKind.FLAT -> shell.background(if (selected) tint.copy(alpha = 0.10f) else Color.Transparent)
         CardKind.GLASS -> shell.background(if (HomeStyles.dark) Color.White.copy(alpha = 0.06f) else HomeStyles.cardBg(style))
-            .border(1.dp, if (selected) GColors.Amber else Color.Transparent, shape)
+            .chosen(selected)
         CardKind.TINTED -> shell.background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.24f), tint.copy(alpha = 0.05f))))
-            .border(1.dp, if (selected) GColors.Amber else Color.Transparent, shape)
+            .chosen(selected)
         CardKind.SHADOW -> if (HomeStyles.dark) shell.background(HomeStyles.cardBg(style))
-            else modifier.height(h.dp).shadow(3.dp, shape, clip = false).clip(shape).background(HomeStyles.cardBg(style)).border(if (selected) 1.5.dp else 0.dp, if (selected) GColors.Amber else Color.Transparent, shape)
-        CardKind.PASTEL -> shell.background(HomeStyles.pastel(index)).border(if (selected) 2.dp else 0.dp, if (selected) GColors.Amber else Color.Transparent, shape)
+            else modifier.height(h.dp).shadow(3.dp, shape, clip = false).clip(shape).background(HomeStyles.cardBg(style)).chosen(selected)
+        CardKind.PASTEL -> shell.background(HomeStyles.pastel(index)).chosen(selected)
     }
     val fade = if (live) 1f else 0.38f
     // A tile that is not ready is only dimmed; the tap still reaches the caller, which shows the notice
@@ -389,7 +396,7 @@ internal fun HomeHero(style: HomeStyle, title: String, sub: String, icon: List<S
     } else {
         val lift = if (HomeStyles.dark) Modifier else Modifier.shadow(6.dp, RoundedCornerShape(30.dp), clip = false)
         Row(
-            modifier.then(lift).clip(RoundedCornerShape(30.dp)).background(HomeStyles.cardBg(style)).border(if (HomeStyles.dark) 1.dp else 0.dp, if (selected) GColors.Amber else Color.Transparent, RoundedCornerShape(30.dp))
+            modifier.then(lift).clip(RoundedCornerShape(30.dp)).background(HomeStyles.cardBg(style)).chosen(selected)
                 .clickable(onClick = onClick).padding(18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -615,7 +622,7 @@ private fun ScaledMock(style: HomeStyle, modifier: Modifier) {
 private fun HomePreviewDialog(index: Int, onEnable: () -> Unit, onClose: () -> Unit) {
     val style = HomeStyles.all[index]
     val enabled = UiSettings.homeStyle == index
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(GColors.Background).systemBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -624,7 +631,7 @@ private fun HomePreviewDialog(index: Int, onEnable: () -> Unit, onClose: () -> U
                 Column(Modifier.weight(1f)) {
                     BasicText((if (style.classic) "" else style.code + " · ") + tApp(style.en, style.bn), style = hsText(18, GColors.TextPrimary, FontWeight.SemiBold))
                     BasicText(
-                        tApp("Preview of the More page", "মোর পাতার প্রিভিউ") + " \u00B7 " + if (HomeStyles.dark) tApp("for the dark theme", "ডার্ক থিমের জন্য") else tApp("for the light theme", "লাইট থিমের জন্য"),
+                        tApp("Preview of the More page", "মোর পাতার প্রিভিউ") + if (!Features.darkMode) "" else " \u00B7 " + if (HomeStyles.dark) tApp("for the dark theme", "ডার্ক থিমের জন্য") else tApp("for the light theme", "লাইট থিমের জন্য"),
                         style = hsText(12, GColors.TextSecondary),
                     )
                 }
@@ -662,10 +669,10 @@ internal fun HomeStylePicker() {
     val context = LocalContext.current
     var preview by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HomeStyles.all.chunked(3).forEachIndexed { r, line ->
+        HomeStyles.open.chunked(3).forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEachIndexed { c, style ->
-                    val idx = r * 3 + c
+                line.forEach { idx ->
+                    val style = HomeStyles.all[idx]
                     val on = UiSettings.homeStyle == idx
                     val shape = RoundedCornerShape(12.dp)
                     Column(
@@ -678,7 +685,7 @@ internal fun HomeStylePicker() {
                             ScaledMock(
                                 style,
                                 Modifier.fillMaxSize().clip(shape)
-                                    .border(if (on) 2.5.dp else 1.dp, if (on) GColors.Amber else Color.Transparent, shape),
+                                    .chosenTick(on),
                             )
                             Box(Modifier.matchParentSize().clickable { preview = idx })
                         }
@@ -692,7 +699,8 @@ internal fun HomeStylePicker() {
             }
         }
         BasicText(
-            tApp(
+            if (!Features.darkMode) tApp("Tap a picture to see the whole page, then press Enable.", "একটি ছবিতে চাপলে পুরো পাতার প্রিভিউ দেখা যাবে, তারপর \"চালু করুন\" চাপুন।")
+            else tApp(
                 "Tap a picture to see the whole page, then press Enable. The light and the dark theme each keep their own choice.",
                 "একটি ছবিতে চাপলে পুরো পাতার প্রিভিউ দেখা যাবে, তারপর \"চালু করুন\" চাপুন। লাইট ও ডার্ক থিম আলাদা আলাদা পছন্দ মনে রাখে।",
             ),

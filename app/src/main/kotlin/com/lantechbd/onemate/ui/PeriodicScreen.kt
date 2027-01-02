@@ -75,7 +75,7 @@ internal fun PeriodicScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             ToolHeader(t("Periodic table", "পর্যায় সারণি"), onBack, toolHelp("periodic"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
             CatalogSearch(query, { query = it.take(30) }, Modifier.fillMaxWidth(), t("Search by name, symbol or number", "নাম, প্রতীক বা নম্বর দিয়ে খুঁজুন"))
             if (search.isNotEmpty()) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f).pageScroll(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (found.isEmpty()) BasicText(t("Nothing found", "কিছু পাওয়া যায়নি"), modifier = Modifier.padding(8.dp), style = label(14, GColors.TextSecondary))
                     found.forEach { e ->
                         Row(

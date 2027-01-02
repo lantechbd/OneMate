@@ -28,13 +28,28 @@ import com.lantechbd.onemate.ui.UiSettings
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        openAsked(intent)
+    }
+
+    /** A tap on a notification of the app opens its page: the mark is read by CalcScreen, the note by the Notes page. */
+    private fun openAsked(intent: android.content.Intent?) {
+        if (intent == null) return
         if (intent.getBooleanExtra("openKhata", false)) com.lantechbd.onemate.data.KhataAlerts.openAsked = true
+        if (intent.getBooleanExtra("openCalendar", false)) com.lantechbd.onemate.data.CalendarAlerts.openAsked = true
+        if (intent.getBooleanExtra("openIslam", false)) com.lantechbd.onemate.data.PrayerAlerts.openAsked = true
+        if (intent.getBooleanExtra("openCash", false)) com.lantechbd.onemate.data.CashAlerts.openAsked = true
+        // v0.1.454: the clock ("ev_alarm" or "ev_timer"), a rate that was reached, the weather and a note
+        intent.getStringExtra("openClock")?.let { if (it == "ev_alarm" || it == "ev_timer") com.lantechbd.onemate.data.ClockAlerts.openAsked = it }
+        if (intent.getBooleanExtra("openMoney", false)) com.lantechbd.onemate.data.MoneyStore.openAsked = true
+        if (intent.getBooleanExtra("openWeather", false)) com.lantechbd.onemate.data.WeatherAlerts.openAsked = true
+        // v0.1.455: a shortcut on the home screen of the phone; the link is checked before it is opened (see Places.opens)
+        intent.getStringExtra(com.lantechbd.onemate.ui.PhoneShortcut.EXTRA)?.let { if (it.length < 120) com.lantechbd.onemate.ui.PlaceAsk.id = it }
+        intent.getLongExtra("openNote", 0L).let { if (it != 0L) com.lantechbd.onemate.data.NoteStore.openAsked = it }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // v0.1.430: a tap on a khata notification opens the khata
-        if (savedInstanceState == null && intent?.getBooleanExtra("openKhata", false) == true) com.lantechbd.onemate.data.KhataAlerts.openAsked = true
+        if (savedInstanceState == null) openAsked(intent)
         setContent {
             val dark = UiSettings.shownDark
             val fullScreen = UiSettings.shownFullScreen
@@ -100,6 +115,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                     com.lantechbd.onemate.ui.SettingsRestoreHost()
                     // The first-run guide covers the app until it is finished or skipped
                     com.lantechbd.onemate.ui.GuideHost()
+                    // v0.1.454: an alarm or timer that rings while the app is open covers every page
+                    com.lantechbd.onemate.ui.ClockRingHost()
                     // The on-screen mouse and its pointer, above every page, web page and question box
                     com.lantechbd.onemate.ui.MouseHost()
                 }

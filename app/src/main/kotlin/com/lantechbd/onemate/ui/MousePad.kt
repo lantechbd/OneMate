@@ -82,7 +82,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lantechbd.onemate.calc.NumSpan
@@ -2104,7 +2103,7 @@ private fun MouseLayer(shownPart: Float, baseLayer: Boolean) {
                 }
             }
             val hidden = (1f - shownPart) * (size.height - now.at.y + now.height)
-            Popup(
+            AppPopup(
                 alignment = Alignment.TopStart,
                 offset = IntOffset(now.at.x.roundToInt(), (now.at.y + hidden).roundToInt()),
                 onDismissRequest = {

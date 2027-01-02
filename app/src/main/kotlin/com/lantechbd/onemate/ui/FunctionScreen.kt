@@ -98,6 +98,18 @@ private fun defaults(kind: Int): List<String> = when (kind) {
     else -> listOf("", "", "0", "10", "1")
 }
 
+/** v0.1.454: the faint sample of each kind while its first box is empty (the other boxes of the sample only where they are empty too). */
+private fun fnSample(kind: Int): List<String> = when (kind) {
+    K_SUM -> listOf("X²", "1", "10")
+    K_PRODUCT -> listOf("X", "1", "5")
+    K_INTEGRAL -> listOf("X²", "0", "1")
+    K_DERIVATIVE -> listOf("X²+3×X", "2")
+    K_SOLVE -> listOf("X²−5×X+6=0", "0")
+    K_VERIFY -> listOf("2+3×4=14")
+    K_CALC -> listOf("X²+2×X", "3")
+    else -> listOf("X²", "2×X+1", "0", "10", "1")
+}
+
 /** Which boxes stand side by side in one line. */
 private fun groups(kind: Int, count: Int): List<List<Int>> = when (kind) {
     K_SUM, K_PRODUCT, K_INTEGRAL -> listOf(listOf(0), listOf(1, 2))
@@ -238,18 +250,23 @@ fun FunctionScreen(
         }
     }
     val current = values[kind]
-    val vars = if (kind == K_CALC) variablesIn(current[0]) else emptyList()
+    val sample = fnSample(kind)
+    // v0.1.454: until an expression is typed the page works with its sample, faint
+    val demoOn = current[0].isEmpty()
+    val vars = if (kind == K_CALC) variablesIn(current[0].ifEmpty { sample[0] }) else emptyList()
     val labels = functionFieldLabels(kind, vars)
     if (active >= labels.size) active = 0
 
+    // An empty limit, guess or step counts as its sample; an empty variable keeps the value of the calculator, an empty g(X) is left out
+    fun ghost(i: Int): String = if (demoOn) sample.getOrElse(i) { "" } else if (i == 0 || kind == K_CALC || (kind == K_TABLE && i == 1)) "" else sample.getOrElse(i) { "" }
     var running by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<FnOutcome?>(null) }
     val key = kind.toString() + "|" + current.joinToString("\u0001")
     LaunchedEffect(tab, key) {
-        if (tab == 1) {
+        if (tab == 1 || demoOn) {
             running = true
             outcome = null
-            val texts = current.toList()
+            val texts = current.mapIndexed { i, s -> s.ifEmpty { ghost(i) } }
             outcome = withContext(Dispatchers.Default) { compute(kind, texts, vars, angle, ans, memory) }
             running = false
         }
@@ -259,7 +276,7 @@ fun FunctionScreen(
     run {
         val o = outcome
         val rows = o?.result?.rows.orEmpty()
-        val data = if (tab != 1 || running || o == null || rows.isEmpty()) null else ResultData(
+        val data = if (demoOn || tab != 1 || running || o == null || rows.isEmpty()) null else ResultData(
             t("Function tools", "ফাংশন টুল"), functionKindTitles().getOrElse(kind) { "" },
             labels.zip(current.take(labels.size)).filter { it.second.isNotBlank() },
             rows.map { it.label to it.text },
@@ -285,10 +302,12 @@ fun FunctionScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         group.forEach { i ->
                             val hint = when {
+                                demoOn -> ghost(i)
                                 kind == K_CALC && i > 0 -> ToolFmt.text(memory[vars[i - 1]] ?: BigDecimal.ZERO)
-                                else -> ""
+                                kind == K_TABLE && i == 1 -> t("may stay empty", "না দিলেও চলে")
+                                else -> ghost(i)
                             }
-                            ExprBox(labels[i], current[i], hint, i == active, Modifier.weight(1f)) { active = i }
+                            ExprBox(labels[i], current[i], hint, i == active, Modifier.weight(1f), demo = demoOn && (i == 0 || group.size == 1)) { active = i }
                         }
                     }
                 }
@@ -307,6 +326,15 @@ fun FunctionScreen(
                     val unit = if (angle == 0) t("degrees", "ডিগ্রি") else t("grads", "গ্রেড")
                     BasicText(t("Angles are in $unit (as in the calculator)", "কোণ $unit এককে (ক্যালকুলেটরের মতো)"), modifier = Modifier.padding(start = 4.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                 }
+                // The answer of the sample, so the page shows what it does before anything is typed
+                val o = outcome
+                if (demoOn && o != null) {
+                    DemoLine(t("The faint text is a sample. Type your own expression.", "আবছা লেখাটি নমুনা। নিজের রাশি লিখুন।"))
+                    Column(Modifier.fillMaxWidth().faint(true)) {
+                        o.result?.rows?.take(3)?.forEach { row -> ToolResultLine(row, { }) }
+                        o.table?.let { TableView(it.take(4), o.hasG) { } }
+                    }
+                }
             }
             PicturePeek()
             ExprPad(
@@ -320,8 +348,10 @@ fun FunctionScreen(
                 extraVariables = if (kind == K_CALC) listOf("Y", "A", "B", "D", "F") else if (kind == K_VERIFY) listOf("=", "≠", "<", ">", "≤", "≥") else emptyList(),
             )
         } else {
-            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (demoOn) DemoLine(t("The answer of the sample. Type your own on the Input tab.", "এটি নমুনার ফল। \"ইনপুট\" ঘরে নিজেরটা লিখুন।"))
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).faint(demoOn), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val o = outcome
+                val use: (String) -> Unit = { if (!demoOn) onUse(it) }
                 if (running || o == null) {
                     BasicText("…", style = TextStyle(color = GColors.TextSecondary, fontSize = 28.sp, fontFamily = InterFamily))
                 } else {
@@ -331,7 +361,7 @@ fun FunctionScreen(
                     val result = o.result
                     if (result != null) {
                         val big = result.rows.size <= 1
-                        result.rows.forEach { row -> ToolResultLine(row, onUse, big = big) }
+                        result.rows.forEach { row -> ToolResultLine(row, use, big = big) }
                     }
                     val note = o.note
                     if (note != null) {
@@ -343,8 +373,8 @@ fun FunctionScreen(
                         )
                     }
                     val table = o.table
-                    if (table != null && table.isNotEmpty()) TableView(table, o.hasG, onUse)
-                    if (result != null && result.rows.any { it.numeric != null } || table != null && table.isNotEmpty()) {
+                    if (table != null && table.isNotEmpty()) TableView(table, o.hasG, use)
+                    if (!demoOn && (result != null && result.rows.any { it.numeric != null } || table != null && table.isNotEmpty())) {
                         BasicText(t("Tap an answer to use it in the calculator", "উত্তরে ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                     }
                 }

@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,7 +45,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 import com.lantechbd.onemate.calc.CalcAction
@@ -58,7 +56,16 @@ internal enum class FnId { SWITCH, UNDO, REDO, TAG, OPEN, CLOSE, MEM, SIGN, PERC
 /** State of the mouse key (FnId.TAG): [tagOn] while the on-screen mouse is out. [onMore] opens the More page. */
 internal class KeyTools(val tagOn: Boolean, val onMore: () -> Unit, val onTag: () -> Unit)
 
-/** Four squares: opens the More page. */
+/**
+ * v0.1.456 (sample "arrow and lines, both blue", chosen by the owner): the shortcuts, an arrow out of a box. It opens the folder of
+ * shortcuts ([PageChooser]). The same sign in the same Mate blue on every keyboard and in the headers; line [SHORTCUT_LINE] of 24.
+ */
+internal val ShortcutIcon = listOf("M11 5H7.2A2.7 2.7 0 0 0 4.5 7.7v9.1a2.7 2.7 0 0 0 2.7 2.7h9.1a2.7 2.7 0 0 0 2.7-2.7V14", "M9.5 15c0-4.3 2.6-7 6.8-7h3.7", "M16.5 4.5L20 8l-3.5 3.5")
+internal const val SHORTCUT_LINE = 1.7f
+/** v0.1.456: the menu of all modes (Home): three lines, in Mate blue; line [MENU_LINE] of 24. */
+internal val MenuLines = listOf("M4 6.5h16", "M4 12h16", "M4 17.5h16")
+internal const val MENU_LINE = 1.8f
+/** Four squares: the sign of a group of modes (a heading), not a key any more since v0.1.456. */
 internal val GridIcon = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
 internal val UndoIcon = listOf("M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
 internal val RedoIcon = listOf("M15 14l5-5-5-5", "M20 9H9.5a5.5 5.5 0 0 0 0 11H13")
@@ -129,14 +136,14 @@ private val ConvertBackIcon = listOf("M9 5h11v14H9l-6-7z", "M13 10l4 4", "M17 10
 @Composable
 internal fun FnFace(id: FnId, size: FaceSize, tagOn: Boolean = false, mirrorBack: Boolean = false, inkColor: Color? = null) {
     val ink = inkColor ?: GColors.TextPrimary
-    // v0.1.375 (samples E49, E51): Basic page, simple light look: thinner lines and lighter words; the four squares and the mouse a little bigger
+    // v0.1.375 (samples E49, E51): Basic page, simple light look: thinner lines and lighter words; the shortcut sign and the mouse a little bigger
     val thin = WhiteLook.on && !UiSettings.sci
     // v0.1.377 (sample E55): the small keys of the Scientific page, simple light look: one even, lighter line for all signs
     val sciThin = WhiteLook.on && UiSettings.sci
     val wordWeight = if (thin || sciThin) FontWeight.Medium else FontWeight.SemiBold
     val signWeight = if (sciThin) FontWeight.Normal else FontWeight.Medium
     when (id) {
-        FnId.SWITCH -> if (thin) BlinkingGrid(size.icon * 1.34f, 1.15f) else if (sciThin) BlinkingGrid(size.icon, 1.5f) else BlinkingGrid(size.icon)
+        FnId.SWITCH -> BlinkingShortcut(if (thin) size.icon * 1.34f else size.icon)
         FnId.UNDO -> SvgIcon(UndoIcon, size.icon, ink, if (thin) 1.4f else if (sciThin) 1.5f else 2f)
         FnId.REDO -> SvgIcon(RedoIcon, size.icon, ink, if (thin) 1.4f else if (sciThin) 1.5f else 2f)
         // Sized like the other signs of each keypad; while the mouse is out a small red cross shows that this key closes it
@@ -215,7 +222,7 @@ private fun BlinkingMouse(icon: Dp, ink: Color, stroke: Float = 2.2f) {
     }
     if (tip > 0f && MouseUi.calcPage && MouseUi.contentFree) {
         val up = with(LocalDensity.current) { 34.dp.roundToPx() }
-        Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -up)) {
+        AppPopup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -up)) {
             // The same look as the word under the More button
             Box(
                 Modifier.graphicsLayer { alpha = tip }.clip(RoundedCornerShape(10.dp)).background(Color(0xFF2E1E3E))
@@ -225,9 +232,9 @@ private fun BlinkingMouse(icon: Dp, ink: Color, stroke: Float = 2.2f) {
     }
 }
 
-/** The grid key (More modes): the same attention blink as the mouse key (a ring and a small nudge), at its own point of the two-minute cycle. */
+/** The shortcut key: the same attention blink as the mouse key (a ring and a small nudge), at its own point of the two-minute cycle. */
 @Composable
-private fun BlinkingGrid(icon: Dp, stroke: Float = 1.7f) {
+private fun BlinkingShortcut(icon: Dp) {
     val pulse = remember { Animatable(0f) }
     LaunchedEffect(UiSettings.blink) {
         if (!UiSettings.blink) return@LaunchedEffect
@@ -250,7 +257,7 @@ private fun BlinkingGrid(icon: Dp, stroke: Float = 1.7f) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.offset(y = (-nudge).dp)) { SvgIcon(GridIcon, icon, if (WhiteLook.on) WhiteLook.SoftInk else GColors.Amber, stroke) }
+        Box(Modifier.offset(y = (-nudge).dp)) { SvgIcon(ShortcutIcon, icon, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, SHORTCUT_LINE) }
     }
 }
 
@@ -272,7 +279,7 @@ internal fun MouseBlinkPicture(look: Int) {
 internal fun fnAction(id: FnId, onAction: (CalcAction) -> Unit, onMemory: () -> Unit, tools: KeyTools): () -> Unit {
     return {
         when (id) {
-            // v0.1.297: the four squares on a keyboard open the chooser of pages (the home button of the top bar opens the home menu)
+            // v0.1.297: this key opens the chooser of pages, the folder of shortcuts since v0.1.455 (the three lines open the home menu)
             FnId.SWITCH -> PageChooser.show()
             FnId.UNDO -> onAction(CalcAction.Undo)
             FnId.REDO -> onAction(CalcAction.Redo)
@@ -303,7 +310,7 @@ internal fun PillRow(
         // v0.1.370: simple light look: the gap beside a key equals the gap between the two rows (6 dp, was 2 dp; sample E31)
         Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(if (WhiteLook.on) 6.dp else 2.dp)) {
             ids.forEachIndexed { idx, id ->
-                // v0.1.423 (sample SC1): with [moreLast] the last key is the More key (Mate blue four squares)
+                // v0.1.423 (sample SC1): with [moreLast] the last key is the menu key (three lines in Mate blue)
                 val more = moreLast && idx == ids.size - 1
                 val act = if (more) ({ tools.onMore() }) else fnAction(id, onAction, onMemory, tools)
                 val interaction = remember { MutableInteractionSource() }
@@ -324,10 +331,10 @@ internal fun PillRow(
                         .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    // v0.1.361: the light theme has solid keys, so the signs are white and the four squares a light amber
-                    if (wl && more) SvgIcon(GridIcon, size.icon, WhiteLook.BlueDeep, 1.5f)
+                    // v0.1.361: the light theme has solid keys, so the signs are white and the shortcut sign a light amber
+                    if (wl && more) SvgIcon(MenuLines, size.icon, WhiteLook.BlueDeep, MENU_LINE)
                     else if (wl) FnFace(id, size, tools.tagOn, mirrorBack, if (id == FnId.AC || id == FnId.BACK) WhiteLook.Red else WhiteLook.SoftInk)
-                    else if (!dark && id == FnId.SWITCH) SvgIcon(GridIcon, size.icon, Color(0xFFFFC552), 1.7f)
+                    else if (!dark && id == FnId.SWITCH) SvgIcon(ShortcutIcon, size.icon, Color(0xFFFFC552), SHORTCUT_LINE)
                     else FnFace(id, size, tools.tagOn, mirrorBack, if (dark) null else Color.White)
                 }
             }
@@ -448,8 +455,8 @@ internal fun OneHandKeypad(side: HandSide, onAction: (CalcAction) -> Unit, onMem
                 .pointerInput(Unit) { detectTapGestures { } },
             horizontalAlignment = edge,
         ) {
-            // v0.1.391 (sample E116): the light look uses the small keys of the full Basic keyboard (four squares, undo, redo,
-            // cursor arrows, four squares; no mouse key), drawn at the ratio of this narrower keyboard
+            // v0.1.391 (sample E116): the light look uses the small keys of the full Basic keyboard (shortcuts, undo, redo,
+            // cursor arrows, menu; no mouse key), drawn at the ratio of this narrower keyboard
             if (convert) ConvTop(rowH = 34.dp, mirror = left)
             else if (WhiteLook.on) FnBasicPage(faces, onAction, onMemory, tools, state, scale = ONE_HAND_PILL_W / 340.dp, mirror = left)
             else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -490,7 +497,7 @@ private fun RoundKeyBox(container: Color, ring: Boolean = false, role: KeyRole =
     val look = KeyStyles.basic
     // One-hand keys stay round in every style; the style gives them its fill, edge and shadow
     Key(modifier = Modifier.size(ONE_HAND_KEY), container = container, shape = CircleShape, height = ONE_HAND_KEY, role = role, style = look, onClick = onClick) {
-        if (ring && KeyStyles.eqRing(look)) Box(Modifier.fillMaxSize().border(1.5.dp, GColors.Amber, CircleShape), contentAlignment = Alignment.Center, content = content)
+        if (ring && KeyStyles.eqRing(look)) Box(Modifier.fillMaxSize().clip(CircleShape).chosen(true), contentAlignment = Alignment.Center, content = content)
         else content()
     }
 }

@@ -31,8 +31,8 @@ object CasExtra {
     private fun evalPoly(c: List<Q>, x: Double): Double { var r = 0.0; for (k in c.indices.reversed()) r = r * x + c[k].toDouble(); return r }
 
     private fun signed(v: Double, first: Boolean = false): String {
-        val t = numberText(Math.abs(v))
-        val body = if (t == "1") "" else t
+        // v0.1.454: a top of 1 is written too: "1/(x + 2)", not "/(x + 2)"
+        val body = numberText(Math.abs(v))
         return if (first) (if (v < 0) "−" else "") + body else (if (v < 0) " − " else " + ") + body
     }
 

@@ -6,7 +6,7 @@ private val howKeys = listOf(
     "equation", "stats", "matrix", "vector", "complex", "function", "basen", "distribution", "number", "inequality", "convert", "quartic",
     "sheet", "qr", "graph", "cas", "program", "finance", "statsplus", "geometry", "date", "poly", "funcs", "numth", "eng", "agri", "elec",
     "oled", "algoanim", "netlab", "devinfo", "flashquiz", "tapcount", "elcn", "med", "prog", "progtext", "calc", "solvex", "periodic",
-    "formulas", "chem", "currency", "notebook", "scan", "saved", "khata", "resultpic",
+    "formulas", "chem", "currency", "notebook", "scan", "saved", "khata", "resultpic", "clock", "weather", "torch", "qrscan",
 )
 
 /** Finds which tool a help text belongs to; null when it is not a known one. */
@@ -37,16 +37,16 @@ internal fun howFor(key: String?): List<HowEntry> {
         )
         "convert" -> listOf(
             HowEntry(t("Convert units", "একক রূপান্তর"), listOf(
-                step(t("Pick a group", "গ্রুপ বাছুন"), t("Length, weight, area and many more. Search finds a unit by name.", "দৈর্ঘ্য, ওজন, ক্ষেত্রফল ও আরও অনেক। সার্চে ইউনিটের নাম খোঁজা যায়।"), 102),
-                step(t("Type a value", "মান লিখুন"), t("The other side changes while you type.", "লেখার সঙ্গে সঙ্গে অন্য পাশ বদলায়।"), 103),
-                step(t("Save a favourite", "প্রিয় রাখুন"), t("Star the units you use often so they come first.", "যেগুলো বেশি লাগে তাতে তারা দিন, সেগুলো আগে আসবে।"), 108),
+                step(t("Two menus", "দুই তালিকা"), t("Choose the topic, then the measure.", "বিষয় বাছুন, তারপর মাপ।"), 102),
+                step(t("Type the number", "সংখ্যা লিখুন"), t("The other row changes while you type.", "লেখার সঙ্গে সঙ্গে অন্য সারি বদলায়।"), 103),
+                step(t("All units", "সব এককে"), t("One number in every unit; a tap copies a line.", "একই মান সব এককে; চাপলে কপি হয়।"), 108),
             )),
         )
         "currency" -> listOf(
             HowEntry(t("Convert money", "মুদ্রা রূপান্তর"), listOf(
-                step(t("Pick two currencies", "দুই মুদ্রা বাছুন"), t("Choose the one you have and the one you want.", "যেটা আছে আর যেটা চান সেটা বাছুন।"), 102),
-                step(t("Type the amount", "পরিমাণ লিখুন"), t("The other amount follows the latest rate.", "অন্য পরিমাণ সর্বশেষ রেট অনুযায়ী আসে।"), 113),
-                step(t("Swap", "অদলবদল"), t("Use the swap button to turn the pair round.", "স্ল্যাপ বাটনে জোড়া উল্টে যায়।"), 101),
+                step(t("Type the amount", "অঙ্ক লিখুন"), t("Pick the two currencies; the answer comes in figures and words.", "দুই মুদ্রা বাছুন; উত্তর অঙ্কে ও কথায় আসে।"), 113),
+                step(t("Money in hand", "হাতে কত"), t("Remittance or freelance money after the fees.", "রেমিট্যান্স বা ফ্রিল্যান্সের টাকা, ফি বাদে।"), 102),
+                step(t("Chart and alert", "গ্রাফ ও অ্যালার্ট"), t("See how the rate moved and ask for an alert.", "রেট কীভাবে বদলেছে দেখুন, অ্যালার্ট দিন।"), 104),
             )),
         )
         "formulas" -> listOf(
@@ -92,17 +92,17 @@ internal fun howFor(key: String?): List<HowEntry> {
             )),
         )
         "scan" -> listOf(
-            HowEntry(t("Scan a photo", "ছবি স্ক্যান"), listOf(
-                step(t("Take or choose a photo", "ছবি তুলুন বা বাছুন"), t("Keep the writing flat, sharp and well lit.", "লেখা সমতল, পরিষ্কার ও আলোকিত রাখুন।"), 106),
-                step(t("Check the reading", "পড়াটা দেখুন"), t("The text is read on the phone. Correct any mistake.", "লেখা ফোনেই পড়া হয়। ভুল থাকলে ঠিক করুন।"), 100),
-                step(t("Use it", "ব্যবহার করুন"), t("Send the expression to the calculator.", "অঙ্কটা ক্যালকুলেটরে পাঠান।"), 101),
+            HowEntry(t("Scan", "স্ক্যান"), listOf(
+                step(t("Pick the job", "কাজ বাছুন"), t("Paper, math, QR, text, receipt or ID copy.", "কাগজ, অঙ্ক, QR, লেখা, রসিদ বা আইডি।"), 102),
+                step(t("Take the photo", "ছবি তুলুন"), t("Keep it flat, sharp and well lit.", "সমতল, পরিষ্কার ও আলোতে রাখুন।"), 106),
+                step(t("Check and use", "মিলিয়ে নিন"), t("Correct a mistake, then save, share or send it on.", "ভুল থাকলে ঠিক করে সেভ, শেয়ার বা কাজে লাগান।"), 101),
             )),
         )
         "qr" -> listOf(
-            HowEntry(t("QR code", "কিউআর কোড"), listOf(
-                step(t("Type the text or link", "লেখা বা লিংক দিন"), t("Anything you want inside the code.", "কোডের ভেতরে যা রাখতে চান।"), 100),
-                step(t("The code appears", "কোড আসে"), t("It is drawn at once on the phone.", "ফোনেই সঙ্গে সঙ্গে আঁকা হয়।"), 107),
-                step(t("Save or share", "সেভ বা শেয়ার"), t("Export it as a picture or send it.", "ছবি হিসেবে এক্সপোর্ট করুন বা পাঠান।"), 116),
+            HowEntry(t("QR code", "QR কোড"), listOf(
+                step(t("What is it for", "কিসের QR"), t("Choose the kind from the menu and fill the boxes.", "তালিকা থেকে ধরন বেছে ঘরগুলো পূরণ করুন।"), 102),
+                step(t("Make it yours", "নিজের মতো করুন"), t("Dots, colours, picture and frame.", "বিন্দু, রং, মাঝের ছবি ও ফ্রেম।"), 107),
+                step(t("Save or print", "সেভ বা ছাপা"), t("As a picture, or many on one A4 page.", "ছবি হিসেবে, বা এক A4 পাতায় অনেকগুলো।"), 116),
             )),
         )
         "chem" -> listOf(
@@ -126,10 +126,10 @@ internal fun howFor(key: String?): List<HowEntry> {
             )),
         )
         "notebook" -> listOf(
-            HowEntry(t("Notebook", "নোটবুক"), listOf(
-                step(t("Start a note", "নোট শুরু"), t("Tap the plus and write.", "প্লাসে চাপুন ও লিখুন।"), 117),
-                step(t("Add a result", "ফল যোগ"), t("Bring a calculator result into the note.", "ক্যালকুলেটরের ফল নোটে আনুন।"), 100),
-                step(t("It saves itself", "নিজে সেভ হয়"), t("Leave the page and the note stays.", "পাতা ছাড়লেও নোট থাকে।"), 108),
+            HowEntry(t("Notes", "নোট"), listOf(
+                step(t("Start a note", "নোট শুরু"), t("Press the round plus and choose how.", "গোল যোগ চিহ্নে চেপে ধরন বাছুন।"), 117),
+                step(t("Sums in a note", "নোটে হিসাব"), t("The answer stands at the right of the line.", "লাইনের ডানে উত্তর বসে।"), 100),
+                step(t("It saves itself", "নিজে সেভ হয়"), t("Leave the page and the note stays.", "পেজ ছাড়লেও নোট থাকে।"), 108),
             )),
         )
         "flashquiz" -> listOf(
@@ -143,6 +143,33 @@ internal fun howFor(key: String?): List<HowEntry> {
             HowEntry(t("Pulse and breathing", "নাড়ি ও শ্বাস"), listOf(
                 step(t("Tap with each beat", "প্রতি স্পন্দনে ট্যাপ"), t("Feel the pulse and tap the big button each time.", "নাড়ি অনুভব করে প্রতিবার বড় বাটনে ট্যাপ করুন।"), 101),
                 step(t("Keep going", "চালিয়ে যান"), t("After a few taps the rate is shown.", "কয়েকবার ট্যাপের পর হার দেখায়।"), 120),
+            )),
+        )
+        "clock" -> listOf(
+            HowEntry(t("Clock", "ঘড়ি"), listOf(
+                step(t("New alarm", "নতুন অ্যালার্ম"), t("Press the plus, set the time and the days.", "যোগ চিহ্নে চেপে সময় ও দিন ঠিক করুন।"), 117),
+                step(t("Prayer alarm", "নামাজের অ্যালার্ম"), t("It moves with the prayer time of your district.", "আপনার জেলার ওয়াক্তের সাথে বদলায়।"), 102),
+                step(t("Timers", "টাইমার"), t("Several at once, each with a name.", "একসাথে কয়েকটি, প্রতিটির নাম দিয়ে।"), 101),
+            )),
+        )
+        "weather" -> listOf(
+            HowEntry(t("Weather", "আবহাওয়া"), listOf(
+                step(t("Your place", "আপনার জায়গা"), t("It finds the district, or choose one in Places.", "জেলা নিজে খোঁজে, বা \"জায়গা\" থেকে বাছুন।"), 102),
+                step(t("Read the day", "দিনটা দেখুন"), t("Today, by the hour and 9 days ahead.", "আজ, ঘণ্টায় আর সামনের ৯ দিন।"), 104),
+                step(t("Notifications", "নোটিফিকেশন"), t("Turn on the morning news or the rain warning.", "সকালের খবর বা বৃষ্টির সতর্কতা চালু করুন।"), 108),
+            )),
+        )
+        "torch" -> listOf(
+            HowEntry(t("Torch", "টর্চ"), listOf(
+                step(t("Light", "আলো"), t("Tap the torch to switch it on or off.", "টর্চে চাপলে জ্বলে, আবার চাপলে নেভে।"), 101),
+                step(t("Kind", "ধরন"), t("Steady, SOS, flash or your own Morse words.", "স্থির, SOS, ঝলক বা নিজের লেখা মোর্সে।"), 102),
+            )),
+        )
+        "qrscan" -> listOf(
+            HowEntry(t("QR scan", "QR স্ক্যান"), listOf(
+                step(t("Press scan", "স্ক্যান চাপুন"), t("Hold the code inside the frame.", "কোডটা ঘরের ভেতর ধরুন।"), 106),
+                step(t("Look first", "আগে দেখুন"), t("The address of a link is shown before it opens.", "লিংক খোলার আগে ঠিকানা দেখানো হয়।"), 100),
+                step(t("Use it", "কাজে লাগান"), t("Open, copy, join the Wi-Fi or keep the price.", "খুলুন, কপি করুন, ওয়াইফাইয়ে যুক্ত হন বা দাম রাখুন।"), 101),
             )),
         )
         "khata" -> listOf(

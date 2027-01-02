@@ -41,6 +41,7 @@ import com.lantechbd.onemate.engine.GeoFix
 import com.lantechbd.onemate.engine.WalkRecord
 import com.lantechbd.onemate.engine.MoreScenes
 import com.lantechbd.onemate.engine.Scene
+import com.lantechbd.onemate.engine.Shape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -263,6 +264,16 @@ internal fun WalkMeasure(onUse: (String) -> Unit) {
                 )
                 Row(Modifier.fillMaxWidth().wheelArea(sideways = true).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RefChip(if (showing == w.id) t("Hide path", "পথ লুকান") else t("Show path", "পথ দেখান"), showing == w.id) { showing = if (showing == w.id) null else w.id }
+                    // v0.1.455: the path and its numbers on one page
+                    if (pts.size >= 2) RefChip("PDF", false) {
+                        val track = MoreScenes.track(WalkRecord.thin(WalkRecord.localPath(pts), 80), false, MeasureMath.UNITS[unit].first, 1000.0 / MeasureMath.UNITS[unit].second)
+                        if (track != null) {
+                            val ink = 0xFF22252B.toInt()
+                            val words = lengthShown(d, unit) + "  ·  " + WalkRecord.durationText(WalkRecord.durationMs(pts)) + "  ·  " + plainNumber(WalkRecord.speedKmh(pts)) + " km/h"
+                            val page = Scene(904.0, 520.0, 0xFFFFFFFF.toInt(), track + Shape.Label(452.0, 458.0, w.name, 26.0, ink, true, 1) + Shape.Label(452.0, 494.0, words, 22.0, ink, false, 1))
+                            ExportKit.share(context, w.name, ExportFormat.PDF, ExportKit.bytes(ExportFormat.PDF, page, "", ""))
+                        }
+                    }
                     RefChip("CSV", false) { shareFile(context, "walk-" + w.id + ".csv", "text/csv", w.csv) }
                     RefChip("GPX", false) { shareFile(context, "walk-" + w.id + ".gpx", "application/gpx+xml", WalkRecord.gpx(pts, w.name)) }
                     RefChip(t("Use", "নিন"), false) { onUse(plainNumber(MeasureMath.inUnit(d * 1000.0, unit))) }
@@ -279,7 +290,7 @@ internal fun WalkMeasure(onUse: (String) -> Unit) {
     if (permitted) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefButton(
-                if (running) t("Stop", "Stop") else t("Start", "Start"),
+                if (running) t("Stop", "থামান") else t("Start", "শুরু করুন"),
                 {
                     if (!running) {
                         if (list.isEmpty()) { startedAt = System.currentTimeMillis(); now = startedAt }

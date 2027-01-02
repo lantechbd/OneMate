@@ -153,6 +153,29 @@ internal object ExportKit {
         }
     }
 
+    /** v0.1.455: several files at once, each with its own name, and a text beside them. */
+    fun shareMany(context: Context, files: List<Pair<String, ByteArray>>, format: ExportFormat, text: String = "") {
+        if (files.size == 1 && text.isEmpty()) { share(context, files[0].first, format, files[0].second); return }
+        try {
+            val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val uris = ArrayList<android.net.Uri>()
+            files.forEachIndexed { i, (title, data) ->
+                val file = File(dir, fileName(title, format).replace(".${format.ext}", "_${i + 1}.${format.ext}"))
+                file.writeBytes(data)
+                uris.add(FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file))
+            }
+            val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = format.mime
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                if (text.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(send, null))
+        } catch (ex: Exception) {
+            Toast.makeText(context, t("Could not share the file.", "ফাইল শেয়ার করা যায়নি।"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** Saves the file in the Downloads folder (in a OneMate folder). Returns true when it worked. */
     @android.annotation.SuppressLint("NewApi")
     fun saveToDownloads(context: Context, title: String, format: ExportFormat, data: ByteArray): Boolean {

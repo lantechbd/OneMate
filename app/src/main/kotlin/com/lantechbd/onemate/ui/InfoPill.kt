@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 
 /**
@@ -61,7 +60,7 @@ internal fun InfoPillHost() {
     val ink = if (dark) Color.White else Color(0xFF22252B)
     val btnBg = if (dark) Color.White.copy(alpha = 0.14f) else Color(0xFFF1F3F6)
     val shape = RoundedCornerShape(24.dp)
-    Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -lift), properties = PopupProperties(focusable = false)) {
+    AppPopup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -lift), properties = PopupProperties(focusable = false)) {
         Row(
             Modifier.padding(horizontal = 16.dp).widthIn(min = 252.dp, max = 360.dp).height(48.dp)
                 .shadow(8.dp, shape, false, Color(0x30000000), Color(0x3D000000)).clip(shape).background(bg)

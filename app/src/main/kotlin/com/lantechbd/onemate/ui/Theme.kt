@@ -122,15 +122,44 @@ val SKINS: List<Skin?> = listOf(
     Skin("Coral", "প্রবাল", false, Color(0xFFF9EBE9), Color(0xFFFCFAFA), Color(0xFFF2D8D4), Color(0xFFFFFFFF), Color(0xFFEFCDC8), Color(0xFFEFCDC8), Color(0xFF20100E), Color(0xFF6E4E49), Color(0xFF462E2A), Color(0xFF20100E), Color(0xFFF9EBE9)),
 )
 
+/** v0.1.456: the look of the phone's own date box: light like the app, and dark only while the app itself is dark (it was always black). */
+internal val dateBoxTheme: Int get() = if (UiSettings.shownDark) android.R.style.Theme_Material_Dialog else android.R.style.Theme_Material_Light_Dialog
+
 /** A page without settings of its own. */
 private val NO_STYLE = PageStyle()
 
 /** User choices that change the whole UI: colour theme, accent colour and language. Saved on the device. */
 object UiSettings {
+    private var keptDark by mutableStateOf(false)
+    private var keptSkin by mutableStateOf(0)
+
+    /** v0.1.456: may this skin be shown? The dark skins are switched off together with the dark look ([Features.darkMode]). */
+    internal fun skinShown(index: Int): Boolean = Features.darkMode || SKINS.getOrNull(index)?.dark != true
+
     // v0.1.361: the app starts in the light theme (the white light look)
-    var dark by mutableStateOf(false)
+    // v0.1.456: while the dark look is switched off it is light whatever was chosen earlier, here or on another phone of the account
+    var dark: Boolean
+        get() = Features.darkMode && keptDark
+        set(value) { keptDark = value }
     /** Index of the chosen skin in [SKINS] (0 = standard look that follows [dark]). Changes apply at once, no restart. */
-    var skin by mutableStateOf(0)
+    var skin: Int
+        get() = if (skinShown(keptSkin)) keptSkin else 0
+        set(value) { keptSkin = value }
+
+    /** v0.1.456: the settings of single pages without the dark look while that is switched off; a page that had nothing else of its own is left out. */
+    private fun lightPages(all: Map<String, PageStyle>): Map<String, PageStyle> =
+        if (Features.darkMode) all
+        else all.mapValues { (_, s) -> s.copy(dark = s.dark?.takeIf { !it }, skin = s.skin?.takeIf { skinShown(it) }) }.filterValues { !it.isEmpty }
+
+    /** v0.1.456: settings that come from outside (the account, a backup, Remote Config) without the dark look while that is switched off. */
+    fun lightOnly(values: Map<String, String>): Map<String, String> = if (Features.darkMode) values else values.mapValues { (key, value) ->
+        when (key) {
+            "dark" -> "false"
+            "skin" -> if (skinShown(value.toIntOrNull() ?: 0)) value else "0"
+            SettingsSpec.PAGES_KEY -> PageStyles.encode(lightPages(PageStyles.decode(value)))
+            else -> value
+        }
+    }
     /** Index of the accent colour in [ACCENTS]. */
     var accent by mutableStateOf(0)
     var bangla by mutableStateOf(false)
@@ -158,8 +187,8 @@ object UiSettings {
 
     /** What is really shown: the settings of the page, else those of the whole app. */
     // While an app theme is on, the skins are not used (the theme brings both a light and a dark version)
-    val shownSkin: Int get() = if (appTheme > 0) 0 else here.skinFor(skin).coerceIn(0, SKINS.size - 1)
-    val shownDark: Boolean get() = SKINS[shownSkin]?.dark ?: here.dark ?: dark
+    val shownSkin: Int get() = if (appTheme > 0) 0 else here.skinFor(skin).coerceIn(0, SKINS.size - 1).let { if (skinShown(it)) it else 0 }
+    val shownDark: Boolean get() = Features.darkMode && (SKINS[shownSkin]?.dark ?: here.dark ?: dark)
     val shownAccent: Int get() = (here.accent ?: accent).coerceIn(0, ACCENTS.size - 1)
     val shownFullScreen: Boolean get() = here.full ?: fullScreen
     /** How much larger or smaller the texts of this page are (1 = usual). */
@@ -217,7 +246,7 @@ object UiSettings {
     var homeStyleDark by mutableStateOf(HomeStyles.DEFAULT_DARK)
 
     /** The look of the More page that is shown now: the one chosen for the theme that is on. */
-    val homeStyle: Int get() = if (shownDark) homeStyleDark else homeStyleLight
+    val homeStyle: Int get() = HomeStyles.lightTwin(if (shownDark) homeStyleDark else homeStyleLight)
 
     /** The keyboard styles of the Basic and of the Scientific keyboard (numbers of KeyStyles.all). Kept on this phone only. */
     var basicKeys by mutableStateOf(KeyStyles.DEFAULT_BASIC)
@@ -671,7 +700,7 @@ object UiSettings {
 
     fun load(context: Context) {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        pages = PageStyles.decode(p.getString(SettingsSpec.PAGES_KEY, "") ?: "")
+        pages = lightPages(PageStyles.decode(p.getString(SettingsSpec.PAGES_KEY, "") ?: ""))
         previousScope = if (p.getString("prevMap", null) != null) p.getString("prevScope", null) else null
         // v0.1.361: the white light look is the standard look. A phone that ran an earlier build moves to it once
         // (light theme, standard look, Keyboard 2 with its standard key styles); after that the user's own choice is kept.
@@ -903,7 +932,7 @@ object UiSettings {
         dropOwn(context) { it.copy(dark = null, skin = null) }
         dark = value
         skin = 0
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("dark", value).putInt("skin", 0).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("dark", dark).putInt("skin", 0).apply()
         changed()
     }
 
@@ -1062,7 +1091,7 @@ object UiSettings {
 
     /** Applies a map of settings (checked first), saves them on the phone and reports one change to the sync. */
     fun apply(context: Context, values: Map<String, String>) {
-        val v = SettingsSpec.sanitize(values)
+        val v = lightOnly(SettingsSpec.sanitize(values))
         batching = true
         try {
             v["skin"]?.let { skin = it.toInt().coerceIn(0, SKINS.size - 1) }
@@ -1131,11 +1160,8 @@ object UiSettings {
         if (local.isNotEmpty()) applyLocal(context, local)
     }
 
-    fun resetAllSettings(context: Context) {
-        // v0.1.429: "Default all" also turns the history-without-= switch back off
-        setKeepLive(context, false)
-        val target = SettingsSpec.defaults()
-        val local = mapOf(
+    /** The settings that stay on the phone, as "Default all" puts them. */
+    private fun allLocal(): Map<String, String> = mapOf(
             "resultSize" to MouseTuning.DEFAULT.toString(), "landKeyText" to MouseTuning.DEFAULT.toString(), "fullScreen" to "false",
             "sciMore" to "false", "moreOpenAll" to "false", "markIcons" to "false", "openTags" to "false",
             "appTheme" to "0",
@@ -1146,6 +1172,15 @@ object UiSettings {
             // v0.1.225: "Default all" brings back the standard answer box (it used to switch the box off)
             "cdL" to DEFAULT_CARD.toString(), "cdD" to DEFAULT_CARD.toString(),
         )
+
+    /** v0.1.455: is there anything "Default all" would change? */
+    fun allDefault(): Boolean = !keepLive && SettingsSpec.differences(toMap(), SettingsSpec.defaults()).isEmpty() && allLocal().all { localValue(it.key) == it.value }
+
+    fun resetAllSettings(context: Context) {
+        // v0.1.429: "Default all" also turns the history-without-= switch back off
+        setKeepLive(context, false)
+        val target = SettingsSpec.defaults()
+        val local = allLocal()
         rememberBeforeDefault(context, "all", target, local)
         apply(context, target)
         applyLocal(context, local)

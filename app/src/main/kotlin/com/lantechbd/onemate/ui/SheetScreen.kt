@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +58,13 @@ internal object SheetStore {
     }
 }
 
+/** v0.1.454: the faint sample of an empty sheet: prices, numbers, their products and the sums. */
+private val SHEET_SAMPLE = mapOf(
+    "A1" to "120", "A2" to "80", "A3" to "45", "A4" to "SUM(A1:A3)",
+    "B1" to "2", "B2" to "3", "B3" to "1", "B4" to "SUM(B1:B3)",
+    "C1" to "A1×B1", "C2" to "A2×B2", "C3" to "A3×B3", "C4" to "SUM(C1:C3)",
+)
+
 @Composable
 fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, onBack: () -> Unit, onUse: (String) -> Unit) {
     // v0.1.437 (sample SHEET-NEW): the light look uses Mate blue where the dark look uses amber
@@ -72,7 +78,9 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
     var row by remember { mutableStateOf(0) }
     val selected = SheetEngine.ref(col, row)
 
-    val shown: Map<String, CellShown> = remember(cells, angle) {
+    // v0.1.454: while nothing is typed the sheet shows a sample; it is not saved and the key "Use" does not take it
+    val demoOn = cells.isEmpty()
+    fun work(cells: Map<String, String>): Map<String, CellShown> {
         val engine = SheetEngine(cells) { expr -> Evaluator.evaluate(ExprEdit.closed(expr), angle == 0, ans, angle == 2, memory) }
         val out = HashMap<String, CellShown>()
         for (r in 0 until SheetEngine.ROWS) for (c in 0 until SheetEngine.COLUMNS) {
@@ -86,8 +94,10 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 CellShown("Err", true)
             }
         }
-        out
+        return out
     }
+    val shown: Map<String, CellShown> = remember(cells, angle) { work(cells) }
+    val sample: Map<String, CellShown> = remember(demoOn) { if (demoOn) work(SHEET_SAMPLE) else emptyMap() }
 
     // The result picture: the numbers of the chosen column with their total, drawn as points by row
     run {
@@ -143,6 +153,7 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(GColors.SurfaceHigh).clickable { chart = !chart }.padding(horizontal = 12.dp, vertical = 6.dp),
             style = TextStyle(color = ambText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily),
         )
+        if (demoOn) DemoLine(t("The faint numbers are a sample. Tap a box and type your own number or formula.", "আবছা সংখ্যাগুলো নমুনা। ঘরে চাপ দিয়ে নিজের সংখ্যা বা সূত্র লিখুন।"))
         // Header of the columns
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(Modifier.width(28.dp))
@@ -154,11 +165,11 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         }
         if (chart) {
             // Bars of the numbers in the chosen column (rows 1 to 30)
-            val values = (0 until SheetEngine.ROWS).map { r -> shown[SheetEngine.ref(col, r)]?.numeric?.let { n -> parseToolNumber(n)?.toDouble() } }
+            val values = (0 until SheetEngine.ROWS).map { r -> (if (demoOn) sample else shown)[SheetEngine.ref(col, r)]?.numeric?.let { n -> parseToolNumber(n)?.toDouble() } }
             val barColor = if (lightLook) WhiteLook.BlueDeep else GColors.Amber
             val axisColor = GColors.TextSecondary
             Box(Modifier.weight(1f).fillMaxWidth().then(if (lightLook) Modifier.whiteSoft(RoundedCornerShape(12.dp)) else Modifier).clip(RoundedCornerShape(12.dp)).background(if (lightLook) Color.White else GColors.Surface).padding(12.dp)) {
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize().faint(demoOn)) {
                     val nums = values.filterNotNull()
                     if (nums.isEmpty()) return@Canvas
                     val hi = Math.max(nums.maxOrNull() ?: 0.0, 0.0)
@@ -177,7 +188,7 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 BasicText(t("Column ", "কলাম ") + SheetEngine.COLUMN_NAMES[col], style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
             }
         } else
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().pageScroll(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (r in 0 until SheetEngine.ROWS) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
@@ -185,16 +196,16 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                     }
                     for (c in 0 until SheetEngine.COLUMNS) {
                         val on = c == col && r == row
-                        val cell = shown[SheetEngine.ref(c, r)]
+                        val cell = if (demoOn) sample[SheetEngine.ref(c, r)] else shown[SheetEngine.ref(c, r)]
                         val shape = RoundedCornerShape(8.dp)
                         Box(
                             Modifier.weight(1f).height(34.dp).then(if (lightLook) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (lightLook) Color.White else GColors.SurfaceHigh)
-                                .then(if (on) Modifier.border(2.dp, if (lightLook) WhiteLook.BlueDeep else GColors.Amber, shape) else Modifier)
+                                .chosen(on)
                                 .clickable { col = c; row = r }.padding(horizontal = 4.dp),
                             contentAlignment = Alignment.CenterEnd,
                         ) {
                             BasicText(
-                                cell?.text ?: "", maxLines = 1, softWrap = false,
+                                cell?.text ?: "", modifier = Modifier.faint(demoOn), maxLines = 1, softWrap = false,
                                 style = TextStyle(color = if (cell?.error == true) (if (lightLook) Color(0xFFD93025) else ambText) else GColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
                             )
                         }
@@ -203,7 +214,7 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             }
         }
         PicturePeek()
-        ExprBox(selected, cells[selected].orEmpty(), t("Type a number or a formula", "সংখ্যা বা সূত্র লিখুন"), true, light = lightLook) { }
+        ExprBox(selected, cells[selected].orEmpty(), (if (demoOn) SHEET_SAMPLE[selected] else null) ?: t("Type a number or a formula", "সংখ্যা বা সূত্র লিখুন"), true, light = lightLook, demo = demoOn && selected in SHEET_SAMPLE) { }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val keyRows = listOf(
                 listOf("A", "B", "C", "D", "E", "F", "G", "H"),
@@ -246,7 +257,7 @@ fun SheetScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                     val numeric = shown[selected]?.numeric
                     if (numeric != null) onUse(if (numeric.startsWith(TOOL_MINUS)) "($numeric)" else numeric)
                 }) {
-                    Box(Modifier.fillMaxSize().then(if (lightLook) Modifier else Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(10.dp))), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).chosen(!lightLook), contentAlignment = Alignment.Center) {
                         KeyLabel(t("Use", "নিন"), 15, FontWeight.Bold, if (lightLook) Color.White else ambText)
                     }
                 }

@@ -755,7 +755,7 @@ class Cas {
         var s = BigInteger.ONE
         var r = n
         if (n.bitLength() > 50) return s to r
-        var f = BigInteger.TWO
+        var f = BigInteger.valueOf(2L)
         val ff = n
         var v = n.toLong()
         var sOut = 1L

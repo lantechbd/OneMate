@@ -21,12 +21,12 @@ class Version0133Test {
     @Test
     fun everyListIsComplete() {
         val expected = mapOf(
-            "P" to 46, "O" to 5, "M" to 42, "E" to 61, "EL" to 96, "MC" to 88, "CV" to 116, "AG" to 309, "AX" to 36,
+            "P" to 46, "O" to 5, "M" to 42, "E" to 61, "EL" to 109, "MC" to 88, "CV" to 116, "AG" to 309, "AX" to 36,
             "EX" to 12, "AD" to 12, "IP" to 14, "AS" to 8, "MR" to 6, "CH" to 14, "MT" to 11, "TX" to 10, "PG" to 10,
             "BM" to 14, "AR" to 9, "AF" to 9, "NS" to 5, "SF" to 9, "EM" to 4,
         )
         expected.forEach { (family, n) -> assertEquals(family, n, count(family)) }
-        assertEquals(946, catalog.items.size)
+        assertEquals(959, catalog.items.size)
     }
 
     @Test
@@ -73,7 +73,7 @@ class Version0133Test {
         assertTrue(linked.size > 30)
         linked.forEach {
             assertTrue(it.code + " " + it.link, it.target.substringBefore('@') in tools)
-            if (it.target.startsWith("eng@")) assertTrue(it.link, it.target.substringAfter('@').toInt() in 0..243)
+            if (it.target.startsWith("eng@")) assertTrue(it.link, it.target.substringAfter('@').toInt() in 0..256)
             if (it.target.startsWith("finance@")) assertTrue(it.link, it.target.substringAfter('@').toInt() in 0..12)
         }
         assertTrue(catalog.items.getValue("E1").ready)

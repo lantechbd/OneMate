@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,8 +55,10 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     var tab by remember { mutableStateOf(0) }
     var op by remember { mutableStateOf(0) }
 
-    val valueA = BaseN.parse(textA, base)
-    val valueB = BaseN.parse(textB, base)
+    // v0.1.454: with both boxes empty a sample (202 and 15, written in the chosen base) and its answer stand there, faint
+    val demoOn = textA.isEmpty() && textB.isEmpty()
+    val valueA = if (demoOn) 202 else BaseN.parse(textA, base)
+    val valueB = if (demoOn) 15 else BaseN.parse(textB, base)
 
     // The answer is also kept in the history
     val histRows = if (textA.isEmpty() || valueA == null || valueB == null) null else try {
@@ -65,7 +66,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     } catch (ex: Exception) { null }
     RecordHistory(
         "Base-N", opTitles().getOrElse(op) { "" },
-        if (valueA == null) "" else "A = " + BaseN.format(valueA, BaseN.DEC) + (if (op != 0 && op != 10 && op != 11 && valueB != null) ", B = " + BaseN.format(valueB, BaseN.DEC) else ""),
+        if (demoOn || valueA == null) "" else "A = " + BaseN.format(valueA, BaseN.DEC) + (if (op != 0 && op != 10 && op != 11 && valueB != null) ", B = " + BaseN.format(valueB, BaseN.DEC) else ""),
         histRows?.joinToString(";  ") { it.label + " = " + it.text } ?: "",
     )
 
@@ -145,17 +146,21 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                         val shape = RoundedCornerShape(12.dp)
                         Box(
                             Modifier.fillMaxWidth().height(52.dp).then(if (lightLook) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (lightLook) Color.White else GColors.SurfaceHigh)
-                                .then(if (i == active) Modifier.border(2.dp, if (lightLook) WhiteLook.BlueDeep else GColors.Amber, shape) else Modifier)
+                                .chosen(i == active)
                                 .clickable { active = i }.padding(horizontal = 12.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            val shown = if (text.isEmpty()) "0" else BaseN.grouped(text, base)
-                            BasicText(shown, maxLines = 1, style = TextStyle(color = if (text.isEmpty()) GColors.TextSecondary else GColors.TextPrimary, fontSize = if (shown.length > 24) 14.sp else if (shown.length > 14) 18.sp else 24.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                            val shown = if (demoOn) BaseN.grouped(BaseN.format(value ?: 0, base), base) else if (text.isEmpty()) "0" else BaseN.grouped(text, base)
+                            BasicText(shown, modifier = Modifier.faint(demoOn), maxLines = 1, style = TextStyle(color = if (text.isEmpty() && !demoOn) GColors.TextSecondary else GColors.TextPrimary, fontSize = if (shown.length > 24) 14.sp else if (shown.length > 14) 18.sp else 24.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                         }
                         if (base != BaseN.DEC && value != null) {
-                            BasicText("DEC  " + BaseN.format(value, BaseN.DEC), modifier = Modifier.padding(start = 4.dp, top = 2.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+                            BasicText("DEC  " + BaseN.format(value, BaseN.DEC), modifier = Modifier.padding(start = 4.dp, top = 2.dp).faint(demoOn), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                         }
                     }
+                }
+                if (demoOn) {
+                    DemoLine()
+                    Column(Modifier.fillMaxWidth().faint(true)) { BaseN.rows(202).filter { it.label != BaseN.name(base) }.forEach { row -> BaseLine(row) { } } }
                 }
                 BasicText(
                     t("32-bit numbers: −2147483648 to 2147483647", "৩২ বিটের সংখ্যা: −২১৪৭৪৮৩৬৪৮ থেকে ২১৪৭৪৮৩৬৪৭"),
@@ -211,7 +216,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     ToolKey("00", NumPadLook.digitBg(), NumPadLook.digitInk(), 24) { if (zeros) { digit('0'); digit('0') } }
                     // The old C key is gone (AC lives in the split key above), so the equals key spans two cells
                     Key(modifier = Modifier.weight(2f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { tab = 1 }) {
-                        Box(Modifier.fillMaxSize().border(2.dp, NumPadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).chosen(true), contentAlignment = Alignment.Center) {
                             KeyLabel("=", 20, FontWeight.Bold, NumPadLook.doneInk())
                         }
                     }
@@ -219,7 +224,8 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             }
         } else {
             ToolChips(opTitles(), op, compact = true) { op = it }
-            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (demoOn) DemoLine(t("The answer of the sample. Type your numbers on the Input tab.", "এটি নমুনার ফল। \"ইনপুট\" ঘরে নিজের সংখ্যা লিখুন।"))
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).faint(demoOn), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (valueA == null || valueB == null) {
                     BasicText(t("A number is outside the 32-bit range", "একটি সংখ্যা ৩২ বিটের সীমার বাইরে"), style = TextStyle(color = ambText, fontSize = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                 } else {
@@ -232,8 +238,8 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     if (note != null) {
                         BasicText(note, style = TextStyle(color = ambText, fontSize = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily), modifier = Modifier.padding(top = 4.dp))
                     }
-                    result.rows.forEach { row -> BaseLine(row, onUse) }
-                    if (result.rows.isNotEmpty()) {
+                    result.rows.forEach { row -> BaseLine(row) { if (!demoOn) onUse(it) } }
+                    if (result.rows.isNotEmpty() && !demoOn) {
                         BasicText(t("Tap the DEC line to use it in the calculator", "DEC লাইনে ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                     }
                 }

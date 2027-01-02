@@ -66,10 +66,12 @@ internal fun FunctionsScreen(angle: Int, ans: BigDecimal?, memory: Map<String, B
     }
 
     val name = UserFunctions.NAMES[slot]
+    // v0.1.454: until a formula is typed a sample and its answer stand there, faint
+    val demoOn = texts[0].isEmpty()
     val test: EqRow? = remember(texts[0] + "|" + texts[1] + "|" + slot) {
         try {
-            val x = Evaluator.evaluate(ExprEdit.closed(texts[1]), angle == 0, ans, angle == 2, memory)
-            val body = ExprEdit.closed(texts[0])
+            val x = Evaluator.evaluate(ExprEdit.closed(texts[1].ifEmpty { "2" }), angle == 0, ans, angle == 2, memory)
+            val body = ExprEdit.closed(texts[0].ifEmpty { "X²+2×X+1" })
             if (body.isBlank()) null
             else ToolFmt.row("$name(" + ToolFmt.text(x) + ")", Evaluator.evaluate(body, angle == 0, ans, angle == 2, mapOf("X" to x)))
         } catch (e: CalcException) {
@@ -87,11 +89,12 @@ internal fun FunctionsScreen(angle: Int, ans: BigDecimal?, memory: Map<String, B
     ) {
         ToolHeader(t("My functions", "আমার ফাংশন"), onBack, toolHelp("funcs"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         ToolChips(UserFunctions.NAMES, slot) { select(it) }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ExprBox("$name(X) =", texts[0], "", active == 0, Modifier.fillMaxWidth()) { active = 0 }
-            ExprBox("X =", texts[1], "", active == 1, Modifier.fillMaxWidth()) { active = 1 }
+        Column(Modifier.weight(1f).fillMaxWidth().pageScroll(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ExprBox("$name(X) =", texts[0], "X²+2×X+1", active == 0, Modifier.fillMaxWidth(), demo = true) { active = 0 }
+            ExprBox("X =", texts[1], "2", active == 1, Modifier.fillMaxWidth()) { active = 1 }
+            if (demoOn) DemoLine(t("The faint formula is a sample. Type your own.", "আবছা সূত্রটি নমুনা। নিজের সূত্র লিখুন।"))
             if (test != null) {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp)) { ToolResultLine(test, { }, big = true) }
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp).faint(demoOn)) { ToolResultLine(test, { }, big = true) }
             }
             if (saved.isNotEmpty()) BasicText(saved, style = TextStyle(color = ambText, fontSize = 15.sp, fontFamily = InterFamily))
             BasicText(

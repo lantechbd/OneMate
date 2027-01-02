@@ -79,6 +79,12 @@ private val casModes: List<CasMode>
         CasMode(t("System 3", "জোট ৩"), listOf("g =", "h ="), listOf("X−Y−A", "X+Y+A−3"), t("Three equations f = g = h = 0 in X, Y and the letter A (third unknown)", "তিনটি সমীকরণ f = g = h = 0, অজানা X, Y ও অক্ষর A")),
     )
 
+/** v0.1.454: the faint sample of each mode while the top box is empty (the values of the other boxes are the ones they start with). */
+private val casSamples = listOf(
+    "(X+1)²", "X²−1", "X³+2X", "3X²+2X", "X²−X−6", "X×e^(−X)", "e^X", "sin(X)÷X", "X+Y", "Y+2", "X²", "(3X+5)÷(X²+3X+2)", "X²", "X", "X",
+    "X²+Y²−25", "X²×Y", "X×Y", "(X²−1);(X²−X)", "A,B;C,D", "X²", "X", "2Y", "0", "X", "n", "X×Y−A",
+)
+
 private fun plainX(text: String): String = text.replace('X', 'x').replace('Y', 'y').replace('A', 'a').replace('B', 'b').replace('C', 'c').replace('D', 'd').replace('F', 'f')
 
 private fun lines(vararg s: String): List<EqRow> = s.map { ToolFmt.note("", it) }
@@ -281,7 +287,19 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
     }
 
     var shown by remember { mutableStateOf<List<EqRow>>(emptyList()) }
-    fun compute() { shown = runMode(mode, texts[0], texts.drop(1).take(m.params.size), angle, ans, memory) }
+    fun paramsNow(): List<String> = m.params.indices.map { i -> texts[i + 1].ifEmpty { m.defaults.getOrElse(i) { "" } } }
+    fun compute() { shown = runMode(mode, texts[0], paramsNow(), angle, ans, memory) }
+    // v0.1.454: until an expression is typed the page shows a sample with its answer, faint
+    val demoOn = texts[0].isEmpty() && shown.isEmpty()
+    var demoRows by remember { mutableStateOf<List<EqRow>>(emptyList()) }
+    val demoKey = if (demoOn) mode.toString() + "|" + paramsNow().joinToString("|") else ""
+    androidx.compose.runtime.LaunchedEffect(demoKey) {
+        demoRows = emptyList()
+        if (demoKey.isNotEmpty()) {
+            val p = paramsNow()
+            demoRows = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runMode(mode, casSamples.getOrElse(mode) { "X" }, p, angle, ans, memory) }
+        }
+    }
     // The answer is also kept in the history
     RecordHistory(
         t("Algebra", "বীজগণিত"), m.title,
@@ -297,10 +315,10 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
         ToolChips(casModes.map { it.title }, mode, compact = true) { selectMode(it); shown = emptyList() }
         Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val exprLabel = when (mode) { 8 -> "Y′ ="; 9, 15, 16, 17 -> "f(X, Y) ="; 26 -> "f(X, Y, A) ="; 18 -> "(p);(q)"; 19 -> "matrix"; 22 -> "Y′ ="; 23 -> "0"; 25 -> "x(n) ="; 11 -> "(top)÷(bottom)"; else -> "f(X) =" }
-            ExprBox(exprLabel, texts[0], "", active == 0, Modifier.fillMaxWidth()) { active = 0 }
+            ExprBox(exprLabel, texts[0], if (texts[0].isEmpty()) casSamples.getOrElse(mode) { "" } else "", active == 0, Modifier.fillMaxWidth(), demo = true) { active = 0 }
             if (m.params.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    m.params.forEachIndexed { i, label -> ExprBox(label, texts[i + 1], "", active == i + 1, Modifier.weight(1f)) { active = i + 1 } }
+                    m.params.forEachIndexed { i, label -> ExprBox(label, texts[i + 1], m.defaults.getOrElse(i) { "" }, active == i + 1, Modifier.weight(1f)) { active = i + 1 } }
                 }
             }
             if (mode == 7) {
@@ -314,6 +332,14 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
                 }
             }
             BasicText(m.hint, modifier = Modifier.padding(start = 4.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+            if (demoOn) {
+                DemoLine(t("The faint text is a sample. Type your own, then press =.", "আবছা লেখাটি নমুনা। নিজেরটা লিখে = চাপুন।"))
+                for (row in demoRows.take(4)) {
+                    Box(Modifier.fillMaxWidth().faint(true).clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        ToolResultLine(row, { }, big = true)
+                    }
+                }
+            }
             for (row in shown) {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface).padding(horizontal = 12.dp, vertical = 8.dp)) {
                     ToolResultLine(row, onUse, big = true)

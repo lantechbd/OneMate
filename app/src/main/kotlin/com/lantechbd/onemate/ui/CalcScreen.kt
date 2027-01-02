@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -129,6 +128,40 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
             nav.go(screen = Screen.Khata)
         }
     }
+    // v0.1.451: opened from a calendar reminder
+    LaunchedEffect(com.lantechbd.onemate.data.CalendarAlerts.openAsked) {
+        if (com.lantechbd.onemate.data.CalendarAlerts.openAsked) {
+            com.lantechbd.onemate.data.CalendarAlerts.openAsked = false
+            nav.go(screen = Screen.Calc, tool = "ev_calendar")
+        }
+    }
+    // v0.1.452: opened from a prayer, sehri or iftar reminder
+    LaunchedEffect(com.lantechbd.onemate.data.PrayerAlerts.openAsked) {
+        if (com.lantechbd.onemate.data.PrayerAlerts.openAsked) {
+            com.lantechbd.onemate.data.PrayerAlerts.openAsked = false
+            nav.go(screen = Screen.Calc, tool = "ev_religion")
+        }
+    }
+    // v0.1.453: opened from a reminder of the cashbook
+    LaunchedEffect(com.lantechbd.onemate.data.CashAlerts.openAsked) {
+        if (com.lantechbd.onemate.data.CashAlerts.openAsked) {
+            com.lantechbd.onemate.data.CashAlerts.openAsked = false
+            nav.go(screen = Screen.Calc, tool = "ev_cashbook")
+        }
+    }
+    // v0.1.454: opened from a notification of the clock, the currency page, the weather or a note
+    LaunchedEffect(com.lantechbd.onemate.data.ClockAlerts.openAsked) {
+        val page = com.lantechbd.onemate.data.ClockAlerts.openAsked
+        if (page.isNotEmpty()) { com.lantechbd.onemate.data.ClockAlerts.openAsked = ""; nav.go(screen = Screen.Calc, tool = page) }
+    }
+    LaunchedEffect(com.lantechbd.onemate.data.MoneyStore.openAsked) {
+        if (com.lantechbd.onemate.data.MoneyStore.openAsked) { com.lantechbd.onemate.data.MoneyStore.openAsked = false; nav.go(screen = Screen.Calc, tool = "currency") }
+    }
+    LaunchedEffect(com.lantechbd.onemate.data.WeatherAlerts.openAsked) {
+        if (com.lantechbd.onemate.data.WeatherAlerts.openAsked) { com.lantechbd.onemate.data.WeatherAlerts.openAsked = false; nav.go(screen = Screen.Calc, tool = "ev_weather") }
+    }
+    // The note itself is opened by the Notes page, which also clears the mark
+    LaunchedEffect(com.lantechbd.onemate.data.NoteStore.openAsked) { if (com.lantechbd.onemate.data.NoteStore.openAsked != 0L) nav.go(screen = Screen.Calc, tool = "notebook") }
     // Pages the right-click menu of the mouse can open
     SideEffect {
         MouseUi.shortcuts = listOf(
@@ -229,6 +262,10 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
         if (nav.screen == Screen.Calc) PageTurnOverlay()
         PasteOverlay()
         InstantToastHost()
+        // v0.1.455: the shortcut folder, a sheet from the bottom, and the line that brings a deleted thing back, above every page
+        ShortcutHost()
+        BottomSheetHost()
+        UndoHost()
         val onCalculator = nav.screen == Screen.Calc && PasteUi.stage == 0 && UiSettings.pageSheet == null
         SideEffect { MouseUi.calcPage = onCalculator }
     }
@@ -238,6 +275,9 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
     }
     // v0.1.279.9: a page that is opened (Account, History, Khata, a tool, the More sheet) starts at normal size; zoom works on it from there
     LaunchedEffect(nav.screen, nav.tool, nav.modes) { AppZoom.reset() }
+    // v0.1.454.1: a fault in the problem log tells on which page it happened (the page's fixed name only)
+    val openPage = nav.screen.name + (if (nav.modes) " more" else "") + (nav.tool?.let { " " + it.take(60) } ?: "") + (if (nav.keypadNow().isEmpty()) "" else " " + nav.keypadNow())
+    SideEffect { com.lantechbd.onemate.data.ProblemLog.page = openPage }
     // The copy message belongs to the History page: it goes away when that page is left
     LaunchedEffect(nav.screen) { if (nav.screen != Screen.History) InstantToast.clear() }
 }
@@ -245,7 +285,7 @@ fun CalcScreen(viewModel: CalcViewModel = viewModel(), account: AccountViewModel
 enum class Screen { Calc, History, Account, Khata }
 
 /** One place the user can be: a page, the More sheet over the calculator (with its open/closed state in [sheet]), or an open tool. */
-data class Spot(val screen: Screen, val modes: Boolean, val tool: String?, val sheet: String = "", val keypad: String = "")
+data class Spot(val screen: Screen, val modes: Boolean, val tool: String?, val sheet: String = "", val keypad: String = "", val part: String = "")
 
 /**
  * Where the user is now plus the exact path that led there. Every move forward remembers the place left and [back] returns to it,
@@ -262,6 +302,12 @@ class AppNav {
     /** State of the More sheet: "" = not touched yet, "f" = everything open, otherwise "c" + names of the open tiles joined by "|". */
     var sheet by mutableStateOf("")
         private set
+    /** v0.1.455: the part of the open tool that was asked for: "3" in "elec@3", "qibla" in "ev_religion@qibla". Back brings that part back too. */
+    var part by mutableStateOf("")
+        private set
+    /** v0.1.455: grows when another part of the tool that is already open is asked for, so its page starts again at that part. */
+    var turn by mutableStateOf(0)
+        private set
     private val path = androidx.compose.runtime.mutableStateListOf<Spot>()
     private val home = Spot(Screen.Calc, false, null)
 
@@ -272,9 +318,14 @@ class AppNav {
     var keypadNow: () -> String = { "" }
     var keypadSet: (String) -> Unit = {}
 
-    private fun here() = Spot(screen, modes, tool, sheet, keypadNow())
+    private fun here() = Spot(screen, modes, tool, sheet, keypadNow(), part)
     private fun show(s: Spot) {
-        screen = s.screen; modes = s.modes; tool = s.tool; sheet = s.sheet
+        if (s.tool != tool || s.part != part) {
+            // The page that opens takes this once (see ToolPick)
+            ToolPick.arg = s.part.ifEmpty { null }
+            if (s.tool != null && s.tool == tool) turn += 1
+        }
+        screen = s.screen; modes = s.modes; tool = s.tool; sheet = s.sheet; part = s.part
         if (s.keypad.isNotEmpty() && s.keypad != keypadNow()) keypadSet(s.keypad)
     }
 
@@ -291,15 +342,26 @@ class AppNav {
     fun updateSheet(code: String) { sheet = code }
 
     /** Moves to another place; the place left is remembered. A tool stays open under a page or the More sheet, so its entries are still there on return. */
-    fun go(screen: Screen = this.screen, modes: Boolean = false, tool: String? = this.tool) {
+    fun go(screen: Screen = this.screen, modes: Boolean = false, tool: String? = this.tool, part: String = if (tool == this.tool) this.part else "") {
         // The Measure tool is switched off in this build
         if (tool == "measure" && !Features.measure) return
-        val target = Spot(screen, modes, tool, "")
+        val target = Spot(screen, modes, tool, "", part = part)
         val now = here()
-        if (target.screen == now.screen && target.modes == now.modes && target.tool == now.tool) return
+        if (target.screen == now.screen && target.modes == now.modes && target.tool == now.tool && target.part == now.part) return
         path.add(now)
         if (path.size > MAX_STEPS) path.removeAt(0)
         show(target)
+    }
+
+    /** v0.1.455: opens a tool by its link: "stats", "elec@3" (its fourth calculator) or "ev_religion@qibla" (a page inside it). */
+    fun openTool(link: String) {
+        val key = link.substringBefore('@')
+        val asked = if ('@' in link) link.substringAfter('@') else ""
+        // The Measure tool is switched off in this build
+        if (key == "measure" && !Features.measure) return
+        // The same part once more: the page goes back to it, whatever was opened inside since
+        if (screen == Screen.Calc && !modes && tool == key && part == asked) { ToolPick.arg = asked.ifEmpty { null }; turn += 1 }
+        else go(screen = Screen.Calc, modes = false, tool = key, part = asked)
     }
 
     /** One step back; false when nothing is left to do (the calculator is shown on the Basic keypad). */
@@ -345,6 +407,9 @@ fun CalcContent(
     var labelFor by remember { mutableStateOf<String?>(null) }
     var labelForLine by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var removeAsk by remember { mutableStateOf<Long?>(null) }
+    // v0.1.454: an expense that a note or a receipt hands to the cashbook, and the signal the torch begins with
+    var cashStart by remember { mutableStateOf<CashStart?>(null) }
+    var torchStart by remember { mutableStateOf("") }
     // False while the keypad is folded away to read the history
     var keypadShown by rememberSaveable { mutableStateOf(true) }
     // v0.1.394.1: a double tap brings everything back to the standard layout: keys shown again (folded away by the dot right of
@@ -373,18 +438,18 @@ fun CalcContent(
         UiSettings.handSide = if (UiSettings.handSide == target) HandSide.OFF else target
         UiSettings.saveHand(context)
     }
-    // The menu key of the Convert page opens the list of modes, like the four squares in the top bar
+    // The menu key of the Convert page opens the list of modes
     SideEffect { ConvUi.openModes = { nav.go(modes = true) } }
     // v0.1.294: the ring of pages is Basic - Scientific - Convert - Electrical - Electronics - Basic. This opens a page of
     // the ring by its word: the two full pages as tools, the three keypads by going home with that keypad set.
     val goPage: (String) -> Unit = { page ->
         when (page) {
-            "elec", "elechome" -> { onLeaveMode(); nav.go(tool = "elechome") }
-            "elcn", "elcnboard" -> { onLeaveMode(); nav.go(tool = "elcnboard") }
-            "cnc", "cnchome" -> { onLeaveMode(); nav.go(tool = "cnchome") }
+            "elec", "elechome" -> { onLeaveMode(); nav.openTool("elechome") }
+            "elcn", "elcnboard" -> { onLeaveMode(); nav.openTool("elcnboard") }
+            "cnc", "cnchome" -> { onLeaveMode(); nav.openTool("cnchome") }
             // v0.1.370: the two extra tiles of the page list: the Khata, and the switch between the light and the dark theme
             "khata" -> onKhata()
-            "theme" -> UiSettings.setDark(context, !UiSettings.dark)
+            "theme" -> if (Features.darkMode) UiSettings.setDark(context, !UiSettings.dark)
             else -> {
                 val wantSci = page == "sci"
                 val atHome = nav.screen == Screen.Calc && !nav.modes && nav.tool == null
@@ -474,6 +539,49 @@ fun CalcContent(
         }
     }
     val comingSoon = { Toast.makeText(context, t("Coming soon. This feature is being worked on.", "শীঘ্রই আসছে। এই ফিচারের কাজ চলছে।"), Toast.LENGTH_SHORT).show() }
+    /**
+     * Opens what a tile of the home page, a shortcut or a search result stands for: "Medical", "tool:eng@3" (Engineering on its fourth
+     * kind), "tool:formulas@Algebra" (a group of formulas), "tool:ev_religion@qibla" (an inner page) or "page:elec" (a page of the folder).
+     */
+    val openPick: (String) -> Unit = { name ->
+        // A result that is only shown live is kept in the history before the user leaves for another mode
+        onLeaveMode()
+        // Counted for the "Most used" buttons of the More sheet (the two calculators are always at hand)
+        if (name.startsWith("tool:")) ModeUse.note(context, "t:" + UsageRank.toolKey(name.removePrefix("tool:")))
+        else if (!name.startsWith("page:") && name != "Basic" && name != "Scientific") ModeUse.note(context, "m:$name")
+        val catalogMode = CATALOG_MODES.firstOrNull { it.en == name }
+        when {
+            name.startsWith("page:") -> goPage(name.removePrefix("page:"))
+            catalogMode != null -> {
+                CatalogMemory.fresh(catalogMode.key)
+                nav.openTool(CATALOG_TOOL + catalogMode.key)
+            }
+            name.startsWith("tool:") -> {
+                // A tool opened from here starts at its first page
+                CalendarReturn.sub = ""
+                nav.openTool(name.removePrefix("tool:"))
+            }
+            else -> when (name) {
+                "Khata" -> onKhata()
+                "Measure" -> nav.openTool("measure")
+                "Finance" -> nav.openTool("finance")
+                "Convert" -> nav.openTool("convert")
+                "Math formulas" -> nav.openTool("formulas")
+                "Physics formulas" -> nav.openTool("physics")
+                "Manual" -> nav.openTool("manual")
+                else -> { nav.home(); UiSettings.setSci(context, name == "Scientific") }
+            }
+        }
+    }
+    // v0.1.455: a shortcut on the home screen of the phone asks for its page here; an unknown one is not opened
+    LaunchedEffect(PlaceAsk.id) {
+        val asked = PlaceAsk.id
+        if (asked.isNotEmpty()) {
+            PlaceAsk.id = ""
+            if (Places.opens(context, asked)) openPick(asked)
+            else Toast.makeText(context, t("This page is not in OneMate any more", "এই পেজটি OneMate-এ আর নেই"), Toast.LENGTH_LONG).show()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -705,8 +813,9 @@ fun CalcContent(
             }
         }
 
-        // v0.1.297: the chooser of pages (four squares on a keyboard) lies over everything of the calculator
-        if (PageChooser.open) PageChooserSheet(goPage, when (nav.tool) { "elechome" -> "elec"; "elcnboard" -> "elcn"; "cnchome" -> "cnc"; else -> null })
+        // v0.1.297: the chooser of pages (the shortcut key of a keyboard) lies over everything of the calculator. Since v0.1.455 it is the shortcut
+        // folder; it stands above every page (ShortcutHost in CalcScreen) and opens what is chosen in it from here
+        SideEffect { ShortcutUi.pick = openPick }
 
         // Full-screen Scientific keyboard: the OneMate menu row floats over the top while Menu is on. A key press, a tap outside the row
         // hides it again (no arrow tab since v0.1.355.2).
@@ -835,6 +944,10 @@ fun CalcContent(
             // One Back step and one "use this answer" action for every tool page (an answer is typed into the calculator like a number)
             BackHandler { nav.back() }
             val toolId = toolOpen ?: ""
+            SideEffect { PageNow.tool = toolId }
+            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PageNow.tool = "" } }
+            // v0.1.455: another part of the same tool (a shortcut) starts the page again
+            androidx.compose.runtime.key(nav.turn) {
             val useAnswer: (String) -> Unit = { text -> onAction(CalcAction.LogLine(toolId, text)); onAction(CalcAction.Const(text)); nav.home() }
 
             // Every tool made only of number boxes shares this route; a catalog link such as "agri@5" opens the sixth calculator
@@ -844,7 +957,7 @@ fun CalcContent(
                     GenericToolScreen(
                         title = boxTitle(toolId), kinds = kinds,
                         initialKind = remember { if (toolId in BOX_PICK) ToolPick.take()?.toIntOrNull() ?: 0 else 0 },
-                        help = toolHelp(toolId), onBack = { nav.back() }, onUse = useAnswer, medical = toolId == "med",
+                        help = toolHelp(toolId), onBack = { nav.back() }, onUse = useAnswer, medical = toolId == "med", demoKey = toolId,
                     )
                 }
             }
@@ -898,8 +1011,8 @@ fun CalcContent(
             }
 
             if (toolOpen == "qr") {
-                QrScreen(
-                    text = state.ans?.let { com.lantechbd.onemate.engine.ToolFmt.clean(it).toPlainString() },
+                QrCodeScreen(
+                    answer = state.ans?.let { com.lantechbd.onemate.engine.ToolFmt.clean(it).toPlainString() },
                     onBack = { nav.back() },
                 )
             }
@@ -928,21 +1041,28 @@ fun CalcContent(
             }
 
             if (toolOpen == "notebook") {
-                NotebookScreen(
+                NotesScreen(
                     insertText = if (state.expression.isNotBlank() && !state.result.isNullOrBlank()) state.expression + " = " + state.result else state.expression,
+                    onCash = { amount, name -> cashStart = CashStart(amount, name); nav.go(tool = "ev_cashbook") },
                     onBack = { nav.back() },
                 )
             }
 
-            if (toolOpen == "scan") {
-                ScanScreen(
-                    onBack = { nav.back() },
-                    onUse = { text ->
-                        onAction(CalcAction.LogLine("scan", text))
-                        onAction(CalcAction.Const(text))
-                        nav.home()
-                    },
-                )
+            if (toolOpen == "scan" || toolOpen == "ev_pdf") {
+                // v0.1.454: "PDF Maker" opens the paper part of the Scan page
+                androidx.compose.runtime.key(toolOpen) {
+                    ScanScreen(
+                        start = if (toolOpen == "ev_pdf") 0 else -1,
+                        onUse = { text ->
+                            onAction(CalcAction.LogLine("scan", text))
+                            onAction(CalcAction.Const(text))
+                            nav.home()
+                        },
+                        onCash = { c -> cashStart = CashStart(c.amount, c.note, c.day, c.cat, c.picture); nav.go(tool = "ev_cashbook") },
+                        onMake = { nav.go(tool = "qr") },
+                        onBack = { nav.back() },
+                    )
+                }
             }
 
             if (toolOpen == "measure") {
@@ -1000,8 +1120,7 @@ fun CalcContent(
                     onBack = { nav.back() },
                     onTool = { target ->
                         ModeUse.note(context, "t:" + UsageRank.toolKey(target))
-                        ToolPick.arg = if ('@' in target) target.substringAfter('@') else null
-                        nav.go(tool = target.substringBefore('@'))
+                        nav.openTool(target)
                     },
                     onAll = { CatalogMemory.fresh("elec"); nav.go(tool = CATALOG_TOOL + "elec") },
                     onPage = goPage,
@@ -1013,8 +1132,7 @@ fun CalcContent(
                     onBack = { nav.back() },
                     onTool = { target ->
                         ModeUse.note(context, "t:" + UsageRank.toolKey(target))
-                        ToolPick.arg = if ('@' in target) target.substringAfter('@') else null
-                        nav.go(tool = target.substringBefore('@'))
+                        nav.openTool(target)
                     },
                     onAll = { CatalogMemory.fresh("elcn"); nav.go(tool = CATALOG_TOOL + "elcn") },
                     onPage = goPage,
@@ -1031,6 +1149,26 @@ fun CalcContent(
             }
             if (toolOpen == "tapcount") {
                 TapCountScreen(onBack = { nav.back() }, help = toolHelp("tapcount"))
+            }
+
+            // v0.1.450: the pages of the new Everyday tools
+            if (toolOpen?.startsWith("ev_") == true) {
+                // v0.1.451: Calendar, Bangla, Hijri and Holidays are one page with its own tools
+                if (toolOpen in CALENDAR_KEYS) CalendarScreen(
+                    start = toolOpen, onBack = { nav.back() },
+                    onTool = { target ->
+                        ModeUse.note(context, "t:" + UsageRank.toolKey(target))
+                        nav.openTool(target)
+                    },
+                ) else if (toolOpen in ISLAM_KEYS) androidx.compose.runtime.key(toolOpen) { IslamScreen(start = toolOpen, onBack = { nav.back() }) }
+                else if (toolOpen == "ev_cashbook") CashScreen(start = cashStart, onStarted = { cashStart = null }, onBack = { cashStart = null; nav.back() })
+                // v0.1.454: Clock holds Alarm, Timer and Stopwatch; Weather, Emergency, Torch and QR scan have their own pages
+                else if (toolOpen in CLOCK_KEYS) androidx.compose.runtime.key(toolOpen) { ClockScreen(start = toolOpen, onBack = { nav.back() }) }
+                else if (toolOpen == "ev_weather") WeatherScreen(onBack = { nav.back() })
+                else if (toolOpen == "ev_emergency") EmergencyScreen(onTorch = { torchStart = "sos"; nav.go(tool = "ev_torch") }, onBack = { nav.back() })
+                else if (toolOpen == "ev_torch") TorchScreen(start = torchStart, onBack = { torchStart = ""; nav.back() })
+                else if (toolOpen == "ev_qrscan") QrScanScreen(onMake = { nav.go(tool = "qr") }, onBack = { nav.back() })
+                else if (toolOpen != "ev_pdf") EverydayToolScreen(key = toolOpen, onBack = { nav.back() })
             }
 
             if (toolOpen == "progtext") {
@@ -1050,8 +1188,7 @@ fun CalcContent(
                         onTool = { target ->
                             // "eng@3" opens a tool on its fourth kind
                             ModeUse.note(context, "t:" + UsageRank.toolKey(target))
-                            ToolPick.arg = if ('@' in target) target.substringAfter('@') else null
-                            nav.go(tool = target.substringBefore('@'))
+                            nav.openTool(target)
                         },
                         onSoon = comingSoon,
                     )
@@ -1062,6 +1199,7 @@ fun CalcContent(
                 MainToolScreen(solve = toolOpen == "solvex", state = state, onAction = onAction, onBack = { nav.back() })
             }
 
+            }
             }
                 }
         }
@@ -1081,36 +1219,7 @@ fun CalcContent(
                         onScan = { onLeaveMode(); nav.go(tool = "scan") }, onMeasure = { onLeaveMode(); nav.go(tool = "measure") }, onHome = goHome,
                     )
                 },
-                onSelect = { name ->
-                    // A result that is only shown live is kept in the history before the user leaves for another mode
-                    onLeaveMode()
-                    // Counted for the "Most used" buttons of the More sheet (the two calculators are always at hand)
-                    if (name.startsWith("tool:")) ModeUse.note(context, "t:" + UsageRank.toolKey(name.removePrefix("tool:")))
-                    else if (name != "Basic" && name != "Scientific") ModeUse.note(context, "m:$name")
-                    val catalogMode = CATALOG_MODES.firstOrNull { it.en == name }
-                    when {
-                        catalogMode != null -> {
-                            CatalogMemory.fresh(catalogMode.key)
-                            nav.go(tool = CATALOG_TOOL + catalogMode.key)
-                        }
-                        name.startsWith("tool:") -> {
-                            // "tool:eng@3" opens Engineering on its fourth kind; "tool:formulas@Algebra" opens a group of formulas
-                            val key = name.removePrefix("tool:")
-                            ToolPick.arg = if ('@' in key) key.substringAfter('@') else null
-                            nav.go(tool = key.substringBefore('@'))
-                        }
-                        else -> when (name) {
-                        "Khata" -> onKhata()
-                        "Measure" -> nav.go(tool = "measure")
-                        "Finance" -> nav.go(tool = "finance")
-                        "Convert" -> nav.go(tool = "convert")
-                        "Math formulas" -> nav.go(tool = "formulas")
-                        "Physics formulas" -> nav.go(tool = "physics")
-                        "Manual" -> nav.go(tool = "manual")
-                        else -> { nav.home(); UiSettings.setSci(context, name == "Scientific") }
-                        }
-                    }
-                },
+                onSelect = openPick,
             )
         }
 
@@ -1161,12 +1270,6 @@ private fun ExpandDashLine(modifier: Modifier) {
  * with rounded corners. The other looks keep their sizes.
  */
 internal object HeaderIcons {
-    val Grid = listOf(
-        "M4.5 6a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 4.5 9z",
-        "M13.5 6a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5z",
-        "M4.5 15a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5z",
-        "M13.5 15a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5z",
-    )
     val Camera = listOf("M4 9a2 2 0 0 1 2-2h1.5l1.5-2h6l1.5 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M12 9.5a3.5 3.5 0 1 0 0.01 0")
     val Crop = listOf("M6 2.5v13.5a2 2 0 0 0 2 2h13.5", "M18 21.5V8a2 2 0 0 0-2-2H2.5")
     val History = listOf("M3.5 12a8.5 8.5 0 1 0 2.5-6", "M3.5 4v4.5H8", "M12 7.5V12l3 2")
@@ -1398,7 +1501,7 @@ private fun TopRow(
                 val pillW = minOf(32.5.dp * items, (rowW - 170.dp).coerceAtLeast(120.dp))
                 Row(Modifier.fillMaxWidth().height(chipH), verticalAlignment = Alignment.CenterVertically) {
                     nameLabel(Modifier)
-                    // v0.1.426: the four-squares key beside the name is switched off (Features.headerHomeKey)
+                    // v0.1.426: the menu key beside the name is switched off (Features.headerHomeKey)
                     if (Features.headerHomeKey) {
                         Spacer(Modifier.width(10.dp))
                         MoreSlot(Modifier.size(minOf(36.dp, chipH)), onClick = onModes)

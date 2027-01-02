@@ -26,7 +26,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1134,7 +1133,7 @@ internal fun ArMeasure(onUse: (String) -> Unit, onUnsupported: () -> Unit) {
             // The way back: big and easy to see, low at the left under the thumb
             Row(
                 Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 54.dp).clip(RoundedCornerShape(26.dp))
-                    .background(Color(0xB3000000)).border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(26.dp))
+                    .background(Color(0xCC000000))
                     .clickable { ArFull.on = false }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -1226,7 +1225,7 @@ internal fun ArMeasure(onUse: (String) -> Unit, onUnsupported: () -> Unit) {
                     Box(
                         Modifier.size(76.dp).clip(CircleShape).background(Color.White).clickable { model.commands.add(ArModel.SHOT) }.padding(6.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFE8E8E8)).border(2.dp, Color(0xFF9E9E9E), CircleShape)) }
+                    ) { Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFD5D8DD))) }
                     RefChip(t("Walk along", "লাইনে হাঁটুন"), walk) { walk = !walk }
                 }
                 RefChip(t("Result without a new photo", "নতুন ছবি ছাড়া ফলাফল"), false) { showResult(false) }
@@ -1409,7 +1408,7 @@ internal fun ArMeasure(onUse: (String) -> Unit, onUnsupported: () -> Unit) {
                             Image(
                                 bitmap = ph.bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(width = 56.dp, height = 84.dp).clip(RoundedCornerShape(10.dp))
-                                    .border(if (i == idx) 3.dp else 0.dp, amber, RoundedCornerShape(10.dp)).clickable { shotIndex = i },
+                                    .chosenTick(i == idx).clickable { shotIndex = i },
                             )
                         }
                     }

@@ -5,7 +5,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -122,8 +121,8 @@ internal fun FnBasicPage(
     val acInk = if (UiSettings.shownDark) Color(0xFFFF7A6E) else Color(0xFFD43D3D)
     val small = FaceSize((16 * scale).toInt(), (25 * scale).toInt(), (21 * scale).toInt(), 22.dp * scale)
     Column(verticalArrangement = Arrangement.spacedBy(7.dp * scale)) {
-        // v0.1.386 (samples E99, E101-B, E103): the light look has its own first row: four squares, undo, redo,
-        // cursor left, cursor right and four squares again (the mode list), like the Convert page; no mouse key here
+        // v0.1.386 (samples E99, E101-B, E103): the light look has its own first row: shortcuts, undo, redo,
+        // cursor left, cursor right and the menu (the mode list), like the Convert page; no mouse key here
         if (WhiteLook.on) BasicLightTopRow(onAction, state, shape, small, scale)
         (if (WhiteLook.on) rows.drop(1) else rows).forEach { ids ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp * scale)) {
@@ -153,8 +152,8 @@ internal fun FnBasicPage(
                             .clickable(interactionSource = interaction, indication = null) { keyTap(view); act() },
                         contentAlignment = Alignment.Center,
                     ) {
-                        // The mode key: four small squares, in amber
-                        if (id == FnId.SWITCH) SvgIcon(listOf("M4 4h6v6h-6z", "M14 4h6v6h-6z", "M4 14h6v6h-6z", "M14 14h6v6h-6z"), small.icon * 0.85f, ink, 2f)
+                        // The shortcut key
+                        if (id == FnId.SWITCH) SvgIcon(ShortcutIcon, small.icon * 0.95f, ink, 1.9f)
                         else FnFace(id, small, tools.tagOn, inkColor = ink)
                     }
                 }
@@ -168,7 +167,7 @@ private val BasicArrowLeft = listOf("M20 12H4", "M10 6l-6 6 6 6")
 private val BasicArrowRight = listOf("M4 12h16", "M14 6l6 6-6 6")
 
 /**
- * First row of the Basic small keys in the light look. The two four-squares keys are as wide as the four-squares key
+ * First row of the Basic small keys in the light look. The shortcut key and the menu key are as wide as the first key
  * of the Convert page (one seventh of the row after its four 7 dp gaps); the four keys between share the rest.
  * Left: the page chooser; right: the mode list. The arrows move the cursor one sign; held, they keep moving.
  */
@@ -184,13 +183,13 @@ private fun BasicLightTopRow(onAction: (CalcAction) -> Unit, state: CalcState?, 
         val mid = (maxWidth - gap * 5 - side * 2) / 4
         val h = 38.dp * scale
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-            BasicLightKey(side, shape, h, onClick = { PageChooser.show() }) { SvgIcon(GridIcon, 25.dp * scale, WhiteLook.SoftInk, 1.5f) }
+            BasicLightKey(side, shape, h, onClick = { PageChooser.show() }) { SvgIcon(ShortcutIcon, 25.dp * scale, WhiteLook.BlueDeep, SHORTCUT_LINE) }
             BasicLightKey(mid, shape, h, onClick = { onAction(CalcAction.Undo) }) { FnFace(FnId.UNDO, small, inkColor = WhiteLook.SoftInk) }
             BasicLightKey(mid, shape, h, onClick = { onAction(CalcAction.Redo) }) { FnFace(FnId.REDO, small, inkColor = WhiteLook.SoftInk) }
             BasicLightKey(mid, shape, h, repeat = true, onClick = { move(false) }) { SvgIcon(BasicArrowLeft, 20.dp * scale, WhiteLook.SoftInk, 1.4f) }
             BasicLightKey(mid, shape, h, repeat = true, onClick = { move(true) }) { SvgIcon(BasicArrowRight, 20.dp * scale, WhiteLook.SoftInk, 1.4f) }
-            // v0.1.422 (sample P1): the More key at the right end in Mate blue
-            BasicLightKey(side, shape, h, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(GridIcon, 25.dp * scale, WhiteLook.BlueDeep, 1.5f) }
+            // v0.1.422 (sample P1): the menu key at the right end in Mate blue
+            BasicLightKey(side, shape, h, onClick = { ConvUi.openModes?.invoke() }) { SvgIcon(MenuLines, 25.dp * scale, WhiteLook.BlueDeep, MENU_LINE) }
         }
     }
 }

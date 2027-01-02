@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +42,12 @@ private fun kindTitles() = listOf("ax²+bx+c", "ax³+bx²+…", t("2 unknowns", 
 
 /** Columns of the coefficient grid for each kind. */
 private val KIND_COLUMNS = listOf(3, 4, 3, 4, 5)
+
+/** v0.1.454: the faint sample of each kind, shown while its boxes are empty. */
+private val SAMPLES = listOf(
+    "1 −5 6", "1 −6 11 −6", "2 1 5 1 −1 1", "1 1 1 6 0 2 5 −4 2 5 −1 27",
+    "1 1 1 1 10 2 −1 1 1 7 1 2 −1 1 6 1 1 1 −1 2",
+).map { it.split(' ') }
 
 private fun parseField(text: String): BigDecimal? {
     val clean = text.replace(MINUS_SIGN, "-")
@@ -99,14 +104,17 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     val current = values[kind]
     val count = EquationSolver.fieldCount(kind)
     val texts = current.take(count)
-    val numbers = texts.map { parseField(it) }
+    // An empty box shows its sample number; the page then works out the sample, faint, until all numbers are typed
+    val demoOn = texts.any { it.isEmpty() }
+    val filled = texts.mapIndexed { i, s -> s.ifEmpty { SAMPLES[kind][i] } }
+    val numbers = filled.map { parseField(it) }
     val result = if (numbers.all { it != null }) EquationSolver.solve(kind, numbers.map { it!! }) else null
     val opBg = NumPadLook.opBg(Color(0xFF2A2A2A))
 
     // The result picture: the curve of the polynomial with its real roots marked; systems get a board of the values only
     run {
         val title = t("Equation", "সমীকরণ")
-        val data = if (result == null || result.rows.isEmpty()) null else {
+        val data = if (demoOn || result == null || result.rows.isEmpty()) null else {
             val nums = numbers.map { it?.toDouble() ?: 0.0 }
             val roots = result.rows.mapNotNull { r -> r.numeric?.replace(MINUS_SIGN, "-")?.toDoubleOrNull() }
             val figs = if (kind <= 1) listOf<Pair<String, (Boolean) -> List<com.lantechbd.onemate.engine.Shape>?>>(
@@ -156,7 +164,8 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
 
         // The answer takes all the free room between the header and the number boxes
         Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BasicText(equationText(kind, texts), style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+            if (demoOn) DemoLine()
+            BasicText(equationText(kind, filled), modifier = Modifier.faint(demoOn), style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             if (result == null) {
                 BasicText(t("Type all the numbers", "সব সংখ্যা লিখুন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
             } else {
@@ -164,8 +173,8 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 result.rows.forEach { row ->
                     val numeric = row.numeric
                     Row(
-                        Modifier.fillMaxWidth().then(
-                            if (numeric != null) Modifier.clickable { onUse(if (numeric.startsWith(MINUS_SIGN)) "($numeric)" else numeric) } else Modifier,
+                        Modifier.fillMaxWidth().faint(demoOn).then(
+                            if (numeric != null && !demoOn) Modifier.clickable { onUse(if (numeric.startsWith(MINUS_SIGN)) "($numeric)" else numeric) } else Modifier,
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -178,8 +187,8 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     }
                 }
                 val note = result.note
-                if (note != null) BasicText(note, style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
-                if (result.rows.any { it.numeric != null }) {
+                if (note != null) BasicText(note, modifier = Modifier.faint(demoOn), style = TextStyle(color = ambText, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                if (!demoOn && result.rows.any { it.numeric != null }) {
                     BasicText(t("Tap an answer to use it in the calculator", "উত্তরে ট্যাপ করলে ক্যালকুলেটরে বসবে"), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                 }
             }
@@ -199,11 +208,11 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                             val shape = RoundedCornerShape(12.dp)
                             Box(
                                 Modifier.fillMaxWidth().height(if (count > 12) 36.dp else if (count > 6) 42.dp else 52.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .then(if (i == active) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
+                                    .chosen(i == active)
                                     .clickable { active = i },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                BasicText(current[i], maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                BasicText(filled[i], modifier = Modifier.faint(current[i].isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                             }
                         }
                     }
@@ -224,7 +233,7 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                         1 -> EqKey("±", opBg, NumPadLook.signInk(), 24) { sign() }
                         2 -> EqKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { next() }
                         else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { solveNow() }) {
-                            Box(Modifier.fillMaxSize().border(2.dp, NumPadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).chosen(true), contentAlignment = Alignment.Center) {
                                 KeyLabel(t("Solve", "সমাধান"), 16, FontWeight.Bold, NumPadLook.doneInk())
                             }
                         }

@@ -1037,13 +1037,19 @@ private fun BdField(caption: String, value: String, onChange: (String) -> Unit, 
     // v0.1.333: the digits come from the tools' keypad
     val pad = rememberNumberPad()
     NumberPadHost(pad, true, value, onChange, allowDot = true)
+    val sample = rememberSample(value)
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true, readOnly = true,
         textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 13.sp, fontFamily = InterFamily),
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().height(32.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(8.dp)) else Modifier.clip(RoundedCornerShape(8.dp)).background(GColors.SurfaceHigh)).padding(horizontal = 8.dp),
-        decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) BasicText(sample, modifier = Modifier.faint(true), maxLines = 1, style = label(13, GColors.TextPrimary))
+                inner()
+            }
+        },
     )
 }
 
@@ -1186,7 +1192,7 @@ private fun BdMenuWord(text: String, lit: Boolean, open: Boolean = false, onClic
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, maxLines = 1, style = label(13, if (lit || open) AccentInk else GColors.TextPrimary, FontWeight.Bold))
-        if (open && popup != null) androidx.compose.ui.window.Popup(
+        if (open && popup != null) AppPopup(
             alignment = Alignment.BottomStart, onDismissRequest = onDismiss, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
             Column(Modifier.width(176.dp).then(if (WhiteLook.on) Modifier.whiteBox(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { popup() }

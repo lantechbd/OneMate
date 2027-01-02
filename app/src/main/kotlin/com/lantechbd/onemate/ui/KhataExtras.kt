@@ -197,7 +197,7 @@ internal fun ReminderDialog(customer: KhataCustomer, balance: BigDecimal, dueDat
                 KChip(t("Urgent", "জরুরি"), tone == 2, { tone = 2; text = build() })
                 KChip(if (english) "বাংলা" else "English", false, { english = !english; text = build() })
             }
-            KhataInput(text, { text = it.take(600) }, "", Modifier.fillMaxWidth(), singleLine = false)
+            KhataInput(text, { text = it.take(600) }, t("Write the message here", "বার্তাটি এখানে লিখুন"), Modifier.fillMaxWidth(), singleLine = false)
             if (phone.isEmpty()) BasicText(t("This customer has no phone number. You can still share or copy the text.", "এই কাস্টমারের ফোন নম্বর নেই। তবু লেখাটি শেয়ার বা কপি করতে পারবেন।"), style = label(12))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionTile(Icons.Chat, "WhatsApp", Modifier.weight(1f)) { if (phone.isEmpty()) shareText(context, text) else openWhatsApp(context, phone, text) }
@@ -230,7 +230,7 @@ internal fun RangeDialog(onPick: (Long, Long) -> Unit, onDismiss: () -> Unit) {
     fun daysAgo(n: Int): Long = Calendar.getInstance().apply { timeInMillis = today; add(Calendar.DAY_OF_MONTH, -n) }.timeInMillis
     fun pickDate(initial: Long, done: (Long) -> Unit) {
         val cal = Calendar.getInstance().apply { timeInMillis = initial }
-        DatePickerDialog(context, { _, y, m, d ->
+        DatePickerDialog(context, dateBoxTheme, { _, y, m, d ->
             done(Calendar.getInstance().apply { set(y, m, d, 0, 0, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis)
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
@@ -308,13 +308,13 @@ internal fun ShopDialog(onDismiss: () -> Unit) {
         ) {
             BasicText(t("Shop profile", "দোকানের প্রোফাইল"), style = label(19, GColors.TextPrimary, FontWeight.SemiBold))
             BasicText(t("Printed at the top of khata statements and in reminders. Kept on this phone only.", "খাতার বিবরণের মাথায় ও তাগাদার বার্তায় থাকবে। শুধু এই ফোনে জমা থাকে।"), style = label(12))
-            KhataField(t("Shop name", "দোকানের নাম"), name, { name = it.take(80) }, onSurface = true)
-            KhataField(t("Phone", "ফোন"), phone, { phone = it.take(40) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
-            KhataField(t("Address", "ঠিকানা"), address, { address = it.take(160) }, onSurface = true, singleLine = false)
+            KhataField(t("Shop name", "দোকানের নাম"), name, { name = it.take(80) }, onSurface = true, demo = t("Rahim Store", "রহিম স্টোর"))
+            KhataField(t("Phone", "ফোন"), phone, { phone = it.take(40) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, demo = "01700 000000")
+            KhataField(t("Address", "ঠিকানা"), address, { address = it.take(160) }, onSurface = true, singleLine = false, demo = t("Station Road, Rajshahi", "স্টেশন রোড, রাজশাহী"))
             BasicText(t("Payment numbers (added to reminders)", "পেমেন্ট নম্বর (তাগাদার বার্তায় যোগ হবে)"), style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
-            KhataField("bKash", bkash, { bkash = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
-            KhataField("Nagad", nagad, { nagad = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
-            KhataField("Rocket", rocket, { rocket = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
+            KhataField("bKash", bkash, { bkash = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, demo = "01700 000000")
+            KhataField("Nagad", nagad, { nagad = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, demo = "01700 000000")
+            KhataField("Rocket", rocket, { rocket = it.filter { c -> c.isDigit() || c == '-' || c == '+' || c == ' ' }.take(20) }, onSurface = true, keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, demo = "01700 000000")
             BasicText(t("Notifications", "নোটিফিকেশন"), style = label(13, GColors.TextPrimary, FontWeight.SemiBold))
             KhataSwitchRow(t("Return date reminder", "ফেরতের তারিখে মনে করানো"), t("On the day, at 9 in the morning", "তারিখের দিন সকাল ৯টায়"), dueOn) { switchAlert(1, it) }
             KhataSwitchRow(t("Night summary", "রাতের সারসংক্ষেপ"), t("Every day at 9 at night", "প্রতিদিন রাত ৯টায়"), nightOn) { switchAlert(2, it) }
@@ -391,13 +391,13 @@ internal fun KhataReportsPage(
     val monthName = SimpleDateFormat("MMMM yyyy", if (UiSettings.shownBangla) Locale("bn", "BD") else Locale.getDefault()).format(cal.time)
     val cur = UiSettings.currency
     Page(
-        title = t("Khata reports", "খাতার রিপোর্ট"), onBack = onBack,
+        title = t("Khata reports", "খাতার রিপোর্ট"), onBack = onBack, download = true,
         action = {
-            BasicText(t("Shop", "দোকান"), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onShop).padding(10.dp), style = label(14, GColors.Amber, FontWeight.Bold))
-            BasicText(t("Backup", "ব্যাকআপ"), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onBackup).padding(10.dp), style = label(14, GColors.Amber, FontWeight.Bold))
+            BasicText(t("Shop", "দোকান"), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onShop).padding(horizontal = 8.dp, vertical = 10.dp), maxLines = 1, style = label(14, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, FontWeight.Bold))
+            BasicText(t("Backup", "ব্যাকআপ"), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onBackup).padding(horizontal = 8.dp, vertical = 10.dp), maxLines = 1, style = label(14, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, FontWeight.Bold))
         },
     ) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().pageScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ReportCard(t("Today's cash", "আজকের নগদ")) {
                 Row {
                     Column(Modifier.weight(1f)) {
@@ -497,7 +497,7 @@ internal fun DueDateRow(due: Long, onChange: (Long) -> Unit) {
             KChip(t("30 days", "৩০ দিন"), due == after(30), { onChange(after(30)) })
             KChip(t("Pick a date", "তারিখ বাছুন"), false, {
                 val cal = Calendar.getInstance().apply { timeInMillis = if (due > 0L) due else after(7) }
-                DatePickerDialog(context, { _, y, m, d ->
+                DatePickerDialog(context, dateBoxTheme, { _, y, m, d ->
                     onChange(Calendar.getInstance().apply { set(y, m, d, 0, 0, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis)
                 }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
             })

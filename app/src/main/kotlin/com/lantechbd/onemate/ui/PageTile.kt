@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,7 @@ internal fun PageTile(modifier: Modifier, onClick: () -> Unit, selected: Boolean
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier.clip(shape).background(if (selected) accentTint(0.18f) else if (dark) Color(0xFF0F131B) else GColors.Surface)
-            .border(1.dp, if (selected && !WhiteLook.on) GColors.Amber else if (dark) Color.Transparent else Color.Transparent, shape)
+            .chosen(selected && !WhiteLook.on)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

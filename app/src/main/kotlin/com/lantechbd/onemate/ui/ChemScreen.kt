@@ -95,21 +95,24 @@ internal fun ChemScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                             }
                         }
                     }
-                    if (equation.isNotBlank()) {
-                        val r = Chemistry.balance(equation)
+                    // v0.1.454: the equation of the hint and its answer stand there, faint, until one is typed
+                    val demoOn = equation.isBlank()
+                    if (demoOn) DemoLine(t("The faint equation is a sample. Type your own.", "আবছা সমীকরণটি নমুনা। নিজেরটা লিখুন।"))
+                    Column(Modifier.fillMaxWidth().faint(demoOn), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val r = Chemistry.balance(equation.ifBlank { "H2 + O2 -> H2O" })
                         if (r.problem != null) {
                             RefCard { BasicText(r.problem, style = label(14, GColors.TextSecondary)) }
                         } else {
                             RefCard {
                                 BasicText(
                                     r.text.orEmpty(),
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.clickable(enabled = !demoOn) {
                                         clipboard.setText(AnnotatedString(r.text.orEmpty()))
                                         ExportKit.saidCopied(context)
                                     },
                                     style = label(20, GColors.TextPrimary, FontWeight.Bold),
                                 )
-                                BasicText(t("Tap the equation to copy it", "সমীকরণে ট্যাপ করলে কপি হবে"), style = label(11, GColors.TextSecondary))
+                                if (!demoOn) BasicText(t("Tap the equation to copy it", "সমীকরণে ট্যাপ করলে কপি হবে"), style = label(11, GColors.TextSecondary))
                             }
                             var left = 0.0
                             var right = 0.0
@@ -131,19 +134,22 @@ internal fun ChemScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     }
                 }
                 1 -> {
-                    RefField(formula, { formula = it.take(60) }, "Ca(OH)2,  CuSO4·5H2O,  C6H12O6")
-                    val counts = if (formula.isBlank()) null else Chemistry.parse(formula)
+                    RefField(formula, { formula = it.take(60) }, "Ca(OH)2")
+                    val demoOn = formula.isBlank()
+                    val shownFormula = formula.ifBlank { "Ca(OH)2" }
+                    if (demoOn) DemoLine(t("The faint formula is a sample. Type your own, such as CuSO4·5H2O.", "আবছা সংকেতটি নমুনা। নিজেরটা লিখুন, যেমন CuSO4·5H2O।"))
+                    val counts = Chemistry.parse(shownFormula)
                     if (formula.isNotBlank() && counts == null) {
                         RefCard { BasicText(t("Cannot read this formula. Use capital letters for elements, as in NaCl.", "ফর্মুলাটি পড়া যায়নি। মৌলের প্রথম অক্ষর বড় হাতের লিখুন, যেমন NaCl।"), style = label(14, GColors.TextSecondary)) }
                     }
-                    if (counts != null) {
+                    if (counts != null) Column(Modifier.fillMaxWidth().faint(demoOn), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val total = Chemistry.molarMass(counts)
-                        RecordHistory(t("Chemistry", "রসায়ন"), t("Molar mass", "মোলার ভর"), formula.trim(), grams(total) + " g/mol")
+                        if (!demoOn) RecordHistory(t("Chemistry", "রসায়ন"), t("Molar mass", "মোলার ভর"), formula.trim(), grams(total) + " g/mol")
                         RefCard {
-                            BasicText(Chemistry.pretty(formula.trim()), style = label(16, GColors.TextSecondary))
+                            BasicText(Chemistry.pretty(shownFormula.trim()), style = label(16, GColors.TextSecondary))
                             BasicText(
                                 grams(total) + " g/mol",
-                                modifier = Modifier.clickable { onUse(String.format(Locale.US, "%.3f", total).trimEnd('0').trimEnd('.')) },
+                                modifier = Modifier.clickable(enabled = !demoOn) { onUse(String.format(Locale.US, "%.3f", total).trimEnd('0').trimEnd('.')) },
                                 style = label(26, GColors.TextPrimary, FontWeight.Bold),
                             )
                             BasicText(t("Tap the number to use it in the calculator", "সংখ্যায় ট্যাপ করলে ক্যালকুলেটরে বসবে"), style = label(11, GColors.TextSecondary))
@@ -164,7 +170,20 @@ internal fun ChemScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     RefField(name, { name = it.take(80) }, t("Name, for example aspirin or acetic acid", "নাম লিখুন, যেমন aspirin বা acetic acid"))
                     RefButton(t("Search PubChem", "PubChem-এ খুঁজুন"), { search() }, enabled = name.isNotBlank() && state != SubstanceState.Loading)
                     when (val s = state) {
-                        SubstanceState.Idle -> BasicText(t("Needs the internet. Data: PubChem (NCBI).", "ইন্টারনেট লাগে। তথ্য: PubChem (NCBI)।"), style = label(12, GColors.TextSecondary))
+                        SubstanceState.Idle -> {
+                            BasicText(t("Needs the internet. Data: PubChem (NCBI).", "ইন্টারনেট লাগে। তথ্য: PubChem (NCBI)।"), style = label(12, GColors.TextSecondary))
+                            // What an answer looks like, before the first search (aspirin)
+                            if (name.isBlank()) {
+                                DemoLine(t("A sample answer, for aspirin. Type a name and search.", "নমুনা উত্তর, aspirin-এর। নাম লিখে খুঁজুন।"))
+                                RefCard {
+                                    Column(Modifier.fillMaxWidth().faint(true)) {
+                                        BasicText(Chemistry.pretty("C9H8O4"), style = label(24, GColors.TextPrimary, FontWeight.Bold))
+                                        BasicText("2-acetyloxybenzoic acid", style = label(14, GColors.TextSecondary))
+                                        BasicText(t("Molecular weight", "আণবিক ভর") + "  180.16 g/mol", style = label(14, GColors.TextPrimary, FontWeight.SemiBold))
+                                    }
+                                }
+                            }
+                        }
                         SubstanceState.Loading -> BasicText(t("Searching…", "খোঁজা হচ্ছে…"), style = label(14, GColors.TextSecondary))
                         SubstanceState.NotFound -> RefCard { BasicText(t("Nothing found with this name. Try the common English name.", "এই নামে কিছু পাওয়া যায়নি। ইংরেজি প্রচলিত নাম লিখে দেখুন।"), style = label(14, GColors.TextSecondary)) }
                         SubstanceState.Offline -> RefCard { BasicText(t("Could not reach PubChem. Check the internet and try again. The Balance and Molar mass tabs work without internet.", "PubChem-এ পৌঁছানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন। সমীকরণ ও মোলার ভর ট্যাব ইন্টারনেট ছাড়াই চলে।"), style = label(14, GColors.TextSecondary)) }

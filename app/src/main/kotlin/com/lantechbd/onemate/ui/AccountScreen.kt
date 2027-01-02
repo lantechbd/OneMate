@@ -11,7 +11,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,6 +140,10 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
         }
     }
 
+    if (SettingsAsk.reset) {
+        ResetScreen(onBack = { SettingsAsk.reset = false })
+        return
+    }
     if (showDeveloper) {
         DeveloperScreen(onBack = { showDeveloper = false })
         return
@@ -300,7 +303,8 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
         AccountTile("saved", Words("Saved results", "সংরক্ষিত ফলাফল"), TileIcons.Bookmark, 0xFF4DA3FF, 0xFF2B6FD6),
         AccountTile("log", Words("Problem log", "প্রবলেম লগ"), Icons.Warning, 0xFFFF8A4D, 0xFFD4561E),
         AccountTile("bin", Words("Recycle Bin", "রিসাইকেল বিন"), Icons.Trash, 0xFFE8586F, 0xFFB8263F),
-        AccountTile("defaultAll", Words("Default all", "ডিফল্ট অল"), listOf("M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"), 0xFFFF6B5E, 0xFFD43D3D),
+        // v0.1.455: the page where home, each page and the whole app can be put back (it was the question "Default all")
+        AccountTile("defaultAll", Words("Reset", "রিসেট"), RESET_ICON, 0xFFFF6B5E, 0xFFD43D3D),
         AccountTile("developer", Words("Developer", "ডেভেলপার"), Icons.Code, 0xFFE8873A, 0xFFB85A1A),
     ).filter { Features.measure || it.id != "measure" }
     fun tapTile(id: String) {
@@ -309,7 +313,7 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
             "saved" -> showSaved = true
             "log" -> showLog = true
             "bin" -> showBin = true
-            "defaultAll" -> SettingsAsk.confirmAll = true
+            "defaultAll" -> SettingsAsk.reset = true
             "developer" -> showDeveloper = true
             // The settings open right under the tile; a second tap closes them
             else -> { openInfo = null; openPick = null; expanded = if (id in expanded) emptySet() else setOf(id) }
@@ -437,7 +441,7 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
                 // The chosen Settings look (2. Grouped list unless the user chose another one)
                 val themeState = SetThemeState(
                     values = mapOf(
-                        "look" to if (UiSettings.shownDark) t("Dark", "ডার্ক") else t("Light", "লাইট"),
+                        "look" to if (!Features.darkMode) (SKINS.getOrNull(UiSettings.shownSkin)?.let { t(it.name, it.bn) } ?: t("Standard", "স্ট্যান্ডার্ড")) else if (UiSettings.shownDark) t("Dark", "ডার্ক") else t("Light", "লাইট"),
                         "theme" to AppThemes.nameOf(UiSettings.appTheme),
                         "language" to if (UiSettings.shownBangla) "বাংলা" else "English",
                         "homeStyle" to t(HomeStyles.current.en, HomeStyles.current.bn),
@@ -488,7 +492,7 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel()) {
     }
 
     if (showThemes) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showThemes = false }) {
+        AppDialog(onDismissRequest = { showThemes = false }) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(GColors.Surface).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -821,7 +825,12 @@ private fun DeleteAccountFlow(onConfirm: () -> Unit, onDismiss: () -> Unit) {
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(GColors.Amber),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters),
                         modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(horizontal = 16.dp),
-                        decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                                if (typed.isEmpty()) BasicText(t("Type the code here", "কোডটি এখানে লিখুন"), modifier = Modifier.faint(true), maxLines = 1, style = label(16, GColors.TextPrimary))
+                                inner()
+                            }
+                        },
                     )
                     BasicText(t("Then you will be asked to confirm with Google.", "এরপর Google দিয়ে নিশ্চিত করতে বলা হবে।"), style = label(13))
                 }
@@ -903,14 +912,13 @@ private fun SignInCard(configured: Boolean, busy: Boolean, onOpenPrivacy: () -> 
     }
 }
 
-/** Standard light "Sign in with Google" button (white, grey border, colour G). */
+/** The neutral "Sign in with Google" button of Google's own rules (light grey, no outline, colour G); v0.1.455, it was the one with a grey outline. */
 @Composable
 private fun GoogleSignInButton(busy: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Row(
         modifier = Modifier
-            .fillMaxWidth().height(52.dp).clip(shape).background(Color.White)
-            .border(1.dp, Color(0xFF747775), shape)
+            .fillMaxWidth().height(52.dp).clip(shape).background(Color(0xFFF2F2F2))
             .clickable(enabled = !busy, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -938,6 +946,12 @@ private fun TimeField(value: String, onChange: (String) -> Unit, caption: String
             textStyle = TextStyle(color = GColors.TextPrimary, fontSize = 17.sp, fontFamily = InterFamily, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(GColors.Amber),
             modifier = Modifier.numberPadFocus(pad, true).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.SurfaceHigh).padding(vertical = 12.dp),
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (value.isEmpty()) BasicText("0", modifier = Modifier.faint(true), style = label(17, GColors.TextPrimary, FontWeight.SemiBold))
+                    inner()
+                }
+            },
         )
         BasicText(caption, maxLines = 1, style = label(12, GColors.TextSecondary))
     }
@@ -985,10 +999,10 @@ private fun SyncCard(
             }
             // Reset: puts the sync settings back to the default
             Box(
-                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).border(1.5.dp, GColors.Amber, RoundedCornerShape(19.dp))
+                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(AccentFill)
                     .clickable { resetSync() }.padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
-            ) { BasicText(t("Reset", "রিসেট"), maxLines = 1, style = label(13, GColors.Amber, FontWeight.SemiBold)) }
+            ) { BasicText(t("Reset", "রিসেট"), maxLines = 1, style = label(13, AccentInk, FontWeight.SemiBold)) }
         }
         if (mode == com.lantechbd.onemate.data.SyncMode.CUSTOM) {
             BasicText(t("Sync every", "সিঙ্ক হবে প্রতি"), style = label(14, GColors.TextPrimary))
@@ -1054,8 +1068,7 @@ private fun ActionRow(text: String, danger: Boolean = false, chevron: Boolean = 
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
-            .fillMaxWidth().height(52.dp).clip(shape).background(GColors.Surface)
-            .then(if (danger) Modifier.border(1.dp, Color(0xFFFF6B5E), shape) else Modifier)
+            .fillMaxWidth().height(52.dp).clip(shape).background(if (danger) Kc.redBg else GColors.Surface)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1132,7 +1145,7 @@ private fun AboutPage(onBack: () -> Unit) {
                     t("PIN protection that works without an account", "অ্যাকাউন্ট ছাড়াই চলে এমন পিন সুরক্ষা"),
                     t("Optional Google sign-in to sync across your devices", "ঐচ্ছিক Google লগইনে সব ডিভাইসে সিঙ্ক"),
                     t("Recycle Bin: deleted items stay for ${TrashRepository.KEEP_DAYS} days", "রিসাইকেল বিন: মোছা জিনিস ${TrashRepository.KEEP_DAYS} দিন থাকে"),
-                    t("Bangla and English, dark and light theme", "বাংলা ও ইংরেজি, ডার্ক ও লাইট থিম"),
+                    if (Features.darkMode) t("Bangla and English, dark and light theme", "বাংলা ও ইংরেজি, ডার্ক ও লাইট থিম") else t("Bangla and English", "বাংলা ও ইংরেজি"),
                 ).forEach { BasicText("\u2022  $it", style = label(13, GColors.TabText)) }
                 Spacer(Modifier.height(6.dp))
                 BasicText(t("More modes (Scientific, Programmer, Medical, Convert, Electrical, Electronics, Mechanical, Civil) are coming soon.", "আরও মোড (সায়েন্টিফিক, প্রোগ্রামার, মেডিকেল, কনভার্ট, ইলেকট্রিক্যাল, ইলেকট্রনিক্স, মেকানিক্যাল, সিভিল) শীঘ্রই আসছে।"), style = label(13, GColors.Amber))
@@ -1142,7 +1155,13 @@ private fun AboutPage(onBack: () -> Unit) {
             }
             ActionRow(t("Privacy Policy", "প্রাইভেসি পলিসি"), chevron = true) { InAppWeb.open(t("Privacy Policy", "প্রাইভেসি পলিসি"), Links.PRIVACY) }
             ActionRow(t("Terms of Service", "ব্যবহারের শর্তাবলী"), chevron = true) { InAppWeb.open(t("Terms of Service", "ব্যবহারের শর্তাবলী"), Links.TERMS) }
-            BasicText("Font: Inter (SIL Open Font License 1.1).", style = label(12))
+            BasicText("Fonts: Inter, Amiri, Amiri Quran, Noto Naskh Arabic, Caveat (SIL Open Font License 1.1).", style = label(12))
+            BasicText(
+                t("Weather: MET Norway (CC BY 4.0). Exchange rates: open.er-api.com and currency-api (CC0). Flags: circle-flags (MIT). Reading of Bangla: Tesseract4Android and Tesseract (Apache 2.0), Leptonica (BSD).",
+                    "আবহাওয়া: MET Norway (CC BY 4.0)। মুদ্রার রেট: open.er-api.com ও currency-api (CC0)। পতাকা: circle-flags (MIT)। বাংলা লেখা পড়া: Tesseract4Android ও Tesseract (Apache 2.0), Leptonica (BSD)।"),
+                style = label(12),
+            )
+            BasicText(t("Islamic page: Quran text and translations (Rowwad Translation Center) from QuranEnc.com, hadith from HadeethEnc.com, prayer times from aladhan.com.", "ইসলামিক পেজ: কুরআনের আরবি ও অনুবাদ (Rowwad Translation Center) QuranEnc.com, হাদিস HadeethEnc.com, নামাজের সময় aladhan.com থেকে।"), style = label(12))
             BasicText(t("Made by LanTechBD, Bangladesh", "তৈরি: LanTechBD, বাংলাদেশ"), style = label(12))
         }
     }

@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 // ---------------------------------------------------------------------------------------------
@@ -609,7 +607,7 @@ private fun ThemePreviewDialog(index: Int, onEnable: () -> Unit, onClose: () -> 
     var showDark by remember { mutableStateOf(UiSettings.shownDark) }
     val pager = rememberPagerState(pageCount = { TM_PAGES.size })
     val p = th.palFor(showDark)
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(GColors.Background).systemBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -626,7 +624,7 @@ private fun ThemePreviewDialog(index: Int, onEnable: () -> Unit, onClose: () -> 
                     SvgIcon(Icons.Close, 16.dp, GColors.TextPrimary, 2.2f)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (Features.darkMode) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(false to tApp("Light", "লাইট"), true to tApp("Dark", "ডার্ক")).forEach { (d, label) ->
                     val on = showDark == d
                     Box(
@@ -673,8 +671,9 @@ internal fun ThemePicker() {
             val p = th.palFor(UiSettings.shownDark)
             val shape = RoundedCornerShape(14.dp)
             Row(
+                // v0.1.456: the theme that is on has a soft fill and the word "On"; the tick that stood here covered that word
                 Modifier.fillMaxWidth().clip(shape).background(GColors.SurfaceHigh)
-                    .border(if (on) 2.dp else 1.dp, if (on) GColors.Amber else Color.Transparent, shape)
+                    .chosen(on)
                     .clickable { preview = i }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

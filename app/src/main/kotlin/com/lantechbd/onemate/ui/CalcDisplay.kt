@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -752,8 +752,8 @@ internal fun Modifier.savePulse(pulse: Float): Modifier = drawBehind {
     val topLeft = Offset(-dx, -dy)
     val box = Size(size.width + 2 * dx, size.height + 2 * dy)
     val corner = CornerRadius(7.dp.toPx())
-    drawRoundRect(color = BlinkInk.copy(alpha = 0.06f + 0.24f * pulse), topLeft = topLeft, size = box, cornerRadius = corner)
-    drawRoundRect(color = BlinkInk.copy(alpha = 0.25f + 0.75f * pulse), topLeft = topLeft, size = box, cornerRadius = corner, style = Stroke(width = 1.5.dp.toPx()))
+    // v0.1.455: only the soft fill breathes, there is no outline any more
+    drawRoundRect(color = BlinkInk.copy(alpha = 0.08f + 0.34f * pulse), topLeft = topLeft, size = box, cornerRadius = corner)
 }
 
 /** True when [pos] is on the number [m] of a laid-out text, or within [slack] pixels of it. */
@@ -1170,10 +1170,10 @@ private fun PickBar(number: String, whole: String, at: IntOffset, onSave: (() ->
         ExportKit.saidCopied(context)
         onDone()
     }
-    androidx.compose.ui.window.Popup(alignment = Alignment.TopStart, offset = at, onDismissRequest = onDone) {
+    AppPopup(alignment = Alignment.TopStart, offset = at, onDismissRequest = onDone) {
         MousePopupTarget(onDone)
         Row(
-            Modifier.clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).border(1.dp, GColors.Amber, RoundedCornerShape(14.dp)).padding(3.dp),
+            Modifier.shadow(8.dp, RoundedCornerShape(14.dp), clip = false).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val btn = TextStyle(color = GColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily)
@@ -1187,7 +1187,7 @@ private fun PickBar(number: String, whole: String, at: IntOffset, onSave: (() ->
 /** Small tooltip bubble with a number's label. Tap anywhere to close it. */
 @Composable
 private fun TipPopup(text: String, at: IntOffset, onDismiss: () -> Unit) {
-    androidx.compose.ui.window.Popup(alignment = Alignment.TopStart, offset = at, onDismissRequest = onDismiss) {
+    AppPopup(alignment = Alignment.TopStart, offset = at, onDismissRequest = onDismiss) {
         MousePopupTarget(onDismiss)
         Box(Modifier.clip(RoundedCornerShape(10.dp)).background(AccentFill).padding(horizontal = 12.dp, vertical = 8.dp)) {
             BasicText(text, style = TextStyle(color = AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
@@ -1315,12 +1315,12 @@ private fun MoreChip(modifier: Modifier, onClick: () -> Unit, onLongClick: () ->
             },
         contentAlignment = Alignment.Center,
     ) {
-        // Look: the amber four-squares icon on its own (no box); the touch area is the same as before
+        // Look: the sign of the menu on its own (no box); the touch area is the same as before
         Box(
             Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = onLongClick),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.offset(y = nudge.dp)) { if (WhiteLook.on) SvgIcon(HeaderIcons.Grid, 24.dp, WhiteLook.Accent, 1.4f) /* v0.1.422 (sample H1): thinner line, 1.8 -> 1.4 */ else SvgIcon(GridIcon, 24.dp, GColors.Amber, 1.7f) }
+            Box(Modifier.offset(y = nudge.dp)) { SvgIcon(MenuLines, 24.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber, MENU_LINE) }
         }
         if (tipAlpha > 0f) Box(
             Modifier.align(Alignment.BottomCenter).offset(y = 30.dp).wrapContentWidth(unbounded = true).graphicsLayer { alpha = tipAlpha }

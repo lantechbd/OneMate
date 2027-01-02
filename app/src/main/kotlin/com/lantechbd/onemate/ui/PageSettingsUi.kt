@@ -106,10 +106,12 @@ internal fun PageSettingsSheet(onAllSettings: () -> Unit) {
             )
             val same = t("Same as all", "সবগুলোর মতো")
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChoiceRow(t("Brightness", "উজ্জ্বলতা"), listOf(same, t("Dark", "ডার্ক"), t("Light", "লাইট")), style.dark?.let { if (it) 1 else 2 } ?: 0) {
-                    save(style.copy(dark = if (it == 0) null else it == 1, skin = null))
+                if (Features.darkMode) {
+                    ChoiceRow(t("Brightness", "উজ্জ্বলতা"), listOf(same, t("Dark", "ডার্ক"), t("Light", "লাইট")), style.dark?.let { if (it) 1 else 2 } ?: 0) {
+                        save(style.copy(dark = if (it == 0) null else it == 1, skin = null))
+                    }
+                    SettingLine()
                 }
-                SettingLine()
                 BasicText(t("Skin", "স্কিন"), style = label(13, GColors.TextSecondary, FontWeight.Medium))
                 RefChip(same, style.skin == null && style.dark == null) { save(style.copy(skin = null, dark = null)) }
                 SkinPicker(chosenIndex = style.skin ?: -1) { save(style.copy(skin = it, dark = null)) }

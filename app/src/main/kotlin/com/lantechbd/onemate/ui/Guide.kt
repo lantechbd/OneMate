@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +78,7 @@ private fun GuideScreen(onDone: () -> Unit) {
         ) { PagesArt(it) },
         GuidePage(
             tApp("Everything is in More", "সব আছে মোর-এ"),
-            tApp("Tap the four squares to open every mode and tool.", "চার-ঘর কী চাপলে সব মোড ও টুল খোলে।"),
+            tApp("Tap the three lines to open every mode and tool. The arrow on the left opens your shortcuts.", "তিন দাগের কী চাপলে সব মোড ও টুল খোলে। বাম পাশের তীর চিহ্নে আপনার শর্টকাট।"),
         ) { MoreArt(it) },
         GuidePage(
             tApp("Just type to find", "লিখলেই খুঁজে দেয়"),
@@ -167,7 +166,7 @@ private fun GuideButton(label: String, filled: Boolean, modifier: Modifier, onCl
     val shape = RoundedCornerShape(22.dp)
     Box(
         modifier.height(44.dp).clip(shape).background(if (filled) AccentFill else GColors.Surface)
-            .border(1.dp, if (filled) AccentFill else Color.Transparent, shape).clickable(onClick = onClick),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { BasicText(label, maxLines = 1, style = guideText(15, if (filled) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
 }
@@ -176,7 +175,8 @@ private fun GuideButton(label: String, filled: Boolean, modifier: Modifier, onCl
 // The moving pictures
 // ---------------------------------------------------------------------------------------------
 
-private val FOUR_SQUARES = listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z")
+private val LEFT_ART = listOf("M20 12H4", "M10 6l-6 6 6 6")
+private val RIGHT_ART = listOf("M4 12h16", "M14 6l6 6-6 6")
 private val UNDO_ART = listOf("M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
 private val REDO_ART = listOf("M15 14l5-5-5-5", "M20 9H9.5a5.5 5.5 0 0 0 0 11H13")
 private val MOUSE_ART = listOf("M5.5 8.5a6.5 6.5 0 0 1 13 0v7a6.5 6.5 0 0 1-13 0z", "M5.5 10.5h13", "M12 5v3")
@@ -250,20 +250,20 @@ private fun SwitchArt(time: Float) {
     if (time in 0.6f..0.9f) Finger(60.dp + 160.dp * back, 160.dp, pressed = true)
 }
 
-/** The editing keys with one key lit. */
+/** The editing keys with one key lit; with [menu] the row ends with the menu key. */
 @Composable
-private fun KeyStrip(lit: Int, modifier: Modifier = Modifier) {
+private fun KeyStrip(lit: Int, modifier: Modifier = Modifier, menu: Boolean = false) {
     Row(modifier.width(ART_W), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        listOf(FOUR_SQUARES, UNDO_ART, REDO_ART, MOUSE_ART, null, null).forEachIndexed { i, icon ->
+        (if (menu) listOf(ShortcutIcon, UNDO_ART, REDO_ART, LEFT_ART, RIGHT_ART, MenuLines) else listOf(ShortcutIcon, UNDO_ART, REDO_ART, MOUSE_ART, null, null)).forEachIndexed { i, icon ->
             ArtBox(Modifier.weight(1f).height(40.dp), lit = i == lit) {
-                if (icon != null) SvgIcon(icon, 18.dp, if (i == 0 && !WhiteLook.on) GColors.Amber else GColors.TextPrimary, 1.8f) // v0.1.449: page-list key black in the light look
+                if (icon != null) SvgIcon(icon, 18.dp, if (icon === ShortcutIcon || icon === MenuLines) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber) else GColors.TextPrimary, 1.8f)
                 else Label(if (i == 4) "(" else ")", 15)
             }
         }
     }
 }
 
-/** A tap on the four squares lets the More page drop down. */
+/** A tap on the three lines lets the More page drop down. */
 @Composable
 private fun MoreArt(time: Float) {
     val drop = span(time, 0.32f, 0.52f)
@@ -282,8 +282,8 @@ private fun MoreArt(time: Float) {
                 }
             }
         }
-        KeyStrip(if (time in 0.2f..0.55f) 0 else -1, Modifier.offset(y = 220.dp))
-        if (time < 0.5f) Finger(22.dp, 244.dp + 24.dp * (1f - span(time, 0f, 0.22f)), pressed = time > 0.22f)
+        KeyStrip(if (time in 0.2f..0.55f) 5 else -1, Modifier.offset(y = 220.dp), menu = true)
+        if (time < 0.5f) Finger(ART_W - 22.dp, 244.dp + 24.dp * (1f - span(time, 0f, 0.22f)), pressed = time > 0.22f)
     }
 }
 

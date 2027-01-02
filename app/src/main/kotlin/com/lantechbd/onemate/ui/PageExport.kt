@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,7 +52,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
@@ -156,8 +154,10 @@ internal suspend fun capturePage(context: Context, scroll: ScrollState?, probe: 
     delay(260)
     val first = grab(context) ?: return null
     val w = first.width
-    val top = page.top.toInt().coerceAtLeast(0)
-    val bTop = body.top.toInt().coerceIn(top, first.height)
+    // v0.1.455: a page that reaches down to the last line of the screen (full screen) leaves no room for the empty strip below it
+    val last = first.height - 1
+    val top = page.top.toInt().coerceIn(0, last)
+    val bTop = body.top.toInt().coerceIn(top, last)
     val bBottom = body.bottom.toInt().coerceIn(bTop + 1, first.height)
     val pBottom = page.bottom.toInt().coerceIn(bBottom, first.height)
     val h = bBottom - bTop
@@ -435,15 +435,14 @@ internal fun ExportButton(onClick: () -> Unit) {
     }
 }
 
-/** v0.1.317: the four-square icon that opens the list of pages; same box as [ExportButton]. */
+/** v0.1.317: opens the list of pages, the folder of shortcuts since v0.1.455; same box as [ExportButton]. */
 @Composable
 internal fun PagesButton(onClick: () -> Unit) {
     Box(
         Modifier.size(width = 44.dp, height = 40.dp).clip(RoundedCornerShape(14.dp)).background(GColors.Surface).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        // v0.1.449: the page list is black in the light look (blue four squares are kept for the menu of all modes)
-        SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 22.dp, if (WhiteLook.on) GColors.TextPrimary else WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
+        SvgIcon(ShortcutIcon, 22.dp, if (WhiteLook.on) WhiteLook.BlueDeep else WhiteLook.Accent, if (WhiteLook.on) SHORTCUT_LINE else 2f)
     }
 }
 
@@ -467,7 +466,7 @@ internal fun PageExportSheet(canExpand: Boolean, onDismiss: () -> Unit, sink: Se
         }
         onGo(sel, expand && canExpand, big, share)
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(interactionSource = none, indication = null, onClick = onDismiss)) {
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
@@ -640,7 +639,7 @@ private fun exStyle(size: Int, color: Color, weight: FontWeight = FontWeight.Nor
 /** A small "working" box shown while the page is scrolled and photographed; it is a separate window, so it is not in the picture. */
 @Composable
 internal fun PageExportBusy() {
-    Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+    AppDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
         Box(Modifier.clip(RoundedCornerShape(18.dp)).background(GColors.Surface).padding(horizontal = 22.dp, vertical = 18.dp)) {
             BasicText(t("Preparing the page…", "পেজ তৈরি হচ্ছে…"), style = exStyle(15, GColors.TextPrimary, FontWeight.SemiBold))
         }

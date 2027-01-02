@@ -2,6 +2,7 @@ package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -71,7 +72,7 @@ internal object WhiteLook {
 
     /**
      * v0.1.397 (samples E137.1, E138-E141): the accent of the calculator pages: the blue of the "=" sign in the simple
-     * light look ("Mate", the four squares, the auto-rotate mark, the side dots, the expand arrows, the page dots), the
+     * light look ("Mate", the shortcut and menu signs, the auto-rotate mark, the side dots, the expand arrows, the page dots), the
      * app accent in every other look.
      */
     val Accent: Color get() = if (on) BlueDeep else GColors.Amber
@@ -83,6 +84,18 @@ internal object WhiteLook {
 
 /** A white key's soft shadow (the two-layer look of the samples). */
 internal fun Modifier.whiteSoft(shape: Shape): Modifier = this.shadow(3.dp, shape, false, Color(0x1A141820), Color(0x29141820))
+
+/** v0.1.455 (approved samples A1, C1): the soft shadow of a white tile, 0 2dp 9dp at 10 %, painted like [whiteLift]. */
+internal fun Modifier.whiteTile(shape: Shape): Modifier =
+    if (android.os.Build.VERSION.SDK_INT >= 28) this.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline) }.asAndroidPath()
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            setShadowLayer(6.dp.toPx(), 0f, 2.dp.toPx(), android.graphics.Color.argb(0x1E, 0x1E, 0x28, 0x3C))
+        }
+        onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawPath(path, paint) } }
+    } else this.shadow(3.dp, shape, false, Color(0x1A141820), Color(0x29141820))
 
 /** v0.1.414.1: a clearer soft shadow for white boxes that sit on a white card (the Circuit Lab blocks), as in sample E187. */
 internal fun Modifier.whiteLift(shape: Shape): Modifier =
@@ -103,6 +116,23 @@ internal val SetAmber: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else G
 internal val SetAmberText: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText
 /** v0.1.419: an outline colour of the Settings pages; the light look draws no outlines. */
 internal fun setEdge(c: Color): Color = if (WhiteLook.on) Color.Transparent else c
+
+/**
+ * v0.1.455 (the owner's rule: no outline anywhere in the app). The box that is chosen or typed in is shown by a soft fill: blue in the light
+ * look, faint amber in the others. It goes after the fill of the box and keeps inside its clip.
+ */
+internal fun Modifier.chosen(on: Boolean): Modifier = if (on) this.background(if (WhiteLook.on) WhiteLook.EqSoft else GColors.Amber.copy(alpha = 0.24f)) else this
+
+/** v0.1.455: a small tick in the upper right corner of a chosen picture; on a colour dot ([middle]) it stands in the middle. */
+internal fun Modifier.chosenTick(on: Boolean, middle: Boolean = false): Modifier = if (!on) this else this.drawWithContent {
+    drawContent()
+    val r = (if (middle) minOf(size.width, size.height) * 0.34f else 10.dp.toPx())
+    val c = if (middle) androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f) else androidx.compose.ui.geometry.Offset(size.width - r - 6.dp.toPx(), r + 6.dp.toPx())
+    val round = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber
+    drawCircle(if (middle) Color.White else round, r, c)
+    val tick = androidx.compose.ui.graphics.Path().apply { moveTo(c.x - r * 0.45f, c.y + r * 0.02f); lineTo(c.x - r * 0.1f, c.y + r * 0.38f); lineTo(c.x + r * 0.5f, c.y - r * 0.35f) }
+    drawPath(tick, if (middle) Color(0xFF22252B) else if (WhiteLook.on) Color.White else GColors.Ink, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.24f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+}
 
 /** v0.1.415: a white box with a light shadow, in place of a grey fill (no stroke). */
 internal fun Modifier.whiteBox(shape: Shape): Modifier = this.whiteLift(shape).clip(shape).background(Color(0xFFFFFFFE))
@@ -126,6 +156,9 @@ internal fun Modifier.focusOnTap(req: androidx.compose.ui.focus.FocusRequester):
  * words and icons ([AccentInk]); every other look keeps the amber fill and its old ink.
  */
 internal val AccentFill: Color get() = if (WhiteLook.on) WhiteLook.EqSoft else GColors.Amber
+
+/** v0.1.455: the place of a tick that is not set, round or square, without an outline: soft blue in the light look, a faint tint otherwise. */
+internal val RestFill: Color get() = if (WhiteLook.on) WhiteLook.EqSoft else GColors.TextPrimary.copy(alpha = 0.16f)
 
 /** The words and icons on an [AccentFill] button: blue in the light look, the old dark ink otherwise. */
 internal val AccentInk: Color get() = if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink

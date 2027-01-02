@@ -2,7 +2,6 @@ package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +95,7 @@ private fun PictureTile(name: String, chosen: Boolean, width: Int, height: Int, 
     ) {
         Box(
             Modifier.size(width.dp, height.dp).clip(shape).background(Color(0xFF0C0C0E))
-                .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) SetAmber else Color.Transparent), shape),
+                .chosen(chosen && !WhiteLook.on),
             contentAlignment = Alignment.Center,
         ) { picture() }
         BasicText(name, maxLines = 1, style = label(11, if (chosen) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Medium))

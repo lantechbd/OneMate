@@ -144,6 +144,44 @@ internal fun programmerKinds(): List<ToolKind> = listOf(
     ToolKind(t("HTTP code", "HTTP কোড"), listOf("code"), ProgAdv::httpCode, hint = t("Meaning of an HTTP status code", "HTTP স্ট্যাটাস কোডের অর্থ"), defaults = listOf("404")), // P18b
 )
 
+/** v0.1.454: the faint text in the empty box of each text tool, in the order of [programmerTextKinds]; an empty one needs no text. */
+private val TEXT_SAMPLES = listOf(
+    "OneMate",
+    "72 101 108 108 111",
+    "OneMate 2027",
+    "T25lTWF0ZQ==",
+    "OneMate",
+    "#4D8DF7",
+    "u8: 200 + 100",
+    "2001:db8::1/64",
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMDAxIiwibmFtZSI6IlJhaGltIiwiaWF0IjoxNzk4NzQwMDAwfQ.c2FtcGxlLXNpZ25hdHVyZS1vbmx5",
+    "",
+    "{\"name\":\"Rahim\",\"age\":30,\"city\":\"Rajshahi\"}",
+    "*/15 9-17 * * 1-5",
+    "755",
+    "a & !b | c",
+    "1000000007",
+    "00:1A:2B:3C:4D:5E",
+    "01 03 00 00 00 0A",
+    "1011",
+    "<b>OneMate</b>",
+    "Mate#2027blue",
+    "name,age\nRahim,30\nKarim,25",
+    "key\nmessage",
+    "CTRL 32\nEN 1\nMODE 3\n_ 4\nDIV 8",
+    "addi x5, x0, 10\nadd x6, x5, x5",
+    "89 50 4E 47 0D 0A 1A 0A",
+    "addi x5, x0, 10\naddi x6, x0, 0\nloop: add x6, x6, x5\naddi x5, x5, -1\nbne x5, x0, loop\necall",
+    "fa 1 0 1",
+    "61 53 17 65",
+    "2 2 17 5 1 7",
+    "2b7e151628aed2a6abf7158809cf4f3c\n6bc1bee22e409f96e93d7e117393172a",
+    "rice 5 kg\nlentil 1 kg\n---\nrice 5 kg\nlentil 2 kg",
+    "radius 12\nshadow 0 4 12 0 #00000040",
+    "OneMate OneMate OneMate OneMate",
+    "title: OneMate\ndescription: Universal Calculator\nurl: https://example.com",
+)
+
 /** The text tools of the Programmer mode; catalog links are "progtext@" + the place in this list. */
 internal fun programmerTextKinds(): List<TextKind> = listOf(
     TextKind(t("Text → codes", "লেখা → কোড"), t("The code points and UTF-8 bytes of a text", "লেখার কোড পয়েন্ট ও UTF-8 বাইট"), ProgText::codes), // P6
@@ -180,7 +218,7 @@ internal fun programmerTextKinds(): List<TextKind> = listOf(
     TextKind(t("CSS generator", "CSS জেনারেটর"), t("Lines such as: radius 12 · shadow 0 4 12 0 #00000040 · gradient #FFB020 #FF6B5E 135 · border 2 #FFB020 · glass 12 0.2 · transition 200", "যেমন: radius 12 · shadow 0 4 12 0 #00000040 · gradient #FFB020 #FF6B5E 135 · border 2 #FFB020 · glass 12 0.2 · transition 200"), ProgText3::css), // P37
     TextKind(t("gzip · ZIP size", "gzip · ZIP মাপ"), t("A text: its size after deflate, gzip and as a one-file ZIP", "একটি লেখা: ডিফ্লেট, gzip ও এক-ফাইল ZIP-এর পরে কত বড় হয়"), ProgText3::compress), // P42
     TextKind(t("Meta tags", "মেটা ট্যাগ"), t("Lines of key: value: title, description, url, image, site, lang, author, keywords, theme, type", "key: value লাইন: title, description, url, image, site, lang, author, keywords, theme, type"), ProgText3::metaTags), // P43
-)
+).mapIndexed { i, k -> TextKind(k.title, k.hint, k.solve, k.allowEmpty, TEXT_SAMPLES.getOrElse(i) { "" }) }
 
 /** The advanced calculators of the Electrical mode; catalog links are "elec@" + the place in this list, so new kinds go at the end. */
 internal fun electricalKinds(): List<ToolKind> = listOf(

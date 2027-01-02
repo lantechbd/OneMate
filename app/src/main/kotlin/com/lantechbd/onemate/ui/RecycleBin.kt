@@ -1,8 +1,12 @@
 package com.lantechbd.onemate.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +52,13 @@ private val DangerRed = Color(0xFFFF6B5E)
 @Composable
 fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewModel = viewModel()) {
     val context = LocalContext.current
+    // v0.1.455 (sample E4): deleted scans and codes wait in a page of their own; it opens from here too
+    var scans by remember { mutableStateOf(false) }
+    remember { com.lantechbd.onemate.data.ScanStore.ensure(context); com.lantechbd.onemate.data.CodeStore.ensure(context, UiSettings.qrStyle); true }
+    if (scans) {
+        Box(Modifier.fillMaxSize().background(GColors.Background).windowInsetsPadding(WindowInsets.navigationBars)) { ScanBinPage { scans = false } }
+        return
+    }
     val all by vm.items.collectAsState()
     var filter by remember { mutableStateOf(initialFilter) }
     var forever by remember { mutableStateOf<List<TrashItem>?>(null) }
@@ -117,13 +128,16 @@ fun RecycleBinScreen(onBack: () -> Unit, initialFilter: Int = 0, vm: TrashViewMo
                 t("Deleted items stay here for ${TrashRepository.KEEP_DAYS} days. After that the oldest ones are removed for good.", "মুছে ফেলা জিনিস এখানে ${TrashRepository.KEEP_DAYS} দিন থাকে। তারপর সবচেয়ে পুরনোগুলো স্থায়ীভাবে মুছে যায়।"),
                 style = label(13, GColors.TabText),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEachIndexed { i, (name, count) ->
                     val on = filter == i
                     Box(
                         Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) AccentFill else GColors.Surface)
                             .clickable { filter = i }.padding(horizontal = 12.dp, vertical = 8.dp),
                     ) { BasicText("$name · $count", maxLines = 1, style = label(12, if (on) AccentInk else GColors.TextPrimary, FontWeight.SemiBold)) }
+                }
+                Box(Modifier.clip(RoundedCornerShape(18.dp)).background(GColors.Surface).clickable { scans = true }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    BasicText(t("Scans", "স্ক্যান") + " · " + (com.lantechbd.onemate.data.ScanStore.bin.size + com.lantechbd.onemate.data.CodeStore.bin.size), maxLines = 1, style = label(12, GColors.TextPrimary, FontWeight.SemiBold))
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -253,7 +267,7 @@ private fun BinRow(item: TrashItem, selecting: Boolean, on: Boolean, onToggle: (
                 contentAlignment = Alignment.Center,
             ) { BasicText(t("Restore", "ফিরিয়ে আনুন"), style = label(14, AccentInk, FontWeight.SemiBold)) }
             Box(
-                Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, DangerRed, RoundedCornerShape(12.dp)).clickable(onClick = onForever),
+                Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp)).background(Kc.redBg).clickable(onClick = onForever),
                 contentAlignment = Alignment.Center,
             ) { BasicText(t("Delete forever", "স্থায়ীভাবে মুছুন"), style = label(14, DangerRed, FontWeight.SemiBold)) }
         }

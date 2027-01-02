@@ -34,11 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.lantechbd.onemate.data.AuthUser
 
-/** Orange of the Menu (four squares) sign inside the three-dot menu. */
+/** Orange of the small dots of this button in the expanded Scientific bar. */
 private val MenuOrange = Color(0xFFDE8A06)
 
 /**
@@ -74,7 +73,7 @@ internal fun HeaderMenuButton(
             for (i in 0..2) drawCircle(ink, r, Offset(size.width / 2f, size.height * (0.2f + 0.3f * i)))
         }
         if (open) {
-            Popup(
+            AppPopup(
                 alignment = Alignment.TopEnd,
                 offset = IntOffset(0, drop),
                 onDismissRequest = { open = false },
@@ -85,7 +84,7 @@ internal fun HeaderMenuButton(
                     Modifier.width(188.dp).shadow(14.dp, shape, clip = false).clip(shape).background(Color.White).padding(vertical = 6.dp),
                 ) {
                     val pick: (() -> Unit) -> () -> Unit = { act -> { open = false; act() } }
-                    MenuRow(t("Menu", "মেনু"), GridIcon, MenuOrange, 2.2f, pick(onModes))
+                    MenuRow(t("Menu", "মেনু"), MenuLines, WhiteLook.BlueDeep, 2f, pick(onModes))
                     MenuRow(t("Khata", "খাতা"), Icons.LedgerFlat, WhiteLook.SoftInk, 1.8f, pick(onKhata))
                     MenuRow(t("Camera", "ক্যামেরা"), Icons.Camera, WhiteLook.SoftInk, 1.7f, pick(onScan))
                     if (Features.measure) MenuRow(t("Ruler", "রুলার"), Icons.Ruler, WhiteLook.SoftInk, 1.7f, pick(onMeasure))

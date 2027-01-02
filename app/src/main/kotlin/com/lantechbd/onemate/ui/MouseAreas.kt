@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 /**
@@ -105,7 +104,7 @@ internal fun Modifier.wheelPages(onStep: (Int) -> Unit): Modifier = composed {
  */
 @Composable
 internal fun MouseDialog(onDismiss: () -> Unit, sidePadding: Dp = 24.dp, content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize()) {
             val outside = remember { MutableInteractionSource() }
             Box(Modifier.fillMaxSize().clickable(interactionSource = outside, indication = null, onClick = onDismiss))

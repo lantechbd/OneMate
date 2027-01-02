@@ -162,6 +162,9 @@ object CasSym {
         return listOf("y = $ep·(" + cas.print(inner) + " + C)")
     }
 
+    /** A number times x inside an exponent: "x", "−x" or "2x". */
+    private fun timesX(v: Double): String = when (val n = numberText(v)) { "1" -> "x"; "−1", "-1" -> "−x"; else -> n + "x" }
+
     /** Second order y″ + p·y′ + q·y = 0 with constant p and q. */
     fun ode2(p: Double, q: Double): List<String> {
         val d = p * p - 4 * q
@@ -169,14 +172,14 @@ object CasSym {
         return when {
             d > 1e-12 -> {
                 val r1 = (-p + Math.sqrt(d)) / 2; val r2 = (-p - Math.sqrt(d)) / 2
-                listOf(head, "roots " + numberText(r1) + ", " + numberText(r2), "y = C₁·e^(" + numberText(r1) + "x) + C₂·e^(" + numberText(r2) + "x)")
+                listOf(head, "roots " + numberText(r1) + ", " + numberText(r2), "y = C₁·e^(" + timesX(r1) + ") + C₂·e^(" + timesX(r2) + ")")
             }
             d < -1e-12 -> {
                 val al = -p / 2; val be = Math.sqrt(-d) / 2
                 val trig = "C₁·cos(" + numberText(be) + "x) + C₂·sin(" + numberText(be) + "x)"
-                listOf(head, "roots " + numberText(al) + " ± " + numberText(be) + "i", if (Math.abs(al) < 1e-12) "y = $trig" else "y = e^(" + numberText(al) + "x)·($trig)")
+                listOf(head, "roots " + numberText(al) + " ± " + numberText(be) + "i", if (Math.abs(al) < 1e-12) "y = $trig" else "y = e^(" + timesX(al) + ")·($trig)")
             }
-            else -> { val r = -p / 2; listOf(head, "double root " + numberText(r), "y = (C₁ + C₂·x)·e^(" + numberText(r) + "x)") }
+            else -> { val r = -p / 2; listOf(head, "double root " + numberText(r), "y = (C₁ + C₂·x)·e^(" + timesX(r) + ")") }
         }
     }
 

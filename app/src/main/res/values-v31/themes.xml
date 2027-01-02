@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v0.1.456: the same theme as in values/themes.xml with the start screen of Android 12 and newer: the light page and the whole app
+         icon. With its own colour behind the icon Android draws the blue tile too, not only the white keys on it. -->
+    <style name="Theme.OneMate" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FFF5F6F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">#FFF5F6F7</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+    </style>
+</resources>

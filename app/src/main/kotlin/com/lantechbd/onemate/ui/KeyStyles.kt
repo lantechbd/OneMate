@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +63,7 @@ internal object KeyStyles {
         KeyStyle("2", "Neumorph Soft", "নিউমরফ সফট", false, 22, DigitFill.SOFT, OpFill.SAME, EqFill.GRADIENT, Depth.RAISED),
         KeyStyle("3", "Glass Aurora", "গ্লাস অরোরা", false, 24, DigitFill.GLASS, OpFill.GRADIENT, EqFill.GRADIENT, Depth.NONE, edge = true),
         KeyStyle("4", "Flat Pro", "ফ্ল্যাট প্রো", false, 16, DigitFill.CARD, OpFill.TINT, EqFill.SOLID, Depth.NONE, edge = true),
-        KeyStyle("5", "Minimal Outline", "মিনিমাল আউটলাইন", false, 14, DigitFill.NONE, OpFill.SAME, EqFill.SOLID, Depth.NONE, edge = true),
+        KeyStyle("5", "Minimal", "মিনিমাল", false, 14, DigitFill.NONE, OpFill.SAME, EqFill.SOLID, Depth.NONE, edge = true),
         KeyStyle("6", "Ops Capsule", "অপস ক্যাপসুল", false, 24, DigitFill.BRIGHT, OpFill.GRADIENT, EqFill.DARK, Depth.SOFT),
         KeyStyle("7", "Display Card", "ডিসপ্লে কার্ড", false, 18, DigitFill.NONE, OpFill.TINT, EqFill.SOLID, Depth.NONE),
         KeyStyle("8", "Bento Keys", "বেন্টো কি", false, 22, DigitFill.CARD, OpFill.TINT, EqFill.GRADIENT, Depth.NONE, edge = true, tinted = true),
@@ -127,7 +126,7 @@ internal object KeyStyles {
 
     private fun amberBrush(pal: BarPal): Brush = Brush.linearGradient(listOf(pal.amber, lerp(pal.amber, Color(0xFF8A3A00), 0.28f)))
 
-    private fun edgeColor(pal: BarPal): Color = if (pal.dark) Color.White.copy(alpha = 0.10f) else Color(0xFFE6E8ED)
+    private fun edgeColor(pal: BarPal): Color = if (pal.dark) Color.White.copy(alpha = 0.07f) else Color(0xFFEFF2F7)
 
     /** Fill and ink of a scientific function key; [tint] is the group colour pair of the key (or null) and [on] a key that is switched on. */
     fun sciFill(s: KeyStyle, on: Boolean, tint: Pair<Color, Color>?): Color =
@@ -195,7 +194,8 @@ internal object KeyStyles {
             }
         }
         val edged = s.edge && (role == KeyRole.DIGIT || (role == KeyRole.OP && s.op == OpFill.SAME))
-        if (edged && !(role == KeyRole.DIGIT && (s.digit == DigitFill.BRIGHT || s.digit == DigitFill.CARD) && charcoal(pal))) r = r.border(1.dp, edgeColor(pal), shape)
+        // v0.1.455: no outline (the owner's rule); a key whose own fill would not show gets a faint one in place of the line
+        if (edged && (s.digit == DigitFill.NONE || s.digit == DigitFill.GLASS)) r = r.background(edgeColor(pal))
         if (pressed) r = r.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.16f)) }
         return r
     }

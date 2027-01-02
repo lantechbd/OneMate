@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +62,15 @@ private fun matrixProblemText(raw: String): String = when (raw) {
     else -> raw
 }
 
+/** v0.1.454: the faint sample while nothing is typed in A, B and C: small whole numbers of any size, and A has an inverse. */
+private fun matrixSample(slot: Int, r: Int, c: Int): String = when (slot) {
+    0 -> if (r == c) r + 2 else (r * 3 + c * 2 + 1) % 4
+    1 -> (r + 2 * c + 1) % 5
+    else -> (r * 2 + c + 1) % 3
+}.toString()
+
+private val VECTOR_SAMPLE = listOf(listOf("1", "2", "3", "4"), listOf("4", "0", "−1", "2"), listOf("2", "1", "0", "1"))
+
 /**
  * The Matrix tool and the Vector tool (one screen, two looks). Tabs A, B and C hold the numbers, tab k holds a
  * number for k·X and Xⁿ, and the Result tab runs an operation and shows the answer on the whole screen.
@@ -89,12 +97,17 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
     fun rowsOf(i: Int) = dims[2 * i]
     fun colsOf(i: Int) = dims[2 * i + 1]
 
+    // v0.1.454: with nothing typed anywhere the boxes show a sample and the Result tab its answer, both faint; later an empty box counts as 0
+    val demoOn = cells.all { list -> list.all { it.isEmpty() } }
+    fun ghost(i: Int, r: Int, c: Int): String = if (!demoOn) "0" else if (vector) VECTOR_SAMPLE[i][c % 4] else matrixSample(i, r, c)
+    fun numberOf(i: Int, r: Int, c: Int): BigDecimal = parseToolNumber(cells[i][r * 8 + c].ifEmpty { ghost(i, r, c) }) ?: BigDecimal.ZERO
+
     fun matrixOf(i: Int): Mx {
         val m = Mx.zero(rowsOf(i), colsOf(i))
-        for (r in 0 until rowsOf(i)) for (c in 0 until colsOf(i)) m.a[r][c] = parseToolNumber(cells[i][r * 8 + c]) ?: BigDecimal.ZERO
+        for (r in 0 until rowsOf(i)) for (c in 0 until colsOf(i)) m.a[r][c] = numberOf(i, r, c)
         return m
     }
-    fun vectorOf(i: Int): List<BigDecimal> = (0 until colsOf(i)).map { parseToolNumber(cells[i][it]) ?: BigDecimal.ZERO }
+    fun vectorOf(i: Int): List<BigDecimal> = (0 until colsOf(i)).map { numberOf(i, 0, it) }
 
     fun store(slot: Int, m: Mx) {
         dims[2 * slot] = m.rows
@@ -193,7 +206,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
             val text = (0 until m.rows).joinToString("  |  ") { r -> (0 until m.cols).joinToString(" ") { c -> m.a[r][c].toExpressionText() } }
             listOf("X", "Y", "Z")[i] + " = " + NAMES[slot] to text
         }
-        val data = if (a.note != null || rows.isEmpty()) null else {
+        val data = if (demoOn || a.note != null || rows.isEmpty()) null else {
             val figs = if (vector) listOf<Pair<String, (Boolean) -> List<com.lantechbd.onemate.engine.Shape>?>>(
                 t("Arrows", "তীর") to { dark ->
                     fun v3(l: List<BigDecimal>) = Triple(l.getOrElse(0) { BigDecimal.ZERO }.toDouble(), l.getOrElse(1) { BigDecimal.ZERO }.toDouble(), l.getOrElse(2) { BigDecimal.ZERO }.toDouble())
@@ -224,6 +237,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                     ToolStepper(t("Columns", "কলাম"), colsOf(tab), 1, 8) { dims[2 * tab + 1] = it; clampActive() }
                 }
             }
+            if (demoOn) DemoLine()
             // The grid takes the free room
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (r in 0 until rowsOf(tab)) {
@@ -233,12 +247,13 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                             val on = r == activeR && c == activeC
                             Box(
                                 Modifier.weight(1f).height(if (colsOf(tab) > 5) 40.dp else 48.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .then(if (on) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
+                                    .chosen(on)
                                     .clickable { activeR = r; activeC = c },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                val text = cells[tab][r * 8 + c]
-                                BasicText(text, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = if (colsOf(tab) > 5) (if (text.length > 4) 11.sp else 15.sp) else if (text.length > 7) 14.sp else 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                val own = cells[tab][r * 8 + c]
+                                val text = own.ifEmpty { ghost(tab, r, c) }
+                                BasicText(text, modifier = Modifier.faint(own.isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = if (colsOf(tab) > 5) (if (text.length > 4) 11.sp else 15.sp) else if (text.length > 7) 14.sp else 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                             }
                         }
                     }
@@ -254,10 +269,10 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                 BasicText("k", modifier = Modifier.padding(start = 4.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 val shape = RoundedCornerShape(12.dp)
                 Box(
-                    Modifier.fillMaxWidth().height(60.dp).clip(shape).background(GColors.SurfaceHigh).border(2.dp, GColors.Amber, shape),
+                    Modifier.fillMaxWidth().height(60.dp).clip(shape).background(GColors.SurfaceHigh).chosen(true),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(kText, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                    BasicText(kText.ifEmpty { "0" }, modifier = Modifier.faint(kText.isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                 }
                 BasicText(
                     if (vector) t("The number for k·X", "k·X এর সংখ্যা k")
@@ -279,7 +294,8 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                     if (p < arity - 1) BasicText("  ", style = TextStyle(fontSize = 8.sp))
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (demoOn) DemoLine(t("The answer of the sample. Type your numbers on the tabs A, B and C.", "এটি নমুনার ফল। A, B ও C ঘরে নিজের সংখ্যা লিখুন।"))
+            Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).faint(demoOn), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val a = answer()
                 val note = a.note
                 if (note != null) {
@@ -296,7 +312,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                                 Box(
                                     Modifier.weight(1f).height(54.dp).clip(shape).background(GColors.SurfaceHigh).clickable {
                                         val numeric = x.toExpressionText()
-                                        onUse(if (numeric.startsWith(TOOL_MINUS)) "($numeric)" else numeric)
+                                        if (!demoOn) onUse(if (numeric.startsWith(TOOL_MINUS)) "($numeric)" else numeric)
                                     },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -306,14 +322,14 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                         }
                     }
                 }
-                a.rows.forEach { row -> ToolResultLine(row, onUse, big = m == null && a.rows.size <= 2) }
-                if (m != null) {
+                a.rows.forEach { row -> ToolResultLine(row, { if (!demoOn) onUse(it) }, big = m == null && a.rows.size <= 2) }
+                if (m != null && !demoOn) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         BasicText(t("Save as", "রাখুন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         for (n in 0 until 3) ToolChoice("→ " + NAMES[n], false) { store(n, m) }
                     }
                 }
-                if (m != null || a.rows.any { it.numeric != null }) {
+                if (!demoOn && (m != null || a.rows.any { it.numeric != null })) {
                     BasicText(t("Tap a number to use it in the calculator", "সংখ্যায় ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                 }
             }

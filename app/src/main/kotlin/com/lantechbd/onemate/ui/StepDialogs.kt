@@ -60,7 +60,12 @@ private fun CaptchaPart(code: String, typed: String, onTyped: (String) -> Unit, 
         cursorBrush = SolidColor(GColors.Amber),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.Characters),
         modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(horizontal = 16.dp),
-        decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                if (typed.isEmpty()) BasicText(t("Type the code here", "কোডটি এখানে লিখুন"), modifier = Modifier.faint(true), maxLines = 1, style = label(16, GColors.TextPrimary))
+                inner()
+            }
+        },
     )
 }
 
@@ -188,7 +193,12 @@ fun VerifyDialog(title: String, message: String, confirmLabel: String, onConfirm
                     cursorBrush = SolidColor(GColors.Amber),
                     keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                     modifier = Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(horizontal = 16.dp),
-                    decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                            if (sumTyped.isEmpty()) BasicText(t("Answer", "উত্তর"), modifier = Modifier.faint(true), maxLines = 1, style = label(16, GColors.TextPrimary))
+                            inner()
+                        }
+                    },
                 )
             }
             BasicText(t("2. Copy the picture code", "২. ছবির কোডটি লিখুন"), style = label(13, GColors.Amber, FontWeight.Bold))

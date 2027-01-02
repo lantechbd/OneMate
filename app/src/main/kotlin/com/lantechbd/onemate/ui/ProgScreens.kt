@@ -56,7 +56,7 @@ private fun ProgPage(title: String, onBack: () -> Unit, help: String?, body: @Co
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolHeader(title, onBack, help, onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), content = body)
+        Column(Modifier.weight(1f).fillMaxWidth().pageScroll(), verticalArrangement = Arrangement.spacedBy(8.dp), content = body)
     }
 }
 

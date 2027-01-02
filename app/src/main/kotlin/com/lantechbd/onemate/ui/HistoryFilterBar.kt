@@ -2,7 +2,6 @@ package com.lantechbd.onemate.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -101,7 +100,7 @@ internal fun HistoryFilterBar(query: Query, onQuery: (Query) -> Unit, count: Int
                 val others = query.copy(text = "").active
                 Box(
                     Modifier.size(44.dp).clip(shape).background(if (open) AccentFill else GColors.Surface)
-                        .then(if (open) Modifier else Modifier.border(1.5.dp, if (others) GColors.Amber else Color.Transparent, shape))
+                        .chosen(!open && others)
                         .clickable { open = !open },
                     contentAlignment = Alignment.Center,
                 ) {

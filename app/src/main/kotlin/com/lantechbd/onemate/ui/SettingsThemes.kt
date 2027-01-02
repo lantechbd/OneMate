@@ -5,7 +5,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -238,7 +237,7 @@ private fun SetCtx.Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     BasicText(
         text,
-        modifier = Modifier.clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else SetAmber) else p.card).border(1.dp, setEdge(if (on) SetAmber else Color.Transparent), shape)
+        modifier = Modifier.clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else SetAmber) else p.card)
             .clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 9.dp),
         maxLines = 1,
         style = TextStyle(color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink) else p.fg, fontSize = 13.sp, fontFamily = InterFamily),
@@ -375,7 +374,7 @@ internal fun SettingsThemeBody(
                         val on = k == chosen
                         val shape = RoundedCornerShape(16.dp)
                         Box(
-                            Modifier.fillMaxWidth().height(72.dp).clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else SetAmber) else p.card).border(1.dp, setEdge(if (on) SetAmber else Color.Transparent), shape).clickable { chosen = k },
+                            Modifier.fillMaxWidth().height(72.dp).clip(shape).background(if (on) (if (WhiteLook.on) WhiteLook.EqSoft else SetAmber) else p.card).clickable { chosen = k },
                             contentAlignment = Alignment.Center,
                         ) { BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = if (on) (if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Ink) else p.fg, fontSize = 13.sp, fontFamily = InterFamily)) }
                     }
@@ -440,7 +439,7 @@ internal fun SettingsThemeBody(
                     Grid(preview, 3, 10.dp) { id, m -> Tile(id, 78.dp, m) }
                 }
             }
-            Column {
+            if (Features.darkMode) Column {
                 Head(t("THEME", "থিম"))
                 Wrap {
                     Chip(t("Dark", "ডার্ক"), dark) { UiSettings.setDark(context, true) }
@@ -485,7 +484,7 @@ internal fun SettingsThemeBody(
             Column {
                 Head(t("SUGGESTED", "পরামর্শ"))
                 Wrap {
-                    Chip(if (dark) t("Light mode", "লাইট মোড") else t("Dark mode", "ডার্ক মোড"), false) { UiSettings.setDark(context, !dark) }
+                    if (Features.darkMode) Chip(if (dark) t("Light mode", "লাইট মোড") else t("Dark mode", "ডার্ক মোড"), false) { UiSettings.setDark(context, !dark) }
                     Chip(t("Change language", "ভাষা বদলান"), false) { onTap("language") }
                     Chip(t("Set PIN", "পিন সেট"), false) { onTap("pin") }
                     Chip(t("Backup now", "এখনই ব্যাকআপ"), false) { onTap("backup") }
@@ -501,7 +500,7 @@ internal fun SettingsThemeBody(
                             if (i != null) {
                                 val shape = RoundedCornerShape(24.dp)
                                 Row(
-                                    Modifier.clip(shape).background(p.card).border(1.dp, setEdge(if (id in openIds) SetAmber else Color.Transparent), shape).clickable { onTap(id) }.padding(start = 9.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+                                    Modifier.clip(shape).background(p.card).chosen(id in openIds && !WhiteLook.on).clickable { onTap(id) }.padding(start = 9.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Badge(i, 30.dp)
@@ -609,7 +608,7 @@ internal fun SettingsThemeList(onChosen: () -> Unit = {}) {
     val context = LocalContext.current
     val chosen = UiSettings.setTheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(
+        if (Features.darkMode) BasicText(
             t(
                 "Kept apart for the dark and the light theme. Now: " + (if (UiSettings.shownDark) "Dark" else "Light") + ".",
                 "ডার্ক ও লাইট থিমে আলাদা থাকে। এখন: " + (if (UiSettings.shownDark) "ডার্ক" else "লাইট") + "।",
@@ -622,7 +621,6 @@ internal fun SettingsThemeList(onChosen: () -> Unit = {}) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 46.dp).then(if (WhiteLook.on && !on) Modifier.whiteLift(shape) else Modifier).clip(shape)
                     .background(if (WhiteLook.on) (if (on) WhiteLook.EqSoft else Color(0xFFFFFFFE)) else if (on) SetAmber.copy(alpha = 0.16f) else GColors.SurfaceHigh)
-                    .border(if (on) 1.5.dp else 0.dp, setEdge(if (on) SetAmber else Color.Transparent), shape)
                     .clickable { UiSettings.saveSetTheme(context, i); onChosen() }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {

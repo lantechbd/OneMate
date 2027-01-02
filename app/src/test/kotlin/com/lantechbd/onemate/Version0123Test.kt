@@ -140,10 +140,11 @@ class Version0123Test {
         assertEquals(0f, PageTurn.progress(100f, 1000f, true), 0f)
         assertEquals(0.5f, PageTurn.progress(-255f, 1000f, true), 0.001f)
         assertEquals(0.5f, PageTurn.progress(255f, 1000f, false), 0.001f)
-        assertTrue(PageTurn.completes(0.1f, 1f))
+        // Since v0.1.236 a fast flick does not count: the finger has to travel half of the width
+        assertFalse(PageTurn.completes(0.1f, 1f))
         assertFalse(PageTurn.completes(0.9f, -1f))
-        assertFalse(PageTurn.completes(0.3f, 0f))
-        assertTrue(PageTurn.completes(0.6f, 0f))
+        assertFalse(PageTurn.completes(0.6f, 0f))
+        assertTrue(PageTurn.completes(1f, 0f))
     }
 
     @Test

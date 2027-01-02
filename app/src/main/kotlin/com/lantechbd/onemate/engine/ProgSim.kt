@@ -336,7 +336,7 @@ object ProgSim {
         if (!p.isProbablePrime(40) || !q.isProbablePrime(40)) return fail("p and q must be prime")
         if (p == q) return fail("p and q must be different")
         val n = p * q; val phi = (p - BigInteger.ONE) * (q - BigInteger.ONE)
-        if (e < BigInteger.TWO || e >= phi || e.gcd(phi) != BigInteger.ONE) return fail("e must be between 2 and φ and share no factor with φ = " + phi)
+        if (e < BigInteger.valueOf(2L) || e >= phi || e.gcd(phi) != BigInteger.ONE) return fail("e must be between 2 and φ and share no factor with φ = " + phi)
         if (m.signum() < 0 || m >= n) return fail("The message number m must be from 0 to n − 1 (n = $n)")
         val d = e.modInverse(phi); val c = m.modPow(e, n)
         return EqResult(listOf(

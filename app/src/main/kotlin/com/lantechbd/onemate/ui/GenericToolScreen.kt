@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,7 +142,8 @@ private fun toolProblemText(raw: String): String = when (raw) {
 }
 
 /**
- * v0.1.267: the numbers a standard page starts with, so the page shows what it holds instead of empty boxes.
+ * v0.1.267: the numbers a standard page started with, so the page showed what it holds instead of empty boxes. Since v0.1.454 they are
+ * only the faint sample of a page that has no better one in [ToolDemo].
  * Blank boxes get 1 (or 2, or 10) when the page then gives a real answer; a box the page itself fills (0 or a typed default)
  * is kept. Pages without a live panel, and the Ohm page, keep their own defaults.
  */
@@ -193,17 +193,19 @@ internal fun sampleOf(k: ToolKind): List<String> {
  * Tapping a real answer sends it to the calculator through [onUse]; [onBack] closes the tool.
  */
 @Composable
-internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () -> Unit, onUse: (String) -> Unit, help: String? = null, initialKind: Int = 0, medical: Boolean = false) {
+internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () -> Unit, onUse: (String) -> Unit, help: String? = null, initialKind: Int = 0, medical: Boolean = false, demoKey: String = "") {
     val ambText = GColors.AmberText
     var kind by remember { mutableStateOf(initialKind.coerceIn(0, (kinds.size - 1).coerceAtLeast(0))) }
+    // v0.1.455: a shortcut can be made of one calculator of the page
+    if (demoKey in BOX_PICK) PagePart(kind.toString())
     // The full list of options opens from the "More" key and from the search box in the header
     val pickerState = remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(0) }
     // v0.1.245: pages with a live panel keep the keypad hidden until a box is tapped
     var keyOpen by remember { mutableStateOf(false) }
     // Sixteen boxes are kept for every kind, so switching kind does not lose what was typed
-    // v0.1.267: the sample numbers of every standard page
-    val samples = remember { kinds.map { sampleOf(it) } }
+    // v0.1.454: what each page starts with; an empty box shows a faint sample (see ToolDemo) until it gets a number of its own
+    val samples = remember { kinds.map { kd -> List(kd.labels.size) { kd.defaults.getOrElse(it) { "" } } } }
     val values = remember {
         List(kinds.size) { i ->
             mutableStateListOf<String>().apply {
@@ -216,7 +218,14 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val context = LocalContext.current
     // Put back what was typed the last time this tool was open
     remember {
-        ToolMemory.read(context, memoryKey)?.let { old -> old.forEachIndexed { i, list -> if (i < values.size) list.forEachIndexed { j, v -> if (j < values[i].size && (v.isNotEmpty() || samples[i] == kinds[i].defaults)) values[i][j] = v } } }
+        ToolMemory.read(context, memoryKey)?.let { old ->
+            old.forEachIndexed { i, list ->
+                // Before v0.1.454 the sample numbers stood in the boxes as typed ones and were saved like them: those are not put back
+                val sample = kinds.getOrNull(i)?.let { sampleOf(it) } ?: return@forEachIndexed
+                val onlySample = sample != kinds[i].defaults && kinds[i].labels.indices.all { list.getOrNull(it) == sample.getOrElse(it) { "" } }
+                if (!onlySample) list.forEachIndexed { j, v -> if (j < values[i].size) values[i][j] = v }
+            }
+        }
         true
     }
     // The unit chosen in each box of each kind (v0.1.223); kept with the typed values so a number keeps its meaning
@@ -224,6 +233,22 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         List(kinds.size) { i -> mutableStateListOf<Int>().apply { repeat(16) { j -> add(kinds[i].unitStart.getOrElse(j) { autoUnit(kinds[i], j)?.start ?: 0 }) } } }
     }
     val hasUnits = kinds.any { kd -> kd.units.isNotEmpty() || kd.labels.indices.any { autoUnit(kd, it) != null } }
+    // v0.1.455: the last line of the three-dot menu puts the typed numbers and the chosen units back
+    PageReset(remember {
+        fun startOf(i: Int) = List(16) { j -> samples[i].getOrElse(j) { "" } }
+        fun unitsOf(i: Int) = List(16) { j -> kinds[i].unitStart.getOrElse(j) { autoUnit(kinds[i], j)?.start ?: 0 } }
+        ResetItem(
+            title, title, Place("", title, title, icon = Ki.calc), "The numbers typed on this page and the chosen units", "এই পেজে লেখা সংখ্যা ও বাছাই করা একক", "Your history and saved results", "আপনার হিস্ট্রি ও সংরক্ষিত ফল",
+            changed = { kinds.indices.any { i -> values[i].toList() != startOf(i) || unitSel[i].toList() != unitsOf(i) } },
+            run = {
+                val typed = values.map { it.toList() }
+                val units = unitSel.map { it.toList() }
+                fun put(v: (Int) -> List<String>, u: (Int) -> List<Int>) = kinds.indices.forEach { i -> v(i).forEachIndexed { j, x -> values[i][j] = x }; u(i).forEachIndexed { j, x -> unitSel[i][j] = x } }
+                put({ startOf(it) }, { unitsOf(it) });
+                { put({ typed[it] }, { units[it] }) }
+            },
+        )
+    })
     remember {
         if (hasUnits) ToolMemory.read(context, memoryKey + "#units")?.let { old -> old.forEachIndexed { i, list -> if (i < unitSel.size) list.forEachIndexed { j, v -> if (j < unitSel[i].size) unitSel[i][j] = v.toIntOrNull() ?: 0 } } }
         true
@@ -260,12 +285,26 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     // v0.1.448: a box whose number is only a code is picked from a list; the list may follow another box (unit pages)
     fun picksOf(i: Int): List<Pick>? = if (i >= count) null else k.pickFn?.invoke(i, texts) ?: k.picks[i]
     fun typeable(i: Int): Boolean = picksOf(i) == null
+    // v0.1.454: while nothing is typed the boxes show a faint sample and the page its answer, so no page looks dead. The sample is only
+    // shown: it is not saved, not written to the history and cannot be sent to the calculator
+    val demo = remember(kind, UiSettings.shownBangla) { ToolDemo.of(demoKey, kind, k) }
+    val untouched = demo.whole && (0 until count).all { current[it] == samples[kind].getOrElse(it) { "" } && !(isSplitBox(k, it, count) && current[splitSlot(it)].isNotEmpty()) }
+    fun demoOf(i: Int): String? = when {
+        demo.values.isEmpty() -> null
+        // The second part of a height (6 in of 5 ft 6 in)
+        i >= count -> if (current[i].isBlank() && current[splitSlot(i)].isBlank()) "0" else null
+        !typeable(i) || (isSplitBox(k, i, count) && current[splitSlot(i)].isNotBlank()) -> null
+        untouched || current[i].isBlank() -> demo.values[i]
+        else -> null
+    }
+    val demoOn = (0 until count).any { demoOf(it) != null }
+    val filled = texts.mapIndexed { i, s -> demoOf(i) ?: s }
     // The box a code shows as its name, for the history and the exported page
     val textsShown = texts.mapIndexed { i, s -> picksOf(i)?.let { p -> p.getOrNull(pickIndex(p, s))?.name } ?: s }
     // A box with a unit gives its number in the base unit (50 mA becomes 0.05)
     val ohmPick = k.panel == "resistor"
     fun unitsOf(i: Int): List<Pair<String, String>>? = if (ohmPick) ohmUnits(slotQ[i]) else k.units.getOrNull(i)?.takeIf { it.isNotEmpty() } ?: autoUnit(k, i)?.options
-    val typed = texts.mapIndexed { i, text ->
+    val typed = filled.mapIndexed { i, text ->
         val n = parseToolNumber(text)
         val options = unitsOf(i)
         val main = if (n == null || options.isNullOrEmpty()) n else n.multiply(BigDecimal(options[unitNow[i].coerceIn(0, options.size - 1)].second))
@@ -287,7 +326,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val labelsNow = if (ohmPick) slotQ.map { ohmName(it) } else k.labels.mapIndexed { i, l ->
         autoUnit(k, i)?.let { a -> a.label + " " + a.options[unitNow[i].coerceIn(0, a.options.size - 1)].first } ?: l
     }
-    val result = remember(kind, texts.joinToString("|"), unitNow.take(count).joinToString(","), slotQ.joinToString(",")) {
+    val result = remember(kind, filled.joinToString("|"), unitNow.take(count).joinToString(","), slotQ.joinToString(",")) {
         if (ohmZeroR) EqResult(emptyList(), "Resistance cannot be zero")
         else if (numbers.all { it != null }) {
             try {
@@ -363,7 +402,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
     val resWatts = if (!resOhms.isNaN()) Math.abs((numbers[0]?.toDouble() ?: 0.0) * (numbers[1]?.toDouble() ?: 0.0)) else 0.0
     val hasResistor = !resOhms.isNaN() && !resOhms.isInfinite() && resOhms > 0.0
 
-    val picture = if (result != null && result.rows.isNotEmpty()) {
+    val picture = if (!demoOn && result != null && result.rows.isNotEmpty()) {
         ResultData(
             title, k.title,
             labelsNow.take(count).zip(textsShown).filter { it.second.isNotBlank() },
@@ -400,9 +439,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         )
     } else null
     // The picture bar and panel come from the tool area (PictureHost); this page only reports its result
-    // v0.1.267: an untouched sample is shown but not kept in the history
-    val atSample = samples[kind] != k.defaults && (0 until count).all { current[it] == samples[kind].getOrElse(it) { "" } }
-    ReportResult(picture, record = !atSample, onPaste = { clip ->
+    // v0.1.267: a sample is shown but not kept in the history
+    ReportResult(picture, record = !demoOn, onPaste = { clip ->
         val number = Regex("-?[0-9]+([.,][0-9]+)?").find(clip)?.value?.replace(',', '.')
         if (number != null) current[active] = number
     })
@@ -435,7 +473,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         ToolHeader(
             title, onBack, help, onSearch = if (kinds.size > 1) ({ pickerState.value = true }) else null,
             refIcon = lightHead || !ChipGrid.hasPicker(kinds.size),
-            onExport = if (lightHead || !ChipGrid.hasPicker(kinds.size)) ({ exportOpen = true }) else null,
+            onExport = { exportOpen = true },
             plainBack = WhiteLook.on, onPages = if (lightHead) ({ PageChooser.show() }) else null, menu = lightHead,
         )
         // v0.1.284: every medical calculator page carries the "not a medical device" note
@@ -467,8 +505,8 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     .then(if (WhiteLook.on) Modifier.whiteSoft(shape).clip(shape).background(androidx.compose.ui.graphics.Color(0xFFFFFFFE)) else Modifier.clip(shape).background(GColors.SurfaceHigh))
                     .then(
                         if (on && !sex && (!panelTool || WhiteLook.on)) {
-                            if (WhiteLook.on) Modifier.border(2.dp, WhiteLook.BlueDeep, shape)
-                            else Modifier.background(GColors.Amber.copy(alpha = 0.12f)).border(1.5.dp, GColors.Amber, shape)
+                            // v0.1.455: a soft fill in place of the ring
+                            Modifier.chosen(true)
                         } else Modifier,
                     )
                     .then(if (sex) Modifier else Modifier.clickable { active = id; keyOpen = true; KeypadGuard.touched(); labEdit.key = null; labEdit.text = "" })
@@ -494,12 +532,25 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     if (at < 0 && pk.isNotEmpty()) LaunchedEffect(kind, id, pk.size, current[id]) { current[id] = pk[0].value }
                     ChoiceMenu(pk.map { it.name }, at.coerceAtLeast(0)) { current[id] = pk[it].value }
                 } else {
-                    val len = current[id].length
-                    val size = if (len > 11) 12 else if (len > 9) 14 else if (len > 7) 16 else 18
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(current[id], maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                    val ghost = demoOf(id)
+                    val len = (ghost ?: current[id]).length
+                    // v0.1.454: four or five boxes in a row are narrow, so a long number is written smaller there and is not cut
+                    val size = when {
+                        columns >= 5 -> when { len <= 4 -> 18; len == 5 -> 14; len == 6 -> 12; else -> 10 }
+                        columns == 4 -> when { len <= 5 -> 18; len == 6 -> 16; len == 7 -> 14; len == 8 -> 12; else -> 10 }
+                        len > 11 -> 12
+                        len > 9 -> 14
+                        len > 7 -> 16
+                        else -> 18
+                    }
+                    val cursor = panelTool && on && keyOpen
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        // v0.1.454: the cursor stands before a faint sample, which goes away with the first digit
+                        if (ghost != null && cursor) Box(Modifier.padding(end = 2.dp).width(2.dp).height((size + 4).dp).background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber))
+                        BasicText(ghost ?: current[id], modifier = Modifier.faint(ghost != null), maxLines = 1, softWrap = false, style = TextStyle(color = GColors.TextPrimary, fontSize = size.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         // v0.1.248: panel pages show the box in typing by a small amber cursor
-                        if (panelTool && on && keyOpen) Box(Modifier.padding(start = 2.dp).width(2.dp).height((size + 4).dp).background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber))
+                        if (ghost == null && cursor) Box(Modifier.padding(start = 2.dp).width(2.dp).height((size + 4).dp).background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber))
+                        if (ghost != null && id < count && columns <= 2) { Spacer(Modifier.weight(1f)); DemoTag() }
                     }
                 }
             }
@@ -540,7 +591,7 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     }
                     typed.getOrNull(i)?.let { total ->
                         val unitName = autoUnit(k, i)?.let { a -> a.options[a.start].first } ?: ""
-                        BasicText(name + " = " + total.stripTrailingZeros().toPlainString().take(10) + " " + unitName, style = TextStyle(color = GColors.TextSecondary, fontSize = 11.5.sp, fontFamily = InterFamily))
+                        BasicText(name + " = " + total.stripTrailingZeros().toPlainString().take(10) + " " + unitName, modifier = Modifier.faint(demoOf(i) != null), style = TextStyle(color = GColors.TextSecondary, fontSize = 11.5.sp, fontFamily = InterFamily))
                     }
                 }
             }
@@ -574,18 +625,18 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // v0.1.242: quick supply, LED colour and current picks of the LED resistor tool
             if (k.panel == "ledr") LedQuickPicks(texts) { i, text -> current[i] = text }
-            val line = k.line(texts)
+            val line = k.line(filled)
             if (line.isNotEmpty()) {
-                BasicText(line, style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                BasicText(line, modifier = Modifier.faint(demoOn), style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             }
-            if (samples[kind] != k.defaults && (0 until count).all { current[it] == samples[kind].getOrElse(it) { "" } }) {
-                BasicText(t("Sample numbers are shown. Tap a box and type your own.", "নমুনা সংখ্যা দেখানো হয়েছে। বাক্সে চাপ দিয়ে নিজের সংখ্যা লিখুন।"), style = TextStyle(color = ambText, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+            if (demoOn) {
+                if (untouched) DemoLine() else DemoLine(t("Type the faint ones too, then the answer is yours.", "আবছা ঘরগুলোও পূরণ করুন, তাহলেই উত্তরটি আপনার।"))
             }
             val hint = k.hint
             if (hint != null) {
                 BasicText(hint, style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
             }
-            if (result == null) {
+            if (result == null || (demoOn && result.rows.isEmpty())) {
                 BasicText(if (panelTool) t("Tap a box and type the numbers", "বাক্সে চাপ দিয়ে সংখ্যা লিখুন") else t("Type all the numbers", "সব সংখ্যা লিখুন"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
             } else {
                 // v0.1.222: the answers sit in one card, the main one large with a RESULT badge
@@ -612,18 +663,18 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     if (hasResistor && Math.abs(numbers[0]?.toDouble() ?: 0.0) > 50.0) OverVoltBanner()
                     if (panelTool) SectionHead("২", if (k.panel == "gen:plain" || k.panel == null) t("Answer", "উত্তর") else if (k.panel == "gen:ptri" || k.panel == "gen:ptri3") t("Power triangle", "পাওয়ার ত্রিভুজ") else if (k.panel == "gen:kwflow") t("From kW to amps", "kW থেকে অ্যাম্পিয়ার") else if (k.panel == "gen:cable") t("Cable and drop", "তার ও ড্রপ") else if (isChainPanel(k.panel)) t("Steps of the answer", "উত্তরের ধাপ") else t("Own circuit", "নিজের সার্কিট"))
                     // v0.1.247: on a panel page a tap on the answer no longer jumps to the calculator; a button below does it
-                    ToolResultCard(kShown, result, if (panelTool) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra)
+                    Column(Modifier.fillMaxWidth().faint(demoOn)) { ToolResultCard(kShown, result, if (panelTool || demoOn) ({ _: String -> }) else onUse, mainOverride = mainOverride, headerEnd = headerEnd, extra = cardExtra) }
                 }
                 val note = result.note
                 if (note != null) {
                     val problem = result.rows.isEmpty()
                     BasicText(
                         if (problem) toolProblemText(note) else note,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = 4.dp).faint(demoOn),
                         style = TextStyle(color = ambText, fontSize = if (problem) 18.sp else 14.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily),
                     )
                 }
-                if (result.rows.isNotEmpty()) {
+                if (result.rows.isNotEmpty() && !demoOn) {
                     val whole = k.title + "\n" + result.rows.joinToString("\n") { (if (it.label.isEmpty()) "" else it.label + " = ") + it.text }
                     val useRow = result.rows.firstOrNull { kShown.mainRow != null && it.label.startsWith(kShown.mainRow) && it.numeric != null } ?: result.rows.firstOrNull { it.numeric != null }
                     val useNumber = useRow?.numeric
@@ -638,10 +689,11 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                         }.padding(vertical = 4.dp), style = TextStyle(color = if (panelTool) GColors.TextPrimary else ambText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                     }
                 }
-                if (!panelTool && result.rows.any { it.numeric != null }) {
+                if (!panelTool && !demoOn && result.rows.any { it.numeric != null }) {
                     BasicText(t("Tap an answer to use it in the calculator", "উত্তরে ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                 }
-                if (panelTool) {
+                // v0.1.454: with sample numbers in the boxes the whole part below is as faint as they are
+                if (panelTool) Column(Modifier.fillMaxWidth().faint(demoOn), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     // v0.1.247: the standard sections of a component page after its own circuit
                     val panelName = k.panel ?: "gen:plain"
                     val nv = numbers.map { it?.toDouble() ?: Double.NaN }
@@ -674,10 +726,14 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
                     // v0.1.248: the result picture is the last step, open, without a button or a Close key
                     // v0.1.446: in the light look the result picture is a closed card that opens with a tap
                     if (WhiteLook.on) ProFold(t("Result picture", "ফলাফলের ছবি"), t("the answer as a picture to save or share", "উত্তরটি ছবি হিসেবে রাখা বা শেয়ারের জন্য"), startOpen = false, num = stepNo(stepAt++)) {
-                        PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
+                        val made = PictureBus.data
+                        if (made != null) ResultPanel(made, onClose = {}, onPaste = PictureBus.paste, embedded = true)
+                        else BasicText(t("The picture is made from your own numbers.", "নিজের সংখ্যা লিখলে ছবিটি তৈরি হবে।"), modifier = Modifier.padding(vertical = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
                     } else {
                         SectionHead(stepNo(stepAt++), t("Result picture", "ফলাফলের ছবি"))
-                        PictureBus.data?.let { ResultPanel(it, onClose = {}, onPaste = PictureBus.paste, embedded = true) }
+                        val made = PictureBus.data
+                        if (made != null) ResultPanel(made, onClose = {}, onPaste = PictureBus.paste, embedded = true)
+                        else BasicText(t("The picture is made from your own numbers.", "নিজের সংখ্যা লিখলে ছবিটি তৈরি হবে।"), modifier = Modifier.padding(vertical = 6.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
                     }
                     // v0.1.250: wire, fuse, split of the power, supply size and the running cost of the Ohm page
                     if (hasResistor) {

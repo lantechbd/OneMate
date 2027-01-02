@@ -77,8 +77,8 @@ internal fun ManualScreen(onBack: () -> Unit) {
     Entry(
         "start", t("Getting started", "শুরু করার নিয়ম"),
         t(
-            "Basic mode has the usual keys. Scientific mode adds a row of function keys: swipe it sideways for more pages (functions, constants, variables, tools, helpers, SI letters). INV (or a long press on a key) gives the second function shown in its corner. Press = for the answer; the result is kept as Ans, and PreAns is the result before it. To change between Basic and Scientific, swipe sideways over the number keys, or pick one on the More page. The four-square key and the purple button open the More page. Type in its box to find modes, tools and calculators; Most used keeps the twelve you open most.",
-            "বেসিক মোডে সাধারণ বাটন আছে। সায়েন্টিফিক মোডে ফাংশন বাটনের একটি সারি যোগ হয়: আরও পেজের জন্য (ফাংশন, ধ্রুবক, ভেরিয়েবল, টুল, হেল্পার, SI অক্ষর) সারিটি পাশে সরান। INV (বা বাটন চেপে ধরলে) কোণে লেখা দ্বিতীয় ফাংশন পাওয়া যায়। = চাপলে উত্তর আসে; ফলাফল Ans হিসেবে থাকে, আর তার আগেরটা PreAns। বেসিক ও সায়েন্টিফিক বদলাতে নম্বর কী-এর উপর পাশে সোয়াইপ করুন, অথবা মোর পাতা থেকে বেছে নিন। চার-ঘর কী ও বেগুনি বাটন মোর পাতা খোলে। সেখানকার বক্সে লিখে মোড, টুল ও ক্যালকুলেটর খুঁজুন; \"Most used\"-এ সবচেয়ে বেশি খোলা বারোটি থাকে।",
+            "Basic mode has the usual keys. Scientific mode adds a row of function keys: swipe it sideways for more pages (functions, constants, variables, tools, helpers, SI letters). INV (or a long press on a key) gives the second function shown in its corner. Press = for the answer; the result is kept as Ans, and PreAns is the result before it. To change between Basic and Scientific, swipe sideways over the number keys, or pick one on the More page. The key with three lines and the purple button open the More page; the key with the arrow opens your shortcuts. Type in its box to find modes, tools and calculators; Most used keeps the twelve you open most.",
+            "বেসিক মোডে সাধারণ বাটন আছে। সায়েন্টিফিক মোডে ফাংশন বাটনের একটি সারি যোগ হয়: আরও পেজের জন্য (ফাংশন, ধ্রুবক, ভেরিয়েবল, টুল, হেল্পার, SI অক্ষর) সারিটি পাশে সরান। INV (বা বাটন চেপে ধরলে) কোণে লেখা দ্বিতীয় ফাংশন পাওয়া যায়। = চাপলে উত্তর আসে; ফলাফল Ans হিসেবে থাকে, আর তার আগেরটা PreAns। বেসিক ও সায়েন্টিফিক বদলাতে নম্বর কী-এর উপর পাশে সোয়াইপ করুন, অথবা মোর পাতা থেকে বেছে নিন। তিন দাগের কী ও বেগুনি বাটন মোর পাতা খোলে, তীর চিহ্নের কী আপনার শর্টকাট খোলে। সেখানকার বক্সে লিখে মোড, টুল ও ক্যালকুলেটর খুঁজুন; \"Most used\"-এ সবচেয়ে বেশি খোলা বারোটি থাকে।",
         ),
     )
     Entry(
@@ -133,7 +133,7 @@ internal fun ManualScreen(onBack: () -> Unit) {
                 "একটি বিষয়ে চাপলে লেখাটি খোলে। সার্চ বিষয়ের নামে খোঁজে। গ্লোব শুধু এই পাতার ভাষা বদলায়।",
             ),
             // v0.1.431: one box like the Electronics page: warning, download, pages, ?, globe, mouse
-            onExport = { exportPage.exportOpen = true }, onPages = { PageChooser.show() }, oneBox = true, menu = WhiteLook.on)
+            onExport = { exportPage.exportOpen = true }, onPages = { PageChooser.show() }, oneBox = true, menu = true)
         if (chosen == null) CatalogSearch(query, { query = it }, Modifier.fillMaxWidth(), t("Search a topic", "বিষয় খুঁজুন"))
         if (chosen != null) {
             Column(Modifier.weight(1f).fillMaxWidth().exportScrollBody(exportPage).clip(RoundedCornerShape(16.dp)).background(GColors.Surface).padding(16.dp)) {

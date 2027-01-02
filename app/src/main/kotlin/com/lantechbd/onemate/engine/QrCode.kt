@@ -1,40 +1,58 @@
 package com.lantechbd.onemate.engine
 
 /**
- * A small QR code maker (byte mode, error correction level L, M, Q or H, versions 1 to 10: up to 271 bytes of text at level L,
- * 122 at level H). [encode] gives the square of dark modules; null when the text is too long for the chosen level.
+ * A small QR code maker (byte mode, error correction level L, M, Q or H). [encode] gives the square of dark modules; null when the
+ * text is too long for the chosen level. Without more words versions 1 to 10 are made (up to 271 bytes at level L, 119 at level H);
+ * v0.1.454: with maxVersion = 40 up to 2953 bytes at level L and 1273 at level H.
  */
 object QrCode {
-    /** Error correction codewords per block and block counts for the levels L, M, Q, H (versions 1 to 10). */
+    /** Error correction codewords per block and block counts for the levels L, M, Q, H (versions 1 to 40). */
     private val ECC_TABLE = arrayOf(
-        intArrayOf(7, 10, 15, 20, 26, 18, 20, 24, 30, 18),
-        intArrayOf(10, 16, 26, 18, 24, 16, 18, 22, 22, 26),
-        intArrayOf(13, 22, 18, 26, 18, 24, 18, 22, 20, 24),
-        intArrayOf(17, 28, 22, 16, 22, 28, 26, 26, 24, 28),
+        intArrayOf(7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30),
+        intArrayOf(10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28),
+        intArrayOf(13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30),
+        intArrayOf(17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30),
     )
     private val BLOCK_TABLE = arrayOf(
-        intArrayOf(1, 1, 1, 1, 1, 2, 2, 2, 2, 4),
-        intArrayOf(1, 1, 1, 2, 2, 4, 4, 4, 5, 5),
-        intArrayOf(1, 1, 2, 2, 4, 4, 6, 6, 8, 8),
-        intArrayOf(1, 1, 2, 4, 4, 4, 5, 6, 8, 8),
+        intArrayOf(1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25),
+        intArrayOf(1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49),
+        intArrayOf(1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68),
+        intArrayOf(1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81),
     )
     /** Format-bit indicator of the levels L, M, Q, H. */
     private val LEVEL_BITS = intArrayOf(1, 0, 3, 2)
-    private val TOTAL_CODEWORDS = intArrayOf(26, 44, 70, 100, 134, 172, 196, 242, 292, 346)
-    private val ALIGN = arrayOf(
-        intArrayOf(), intArrayOf(6, 18), intArrayOf(6, 22), intArrayOf(6, 26), intArrayOf(6, 30),
-        intArrayOf(6, 34), intArrayOf(6, 22, 38), intArrayOf(6, 24, 42), intArrayOf(6, 26, 46), intArrayOf(6, 28, 50),
-    )
 
-    private fun dataCodewords(v: Int, level: Int) = TOTAL_CODEWORDS[v - 1] - ECC_TABLE[level][v - 1] * BLOCK_TABLE[level][v - 1]
+    /** All codewords of a version: the modules that are free for data, in bytes. */
+    private fun totalCodewords(v: Int): Int {
+        var modules = (16 * v + 128) * v + 64
+        if (v >= 2) { val n = v / 7 + 2; modules -= (25 * n - 10) * n - 55; if (v >= 7) modules -= 36 }
+        return modules / 8
+    }
+
+    /** The middle lines of the small alignment squares. */
+    private fun alignment(v: Int): IntArray {
+        if (v == 1) return intArrayOf()
+        val n = v / 7 + 2
+        val step = if (v == 32) 26 else (v * 4 + n * 2 + 1) / (n * 2 - 2) * 2
+        val out = IntArray(n)
+        out[0] = 6
+        var at = v * 4 + 10
+        for (i in n - 1 downTo 1) { out[i] = at; at -= step }
+        return out
+    }
+
+    private fun dataCodewords(v: Int, level: Int) = totalCodewords(v) - ECC_TABLE[level][v - 1] * BLOCK_TABLE[level][v - 1]
+
+    /** How many bytes of text fit at [level]. */
+    fun room(level: Int, maxVersion: Int = 40): Int = (dataCodewords(maxVersion, level.coerceIn(0, 3)) * 8 - 4 - if (maxVersion <= 9) 8 else 16) / 8
 
     /** [level] is 0 = L, 1 = M, 2 = Q, 3 = H. */
-    fun encode(text: String, level: Int = 0): Array<BooleanArray>? {
+    fun encode(text: String, level: Int = 0, maxVersion: Int = 10): Array<BooleanArray>? {
         val lv = level.coerceIn(0, 3)
         val bytes = text.toByteArray(Charsets.UTF_8)
         var version = 0
-        for (v in 1..10) {
-            // 4 bits mode + 8 bits count (versions 1 to 9) or 16 bits (version 10) + data
+        for (v in 1..maxVersion.coerceIn(1, 40)) {
+            // 4 bits mode + 8 bits count (versions 1 to 9) or 16 bits (from version 10) + data
             val countBits = if (v <= 9) 8 else 16
             if (4 + countBits + bytes.size * 8 <= dataCodewords(v, lv) * 8) { version = v; break }
         }
@@ -55,7 +73,7 @@ object QrCode {
         // Split into blocks and add the error correction
         val nBlocks = BLOCK_TABLE[lv][version - 1]
         val ecc = ECC_TABLE[lv][version - 1]
-        val total = TOTAL_CODEWORDS[version - 1]
+        val total = totalCodewords(version)
         val shortLen = total / nBlocks - ecc
         val numShort = nBlocks - total % nBlocks
         val divisor = reedSolomonDivisor(ecc)
@@ -94,7 +112,7 @@ object QrCode {
             }
         }
         finder(3, 3); finder(size - 4, 3); finder(3, size - 4)
-        val pos = ALIGN[version - 1]
+        val pos = alignment(version)
         for (i in pos.indices) for (j in pos.indices) {
             if ((i == 0 && j == 0) || (i == 0 && j == pos.size - 1) || (i == pos.size - 1 && j == 0)) continue
             for (dy in -2..2) for (dx in -2..2) setFn(pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1)

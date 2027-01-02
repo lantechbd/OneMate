@@ -167,3 +167,56 @@ internal fun PageExportLayer(page: ChromePage, title: String, sink: SectionSink?
     }
     if (page.exporting) PageExportBusy()
 }
+
+/**
+ * v0.1.455 (the owner's rule: every page can be saved as PDF). The scrolling body of a page that has no download of its own, as
+ * [pageScroll] tells it; null while the page does not scroll, or scrolls in a way of its own.
+ */
+internal object ScreenBody {
+    var scroll: ScrollState? = null
+    var rect: Rect = Rect.Zero
+}
+
+/** Use it in place of verticalScroll(rememberScrollState()) for the body of such a page: the download then takes all of it. */
+@Composable
+internal fun Modifier.pageScroll(): Modifier {
+    val st = rememberScrollState()
+    DisposableEffect(st) {
+        ScreenBody.scroll = st
+        onDispose { if (ScreenBody.scroll === st) ScreenBody.scroll = null }
+    }
+    val wheel = wheelScroller(st)
+    return this.placedInWindow { pos, w, h ->
+        val r = Rect(Offset(pos.x, pos.y), Size(w, h))
+        wheel.rect = r
+        if (ScreenBody.scroll === st) ScreenBody.rect = r
+    }.verticalScroll(st)
+}
+
+/**
+ * v0.1.455: the download of a page that has none of its own. What is seen from its header down to the foot of the screen becomes the
+ * picture or PDF; where the page uses [pageScroll] the whole body is taken. [top] is the place of the header in the window.
+ */
+@Composable
+internal fun ScreenExport(page: ChromePage, title: String, top: () -> Float) {
+    val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val scope = rememberCoroutineScope()
+    val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+    if (page.exportOpen) PageExportSheet(canExpand = false, onDismiss = { page.exportOpen = false }) { kind, _, big, share ->
+        page.exportOpen = false
+        page.exporting = true
+        val root = view.rootView
+        // The bar of the phone at the foot is not part of the page
+        @Suppress("DEPRECATION")
+        val foot = view.rootWindowInsets?.systemWindowInsetBottom ?: 0
+        page.probe.page = Rect(0f, (top() - edge).coerceAtLeast(0f), root.width.toFloat(), (root.height - foot).toFloat())
+        val body = ScreenBody.scroll
+        if (body != null) page.probe.body = ScreenBody.rect
+        scope.launch {
+            runPageExport(context, body, page.probe, title, kind, big, share, prepare = { }, restore = { })
+            page.exporting = false
+        }
+    }
+    if (page.exporting) PageExportBusy()
+}

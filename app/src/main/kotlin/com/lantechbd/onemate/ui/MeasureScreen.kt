@@ -101,7 +101,7 @@ internal fun MeasureScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     // The first time the tool opens: a short how-to on calibrating with a ruler; "Later" keeps the normal reading
     val introContext = LocalContext.current
     var intro by remember { mutableStateOf(!ArCalib.introShown(introContext)) }
-    if (intro) androidx.compose.ui.window.Dialog(onDismissRequest = { ArCalib.markIntroShown(introContext); intro = false }) {
+    if (intro) AppDialog(onDismissRequest = { ArCalib.markIntroShown(introContext); intro = false }) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Background).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -140,7 +140,7 @@ internal fun MeasureScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = if (full) 8.dp else 16.dp, end = if (full) 8.dp else 16.dp, top = 4.dp, bottom = 16.dp),
+                    Modifier.fillMaxSize().pageScroll().padding(start = if (full) 8.dp else 16.dp, end = if (full) 8.dp else 16.dp, top = 4.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     TiltMeasure(onUse)
@@ -222,7 +222,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
     val bmp = picture
     if (bmp == null) {
         // The start page: two big buttons and the three steps
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().pageScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 RefButton(t("Take a photo", "ছবি তুলুন"), { takePhoto() }, modifier = Modifier.weight(1f))
                 RefButton(t("Gallery", "গ্যালারি"), { pickGallery() }, modifier = Modifier.weight(1f), filled = false)
@@ -413,7 +413,7 @@ private fun PhotoMeasure(onUse: (String) -> Unit) {
         return
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().pageScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             RefButton(t("New photo", "নতুন ছবি"), { takePhoto() }, modifier = Modifier.weight(1f), filled = false)
             RefButton(t("Gallery", "গ্যালারি"), { pickGallery() }, modifier = Modifier.weight(1f), filled = false)

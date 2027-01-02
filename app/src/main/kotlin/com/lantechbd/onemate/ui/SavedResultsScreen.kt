@@ -57,7 +57,7 @@ internal fun SavedResultsScreen(onBack: () -> Unit) {
                 style = label(14, GColors.TextSecondary),
             )
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).pageScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { item ->
                 val isOpen = open == item.id
                 Column(

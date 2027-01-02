@@ -7,7 +7,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -199,10 +198,10 @@ internal fun HandleColorPicker(modifier: Modifier = Modifier) {
             Box(
                 Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (c == 0) GColors.Amber else androidx.compose.ui.graphics.Color(c))
-                    .border(if (chosen) 3.dp else 1.dp, if (chosen) GColors.TextPrimary else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
+                    .chosenTick(chosen && c != 0, middle = true)
                     .clickable { UiSettings.saveHandleColor(context, c) },
                 contentAlignment = Alignment.Center,
-            ) { if (c == 0) BasicText("A", style = label(12, GColors.Ink, FontWeight.Bold)) }
+            ) { if (c == 0) BasicText(if (chosen) "✓" else "A", style = label(12, GColors.Ink, FontWeight.Bold)) }
         }
     }
 }

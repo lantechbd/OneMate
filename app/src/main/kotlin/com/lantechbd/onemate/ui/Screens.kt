@@ -8,7 +8,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -105,9 +104,14 @@ internal fun Page(
     close: Boolean = false,
     // v0.1.424: false hides the title row (the light Khata page outside mark mode)
     showHead: Boolean = true,
+    // v0.1.455 (the owner's rule: every page with something to keep can be saved): a download that takes what the page shows
+    download: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     BackHandler(onBack = onBack)
+    val ownPage = remember { ChromePage() }
+    val headTop = remember { FloatArray(1) }
+    if (download) ScreenExport(ownPage, title) { headTop[0] }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,7 +120,7 @@ internal fun Page(
             .padding(horizontal = if (plain) 8.dp else 16.dp),
     ) {
         if (showHead) Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp).placedInWindow { pos, _, _ -> headTop[0] = pos.y },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -128,7 +132,10 @@ internal fun Page(
             }
             Spacer(Modifier.size(if (plain) 4.dp else 14.dp))
             if (subtitle == null) {
-                BasicText(title, modifier = Modifier.weight(1f), style = label(20, GColors.TextPrimary, if (plain) FontWeight.Medium else FontWeight.SemiBold))
+                BasicText(
+                    title, modifier = Modifier.weight(1f), maxLines = if (download) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = label(if (download) 17 else 20, GColors.TextPrimary, if (plain) FontWeight.Medium else FontWeight.SemiBold),
+                )
             } else {
                 Column(Modifier.weight(1f)) {
                     BasicText(title, maxLines = 1, style = label(19, GColors.TextPrimary, FontWeight.SemiBold))
@@ -136,6 +143,9 @@ internal fun Page(
                 }
             }
             action?.invoke()
+            if (download) Box(Modifier.size(width = 36.dp, height = 44.dp).clip(RoundedCornerShape(12.dp)).clickable { ownPage.exportOpen = true }, contentAlignment = Alignment.Center) {
+                SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 21.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText, 1.8f)
+            }
         }
         Spacer(Modifier.height(gap))
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content() }
@@ -313,7 +323,9 @@ fun HistoryScreen(
     var exportAsk by remember { mutableStateOf(false) }
     // When set, Export from a line's own icon handles only this line instead of the marked lines
     var exportOne by remember { mutableStateOf<HistoryEntry?>(null) }
-    fun exportIds(): Set<String> = exportOne?.let { setOf(it.id) } ?: selected
+    // v0.1.455: Download in the three-dot menu takes every line that is on the page
+    var exportAll by remember { mutableStateOf<Set<String>?>(null) }
+    fun exportIds(): Set<String> = exportOne?.let { setOf(it.id) } ?: exportAll ?: selected
     // Tap on a line: choose View (full-screen details) or Import (send to the calculator)
     var choiceFor by remember { mutableStateOf<HistoryEntry?>(null) }
     var viewFor by remember { mutableStateOf<HistoryEntry?>(null) }
@@ -341,6 +353,7 @@ fun HistoryScreen(
     fun export(formats: List<com.lantechbd.onemate.data.ExportFormat>, share: Boolean) {
         val chosen = entries.filter { it.id in exportIds() }.sortedBy { it.createdAt }
         exportOne = null
+        exportAll = null
         if (chosen.isEmpty() || formats.isEmpty()) return
         scope.launch {
             try {
@@ -408,6 +421,7 @@ fun HistoryScreen(
                     if (histMenu) HistLightMenu(
                         buildList<Pair<Triple<List<String>, String, Boolean>, () -> Unit>> {
                             if (entries.isNotEmpty()) add(Triple(listOf("M5 12.5l4.5 4.5L19 7.5"), t("Select", "বাছাই"), false) to { selectMode = true })
+                            if (shown.isNotEmpty()) add(Triple(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), t("Download (picture / PDF)", "ডাউনলোড (ছবি / PDF)"), false) to { exportOne = null; exportAll = shown.map { it.id }.toSet(); exportAsk = true })
                             add(Triple(Icons.Trash, t("Deleted lines", "মুছে ফেলা লাইন"), false) to { showBin = true })
                             if (entries.any { !it.locked }) add(Triple(Icons.Close, t("Clear all", "সব মুছুন"), true) to { confirmClear = true })
                         },
@@ -671,13 +685,13 @@ fun HistoryScreen(
             onDismiss = { choiceFor = null },
         )
     }
-    viewFor?.let { e -> HistoryViewScreen(e, onClose = { viewFor = null }) }
+    viewFor?.let { e -> HistoryViewScreen(e, onExport = { exportOne = e; exportAsk = true }, onClose = { viewFor = null }) }
     if (exportAsk) {
         ShareDownloadDialog(
             title = t("Export ${exportIds().size} lines", "${exportIds().size} টি লাইন এক্সপোর্ট"),
             onShare = { f -> exportAsk = false; exportGuarded(f, true) },
             onDownload = { f -> exportAsk = false; exportGuarded(f, false) },
-            onDismiss = { exportAsk = false; exportOne = null },
+            onDismiss = { exportAsk = false; exportOne = null; exportAll = null },
         )
     }
     renameFor?.let { e ->
@@ -801,7 +815,7 @@ fun HistoryScreen(
             onSubmit = { pin, _ ->
                 checkPin(pin) { closePin(); export(step.formats, step.share) }
             },
-            onDismiss = { exportOne = null; closePin() },
+            onDismiss = { exportOne = null; exportAll = null; closePin() },
         )
         PinStep.Reset -> PinDialog(
             title = t("Set a new PIN", "নতুন পিন দিন"),
@@ -855,7 +869,7 @@ private fun HistoryRow(
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(if (marked) GColors.SurfaceHigh else GColors.Surface)
-            .then(if (marked) Modifier.border(2.dp, GColors.Amber, RoundedCornerShape(16.dp)) else Modifier)
+            .chosen(marked)
             .clickable(onClick = onUse)
             .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -920,8 +934,7 @@ private fun HistoryRow(
             // Round tick box instead of the action icons while marking
             Box(
                 modifier = Modifier.padding(end = 12.dp).size(26.dp).clip(CircleShape)
-                    .background(if (marked) GColors.Amber else Color.Transparent)
-                    .border(2.dp, if (marked) GColors.Amber else GColors.TextSecondary, CircleShape),
+                    .background(if (marked) GColors.Amber else RestFill),
                 contentAlignment = Alignment.Center,
             ) { if (marked) SvgIcon(listOf("M5 12.5l4.5 4.5L19 7.5"), 16.dp, GColors.Ink, 3f) }
         } else {
@@ -994,7 +1007,7 @@ private fun HistoryChoiceDialog(entry: HistoryEntry, onView: () -> Unit, onImpor
 
 /** Full-screen details of one history line: the full name, calculation, result, number labels, time and place. Closed by the cross. */
 @Composable
-private fun HistoryViewScreen(e: HistoryEntry, onClose: () -> Unit) {
+private fun HistoryViewScreen(e: HistoryEntry, onExport: () -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val time = remember(e.createdAt) { SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(e.createdAt)) }
     val notes = remember(e.notes) { e.notes.lines().filter { it.contains('\t') } }
@@ -1014,6 +1027,11 @@ private fun HistoryViewScreen(e: HistoryEntry, onClose: () -> Unit) {
             BasicText(time, style = label(13))
             PlaceNote("", e.geo)
         }
+        // v0.1.455: the download stands beside the cross; no box behind it
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 64.dp).size(44.dp).clip(CircleShape).clickable(onClick = onExport),
+            contentAlignment = Alignment.Center,
+        ) { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 21.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText, 1.8f) }
         // Cross at the top right
         Box(
             Modifier.align(Alignment.TopEnd).padding(12.dp).size(44.dp).clip(CircleShape).background(GColors.Surface).clickable(onClick = onClose),
@@ -1107,7 +1125,7 @@ internal fun historyDayGroups(shown: List<HistoryEntry>, pinned: Set<String>): L
 /** Small white menu under a three-dot button; each item is (icon, words, red) to its action. */
 @Composable
 internal fun HistLightMenu(items: List<Pair<Triple<List<String>, String, Boolean>, () -> Unit>>, onDismiss: () -> Unit) {
-    androidx.compose.ui.window.Popup(
+    AppPopup(
         alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }),
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.PopupProperties(focusable = true),

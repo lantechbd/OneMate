@@ -3,7 +3,6 @@ package com.lantechbd.onemate.ui
 import com.lantechbd.onemate.engine.ChipGrid
 import com.lantechbd.onemate.engine.GraphHandOff
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +41,19 @@ import com.lantechbd.onemate.engine.Statistics
 /** One line of the data table: the first column (x) and the second (frequency or y). */
 private data class StatCell(val x: String = "", val y: String = "")
 
+/** v0.1.454: the faint sample while the table is empty: values with how often they came, or pairs that fit the chosen curve. */
+private fun statSample(kind: Int): List<StatCell> = when (kind) {
+    0 -> "12 2 15 5 18 4 20 3 25 1"
+    3 -> "1 2.7 2 4.1 3 6.2 4 9.1 5 13.6"
+    6 -> "1 3 2 6.1 3 11.8 4 24.3 5 47.9"
+    7 -> "1 9.1 2 5.2 3 3.9 4 3.1 5 2.8"
+    8 -> "−2 −9 −1 0 0 1 1 0 2 3 3 16"
+    9 -> "−2 9 −1 1 0 2 1 1 2 9 3 65"
+    10 -> "0 2 1 5 2 12 3 24 4 36 5 44 6 48"
+    11 -> "0 2 1 3.7 2 3.8 3 2.3 4 0.5 5 0.1 6 1.4 7 3.3"
+    else -> "1 2.1 2 3.9 3 6.2 4 7.8 5 10.1"
+}.split(' ').chunked(2).map { StatCell(it[0], it[1]) }
+
 private fun statKindTitles() = listOf(t("1-Var", "১ চলক"), "a+bx", "a+bx+cx²", "a·e^bx", "a·x^b", "a+b·ln x", "a·b^x", "a+b/x", "ax³+…", "ax⁴+…", "c/(1+ae^-bx)", "a·sin(bx+c)+d")
 
 /**
@@ -78,36 +90,45 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
     if (activeRow > rows.lastIndex) activeRow = rows.lastIndex
 
     // Values of the table
-    val xs = ArrayList<Double>()
-    val ys = ArrayList<Double>()
-    for (cell in rows) {
-        val x = parseToolNumber(cell.x)?.toDouble() ?: continue
-        if (kind == 0) {
-            val f = if (cell.y.isEmpty()) 1.0 else (parseToolNumber(cell.y)?.toDouble() ?: continue)
-            if (f <= 0.0) continue
-            xs.add(x); ys.add(f)
-        } else {
-            val y = parseToolNumber(cell.y)?.toDouble() ?: continue
-            xs.add(x); ys.add(y)
+    fun numbersOf(cells: List<StatCell>): Pair<List<Double>, List<Double>> {
+        val a = ArrayList<Double>()
+        val b = ArrayList<Double>()
+        for (cell in cells) {
+            val x = parseToolNumber(cell.x)?.toDouble() ?: continue
+            if (kind == 0) {
+                val f = if (cell.y.isEmpty()) 1.0 else (parseToolNumber(cell.y)?.toDouble() ?: continue)
+                if (f <= 0.0) continue
+                a.add(x); b.add(f)
+            } else {
+                val y = parseToolNumber(cell.y)?.toDouble() ?: continue
+                a.add(x); b.add(y)
+            }
         }
+        return a to b
     }
+    val (ownX, ownY) = numbersOf(rows)
+    // v0.1.454: an empty table shows a sample and its answer, faint; nothing of it is kept or used
+    val demoOn = rows.all { it.x.isEmpty() && it.y.isEmpty() }
+    val sample = remember(kind) { statSample(kind) }
+    val (xs, ys) = if (demoOn) numbersOf(sample) else ownX to ownY
     // Remember the data for the next visit and for the statistics keys of the Scientific keyboard
     androidx.compose.runtime.SideEffect {
         val memory = com.lantechbd.onemate.engine.StatMemory
         memory.pairedLast = kind != 0
         val cells = rows.map { it.x to it.y }
-        if (kind == 0) { memory.oneCells = cells; memory.oneX = xs.toList(); memory.oneF = ys.toList() }
-        else { memory.pairCells = cells; memory.pairX = xs.toList(); memory.pairY = ys.toList() }
+        if (kind == 0) { memory.oneCells = cells; memory.oneX = ownX; memory.oneF = ownY }
+        else { memory.pairCells = cells; memory.pairX = ownX; memory.pairY = ownY }
     }
     val result = if (kind == 0) Statistics.oneVar(xs, ys) else Statistics.regression(kind, xs, ys)
     val model = if (kind == 0) null else Statistics.fit(kind, xs, ys)
-    val estimate = if (model == null) emptyList() else Statistics.predict(model, parseToolNumber(estX)?.toDouble(), parseToolNumber(estY)?.toDouble())
+    val estDemo = estX.isEmpty() && estY.isEmpty()
+    val estimate = if (model == null) emptyList() else if (estDemo) Statistics.predict(model, 6.0, null) else Statistics.predict(model, parseToolNumber(estX)?.toDouble(), parseToolNumber(estY)?.toDouble())
 
     // The result picture of the page: histogram and box plot of the values, or the points with the fitted curve
     run {
         val title = t("Statistics", "পরিসংখ্যান")
         val kindName = statKindTitles().getOrElse(kind) { "" }
-        val data = if (result.rows.isEmpty()) null else {
+        val data = if (demoOn || result.rows.isEmpty()) null else {
             // A value with a frequency counts as that many values (at most 2000 in all)
             val expanded = if (kind == 0) xs.indices.flatMap { i -> List(ys[i].toInt().coerceIn(1, 2000)) { xs[i] } }.take(2000) else emptyList()
             val figs = if (kind == 0) listOf<Pair<String, (Boolean) -> List<com.lantechbd.onemate.engine.Shape>?>>(
@@ -175,7 +196,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                 val shape = RoundedCornerShape(14.dp)
                 Box(
                     Modifier.height(30.dp).clip(shape).background(if (on) GColors.SurfaceHigh else Color.Transparent)
-                        .then(if (on) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                        .chosen(on)
                         .clickable { tab = i }.padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -186,6 +207,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
 
         when (tab) {
             0 -> {
+                if (demoOn) DemoLine()
                 // Column titles
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.width(28.dp))
@@ -194,7 +216,10 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                     BasicText(second, modifier = Modifier.weight(1f).padding(start = 4.dp), maxLines = 1, style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().chromeBody(page, tableScroll).verticalScroll(tableScroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    rows.forEachIndexed { r, cell ->
+                    // With an empty table the lines of the sample stand below the line that waits for the first number
+                    (rows + if (demoOn) sample.drop(rows.size) else emptyList()).forEachIndexed { r, cell ->
+                        val own = r < rows.size
+                        val ghost = if (demoOn) sample.getOrNull(r) else null
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText((r + 1).toString(), modifier = Modifier.width(28.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily))
                             listOf(cell.x, cell.y).forEachIndexed { c, text ->
@@ -202,11 +227,13 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                                 val on = r == activeRow && c == activeCol
                                 Box(
                                     Modifier.weight(1f).height(40.dp).clip(shape).background(GColors.SurfaceHigh)
-                                        .then(if (on) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
-                                        .clickable { activeRow = r; activeCol = c },
+                                        .chosen(on)
+                                        .clickable { activeRow = if (own) r else 0; activeCol = c },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    BasicText(text, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                    // A frequency that is left empty counts as 1
+                                    val faint = ghost != null || (text.isEmpty() && kind == 0 && c == 1)
+                                    BasicText(ghost?.let { if (c == 0) it.x else it.y } ?: if (faint) "1" else text, modifier = Modifier.faint(faint), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                                 }
                             }
                         }
@@ -214,7 +241,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BasicText(
-                        (if (kind == 0) t("Values: ", "মান: ") else t("Pairs: ", "জোড়া: ")) + xs.size,
+                        (if (kind == 0) t("Values: ", "মান: ") else t("Pairs: ", "জোড়া: ")) + ownX.size,
                         modifier = Modifier.weight(1f), style = TextStyle(color = GColors.TextSecondary, fontSize = 13.sp, fontFamily = InterFamily),
                     )
                     ToolPill(t("Delete row", "লাইন মুছুন")) {
@@ -230,15 +257,17 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                     if (result.rows.isEmpty()) {
                         BasicText(note ?: t("Enter the data first", "আগে তথ্য দিন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
                     } else {
-                        if (note != null) BasicText(note, style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily), modifier = Modifier.padding(bottom = 6.dp))
-                        result.rows.forEach { row -> ResultLine(row, onUse) }
-                        BasicText(t("Tap an answer to use it in the calculator", "উত্তরে ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
+                        if (demoOn) DemoLine(t("The answer of the sample. Type your data on the Data tab.", "এটি নমুনার ফল। \"তথ্য\" ঘরে নিজের সংখ্যা লিখুন।"))
+                        if (note != null) BasicText(note, style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily), modifier = Modifier.padding(bottom = 6.dp).faint(demoOn))
+                        result.rows.forEach { row -> ResultLine(row, onUse, demo = demoOn) }
+                        if (!demoOn) BasicText(t("Tap an answer to use it in the calculator", "উত্তরে ট্যাপ করলে ক্যালকুলেটরে বসবে"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily))
                     }
                 }
             }
             3 -> {
-                StatPlot(kind == 0, xs, ys, model, Modifier.weight(1f).fillMaxWidth())
-                if (model != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (demoOn) DemoLine(t("The picture of the sample. Type your data on the Data tab.", "এটি নমুনার চিত্র। \"তথ্য\" ঘরে নিজের সংখ্যা লিখুন।"))
+                StatPlot(kind == 0, xs, ys, model, Modifier.weight(1f).fillMaxWidth().faint(demoOn))
+                if (model != null && !demoOn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     ToolPill(t("Open in Graph", "Graph টুলে খুলুন")) {
                         GraphHandOff.send(GraphHandOff.around(Statistics.graphExpression(model, angle), xs.toList(), ys.toList()), kind)
                         onGraph()
@@ -251,11 +280,12 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                     if (model == null) {
                         BasicText(result.note ?: t("Enter the data first", "আগে তথ্য দিন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
                     } else {
-                        BasicText(Statistics.formula(model), style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
+                        if (demoOn || estDemo) DemoLine(if (demoOn) t("The sample is used. Type your data on the Data tab first.", "নমুনার তথ্য দিয়ে দেখানো। আগে \"তথ্য\" ঘরে নিজের সংখ্যা লিখুন।") else t("The faint x is a sample. Type your own x or y.", "আবছা x নমুনা। নিজের x বা y লিখুন।"))
+                        BasicText(Statistics.formula(model), modifier = Modifier.faint(demoOn), style = TextStyle(color = ambText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                         if (estimate.isEmpty()) {
                             BasicText(t("Type an x or a y below", "নিচে একটা x বা y লিখুন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
                         }
-                        estimate.forEach { row -> ResultLine(row, onUse, big = true) }
+                        estimate.forEach { row -> ResultLine(row, onUse, big = true, demo = demoOn || estDemo) }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,11 +295,11 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                             val shape = RoundedCornerShape(12.dp)
                             Box(
                                 Modifier.fillMaxWidth().height(48.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .then(if (i == estActive) Modifier.border(2.dp, GColors.Amber, shape) else Modifier)
+                                    .chosen(i == estActive)
                                     .clickable { estActive = i },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                BasicText(text, maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                BasicText(text.ifEmpty { if (!estDemo) "" else if (i == 0) "6" else estimate.firstOrNull()?.text.orEmpty() }, modifier = Modifier.faint(text.isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
                             }
                         }
                     }
@@ -300,11 +330,11 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
 
 /** One answer line: the name on the left, the number on the right; a tap sends a real number to the calculator. */
 @Composable
-private fun ResultLine(row: EqRow, onUse: (String) -> Unit, big: Boolean = false) {
+private fun ResultLine(row: EqRow, onUse: (String) -> Unit, big: Boolean = false, demo: Boolean = false) {
     val numeric = row.numeric
     Row(
-        Modifier.fillMaxWidth().then(
-            if (numeric != null) Modifier.clickable { onUse(if (numeric.startsWith(TOOL_MINUS)) "($numeric)" else numeric) } else Modifier,
+        Modifier.fillMaxWidth().faint(demo).then(
+            if (numeric != null && !demo) Modifier.clickable { onUse(if (numeric.startsWith(TOOL_MINUS)) "($numeric)" else numeric) } else Modifier,
         ).padding(vertical = if (big) 6.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

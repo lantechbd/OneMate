@@ -44,6 +44,7 @@ internal fun FormulaScreen(physics: Boolean, onBack: () -> Unit, onUse: (String)
     var showConstants by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf<String?>(initialGroup) }
+    PagePart(chosen.orEmpty())
     val groups: List<FormulaGroup> = if (physics && showConstants) Formulas.CONSTANTS else if (physics) Formulas.PHYSICS else Formulas.MATH
     val everything = if (physics) Formulas.PHYSICS + Formulas.CONSTANTS else Formulas.MATH
     val hits = Formulas.search(everything, query)

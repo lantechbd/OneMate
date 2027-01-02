@@ -127,8 +127,11 @@ internal fun padPalette(index: Int? = null): PadPalette {
     val look0 = PAD_PALETTES[at]
     // v0.1.413: Paper in the light look has the soft Mate blue signs in place of the amber
     val look = if ((at == 9 || at == 4) && WhiteLook.on) look0.withAccent(PadBlue) else look0
-    return if (UiSettings.padStroke) look else look.withoutStroke()
+    return if (padOutlined) look else look.withoutStroke()
 }
+
+/** v0.1.455: outlines are drawn only when the build allows them (Features.padOutline) and the person wants them. */
+private val padOutlined: Boolean get() = Features.padOutline && UiSettings.padStroke
 
 /** The same look with [accent] signs. */
 private fun PadPalette.withAccent(accent: Color): PadPalette = PadPalette(
@@ -262,7 +265,7 @@ private fun PadKeyView(key: PadKeyAt, look: PadLook) {
         PadKind.DOTS -> {
             val shape = RoundedCornerShape(14.dp)
             Box(
-                Modifier.at(r).clip(shape).background(c.area).border(1.dp, if (look.touched && UiSettings.padStroke) PadAmber.copy(alpha = 0.6f) else c.line, shape),
+                Modifier.at(r).clip(shape).background(c.area).border(1.dp, if (look.touched && padOutlined) PadAmber.copy(alpha = 0.6f) else c.line, shape),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -286,7 +289,7 @@ private fun PadKeyView(key: PadKeyAt, look: PadLook) {
             val on = look.mods.getOrElse(mod.ordinal) { 0 }
             val cap = RoundedCornerShape(9.dp)
             Box(
-                Modifier.at(r).clip(cap).background(if (on == 2) PadAmber else c.keyFill).border(if (on == 1) 1.5.dp else 1.dp, if (on > 0) PadAmber else c.keyLine, cap),
+                Modifier.at(r).clip(cap).background(if (on == 2) PadAmber else c.keyFill).then(if (on == 1) Modifier.background(PadAmber.copy(alpha = 0.35f)) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
@@ -350,8 +353,8 @@ internal fun WheelBody(style: Int, turn: Float, direction: Int, modifier: Modifi
         val outer = CornerRadius(size.width / 2f)
         drawRoundRect(Color(0xFF08080A), cornerRadius = outer)
         // v0.1.368: the grey outline of the wheel belongs to the outlines switch; the amber glow while it turns stays
-        if (direction != 0) drawRoundRect(PadAmber.copy(alpha = 0.55f), cornerRadius = outer, style = Stroke(width = u))
-        else if (UiSettings.padStroke) drawRoundRect(Color(0xFF55555E), cornerRadius = outer, style = Stroke(width = u))
+        if (direction != 0) drawRoundRect(PadAmber.copy(alpha = 0.16f), cornerRadius = outer)
+        else if (padOutlined) drawRoundRect(Color(0xFF55555E), cornerRadius = outer, style = Stroke(width = u))
         val inset = 3f * u
         val inner = Size(size.width - 2f * inset, size.height - 2f * inset)
         val barrel = Path().apply { addRoundRect(RoundRect(Rect(Offset(inset, inset), inner), CornerRadius(inner.width / 2.6f))) }
@@ -476,8 +479,7 @@ internal fun PadBubble() {
     val round = RoundedCornerShape(50)
     val c = padPalette()
     Box(
-        Modifier.size(52.dp).clip(round).background(Brush.verticalGradient(listOf(c.panelTop, c.panelBottom)))
-            .border(2.dp, PadAmber, round),
+        Modifier.size(52.dp).clip(round).background(Brush.verticalGradient(listOf(c.panelTop, c.panelBottom))),
         contentAlignment = Alignment.Center,
     ) { SvgIcon(listOf("M6 3l13 8-6 1.2-3 6z"), 24.dp, c.accent, 1.6f, fill = true) }
 }
@@ -487,7 +489,7 @@ internal fun PadBubble() {
 internal fun PadTab(leftEdge: Boolean) {
     val shape = if (leftEdge) RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp) else RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
     Box(
-        Modifier.size(18.dp, 76.dp).clip(shape).background(padPalette().tab).border(1.dp, PadAmber, shape),
+        Modifier.size(18.dp, 76.dp).clip(shape).background(padPalette().tab),
         contentAlignment = Alignment.Center,
     ) { SvgIcon(listOf(if (leftEdge) "M9 6l6 6-6 6" else "M15 6l-6 6 6 6"), 14.dp, padPalette().accent, 2.6f) }
 }
@@ -500,7 +502,7 @@ internal fun FeaturePreview(feature: Int) {
     // Rises from 0 to 1 and falls back once in every loop
     val wave = (1f - cos(p * 2f * PI.toFloat())) / 2f
     val box = RoundedCornerShape(12.dp)
-    Box(Modifier.size(220.dp, 86.dp).clip(box).background(Color(0xFF0C0C0E)).border(1.dp, Color(0xFF33333A), box)) {
+    Box(Modifier.size(220.dp, 86.dp).clip(box).background(Color(0xFF0C0C0E))) {
         if (feature == 2 || feature == 3) {
             val kinds = if (feature == 2) listOf(PadKind.ESC, PadKind.TAB, PadKind.HOME, PadKind.END, PadKind.DEL, PadKind.BACKSPACE)
             else listOf(PadKind.CUT, PadKind.COPY, PadKind.PASTE, PadKind.UNDO, PadKind.REDO, PadKind.ALL)
@@ -575,7 +577,7 @@ private fun DrawScope.featureDrawing(feature: Int, p: Float, wave: Float) {
             val caught = p > 0.55f
             val x = if (caught) 81f else 30f + p * 60f
             val y = if (caught) 43f else 70f - p * 30f
-            if (caught) drawRoundRect(PadAmber, Offset(54f * u, 16f * u), Size(54f * u, 54f * u), CornerRadius(15f * u), style = Stroke(width = 2f * u))
+            if (caught) drawRoundRect(PadAmber.copy(alpha = 0.4f), Offset(54f * u, 16f * u), Size(54f * u, 54f * u), CornerRadius(15f * u))
             miniPointer(x * u, y * u)
         }
     }

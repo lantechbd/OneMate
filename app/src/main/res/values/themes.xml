@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- v0.1.456: the window is light before the first page is drawn (it was black), like the app itself. The parent stays the plain
+         dark Material theme on purpose: Android then never darkens the app by itself when the phone is in its dark mode. -->
     <style name="Theme.OneMate" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF0A0A0A</item>
+        <item name="android:windowBackground">#FFF5F6F7</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

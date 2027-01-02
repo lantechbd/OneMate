@@ -13,13 +13,13 @@ import java.io.ByteArrayOutputStream
 object PhotoUtil {
     private const val SIZE = 256
 
-    /** Loads a picture for the editor: at most about 1600 px on the long side, turned upright using its EXIF data. */
-    fun loadBitmap(context: Context, uri: Uri): Bitmap? = try {
+    /** Loads a picture for the editor: at most about [most] px on the long side, turned upright using its EXIF data. */
+    fun loadBitmap(context: Context, uri: Uri, most: Int = 1600): Bitmap? = try {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
-        while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+        while (bounds.outWidth / sample > most || bounds.outHeight / sample > most) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         val src = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
         if (src == null) {

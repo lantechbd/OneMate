@@ -1,0 +1,45 @@
+OneMate: Universal Calculator - texts for Play Console (v0.1.456). Copy and paste. Check each answer yourself before you send it.
+
+1. LOCATION PERMISSIONS (Policy > App content > Sensitive permissions > Location)
+Precise location (ACCESS_FINE_LOCATION), used only while the app is open. No background location.
+What is it used for?
+"Three functions need the exact place, and each asks for it only when the user presses its button:
+(a) Emergency: the user presses Send beside 'Send the map link to family'. The app reads the position once and opens the share sheet with a map link, so that family or rescuers can find the user. An approximate position (an area of about 3 square kilometres) would not help to find anyone.
+(b) Measure > Walk: adds up the distance walked around a field or a plot with GPS while the page is open.
+(c) QR Code > Map: puts the exact point of a shop or an event into the QR code the user is making.
+The position is not stored on our servers and is not used for advertising or analytics."
+Why is approximate location not enough?
+"Rescuers and relatives need to be led to the person, and a plot of land is measured in metres. Everything else in the app (prayer times, weather, place names) uses approximate location only."
+Video for the form (about 30 seconds): open Emergency > press Send > the system question for location > allow > the share sheet with the link. Then Measure > Walk > start.
+
+2. FULL-SCREEN INTENT (Policy > App content > Full-screen intent)
+Does the app need it for its core functionality? Alarm clock.
+"OneMate has an alarm clock with alarms, prayer alarms and timers set by the user. When an alarm rings while the screen is locked, the ringing page with Stop and Snooze must open over the lock screen. It is never used for messages or promotion."
+If Google does not grant it by itself, the alarm still rings with sound and a notification; the Clock page tells the user how to allow it.
+
+3. FOREGROUND SERVICE (Policy > App content > Foreground service permissions)
+Type: systemExempted (alarm clock with SCHEDULE_EXACT_ALARM). shortService is used when exact alarms are not allowed.
+"The service runs only while an alarm or a timer set by the user is ringing. It plays the melody and shows the notification with Stop and Snooze, and ends when the user stops it or after five minutes."
+Video: set an alarm one minute ahead > lock the phone > it rings > press Stop.
+
+4. EXACT ALARMS
+The app uses SCHEDULE_EXACT_ALARM (the user allows it in the phone settings), not USE_EXACT_ALARM. No form is needed.
+
+5. DATA SAFETY: what is new since v0.1.453
+- Location > Approximate location: collected = Yes (ephemeral), shared = No, optional, purpose App functionality. Reason: with auto location the Weather page sends the rounded position (about 1 km) to the weather service MET Norway to fetch the forecast.
+- Location > Precise location: not collected (it is used on the phone only; the user sends the emergency link through an app of their own choice).
+- Health info (blood group, illnesses, medicines on the Emergency page): not collected (kept on the phone only).
+- Photos, files, notes, scans, codes: not collected (kept on the phone only), except the pictures of Khata for signed-in users, as before.
+- Voice: not collected (the speech app of the phone is used).
+
+6. HEALTH APPS FORM
+The Emergency page holds medical information the user may write for helpers. If the form asks: "Emergency and first aid information", kept on the phone only.
+
+7. PRIVACY POLICY
+Upload web/privacy-policy.html of this version to https://lantechbd.com/onemate/privacy-policy.html before you send the release.
+
+8. WHAT IS NEW IN v0.1.455 (nothing to declare)
+No new permission and no new data. "Add to the phone's home screen" uses the phone's own launcher, which asks the user each time. A scan or a code that is deleted stays 30 days in the bin on the phone, so that it can be brought back; the privacy policy of this version says so, which is why it has to be uploaded again (point 7).
+
+9. WHAT IS NEW IN v0.1.456 (nothing to declare)
+No new permission, no new library and no new data. Only texts (pronunciation of Arabic in Bangla letters), two icons, and the dark look that is switched off for now.

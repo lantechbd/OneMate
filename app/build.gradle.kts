@@ -11,6 +11,7 @@ fun featureOn(name: String): Boolean = (project.findProperty(name) as String?)?.
 val measureOn = featureOn("onemate.measure")
 val drawOn = featureOn("onemate.draw")
 val fontsOn = featureOn("onemate.fonts")
+val banglaReadOn = featureOn("onemate.banglaread")
 
 android {
     namespace = "com.lantechbd.onemate"
@@ -20,8 +21,8 @@ android {
         applicationId = "com.lantechbd.onemate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 642
-        versionName = "0.1.449"
+        versionCode = 651
+        versionName = "0.1.456.1"
         buildConfigField("boolean", "FEATURE_MEASURE", measureOn.toString())
         buildConfigField("boolean", "FEATURE_DRAW", drawOn.toString())
     }
@@ -61,7 +62,7 @@ android {
         // Allows libraries built with a slightly newer Kotlin metadata version.
         freeCompilerArgs += "-Xskip-metadata-version-check"
     }
-    // Play requires native-library alignment for 16 KB pages; this app has no native code of its own.
+    // Play requires native-library alignment for 16 KB pages; the libraries below are ready for it (the reader of Bangla since 4.8.0).
     packaging {
         jniLibs { useLegacyPackaging = false }
     }
@@ -79,6 +80,9 @@ android {
     sourceSets["main"].java.srcDir(if (drawOn) "src/drawOn/kotlin" else "src/drawOff/kotlin")
     sourceSets["main"].java.srcDir(if (fontsOn) "src/fontsOn/kotlin" else "src/fontsOff/kotlin")
     if (fontsOn) sourceSets["main"].res.srcDir("src/fontsOn/res")
+    // v0.1.454: the reader of Bangla text with its library and its file of letters
+    sourceSets["main"].java.srcDir(if (banglaReadOn) "src/banglaReadOn/kotlin" else "src/banglaReadOff/kotlin")
+    if (banglaReadOn) sourceSets["main"].assets.srcDir("src/banglaReadOn/assets")
     sourceSets["test"].java.srcDir("src/test/kotlin")
 }
 
@@ -110,6 +114,15 @@ dependencies {
     // Scan a photo (text recognition, supplied by Google Play services so the APK holds no native library for it)
     // and read handwriting (ink recognition, version 19 or newer is 16 KB page-size ready)
     implementation(libs.mlkit.text)
+    // v0.1.454: the paper scanner and the code scanner are pages of Google Play services, so the app asks for no camera permission for them
+    implementation(libs.mlkit.document.scanner)
+    implementation(libs.code.scanner)
+    // Codes in a picture from the gallery
+    implementation(libs.mlkit.barcode)
+    // v0.1.454: reads Bangla text on the phone (Tesseract with its own small file of Bangla)
+    if (banglaReadOn) implementation(libs.tesseract4android)
+    // v0.1.454: the place for the prayer times, the weather and the emergency message, only when the user asks for it
+    implementation(libs.play.services.location)
     if (drawOn) implementation(libs.mlkit.ink)
     // Newer releases of two AndroidX libraries whose older native libraries are not 16 KB aligned
     implementation(libs.androidx.graphics.path)

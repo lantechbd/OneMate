@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -237,7 +236,7 @@ internal fun ExprPad(
                 }
             }
             Key(modifier = Modifier.weight(1f), container = GColors.Surface, shape = RoundedCornerShape(10.dp), height = 38.dp, onClick = onDone) {
-                Box(Modifier.fillMaxSize().border(2.dp, GColors.Amber, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).chosen(true), contentAlignment = Alignment.Center) {
                     KeyLabel(doneLabel, 15, FontWeight.Bold, ambText)
                 }
             }
@@ -245,9 +244,9 @@ internal fun ExprPad(
     }
 }
 
-/** A labelled box that shows a typed expression (scrolled to its end); [hint] is shown while it is empty. */
+/** A labelled box that shows a typed expression (scrolled to its end); [hint] is shown while it is empty. v0.1.454: with [demo] the hint is a sample, marked so. */
 @Composable
-internal fun ExprBox(label: String, text: String, hint: String, active: Boolean, modifier: Modifier = Modifier, light: Boolean = false, onClick: () -> Unit) {
+internal fun ExprBox(label: String, text: String, hint: String, active: Boolean, modifier: Modifier = Modifier, light: Boolean = false, demo: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val scroll = rememberScrollState()
     LaunchedEffect(text) { scroll.scrollTo(scroll.maxValue) }
@@ -256,7 +255,7 @@ internal fun ExprBox(label: String, text: String, hint: String, active: Boolean,
         Box(
             // v0.1.437: [light] = a white box with a blue ring (the Spreadsheet page in the light look)
             Modifier.fillMaxWidth().height(40.dp).then(if (light) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (light) Color.White else GColors.SurfaceHigh)
-                .then(if (active) Modifier.border(2.dp, if (light) WhiteLook.BlueDeep else GColors.Amber, shape) else Modifier)
+                .chosen(active)
                 .clickable(onClick = onClick).padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -264,11 +263,12 @@ internal fun ExprBox(label: String, text: String, hint: String, active: Boolean,
                 BasicText(
                     if (text.isEmpty()) hint else text, maxLines = 1, softWrap = false,
                     style = TextStyle(
-                        color = if (text.isEmpty()) GColors.TextSecondary.copy(alpha = 0.6f) else GColors.TextPrimary,
+                        color = if (text.isNotEmpty()) GColors.TextPrimary else if (demo) GColors.TextPrimary.copy(alpha = 0.42f) else GColors.TextSecondary.copy(alpha = 0.6f),
                         fontSize = 18.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily,
                     ),
                 )
             }
+            if (demo && text.isEmpty() && hint.isNotEmpty()) DemoTag(Modifier.align(Alignment.CenterEnd))
         }
     }
 }
@@ -284,7 +284,7 @@ internal fun ToolTabs(titles: List<String>, selected: Int, light: Boolean = fals
             Box(
                 // v0.1.438: [light] = the chosen tab as a soft blue chip with no ring (Base-N in the light look)
                 Modifier.height(30.dp).clip(shape).background(if (on) (if (light) WhiteLook.EqSoft else GColors.SurfaceHigh) else Color.Transparent)
-                    .then(if (on && !light) Modifier.border(1.5.dp, GColors.Amber, shape) else Modifier)
+                    .chosen(on && !light)
                     .clickable { onSelect(i) }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {

@@ -1,4 +1,4 @@
-OneMate: Universal Calculator - Google Play texts (v0.1.284)
+OneMate: Universal Calculator - Google Play texts (v0.1.456)
 
 APP NAME (30 max)
 OneMate: Universal Calculator
@@ -13,6 +13,10 @@ OneMate is one calculator for everyday sums and for work.
 - Khata: a simple shop ledger for customers, dues and payments, with PDF statements
 - Calculators for electrical, electronics, mechanical, civil, agriculture, programming and finance work
 - Unit and currency converter, equations, matrices, statistics, graphs
+- Everyday tools: calendar (English, Bangla, Hijri), clock with alarms and timers, weather, notes, cashbook, torch, emergency numbers
+- Scan papers and receipts to PDF, read text from a photo, scan and make QR codes
+- Your own shortcuts: any page or calculator in one folder, or on the home screen of the phone
+- Islamic page: prayer times, qibla, Quran and sahih hadith
 - English and Bangla
 - Works without an account. Sign in with Google only if you want your history on several phones
 - No ads
@@ -39,4 +43,5 @@ DATA SAFETY (only what leaves the phone when the user signs in)
 - Contacts: names and numbers of customers the user types or picks - app functionality
 - App activity: other user-generated content (calculations, notes) - app functionality
 - Shared with third parties: No. Encrypted in transit: Yes. Users can ask for deletion: Yes.
-- Precise location (Measure > Walk) stays on the phone, so it is not "collected".
+- Precise location (Measure > Walk, Emergency > Send, QR Code > Map) stays on the phone or goes only to the person the user picks, so it is not "collected".
+- Approximate location is also sent, rounded to about 1 km, to MET Norway for the weather (ephemeral). See play-declarations-v0.1.456-en.txt for the forms.

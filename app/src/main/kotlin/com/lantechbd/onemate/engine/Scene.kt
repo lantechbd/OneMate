@@ -189,7 +189,7 @@ object ResultScenes {
                 val text = "$name = $value"
                 val w = 40.0 + text.length * 15.5
                 if (x + w > WIDTH - pad && x > pad) { x = pad; y += 62.0 }
-                items.add(Shape.Box(x, y, w, 48.0, 24.0, c.blueFill, c.blue, 2.0))
+                items.add(Shape.Box(x, y, w, 48.0, 24.0, c.blueFill)) // v0.1.455: no outline
                 items.add(Shape.Label(x + w / 2, y + 32.0, text, 25.0, c.text, false, 1))
                 x += w + 12.0
             }
@@ -247,7 +247,7 @@ object ResultScenes {
             }
         } else {
             // The light pictures (white, soft blue) carry the light logo: white tile, blue O with an amber top right
-            items.add(Shape.Box(pad, 44.0, 84.0, 84.0, 22.0, 0xFFFFFFFE.toInt(), 0xFFE4E6EA.toInt(), 2.0))
+            items.add(Shape.Box(pad, 44.0, 84.0, 84.0, 22.0, 0xFFF1F4F9.toInt())) // v0.1.455: a soft fill in place of the outline
             items.add(Shape.Arc(pad + 42.0, 86.0, 25.0, 0.0, 360.0, blue, 7.0))
             items.add(Shape.Arc(pad + 42.0, 86.0, 25.0, -90.0, 90.0, amber, 7.0))
         }
@@ -294,7 +294,7 @@ object ResultScenes {
         val card = 840.0
         val x0 = (WIDTH - card) / 2
         val y0 = 80.0
-        items.add(Shape.Box(x0, y0, card, card, 24.0, 0xFFFFFFFF.toInt(), if (dark) 0 else 0xFFE0E0E0.toInt(), 2.0))
+        items.add(Shape.Box(x0, y0, card, card, 24.0, 0xFFFFFFFF.toInt()))
         val n = modules.size
         val cell = card / (n + 8)
         for (row in 0 until n) {

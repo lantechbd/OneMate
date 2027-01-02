@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -32,7 +31,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlin.math.abs
 import kotlin.math.max
@@ -52,7 +50,7 @@ internal fun ArCropDialog(bitmap: Bitmap, start: DoubleArray, auto: DoubleArray,
     var cr by remember { mutableStateOf(start[2].toFloat().coerceIn(0f, bw)) }
     var cb by remember { mutableStateOf(start[3].toFloat().coerceIn(0f, bh)) }
     var box by remember { mutableStateOf(IntSize.Zero) }
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+    AppDialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Column(Modifier.fillMaxSize().background(Color(0xFF0E0E10)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             BasicText(t("Crop the picture", "ছবি ক্রপ করুন"), style = label(16, Color.White, FontWeight.SemiBold))
             BasicText(
@@ -114,7 +112,6 @@ internal fun ArCropDialog(bitmap: Bitmap, start: DoubleArray, auto: DoubleArray,
                     drawRect(dim, Offset(dx, sb), Size(bw * fit, dy + bh * fit - sb))
                     drawRect(dim, Offset(dx, st), Size(sl - dx, sb - st))
                     drawRect(dim, Offset(sr, st), Size(dx + bw * fit - sr, sb - st))
-                    drawRect(Color.White, Offset(sl, st), Size(sr - sl, sb - st), style = Stroke(width = 1.5f.dp.toPx()))
                     // Thick corner marks so the frame is easy to grab
                     val arm = 22.dp.toPx()
                     val amber = Color(0xFFFFB300)

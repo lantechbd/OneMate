@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -84,7 +83,7 @@ internal fun HistoryDateWords(range: HistoryRange) {
                 )
             }
         }
-        if (range.calOpen) Popup(
+        if (range.calOpen) AppPopup(
             alignment = Alignment.TopEnd, offset = IntOffset(0, hang),
             onDismissRequest = { range.calOpen = false },
             properties = PopupProperties(focusable = true),
@@ -197,7 +196,7 @@ internal fun HistoryLightTabs(range: HistoryRange, trailing: (@Composable () -> 
                 trailing()
             }
         }
-        if (range.calOpen) Popup(
+        if (range.calOpen) AppPopup(
             alignment = Alignment.TopEnd, offset = IntOffset(0, hang),
             onDismissRequest = { range.calOpen = false },
             properties = PopupProperties(focusable = true),

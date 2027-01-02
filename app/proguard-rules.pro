@@ -10,3 +10,7 @@
 # Firestore maps are used (no model classes), so no extra keep rules are needed for Firebase.
 -dontwarn org.slf4j.**
 -keep class com.google.ar.core.** { *; }
+
+# v0.1.454: the native code of Tesseract and Leptonica looks for fields and methods of these classes by their names
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.googlecode.leptonica.android.** { *; }

@@ -2,7 +2,6 @@ package com.lantechbd.onemate.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -599,7 +598,7 @@ private fun CatalogChip(name: String, on: Boolean, onClick: () -> Unit) {
         name, maxLines = 1,
         style = catText(13, if (on) GColors.AmberText else GColors.TextSecondary, FontWeight.Medium),
         modifier = Modifier.clip(shape).background(if (on) accentTint(0.18f) else CatTileBg)
-            .border(1.dp, if (on && !WhiteLook.on) CatGold else Color.Transparent, shape).clickable(onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }

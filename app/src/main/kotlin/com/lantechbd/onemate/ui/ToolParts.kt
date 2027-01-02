@@ -1,7 +1,6 @@
 package com.lantechbd.onemate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,22 +77,34 @@ internal fun ToolArrowButton(path: String, color: Color, ring: Color, enabled: B
     }
 }
 
+/** v0.1.451: one line a page adds to the three-dot menu of its header. */
+internal class HeaderAction(val label: String, val icon: List<String>, val act: () -> Unit)
+
 /**
  * Header of a tool: a back button, the title and, when [help] is given, a ? button that shows or hides the help text.
  * With [onSearch] a small box with only a search icon sits before the capture/help/language box, on the title line.
  */
 @Composable
-internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false, plainBack: Boolean = false, menu: Boolean = false) {
+internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null, onSearch: (() -> Unit)? = null, howTo: List<HowEntry>? = null, refIcon: Boolean = true, onExport: (() -> Unit)? = null, showBack: Boolean = true, extra: (@Composable () -> Unit)? = null, onPages: (() -> Unit)? = null, oneBox: Boolean = false, warnLit: Boolean = false, plainBack: Boolean = false, menu: Boolean = false, more: List<HeaderAction> = emptyList(), foot: Int = 8) {
     val ambText = GColors.AmberText
     val ring = GColors.TextSecondary.copy(alpha = 0.5f)
+    // v0.1.455: search, language and the three dots in every look, so Favorite, Pin, Shortcut and Reset are there too. The dark looks had up to
+    // six small boxes on this line, which left two letters of the title. Electrical, Electronics and CNC keep their own line (oneBox)
+    @Suppress("NAME_SHADOWING") val menu = menu || !oneBox
+    @Suppress("NAME_SHADOWING") val onPages = onPages ?: if (menu) ({ PageChooser.show() }) else null
     var open by remember { mutableStateOf(false) }
     var videoOpen by remember { mutableStateOf(false) }
     // A tool without its own how-to list gets the shared one found from its help text
     val videos = howTo ?: howFor(howKeyOf(help))
     // The language chosen with the globe belongs to this page only: leaving the page puts the app language back
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { UiSettings.pageLang = null } }
-    // The extra bottom padding doubles the gap between the header and the first row of the page
-    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // v0.1.455 (the owner's rule): every page can be saved as a picture or PDF. A page without a download of its own gives what it shows
+    val ownPage = remember { ChromePage() }
+    val headTop = remember { FloatArray(1) }
+    val download: () -> Unit = onExport ?: { ownPage.exportOpen = true }
+    if (onExport == null) ScreenExport(ownPage, title) { headTop[0] }
+    // The extra bottom padding doubles the gap between the header and the first row of the page ([foot], in dp)
+    Column(Modifier.placedInWindow { pos, _, _ -> headTop[0] = pos.y }.padding(bottom = foot.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // v0.1.222: the back arrow and the icons of the box use the text colour (white on the dark theme)
             val iconInk = GColors.TextPrimary
@@ -127,28 +138,32 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                     if (searchAct != null) Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = searchAct), contentAlignment = Alignment.Center) {
                         SvgIcon(listOf("M11 4a7 7 0 1 0 0.01 0", "M20 20l-4-4"), 20.dp, iconInk, 1.8f)
                     }
-                    Box(Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { UiSettings.pageLang = !UiSettings.shownBangla }, contentAlignment = Alignment.Center) {
-                        SvgIcon(listOf("M12 3a9 9 0 1 0 0.01 0", "M3 12h18", "M12 3c3 3.5 3 14.5 0 18", "M12 3c-3 3.5-3 14.5 0 18"), 20.dp, iconInk, 1.8f)
-                    }
+                    // v0.1.454: the language button in place of the globe
+                    LangButton()
                     Box(Modifier.size(width = 26.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).clickable { menuOpen = true }, contentAlignment = Alignment.Center) {
                         androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
                             val r = 1.9.dp.toPx()
                             for (i in 0..2) drawCircle(iconInk, r, androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * (0.2f + 0.3f * i)))
                         }
-                        if (menuOpen) androidx.compose.ui.window.Popup(
+                        if (menuOpen) AppPopup(
                             alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(0, drop),
                             onDismissRequest = { menuOpen = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
                         ) {
-                            val shape = RoundedCornerShape(14.dp)
+                            val shape = RoundedCornerShape(18.dp)
+                            // v0.1.455: the paper of the menu follows the look (white letters stood on white in the dark looks)
                             Column(
-                                Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).shadow(14.dp, shape, clip = false).clip(shape)
-                                    .background(Color.White).padding(vertical = 6.dp),
+                                Modifier.widthIn(min = 232.dp).width(androidx.compose.foundation.layout.IntrinsicSize.Max).shadow(14.dp, shape, clip = false).clip(shape)
+                                    .background(if (WhiteLook.on) Color.White else GColors.SurfaceHigh).verticalScroll(rememberScrollState()).padding(top = 9.dp, bottom = 7.dp),
                             ) {
                                 val pick: (() -> Unit) -> () -> Unit = { act -> { menuOpen = false; act() } }
-                                val blue = WhiteLook.BlueDeep
-                                // v0.1.449: the page list is a working icon, so it is black; blue four squares mean the menu of all modes
-                                if (onPages != null) ToolMenuRow(t("Page list", "পেজের তালিকা"), { SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, iconInk, 1.8f) }, pick(onPages))
-                                if (onExport != null) ToolMenuRow(t("Download (picture / PDF)", "ডাউনলোড (ছবি / PDF)"), { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, blue, 1.8f) }, pick(onExport))
+                                val blue = Kc.blue
+                                // v0.1.455 (sample B1): Favorite, Pin and Shortcut stand side by side on top
+                                MarkLine { menuOpen = false }
+                                // v0.1.451: then the page's own lines
+                                more.forEach { a -> ToolMenuRow(a.label, { SvgIcon(a.icon, 20.dp, blue, 1.8f) }, pick(a.act)) }
+                                // v0.1.456: the page list is the folder of shortcuts, so it has the sign of the shortcuts
+                                if (onPages != null) ToolMenuRow(t("Page list", "পেজের তালিকা"), { SvgIcon(ShortcutIcon, 20.dp, if (WhiteLook.on) WhiteLook.BlueDeep else iconInk, 1.8f) }, pick(onPages))
+                                ToolMenuRow(t("Download (picture / PDF)", "ডাউনলোড (ছবি / PDF)"), { SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, blue, 1.8f) }, pick(download))
                                 if (refIcon) ToolMenuRow(t("Notes and warnings", "নোট ও সতর্কতা"), { SvgIcon(listOf("M12 4L21.5 20H2.5z", "M12 10v4.5", "M12 17.4h.01"), 20.dp, WarnInk, 1.8f) }, pick { refOpen = true })
                                 // v0.1.432.1: the how-to videos of the page, when it has any (they were in the old icon box)
                                 if (videos.isNotEmpty()) ToolMenuRow(t("How-to video", "ভিডিও"), {
@@ -161,6 +176,8 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                                 if (!help.isNullOrEmpty()) ToolMenuRow(t("Help", "সাহায্য"), {
                                     BasicText("?", style = TextStyle(color = iconInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = InterFamily))
                                 }, pick { open = !open })
+                                // v0.1.455: the last line, only where there is something to put back
+                                Resets.here()?.let { item -> ToolMenuRow(t("Reset this page", "এই পেজ রিসেট"), { SvgIcon(RESET_ICON, 20.dp, blue, 1.8f) }, pick { ResetAsk.open(menuContext, item) }) }
                             }
                         }
                     }
@@ -168,9 +185,9 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                 if (refOpen) RefNoteDialog { refOpen = false }
             }
             // v0.1.252: pages with the Ohm / More row carry the warning icon there; all others carry it here
-            if (refIcon && !oneBox && !menu) RefNoteIcon(boxed = onExport != null)
-            if (onExport != null && !oneBox && !menu) ExportButton(onExport)
-            // v0.1.317: the four squares right of the download icon open the list of pages (the pages without the row of page words)
+            if (refIcon && !oneBox && !menu) RefNoteIcon(boxed = true)
+            if (!oneBox && !menu) ExportButton(download)
+            // v0.1.317: the sign right of the download icon opens the folder of shortcuts (the pages without the row of page words)
             if (onPages != null && !oneBox && !menu) PagesButton(onPages)
             // One box with the search, the how-to videos, the help (?) and the language switch, thin lines between them.
             // The page capture button (FullSnapPart) left this row in v0.1.222; its code stays in ScreenSnap.kt.
@@ -190,15 +207,15 @@ internal fun ToolHeader(title: String, onBack: () -> Unit, help: String? = null,
                         RefNoteIcon(tint = WarnInk, cell = true)
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
-                    if (onExport != null) {
-                        Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onExport), contentAlignment = Alignment.Center) {
+                    run {
+                        Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = download), contentAlignment = Alignment.Center) {
                             SvgIcon(listOf("M12 4v11", "M7 11l5 5 5-5", "M5 20h14"), 20.dp, WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f)
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
                     if (onPages != null) {
                         Box(Modifier.size(width = 38.dp, height = 36.dp).clickable(onClick = onPages), contentAlignment = Alignment.Center) {
-                            SvgIcon(listOf("M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"), 20.dp, if (WhiteLook.on) iconInk else WhiteLook.Accent, if (WhiteLook.on) 1.8f else 2f) // v0.1.449: black page-list icon
+                            SvgIcon(ShortcutIcon, 20.dp, if (WhiteLook.on) WhiteLook.BlueDeep else WhiteLook.Accent, if (WhiteLook.on) SHORTCUT_LINE else 2f) // v0.1.456: the sign of the shortcuts
                         }
                         Box(Modifier.width(1.dp).height(18.dp).background(cut))
                     }
@@ -292,7 +309,7 @@ internal fun ToolChips(titles: List<String>, selected: Int, picker: MutableState
     val veryTight = screenDp < 310
     if (compactRow && WhiteLook.on) {
         // v0.1.382 (samples E87 to E90): the open tool's name in a soft blue chip on the left; the warning, the export and the
-        // four squares of the tool list together in one light box on the right (no "More" word)
+        // menu sign (three lines) of the tool list together in one light box on the right (no "More" word)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier.widthIn(min = 72.dp, max = 210.dp).height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color(0xFFE3ECFD))
@@ -501,7 +518,7 @@ internal fun ToolKeypad(
                     1 -> ToolKey("±", opBg, NumPadLook.signInk(), 24, onSign)
                     2 -> ToolKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(GColors.AmberText), 16, onNext)
                     else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = onLast) {
-                        Box(Modifier.fillMaxSize().border(2.dp, NumPadLook.doneRing(), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).chosen(true), contentAlignment = Alignment.Center) {
                             KeyLabel(lastLabel, 16, FontWeight.Bold, NumPadLook.doneInk())
                         }
                     }

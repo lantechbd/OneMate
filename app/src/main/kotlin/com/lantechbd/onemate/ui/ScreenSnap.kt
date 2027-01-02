@@ -13,7 +13,6 @@ import android.view.PixelCopy
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
@@ -333,7 +331,7 @@ private fun SnapDialog(shot: Bitmap, crop: Boolean = true, onClose: () -> Unit) 
     val dark = Color(0xFF101010)
     val line = Color.White.copy(alpha = 0.14f)
     fun closeAll() { open = false; panel = 0 }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // v0.1.380 (sample E74-A): the simple light look shows the picture on a dark backdrop so it stands apart from the app
         val lightSnap = WhiteLook.on
         Box(Modifier.fillMaxSize().background(if (lightSnap) Color(0xFF1F2125) else GColors.Background)) {
@@ -573,7 +571,7 @@ private val ICON_EDIT = listOf("M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 
 
 /** Soft shadow and amber outline used by the floating crop buttons. */
 private fun Modifier.snapShadow(shape: androidx.compose.ui.graphics.Shape): Modifier = this.shadow(10.dp, shape)
-private fun Modifier.snapBorder(shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier = this.border(2.dp, color, shape)
+private fun Modifier.snapBorder(shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier = this // v0.1.455: no outline; the shadow under it is enough
 
 @Composable
 private fun SnapAction(label: String, modifier: Modifier, onClick: () -> Unit) {
@@ -761,7 +759,7 @@ private fun CropCanvas(
             drawRect(dim, Offset(ox, top), Size(left - ox, bottom - top))
             drawRect(dim, Offset(right, top), Size(ox + dw - right, bottom - top))
             if (WhiteLook.on) {
-                // v0.1.380 (sample E74-A): thin blue frame, a faint grid of thirds and thick blue corner brackets
+                // v0.1.380 (sample E74-A): a faint grid of thirds and thick blue corner brackets (v0.1.455: the thin frame line is gone, the shade around shows the part)
                 val grid = Color.White.copy(alpha = 0.55f)
                 for (i in 1..2) {
                     val fx = left + (right - left) * i / 3f
@@ -769,7 +767,6 @@ private fun CropCanvas(
                     drawLine(grid, Offset(fx, top), Offset(fx, bottom), strokeWidth = 1.dp.toPx())
                     drawLine(grid, Offset(left, fy), Offset(right, fy), strokeWidth = 1.dp.toPx())
                 }
-                drawRect(amber, Offset(left, top), Size(right - left, bottom - top), style = Stroke(width = 2.dp.toPx()))
                 val arm = minOf(20.dp.toPx(), (right - left) / 3f, (bottom - top) / 3f)
                 val w = 4.dp.toPx()
                 listOf(Triple(left, top, Offset(1f, 1f)), Triple(right, top, Offset(-1f, 1f)), Triple(left, bottom, Offset(1f, -1f)), Triple(right, bottom, Offset(-1f, -1f))).forEach { (x, y, d) ->
@@ -777,7 +774,6 @@ private fun CropCanvas(
                     drawLine(amber, Offset(x, y), Offset(x, y + d.y * arm), strokeWidth = w, cap = StrokeCap.Round)
                 }
             } else {
-                drawRect(amber, Offset(left, top), Size(right - left, bottom - top), style = Stroke(width = 3f))
                 listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom)).forEach { drawCircle(amber, radius = 14f, center = it) }
             }
         }

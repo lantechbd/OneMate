@@ -3,7 +3,6 @@ package com.lantechbd.onemate.ui
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -679,7 +678,7 @@ private fun FunctionPanel(
                     Modifier.weight(0.76f).height(headerH).clip(RoundedCornerShape(if (WhiteLook.on) 6.dp else 18.dp)).background(if (K1.active) Color.Transparent else (if (BarPal.live().dark) Color(0xFF2C2C2C) else if (WhiteLook.on) WhiteLook.Num else GColors.SurfaceHigh)).clickable(onClick = onExpand),
                     contentAlignment = Alignment.Center,
                 ) { SvgIcon(ExpandPaths, 16.dp, WhiteLook.Accent, 2f) }
-                // The purple More box is hidden until the user adds it in Settings (the four-square key opens More too)
+                // The purple More box is hidden until the user adds it in Settings (the menu key opens More too)
                 if (UiSettings.sciMore) {
                     // Extra room before the box, so it stands apart from the pills on its left
                     Spacer(Modifier.width(8.dp))
@@ -932,7 +931,7 @@ private val SCI_PAD_LEFT_SIDE: List<List<Any>> = listOf(
     listOf(CalcReducer.PLUS, '=', '.', '0', FnId.SIGN, FnId.TAG, FnId.MEM),
 )
 
-/** Marker of the More key in the light layouts below (blue four squares, opens the More page). */
+/** Marker of the menu key in the light layouts below (three blue lines, opens the home menu). */
 private const val PAD_MORE = "more"
 
 /** v0.1.422 (samples S2, T1): light look, scientific keys on the left: More, CE/AC swapped, no mouse key, page chooser beside M. */
@@ -975,7 +974,7 @@ private fun SciPad(
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { cell ->
                     if (cell == PAD_MORE) {
-                        FillKey(editMod(Modifier.weight(0.74f).fillMaxHeight()), editBg, r, { tools.onMore() }) { SvgIcon(GridIcon, faces.icon, WhiteLook.BlueDeep, 1.5f) }
+                        FillKey(editMod(Modifier.weight(0.74f).fillMaxHeight()), editBg, r, { tools.onMore() }) { SvgIcon(MenuLines, faces.icon, WhiteLook.BlueDeep, MENU_LINE) }
                     } else if (cell is FnId) {
                         val act = fnAction(cell, onAction, onMemory, tools)
                         val ink = if (wl) when (cell) {
@@ -1012,7 +1011,7 @@ private fun RowScope.PadKey(container: Color, onClick: () -> Unit, wide: Boolean
             val r = if (look.classic || look.round) d * 0.24f else corner
             if (KeyStyles.eqRing(look)) {
                 FillKey(Modifier.fillMaxWidth().height(d), GColors.Surface, r, onClick) {
-                    Box(Modifier.fillMaxSize().border(2.dp, GColors.Amber, RoundedCornerShape(r)), contentAlignment = Alignment.Center, content = content)
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(r)).chosen(true), contentAlignment = Alignment.Center, content = content)
                 }
             } else {
                 FillKey(Modifier.fillMaxWidth().height(d), KeyStyles.eqBase(look), r, onClick, KeyRole.EQUALS, look, content)
@@ -1191,7 +1190,7 @@ internal fun LandBasicScreen(
     displayRight: Boolean, onSwipe: (Boolean) -> Unit, display: @Composable (Modifier) -> Unit,
 ) {
     // Display on the right = number keys on the left; each side has its own key order
-    // v0.1.421 (sample L4): simple light look, keys moved only (same rows, same sizes): no mouse key, the four squares at both ends,
+    // v0.1.421 (sample L4): simple light look, keys moved only (same rows, same sizes): no mouse key, the shortcuts at one end and the menu at the other,
     // CE and AC change places, M and backspace change places, percent stands where M was
     val wl = WhiteLook.on
     val rows = if (wl && displayRight) listOf(
@@ -1227,7 +1226,7 @@ internal fun LandBasicScreen(
                     if (i > 0) Spacer(Modifier.height(keyGap))
                     Row(Modifier.fillMaxWidth().height(rowH), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
                         ids.forEachIndexed { j, id ->
-                            // v0.1.422 (sample P1): in the light look the outer four squares of the first row open More, in Mate blue
+                            // v0.1.422 (sample P1): in the light look the outer key of the first row opens the menu, in Mate blue
                             val more = wl && i == 0 && id == FnId.SWITCH && j == (if (displayRight) 0 else ids.size - 1)
                             val act = if (more) ({ tools.onMore() }) else fnAction(id, onAction, onMemory, tools)
                             // Light look: AC and backspace red, the signs Mate blue, the others dark grey; backspace points left as upright
@@ -1238,7 +1237,7 @@ internal fun LandBasicScreen(
                             } else null
                             val keyMod = Modifier.weight(1f).fillMaxHeight().then(if (wl) Modifier.whiteSoft(RoundedCornerShape(12.dp)) else Modifier)
                             FillKey(keyMod, bg, 12.dp, act) {
-                                if (more) SvgIcon(GridIcon, faces.icon * 1.34f, WhiteLook.BlueDeep, 1.15f)
+                                if (more) SvgIcon(MenuLines, faces.icon * 1.34f, WhiteLook.BlueDeep, MENU_LINE)
                                 else FnFace(id, faces, tools.tagOn, if (wl) false else !displayRight, inkColor = ink)
                             }
                         }

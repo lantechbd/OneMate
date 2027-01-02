@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -93,7 +92,6 @@ internal fun SettingsScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val user by vm.user.collectAsState()
-    var confirmAll by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     // Turning developer mode on: first a question, then the picture-code check. Turning it off needs neither.
     var devAsk by remember { mutableStateOf(false) }
@@ -128,7 +126,7 @@ internal fun SettingsScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel
                 }
             }
         },
-        defaultAll = { confirmAll = true },
+        defaultAll = { SettingsAsk.reset = true },
         askDevMode = { if (!UiSettings.devMode) devAsk = true },
     )
     val groups = settingsGroups(actions)
@@ -156,16 +154,6 @@ internal fun SettingsScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel
             onDismiss = { devCheck = false },
         )
     }
-    if (confirmAll) {
-        ConfirmDialog(
-            title = t("Set every setting back to default?", "সব সেটিং ডিফল্টে ফেরাবেন?"),
-            message = t("Look, language, keypad, sound, result and single-page settings go back to the defaults. Your history, Khata and notes stay as they are.", "চেহারা, ভাষা, কিপ্যাড, শব্দ, ফলাফল ও আলাদা পাতার সেটিং ডিফল্টে ফিরবে। আপনার হিস্টোরি, খাতা ও নোট যেমন আছে তেমনই থাকবে।"),
-            confirmLabel = t("Default All", "সব ডিফল্ট"),
-            danger = true,
-            onConfirm = { UiSettings.resetAllSettings(context); confirmAll = false },
-            onDismiss = { confirmAll = false },
-        )
-    }
 }
 
 
@@ -173,7 +161,8 @@ internal fun SettingsScreen(onBack: () -> Unit, vm: AccountViewModel = viewModel
 internal object SettingsAsk {
     var devAsk by mutableStateOf(false)
     var devCheck by mutableStateOf(false)
-    var confirmAll by mutableStateOf(false)
+    /** v0.1.455: the page "Reset" is open (it took the place of the question before "Default all"). */
+    var reset by mutableStateOf(false)
 }
 
 /** All groups of the settings, for the Account page that now carries them (the same groups as on the Settings page). */
@@ -199,7 +188,7 @@ internal fun settingsGroupsInline(vm: AccountViewModel): List<SetGroup> {
                 }
             }
         },
-        defaultAll = { SettingsAsk.confirmAll = true },
+        defaultAll = { SettingsAsk.reset = true },
         askDevMode = { if (!UiSettings.devMode) SettingsAsk.devAsk = true },
     )
     return settingsGroups(actions)
@@ -225,16 +214,6 @@ internal fun SettingsAskDialogs() {
             confirmLabel = t("Turn on", "চালু করুন"),
             onConfirm = { UiSettings.saveDevMode(context, true); SettingsAsk.devCheck = false },
             onDismiss = { SettingsAsk.devCheck = false },
-        )
-    }
-    if (SettingsAsk.confirmAll) {
-        ConfirmDialog(
-            title = t("Set every setting back to default?", "সব সেটিং ডিফল্টে ফেরাবেন?"),
-            message = t("Look, language, keypad, sound, result and single-page settings go back to the defaults. Your history, Khata and notes stay as they are.", "চেহারা, ভাষা, কিপ্যাড, শব্দ, ফলাফল ও আলাদা পাতার সেটিং ডিফল্টে ফিরবে। আপনার হিস্টোরি, খাতা ও নোট যেমন আছে তেমনই থাকবে।"),
-            confirmLabel = t("Default All", "সব ডিফল্ট"),
-            danger = true,
-            onConfirm = { UiSettings.resetAllSettings(context); SettingsAsk.confirmAll = false },
-            onDismiss = { SettingsAsk.confirmAll = false },
         )
     }
 }
@@ -514,8 +493,7 @@ internal fun FoldCard(
 ) {
     Column(
         Modifier.fillMaxWidth().onGloballyPositioned { starts[group.id] = it.positionInParent().y }
-            .clip(RoundedCornerShape(18.dp)).background(GColors.Surface)
-            .border(1.dp, setEdge(if (open) SetAmber.copy(alpha = 0.55f) else Color.Transparent), RoundedCornerShape(18.dp)),
+            .clip(RoundedCornerShape(18.dp)).background(GColors.Surface),
     ) {
         GroupLine(
             group, if (open) t("Tap again to close", "বন্ধ করতে আবার চাপুন") else group.summary,
@@ -611,6 +589,7 @@ internal fun SkinPicker(chosenIndex: Int = UiSettings.skin, onPick: ((Int) -> Un
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().wheelArea(sideways = true).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SKINS.forEachIndexed { i, sk ->
+            if (!UiSettings.skinShown(i)) return@forEachIndexed      // v0.1.456: no dark skins while the dark look is switched off
             val chosen = chosenIndex == i
             val name = if (sk == null) t("Standard", "স্ট্যান্ডার্ড") else t(sk.name, sk.bn)
             Column(
@@ -620,7 +599,7 @@ internal fun SkinPicker(chosenIndex: Int = UiSettings.skin, onPick: ((Int) -> Un
                 Box(
                     Modifier.width(64.dp).height(44.dp).clip(RoundedCornerShape(10.dp))
                         .background(sk?.background ?: if (UiSettings.shownDark) Color(0xFF0A0A0A) else Color(0xFFF3F4F6))
-                        .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) SetAmber else Color.Transparent), RoundedCornerShape(10.dp)),
+                        .chosenTick(chosen && !WhiteLook.on),
                 ) {
                     Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(sk?.surface ?: if (UiSettings.shownDark) Color(0xFF1A1A1A) else Color(0xFFFFFFFF)))
@@ -643,7 +622,7 @@ internal fun MoreColorPicker(modifier: Modifier = Modifier) {
             val chosen = UiSettings.moreColor == i
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(c)
-                    .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) GColors.TextPrimary else Color.Transparent), CircleShape)
+                    .chosenTick(chosen && !WhiteLook.on, middle = true)
                     .clickable { UiSettings.setMoreColor(context, i) },
                 contentAlignment = Alignment.Center,
             ) { if (chosen && WhiteLook.on) SvgIcon(listOf("M5 12l5 5 9-10"), 16.dp, Color.White, 2.6f) }
@@ -660,7 +639,7 @@ internal fun BlinkColorPicker(modifier: Modifier = Modifier) {
             val chosen = UiSettings.blinkColor == i
             Box(
                 Modifier.size(28.dp).clip(CircleShape).background(c)
-                    .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) GColors.TextPrimary else Color.Transparent), CircleShape)
+                    .chosenTick(chosen && !WhiteLook.on, middle = true)
                     .clickable { UiSettings.setBlinkColor(context, i) },
                 contentAlignment = Alignment.Center,
             ) { if (chosen && WhiteLook.on) SvgIcon(listOf("M5 12l5 5 9-10"), 16.dp, Color.White, 2.6f) }
@@ -677,7 +656,7 @@ internal fun AccentPicker(modifier: Modifier = Modifier, chosenIndex: Int = UiSe
             val chosen = chosenIndex == i
             Box(
                 Modifier.size(30.dp).clip(CircleShape).background(if (UiSettings.shownDark) accentSet.dark else accentSet.light)
-                    .then(if (chosen && !WhiteLook.on) Modifier.border(2.5.dp, GColors.TextPrimary, CircleShape) else Modifier)
+                    .chosenTick(chosen && !WhiteLook.on, middle = true)
                     .clickable { if (onPick != null) onPick(i) else UiSettings.setAccent(context, i) },
                 contentAlignment = Alignment.Center,
             ) { if (chosen && WhiteLook.on) SvgIcon(listOf("M5 12l5 5 9-10"), 16.dp, Color.White, 2.6f) }

@@ -13,8 +13,14 @@ import android.os.CancellationSignal
 import android.os.Looper
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
@@ -92,12 +98,34 @@ object Geo {
         return Locale.getDefault().country.ifEmpty { "BD" }.uppercase()
     }
 
+    /**
+     * v0.1.452: the approximate position once, for the Islam page (rounded to about 1 km). Nothing is saved here and nothing is sent;
+     * null when it is not allowed or cannot be found.
+     */
+    suspend fun once(context: Context): Pair<Double, Double>? {
+        if (!hasPermission(context)) return null
+        val loc = currentLocation(context) ?: return null
+        return Math.round(loc.latitude * 100.0) / 100.0 to Math.round(loc.longitude * 100.0) / 100.0
+    }
+
+    /** v0.1.454: may the exact position be read? It is only asked for when the user presses "Send my place" on the Emergency page. */
+    fun hasPrecise(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** v0.1.454: the position as exactly as the phone gives it, for "Send my place"; the accuracy in metres is in the answer. */
+    suspend fun exact(context: Context): Location? = if (hasPermission(context)) currentLocation(context, precise = hasPrecise(context)) else null
+
+    /** v0.1.454: is Location switched on in the phone? */
+    fun isOn(context: Context): Boolean = try {
+        LocationManagerCompat.isLocationEnabled(context.getSystemService(Context.LOCATION_SERVICE) as LocationManager)
+    } catch (ex: Exception) { true }
+
     /** Reads a fresh position (when allowed) and finds the place name. Safe to call often; skips when the last fix is recent. */
     suspend fun refresh(context: Context, force: Boolean = false) {
         if (!enabled || !hasPermission(context)) return
         val old = fix
         if (!force && old != null && System.currentTimeMillis() - old.time < 5 * 60_000L) return
-        val loc = withTimeoutOrNull(20_000L) { currentLocation(context) } ?: return
+        val loc = currentLocation(context) ?: return
         // Round to about 1 km: the app never needs an exact position
         val lat = Math.round(loc.latitude * 100.0) / 100.0
         val lon = Math.round(loc.longitude * 100.0) / 100.0
@@ -109,26 +137,54 @@ object Geo {
             .putString("cc", f.country).putString("place", f.place).putLong("time", f.time).apply()
     }
 
+    /**
+     * v0.1.454: a new position, or the last known one when it is not older than a day. Google Play services (which joins Wi-Fi, mobile
+     * towers and satellites) is asked first, because the phone's own network provider often gives nothing indoors; phones without Play
+     * services use the phone's providers. Before, a search that took longer than 20 seconds also threw the last known place away.
+     */
+    private suspend fun currentLocation(context: Context, precise: Boolean = false): Location? {
+        val known = lastKnown(context)
+        fun age(l: Location) = System.currentTimeMillis() - l.time
+        if (known != null && age(known) < (if (precise) 20_000L else 2 * 60_000L)) return known
+        val fresh = withTimeoutOrNull(15_000L) { playLocation(context, precise) } ?: withTimeoutOrNull(12_000L) { phoneLocation(context, precise) }
+        return fresh ?: known?.takeIf { age(it) < 24 * 3_600_000L }
+    }
+
+    /** The newest position any part of the phone remembers. */
+    @Suppress("MissingPermission")
+    private suspend fun lastKnown(context: Context): Location? {
+        val play = try { withTimeoutOrNull(2_500L) { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() } } catch (ex: Exception) { null }
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val phone = try { lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() } } catch (ex: Exception) { emptyList() }
+        return (phone + listOfNotNull(play)).maxByOrNull { it.time }
+    }
+
+    @Suppress("MissingPermission")
+    private suspend fun playLocation(context: Context, precise: Boolean): Location? = try {
+        val stop = CancellationTokenSource()
+        try {
+            LocationServices.getFusedLocationProviderClient(context)
+                .getCurrentLocation(if (precise) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY, stop.token).await()
+        } finally { stop.cancel() }
+    } catch (ex: CancellationException) { throw ex } catch (ex: Exception) { null }
+
     @Suppress("MissingPermission", "DEPRECATION")
-    private suspend fun currentLocation(context: Context): Location? {
+    private suspend fun phoneLocation(context: Context, precise: Boolean): Location? {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val providers = lm.getProviders(true)
-        if (providers.isEmpty()) return null
-        // A position newer than two minutes is good enough.
-        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-        if (last != null && System.currentTimeMillis() - last.time < 2 * 60_000L) return last
-        // Only the approximate permission is held, so the network provider is used (the GPS provider needs the precise permission)
+        // With only the approximate permission the GPS provider may not be used
         val provider = when {
+            precise && LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
             LocationManager.NETWORK_PROVIDER in providers -> LocationManager.NETWORK_PROVIDER
             LocationManager.PASSIVE_PROVIDER in providers -> LocationManager.PASSIVE_PROVIDER
-            else -> return last
+            else -> return null
         }
-        val fresh = try {
+        return try {
             suspendCancellableCoroutine<Location?> { cont ->
                 if (Build.VERSION.SDK_INT >= 30) {
                     val signal = CancellationSignal()
                     cont.invokeOnCancellation { signal.cancel() }
-                    lm.getCurrentLocation(provider, signal, ContextCompat.getMainExecutor(context)) { cont.resume(it) }
+                    lm.getCurrentLocation(provider, signal, ContextCompat.getMainExecutor(context)) { if (cont.isActive) cont.resume(it) }
                 } else {
                     val listener = object : LocationListener {
                         override fun onLocationChanged(location: Location) { if (cont.isActive) cont.resume(location) }
@@ -140,10 +196,7 @@ object Geo {
                     lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
                 }
             }
-        } catch (ex: SecurityException) {
-            null
-        }
-        return fresh ?: last
+        } catch (ex: SecurityException) { null } catch (ex: IllegalArgumentException) { null }
     }
 
     /** Country code and a place text such as "City, District, Division, Country" (no street level). Needs internet; empty when it fails. */

@@ -282,7 +282,7 @@ object ProgText2 {
 
     // ---------- P27 big numbers ----------
     private fun rho(n: BigInteger): BigInteger? {
-        if (n.mod(BigInteger.TWO).signum() == 0) return BigInteger.TWO
+        if (n.mod(BigInteger.valueOf(2L)).signum() == 0) return BigInteger.valueOf(2L)
         val rnd = java.util.Random(12345)
         for (attempt in 0 until 6) {
             var x = BigInteger(n.bitLength(), rnd).mod(n); var y = x; val c = BigInteger(n.bitLength(), rnd).mod(n).add(BigInteger.ONE); var d = BigInteger.ONE; var steps = 0

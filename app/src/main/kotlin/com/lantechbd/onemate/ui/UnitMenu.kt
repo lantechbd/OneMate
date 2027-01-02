@@ -31,12 +31,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
 /** v0.1.254: puts a menu just under its anchor, right edges together; flips above it when there is no room below. */
-private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
+internal class BelowAnchor(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         var x = anchorBounds.right - popupContentSize.width
         if (x + popupContentSize.width > windowSize.width) x = windowSize.width - popupContentSize.width
@@ -64,7 +63,7 @@ internal fun UnitMenuChip(names: List<String>, at: Int, textColor: Color, onPick
         }
         if (open) {
             val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
-            Popup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+            AppPopup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
                 Column(
                     Modifier.widthIn(min = 96.dp).heightIn(max = 280.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh)
                         .verticalScroll(rememberScrollState()).padding(6.dp),
@@ -102,7 +101,7 @@ internal fun NameMenu(shown: String, names: List<String>, at: Int, textColor: Co
         }
         if (open) {
             val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
-            Popup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+            AppPopup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
                 Column(
                     Modifier.widthIn(min = 150.dp).clip(RoundedCornerShape(14.dp)).background(GColors.SurfaceHigh).padding(6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -138,7 +137,7 @@ internal fun ChoiceMenu(names: List<String>, at: Int, onPick: (Int) -> Unit) {
         }
         if (open) {
             val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
-            Popup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+            AppPopup(popupPositionProvider = BelowAnchor(gap), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
                 // v0.1.448: a long list (crops, materials, units) scrolls inside the menu
                 Column(
                     Modifier.widthIn(min = 150.dp, max = 320.dp).heightIn(max = 420.dp).clip(RoundedCornerShape(14.dp)).background(if (WhiteLook.on) Color.White else GColors.SurfaceHigh)

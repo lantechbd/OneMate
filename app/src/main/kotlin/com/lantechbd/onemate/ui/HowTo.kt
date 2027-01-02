@@ -333,7 +333,7 @@ internal class HowEntry(val title: String, val steps: List<HowStep>)
 @Composable
 internal fun HowListDialog(entries: List<HowEntry>, onClose: () -> Unit) {
     var picked by remember { mutableStateOf(if (entries.size == 1) 0 else -1) }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+    AppDialog(onDismissRequest = onClose) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(GColors.Background).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

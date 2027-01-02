@@ -244,9 +244,9 @@ internal fun SciFullKeypad(
                 "123".forEach { d -> FullDigitKey(d.toString(), dark) { onAction(CalcAction.Digit(d)) } }
                 FullEditKey(shift, dark, { icon(ArrowRightIcon) }, { TextKeys.move(state.expression, state.cursor, true, false).let { onAction(CalcAction.SetCursor(it)) } },
                     // v0.1.369: SHIFT + this key opens the list of pages (Basic, Scientific, Convert, Electrical, Electronics, CNC)
-                    // v0.1.423 (sample SH1): light look: the page-chooser squares in black with half the line
-                    shiftFace = { if (WhiteLook.on) icon(GridIcon, ink = WhiteLook.NumInk, stroke = 1f) else icon(GridIcon, amber = true) }, shiftTap = { PageChooser.show() },
-                    cornerFace = { if (WhiteLook.on) cornerIcon(GridIcon, WhiteLook.NumInk, 1.3f) else cornerIcon(GridIcon) })
+                    // v0.1.456: the sign of the shortcuts in Mate blue, small in the corner and large while SHIFT is on
+                    shiftFace = { if (WhiteLook.on) icon(ShortcutIcon, ink = WhiteLook.BlueDeep, stroke = SHORTCUT_LINE) else icon(ShortcutIcon, amber = true) }, shiftTap = { PageChooser.show() },
+                    cornerFace = { if (WhiteLook.on) cornerIcon(ShortcutIcon, WhiteLook.BlueDeep) else cornerIcon(ShortcutIcon) })
                 FullEditKey(shift, dark, { icon(ArrowLeftIcon) }, { TextKeys.move(state.expression, state.cursor, false, false).let { onAction(CalcAction.SetCursor(it)) } },
                     shiftFace = { word("M", 15.sp, bold = true, amber = true) }, shiftTap = { onMemory() }, cornerFace = { cornerWord("M") })
                 FullOperatorKey(CalcReducer.MINUS) { onAction(CalcAction.Operator(CalcReducer.MINUS)) }

@@ -3,7 +3,6 @@ package com.lantechbd.onemate.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -179,7 +178,7 @@ private fun AnimationChooser() {
                         AnimationPicture(
                             style,
                             Modifier.fillMaxWidth().height(56.dp).clip(shape)
-                                .border(if (chosen) 2.5.dp else 1.dp, setEdge(if (chosen) SetAmber else Color.Transparent), shape),
+                                .chosenTick(chosen && !WhiteLook.on),
                         )
                         BasicText(animationShortName(style), maxLines = 1, style = label(11, if (chosen) GColors.TextPrimary else GColors.TextSecondary, FontWeight.Medium))
                     }
@@ -231,15 +230,15 @@ private fun lookGroup(): SetGroup {
     val skinName = SKINS.getOrNull(UiSettings.skin)?.let { t(it.name, it.bn) } ?: t("Standard", "স্ট্যান্ডার্ড")
     val brightness = if (UiSettings.dark) t("Dark", "ডার্ক") else t("Light", "লাইট")
     return SetGroup(
-        "look", Words("Display", "ডিসপ্লে"), "$brightness · $skinName", SettingsIcons.Look, Color(0xFFFFB020),
+        "look", Words("Display", "ডিসপ্লে"), if (Features.darkMode) "$brightness · $skinName" else skinName, SettingsIcons.Look, Color(0xFFFFB020),
         reset = {
             UiSettings.resetGroup(context, "look", listOf(SettingsSpec.LOOK), mapOf("fullScreen" to "false", "handleColor" to "0", "setThemeL" to SettingsThemes.DEFAULT.toString(), "setThemeD" to SettingsThemes.DEFAULT.toString()))
         },
         sections = listOf(
             SetSection(
                 Words("Display", "ডিসপ্লে"),
-                listOf(
-                    SetRow.Options("dark", Words("Brightness", "উজ্জ্বলতা"), listOf(t("Dark", "ডার্ক"), t("Light", "লাইট")), if (UiSettings.dark) 0 else 1) { UiSettings.setDark(context, it == 0) },
+                listOfNotNull(
+                    if (!Features.darkMode) null else SetRow.Options("dark", Words("Brightness", "উজ্জ্বলতা"), listOf(t("Dark", "ডার্ক"), t("Light", "লাইট")), if (UiSettings.dark) 0 else 1) { UiSettings.setDark(context, it == 0) },
                     SetRow.Block("accent", Words("Colour", "রঙ"), "", dot = SetAmber) { AccentPicker() },
                     SetRow.Block("skin", Words("Skin", "স্কিন"), skinName) { SkinPicker() },
                     SetRow.Pick(
@@ -318,10 +317,10 @@ private fun themeGroup(): SetGroup {
 private fun homeStyleGroup(): SetGroup {
     val context = LocalContext.current
     val icon = listOf("M4 11l8-7 8 7v9H4z", "M10 20v-6h4v6")
-    val light = homeStyleNameOf(UiSettings.homeStyleLight)
+    val light = homeStyleNameOf(HomeStyles.lightTwin(UiSettings.homeStyleLight))
     val dark = homeStyleNameOf(UiSettings.homeStyleDark)
     return SetGroup(
-        "homeStyle", Words("Home style", "হোম স্টাইল"), t("Light", "লাইট") + " " + light + " · " + t("Dark", "ডার্ক") + " " + dark, icon, Color(0xFF3DDC97),
+        "homeStyle", Words("Home style", "হোম স্টাইল"), if (!Features.darkMode) light else t("Light", "লাইট") + " " + light + " · " + t("Dark", "ডার্ক") + " " + dark, icon, Color(0xFF3DDC97),
         reset = {
             UiSettings.resetGroup(
                 context, "homeStyle", emptyList(),
@@ -334,7 +333,8 @@ private fun homeStyleGroup(): SetGroup {
                 listOf(
                     SetRow.Block(
                         "homeStyle", Words("Style of the More page", "মোর পাতার স্টাইল"), homeStyleName(),
-                        note = t(
+                        note = if (!Features.darkMode) t("Choose how the More page looks. Tap a picture for a preview, then Enable.", "মোর পাতা দেখতে কেমন হবে তা বাছুন। ছবিতে চাপলে প্রিভিউ দেখা যাবে, তারপর চালু করুন।")
+                        else t(
                             "Choose how the More page looks. Tap a picture for a preview, then Enable. The light and the dark theme each keep their own choice; this one is for the theme that is on now.",
                             "মোর পাতা দেখতে কেমন হবে তা বাছুন। ছবিতে চাপলে প্রিভিউ দেখা যাবে, তারপর চালু করুন। লাইট ও ডার্ক থিম আলাদা আলাদা পছন্দ মনে রাখে; এই পছন্দ এখন চালু থিমের জন্য।",
                         ),
@@ -404,7 +404,10 @@ private fun keyboardStyleGroup(): SetGroup {
                 listOf(
                     SetRow.Block(
                         "keyLab", Words("Live keyboard change", "লাইভ কিবোর্ড বদল"), t("Keys, rows and answer box", "বাটন, সারি ও উত্তর-ঘর"),
-                        note = t(
+                        note = if (!Features.darkMode) t(
+                            "Choose Basic or Scientific, then touch, drag or use the arrows on the keys, the rows of small keys and the answer box. Each changes on its own and works at once.",
+                            "বেসিক বা সায়েন্টিফিক বেছে নিন, তারপর বাটন, ছোট বাটনের সারি ও উত্তর-ঘরে ছুঁন, টানুন বা তীর চাপুন। প্রতিটি আলাদা বদলায় এবং সাথে সাথে চালু হয়।",
+                        ) else t(
                             "Choose Basic or Scientific and Light or Dark, then touch, drag or use the arrows on the keys, the rows of small keys and the answer box. Each changes on its own and works at once.",
                             "বেসিক/সায়েন্টিফিক এবং লাইট/ডার্ক বেছে নিন, তারপর বাটন, ছোট বাটনের সারি ও উত্তর-ঘরে ছুঁন, টানুন বা তীর চাপুন। প্রতিটি আলাদা বদলায় এবং সাথে সাথে চালু হয়।",
                         ),
@@ -495,7 +498,7 @@ private fun keypadGroup(): SetGroup {
                     ) { UiSettings.saveSciTools(context, it) },
                     SetRow.Toggle(
                         "sciMore", Words("More button on the Scientific keyboard", "সায়েন্টিফিক কিপ্যাডে মোর বাটন"), UiSettings.sciMore,
-                        note = t("Off: the four-square key opens More. Turn this on to also have the purple More button above the function keys.", "বন্ধ থাকলে চার-ঘর কী দিয়ে মোর খোলে। ফাংশন কী-এর উপরে বেগুনি মোর বাটনও চাইলে এটি চালু করুন।"),
+                        note = t("Off: the key with three lines opens More. Turn this on to also have the purple More button above the function keys.", "বন্ধ থাকলে তিন দাগের কী দিয়ে মোর খোলে। ফাংশন কী-এর উপরে বেগুনি মোর বাটনও চাইলে এটি চালু করুন।"),
                     ) { UiSettings.saveSciMore(context, it) },
                     SetRow.Bar(
                         "landText", Words("Key name size when sideways", "ফোন কাত করলে কী-লেখার সাইজ"), UiSettings.landKeyText,
@@ -752,19 +755,20 @@ private fun backupGroup(actions: SettingsActions): SetGroup {
     )
     if (actions.signedIn) account.add(SetRow.Action("restore", Words("Restore my saved settings", "আমার জমা সেটিং ফিরিয়ে আনুন"), run = actions.restoreSaved))
     val defaults = ArrayList<SetRow>()
-    defaults.add(SetRow.Action("defaultAll", Words("Default All (every setting)", "সব ডিফল্ট (সব সেটিং)"), danger = true, run = actions.defaultAll))
+    defaults.add(SetRow.Action("defaultAll", Words("Reset: home, each page, every setting", "রিসেট: হোম, একেকটা পেজ, সব সেটিং"), danger = true, run = actions.defaultAll))
     if (UiSettings.previousScope == "all") {
-        defaults.add(SetRow.Action("previousAll", Words("Previous (before Default All)", "আগেরটা (সব ডিফল্টের আগের)")) { UiSettings.restorePrevious(context) })
+        defaults.add(SetRow.Action("previousAll", Words("Previous (before the reset of every setting)", "আগেরটা (সব সেটিং রিসেটের আগের)")) { UiSettings.restorePrevious(context) })
     }
     val signed = if (actions.signedIn) t("Saved in account", "অ্যাকাউন্টে জমা") else t("Not signed in", "লগইন নেই")
     return SetGroup(
         "backup", Words("Backup & advanced", "ব্যাকআপ ও অন্যান্য"),
         signed + " · " + t("Developer ", "ডেভেলপার ") + onOff(UiSettings.devMode), SettingsIcons.Cloud, Color(0xFFA9A9B2),
         reset = null,
-        sections = listOf(
+        sections = listOfNotNull(
             SetSection(Words("Account backup", "অ্যাকাউন্টে ব্যাকআপ"), account),
             SetSection(Words("Defaults", "ডিফল্ট"), defaults),
-            SetSection(
+            // v0.1.453: switched off, see Features.appPinning
+            if (!Features.appPinning) null else SetSection(
                 Words("Lock", "লক"),
                 listOf(
                     SetRow.Info("lockInfo", t("Lock keeps the phone on OneMate, so another person cannot open other apps. Android asks you to confirm and shows how to leave.", "লক ফোনকে শুধু OneMate-এ আটকে রাখে, অন্য কেউ অন্য অ্যাপ খুলতে পারে না। Android আগে অনুমতি চায় এবং কীভাবে বের হবেন তা দেখায়।")),

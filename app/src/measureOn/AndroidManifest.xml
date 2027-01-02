@@ -2,20 +2,44 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- v0.1.284: this file is used when onemate.measure=true (see app/build.gradle.kts). Keep it the same as src/main/AndroidManifest.xml apart from the Measure lines. -->
 
+    <!-- Normal permission: some clock apps ask for it before they show their alarm list -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- v0.1.430: khata notifications (return dates in the morning, a summary at night), only after the user switches them on -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- v0.1.430: the daily khata alarms are set again after the phone restarts -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Approximate location (about 1 km): only after the user switches on "Save place with records" in Account. Used for the place stamp on records. -->
+    <!-- v0.1.452: reminders at the exact prayer time, v0.1.454: alarms and timers of the Clock page and reminders of notes;
+         on new Android versions it works only after the user allows it in the phone settings -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- v0.1.454: an alarm or timer of the Clock page that rings: its page over the lock screen, the melody and the shaking while the app is closed -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The daily look at the exchange rates (only while a rate alert is on) waits for the internet -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Approximate location (about 1 km), asked only on a page that uses it: the district of the Islamic page, the town of the Weather page,
+         and "Save place with records" in Account. Each of these pages also works with a place chosen by hand. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Precise location: only for Measure > Walk, asked on that page when the user starts a walk. The track stays on the phone. -->
+    <!-- Precise location, asked only when the user presses the button: "Send where I am" on the Emergency page, "Use this place" for a place
+         code on the QR page, and Measure > Walk. Nothing is sent by itself and the track of a walk stays on the phone. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Camera: for Measure > Camera (live view). Because it is listed here, Android also wants it granted before the camera app is opened for a photo. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+
+    <!-- v0.1.454: the voice of the phone reads the text of a scan or a note aloud -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".OneMateApp"
@@ -36,10 +60,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Ask Google Play services to fetch the text-recognition model when the app is installed -->
+        <!-- v0.1.454 (sample D7): the page of a ringing alarm or timer, over the lock screen -->
+        <activity
+            android:name=".AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
         <!-- ARCore is optional: phones without it still run the app; Measure falls back to Photo -->
         <meta-data android:name="com.google.ar.core" android:value="optional" />
-        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
+        <!-- Ask Google Play services to fetch the models for reading text and codes, and the page that scans a code, when the app is installed -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr,barcode,barcode_ui" />
         <receiver
             android:name="com.lantechbd.onemate.data.KhataAlertReceiver"
             android:exported="false">
@@ -48,6 +82,88 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- v0.1.451: the reminders of the calendar page -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.CalendarAlertReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- v0.1.452: the prayer, sehri and iftar reminders of the Islam page -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.PrayerAlertReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- v0.1.453: the reminders of the cashbook -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.CashAlertReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- v0.1.454: alarms and timers of the Clock page -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.ClockReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- The sound of a ringing alarm or timer while the app is closed; it stops with the alarm -->
+        <service
+            android:name="com.lantechbd.onemate.data.ClockService"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted|shortService" />
+        <!-- v0.1.454: the daily look at the rates for the alerts of the Currency page -->
+        <service
+            android:name="com.lantechbd.onemate.data.RateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- v0.1.454: the reminders of the Weather page -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.WeatherReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- v0.1.454: the reminders of the notes -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.NoteReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- v0.1.454: switches the torch off when its time is over -->
+        <receiver
+            android:name="com.lantechbd.onemate.data.TorchReceiver"
+            android:exported="false" />
         <provider
             android:name="com.lantechbd.onemate.data.OneMateFileProvider"
             android:authorities="${applicationId}.fileprovider"

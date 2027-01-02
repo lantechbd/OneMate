@@ -50,7 +50,11 @@ class PinGate internal constructor(private val vm: AccountViewModel, private val
     var error by mutableStateOf<String?>(null)
     private var action: (() -> Unit)? = null
 
-    fun require(hard: Boolean = true, run: () -> Unit) {
+    /** What the lock of the phone writes under its title; the khata words when it is empty. */
+    private var say = ""
+
+    fun require(hard: Boolean = true, say: String = "", run: () -> Unit) {
+        this.say = say
         action = run
         error = null
         if (!hard && phoneLockAvailable()) askPhoneLock() else askAppPin()
@@ -71,7 +75,7 @@ class PinGate internal constructor(private val vm: AccountViewModel, private val
         val a = activity() ?: run { askAppPin(); return }
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(t("Confirm it is you", "আপনি নিজে তা নিশ্চিত করুন"))
-            .setSubtitle(t("Unlock to change the khata", "খাতা বদলাতে আনলক করুন"))
+            .setSubtitle(say.ifEmpty { t("Unlock to change the khata", "খাতা বদলাতে আনলক করুন") })
             .setAllowedAuthenticators(authenticators())
             .apply {
                 // The negative button is only allowed when the phone PIN / pattern is not offered in the same prompt.

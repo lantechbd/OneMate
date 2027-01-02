@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,10 +99,21 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
     val scope = rememberCoroutineScope()
     val liveMemory = if (aSlider != null) memory + ("A" to BigDecimal(aSlider!!, MathContext(12))) else memory
 
+    // v0.1.454: until a function is typed the page draws a sample, faint
+    val demoOn = texts.take(3).all { it.isBlank() }
+    val sample = when (gmode) {
+        1 -> listOf("2+2×cos(X)", "", "")
+        2 -> listOf("X²÷4−4", "X", "")
+        3 -> listOf("X²+Y²−16", "", "")
+        4 -> listOf("(X²−Y²)÷12", "", "")
+        else -> listOf("X²−4", "X+1", "")
+    }
+    val exprs: List<String> = if (demoOn) sample else texts.take(3)
+
     // The result picture: the first function drawn with the same range (y = f(x) mode), with the special points found
     run {
         val first = texts[0]
-        val data = if (first.isBlank()) null else {
+        val data = if (demoOn || first.isBlank()) null else {
             val range = com.lantechbd.onemate.engine.ResultScenes.fmt(xMin) + " … " + com.lantechbd.onemate.engine.ResultScenes.fmt(xMax)
             ResultData(
                 t("Graph", "গ্রাফ"), t("Function graph", "ফাংশনের গ্রাফ"),
@@ -119,12 +131,12 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         ReportResult(data)
     }
 
-    val key = texts.take(3).joinToString("\u0001") + "|" + xMin + "|" + xMax + "|" + angle + "|" + gmode + "|" + aSlider + "|" + spanIndex + (if (gmode == 3) "|" + yMin + "|" + yMax else "")
+    val key = exprs.joinToString("\u0001") + "|" + xMin + "|" + xMax + "|" + angle + "|" + gmode + "|" + aSlider + "|" + spanIndex + (if (gmode == 3) "|" + yMin + "|" + yMax else "")
     LaunchedEffect(key, tab) {
-        if (tab == 1) {
+        if (tab == 1 || demoOn) {
             val lo = xMin
             val hi = xMax
-            val list = texts.take(3)
+            val list = exprs
             val mem = liveMemory
             val mode = gmode
             val yLo = yMin
@@ -142,7 +154,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         }
     }
 
-    fun fn(i: Int) = exprAsFunction(texts[i], angle, ans, liveMemory)
+    fun fn(i: Int) = exprAsFunction(exprs[i], angle, ans, liveMemory)
     fun fmt(d: Double) = ToolFmt.text(ToolFmt.fromDouble(d, 8))
 
     fun applyWindow() {
@@ -167,7 +179,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         val lo = xMin
         val hi = xMax
         val f = fn(0)
-        val g = if (texts[1].isNotBlank()) fn(1) else { _: Double -> 0.0 }
+        val g = if (exprs[1].isNotBlank()) fn(1) else { _: Double -> 0.0 }
         val signed = GraphMath.area({ x -> f(x) - g(x) }, lo, hi)
         val total = GraphMath.area({ x -> Math.abs(f(x) - g(x)) }, lo, hi)
         found = listOf(ToolFmt.row("∫", ToolFmt.fromDouble(signed, 9)), ToolFmt.row(t("Area", "ক্ষেত্র"), ToolFmt.fromDouble(total, 9)))
@@ -179,7 +191,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         var lo = Double.POSITIVE_INFINITY
         var hi = Double.NEGATIVE_INFINITY
         samples.forEachIndexed { i, arr ->
-            if (texts[i].isNotBlank()) arr.forEach { v -> if (!v.isNaN() && Math.abs(v) < 1e9) { lo = Math.min(lo, v); hi = Math.max(hi, v) } }
+            if (exprs[i].isNotBlank()) arr.forEach { v -> if (!v.isNaN() && Math.abs(v) < 1e9) { lo = Math.min(lo, v); hi = Math.max(hi, v) } }
         }
         if (lo.isFinite() && hi.isFinite()) {
             val pad = Math.max((hi - lo) * 0.1, 0.5)
@@ -226,7 +238,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 else -> listOf("Y1 =", "Y2 =", "Y3 =", "X min", "X max", "Y min", "Y max")
             }
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (i in 0..2) ExprBox(labels[i], texts[i], "", i == active, Modifier.fillMaxWidth()) { active = i }
+                for (i in 0..2) ExprBox(labels[i], texts[i], if (demoOn && sample[i].isNotEmpty()) sample[i] else if (gmode == 4 && i > 0 || gmode == 2 && i == 2) "—" else t("may stay empty", "না দিলেও চলে"), i == active, Modifier.fillMaxWidth(), demo = demoOn && sample[i].isNotEmpty()) { active = i }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ExprBox(labels[3], texts[3], fmt(xMin), active == 3, Modifier.weight(1f)) { active = 3 }
                     ExprBox(labels[4], texts[4], fmt(xMax), active == 4, Modifier.weight(1f)) { active = 4 }
@@ -241,6 +253,10 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                     style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
                 )
+                if (demoOn) {
+                    DemoLine(t("The faint text is a sample. Type your own function.", "আবছা লেখাটি নমুনা। নিজের ফাংশন লিখুন।"))
+                    if (gmode != 4) SamplePicture(samples, curves, xMin, xMax, yMin, yMax)
+                }
             }
             PicturePeek()
             ExprPad(
@@ -253,14 +269,16 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 allowEquals = false,
             )
         } else if (gmode == 4) {
+            if (demoOn) DemoLine(t("This is a sample. Type your own function on the Functions tab.", "এটি নমুনা। \"ফাংশন\" ঘরে নিজের ফাংশন লিখুন।"))
             Graph3D(
-                f = twoVar(texts[0], angle, ans, liveMemory), key = texts[0] + "|" + angle + "|" + aSlider,
+                f = twoVar(exprs[0], angle, ans, liveMemory), key = exprs[0] + "|" + angle + "|" + aSlider,
                 xMin = xMin, xMax = xMax, yMin = yMin, yMax = yMax,
-                modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface),
+                modifier = Modifier.weight(1f).fillMaxWidth().faint(demoOn).clip(RoundedCornerShape(12.dp)).background(GColors.Surface),
             )
             if (DisplayTuning.usesVariableA(texts[0])) SliderOfA(aSlider ?: memory["A"]?.toDouble() ?: 0.0) { aSlider = it }
         } else {
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GColors.Surface)) {
+            if (demoOn) DemoLine(t("This is a sample. Type your own function on the Functions tab.", "এটি নমুনা। \"ফাংশন\" ঘরে নিজের ফাংশন লিখুন।"))
+            Box(Modifier.weight(1f).fillMaxWidth().faint(demoOn).clip(RoundedCornerShape(12.dp)).background(GColors.Surface)) {
                 Canvas(
                     Modifier.fillMaxSize()
                         // Mouse wheel: zoom about the point under the pointer
@@ -317,7 +335,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                     if (yMin <= 0 && yMax >= 0) drawLine(axis, Offset(0f, py(0.0)), Offset(w, py(0.0)), 2.5f)
                     if (xMin <= 0 && xMax >= 0) drawLine(axis, Offset(px(0.0), 0f), Offset(px(0.0), h), 2.5f)
                     samples.forEachIndexed { k, arr ->
-                        if (k >= 3 || texts[k].isBlank()) return@forEachIndexed
+                        if (k >= 3 || exprs[k].isBlank()) return@forEachIndexed
                         for (i in 1 until arr.size) {
                             val a = arr[i - 1]
                             val b = arr[i]
@@ -332,7 +350,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                     if (shade && gmode == 0 && samples.isNotEmpty()) {
                         // Colour the strip between Y1 and Y2 (or Y1 and the axis when Y2 is empty)
                         val a1 = samples[0]
-                        val a2 = if (texts[1].isNotBlank()) samples[1] else null
+                        val a2 = if (exprs[1].isNotBlank()) samples[1] else null
                         for (i in a1.indices step 2) {
                             val va = a1[i]
                             val vb = a2?.get(i) ?: 0.0
@@ -341,9 +359,9 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                             drawLine(Color(0x33FFB020), Offset(px(xx), py(va)), Offset(px(xx), py(vb)), 3f)
                         }
                     }
-                    if (shade && gmode == 3 && texts[0].isNotBlank()) {
+                    if (shade && gmode == 3 && exprs[0].isNotBlank()) {
                         // Inequality f(X, Y) < 0: colour the squares where the first equation is negative
-                        val fz = twoVar(texts[0], angle, ans, liveMemory)
+                        val fz = twoVar(exprs[0], angle, ans, liveMemory)
                         val cols = 60
                         val rows = 45
                         for (i in 0 until cols) for (j in 0 until rows) {
@@ -368,7 +386,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 }
             }
             val tr = traceX
-            val traceText = if (tr == null) "" else "x = " + fmt(tr) + (0..2).filter { texts[it].isNotBlank() }.joinToString("") { k -> "    Y${k + 1} = " + fn(k)(tr).let { v -> if (v.isNaN()) "—" else fmt(v) } }
+            val traceText = if (tr == null) "" else "x = " + fmt(tr) + (0..2).filter { exprs[it].isNotBlank() }.joinToString("") { k -> "    Y${k + 1} = " + fn(k)(tr).let { v -> if (v.isNaN()) "—" else fmt(v) } }
             BasicText(
                 if (traceText.isNotEmpty()) traceText else t("Window: x ", "উইন্ডো: x ") + fmt(xMin) + " … " + fmt(xMax) + ",  y " + fmt(yMin) + " … " + fmt(yMax),
                 maxLines = 2,
@@ -377,7 +395,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
             if (found.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     found.take(4).forEach { row ->
-                        Box(Modifier.weight(1f)) { ToolResultLine(row, onUse) }
+                        Box(Modifier.weight(1f)) { ToolResultLine(row, { if (!demoOn) onUse(it) }) }
                     }
                 }
             } else if (info.isNotEmpty()) {
@@ -408,6 +426,35 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
     }
 }
 
+
+/** v0.1.454: the small faint picture of the sample under the function boxes. */
+@Composable
+private fun SamplePicture(samples: List<DoubleArray>, curves: List<DoubleArray>, xMin: Double, xMax: Double, yMin: Double, yMax: Double) {
+    Canvas(Modifier.fillMaxWidth().height(150.dp).faint(true).clip(RoundedCornerShape(12.dp)).background(GColors.Surface)) {
+        val sx = xMax - xMin
+        val sy = yMax - yMin
+        fun px(x: Double) = ((x - xMin) / sx * size.width).toFloat()
+        fun py(y: Double) = (size.height - (y - yMin) / sy * size.height).toFloat()
+        val axis = Color(0x99888888)
+        if (yMin <= 0 && yMax >= 0) drawLine(axis, Offset(0f, py(0.0)), Offset(size.width, py(0.0)), 2f)
+        if (xMin <= 0 && xMax >= 0) drawLine(axis, Offset(px(0.0), 0f), Offset(px(0.0), size.height), 2f)
+        samples.forEachIndexed { k, arr ->
+            for (i in 1 until arr.size) {
+                val a = arr[i - 1]
+                val b = arr[i]
+                if (a.isNaN() || b.isNaN() || a !in yMin..yMax && b !in yMin..yMax) continue
+                drawLine(GRAPH_COLORS[k % GRAPH_COLORS.size], Offset(px(xMin + sx * (i - 1) / (arr.size - 1)), py(a)), Offset(px(xMin + sx * i / (arr.size - 1)), py(b)), 4f)
+            }
+        }
+        curves.forEachIndexed { k, flat ->
+            var i = 0
+            while (i + 3 < flat.size) {
+                drawLine(GRAPH_COLORS[k % GRAPH_COLORS.size], Offset(px(flat[i]), py(flat[i + 1])), Offset(px(flat[i + 2]), py(flat[i + 3])), 4f)
+                i += 4
+            }
+        }
+    }
+}
 
 /** The live value of A with a bar from -10 to 10. */
 @Composable

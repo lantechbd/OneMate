@@ -2,7 +2,6 @@ package com.lantechbd.onemate.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -366,14 +365,16 @@ internal fun K1Face.brush(size: Size): Brush {
 }
 
 /**
- * Draws a Keyboard 1 key: the hard lower edge, the soft shadow, the gradient fill, the outline and the thin white line on top.
+ * Draws a Keyboard 1 key: the hard lower edge, the soft shadow, the gradient fill and the thin white line on top.
+ * v0.1.455: no outline any more (the owner's rule); a key that had one stands apart by a light shadow, a see-through one by a soft fill.
  * While [pressed] the key sinks onto its lower edge.
  */
 internal fun Modifier.k1Face(f: K1Face, shape: Shape, pressed: Boolean): Modifier {
     var r = this
     val bar = f.barDp
     if (pressed && bar > 0f) r = r.graphicsLayer { translationY = bar.dp.toPx() }
-    if (!pressed && f.soft) r = r.shadow(4.dp, shape, false, Color(0x26000000), Color(0x33000000))
+    val clear = f.top.alpha == 0f
+    if (!pressed && (f.soft || (f.border != null && !clear))) r = r.shadow(4.dp, shape, false, Color(0x26000000), Color(0x33000000))
     if (!pressed && f.bar != null && bar > 0f) {
         r = r.drawBehind {
             val outline = shape.createOutline(size, layoutDirection, this)
@@ -387,7 +388,7 @@ internal fun Modifier.k1Face(f: K1Face, shape: Shape, pressed: Boolean): Modifie
         }
     }
     r = r.clip(shape).drawBehind { drawRect(f.brush(size)) }
-    if (f.border != null && f.borderDp > 0f) r = r.border(f.borderDp.dp, f.border, shape)
+    if (f.border != null && clear) r = r.background(f.border.copy(alpha = 0.5f))
     if (f.hi) r = r.drawWithContent { drawContent(); drawRect(Color.White.copy(alpha = 0.9f), Offset.Zero, Size(size.width, 1.dp.toPx())) }
     return r
 }
@@ -446,7 +447,8 @@ internal fun K1Picker() {
             }
         }
         BasicText(
-            if (K1.on) t("New designs for the Basic and the Scientific keyboard. Tap a picture to use it. They show in the light theme; the dark theme keeps Keyboard 2.", "বেসিক ও সায়েন্টিফিক কিবোর্ডের নতুন ডিজাইন। ছবিতে চাপলে সেটি চালু হবে। এগুলো লাইট থিমে দেখা যায়; ডার্ক থিমে কিবোর্ড ২ থাকে।")
+            if (K1.on && !Features.darkMode) t("New designs for the Basic and the Scientific keyboard. Tap a picture to use it.", "বেসিক ও সায়েন্টিফিক কিবোর্ডের নতুন ডিজাইন। ছবিতে চাপলে সেটি চালু হবে।")
+            else if (K1.on) t("New designs for the Basic and the Scientific keyboard. Tap a picture to use it. They show in the light theme; the dark theme keeps Keyboard 2.", "বেসিক ও সায়েন্টিফিক কিবোর্ডের নতুন ডিজাইন। ছবিতে চাপলে সেটি চালু হবে। এগুলো লাইট থিমে দেখা যায়; ডার্ক থিমে কিবোর্ড ২ থাকে।")
             else t("The earlier keyboard styles with their own settings are below.", "আগের কিবোর্ড স্টাইল ও তাদের নিজস্ব সেটিংস নিচে আছে।"),
             style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
         )
@@ -461,7 +463,7 @@ internal fun K1Picker() {
                     ) {
                         Row(
                             Modifier.fillMaxWidth().height(64.dp).clip(shape).background(d.pageBrush())
-                                .border(if (chosen) 2.5.dp else 1.dp, if (chosen) GColors.Amber else Color.Transparent, shape)
+                                .chosenTick(chosen)
                                 .padding(horizontal = 10.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {

@@ -43,8 +43,8 @@ internal fun toolHelp(id: String): String = when (id) {
         "রাশির সংখ্যাগুলো লিখুন (ঘাত ২, ৩ বা ৪, যেমন ax²+bx+c) এবং > < ≥ ≤ বেছে নিন। উত্তরে বলে দেবে কোন x এর জন্য কথাটা সত্য, রেঞ্জ আকারে, যেমন x < −১ বা x > ৩।",
     )
     "convert" -> t(
-        "Pick a group from the list (or search a group or a unit; tap the star to keep it on top). Type the value, then the number of the unit it is in and the number of the unit you want (the numbers are listed under the title). All units of the group are shown.",
-        "তালিকা থেকে গ্রুপ বেছে নিন (বা গ্রুপ/একক খুঁজুন; তারা চাপলে সেটা উপরে থাকবে)। মান লিখুন, তারপর যে ইউনিটে আছে তার নম্বর ও যে ইউনিটে চান তার নম্বর লিখুন (নম্বরগুলো শিরোনামের নিচে লেখা আছে)। গ্রুপের সব ইউনিটেই মান দেখাবে।",
+        "Choose the topic and the measure from the two menus, pick a unit in each row and type the number; the answer comes at once. The round arrow turns the two units round, and the last choices are remembered. All units shows one number in every unit of the measure, and a tap on a line copies it. Add · subtract and Multiply · divide at the end of the topics work with two measures. Bigha and katha differ from area to area; the size used is written on the page.",
+        "দুটি তালিকা থেকে বিষয় ও মাপ বেছে নিন, প্রতি সারিতে একক ঠিক করে সংখ্যা লিখুন; উত্তর সঙ্গে সঙ্গে আসে। গোল তীরে দুই একক অদলবদল হয়, আর শেষবারের বাছাই মনে থাকে। \"সব এককে\" একই মান সব এককে দেখায়; লাইনে চাপলে কপি হয়। বিষয়ের তালিকার শেষে আছে যোগ-বিয়োগ ও গুণ-ভাগ। বিঘা ও কাঠার মাপ এলাকাভেদে আলাদা; কোন মাপ ধরা হয়েছে তা পেজে লেখা থাকে।",
     )
     "quartic" -> t(
         "Solves ax⁴+bx³+cx²+dx+e = 0. Type the five numbers; all four roots are shown (i marks an imaginary root).",
@@ -55,8 +55,8 @@ internal fun toolHelp(id: String): String = when (id) {
         "একটা ঘরে ট্যাপ করে সংখ্যা বা সূত্র লিখুন, যেমন A1+B2 বা SUM(A1:A5)। A–E কী কলামের নাম। SUM, AVG, MIN, MAX, CNT একটা রেঞ্জে কাজ করে। \"নিন\" চাপলে নির্বাচিত ঘরের মান ক্যালকুলেটরে যায়।",
     )
     "qr" -> t(
-        "Type or paste any text or link and get a QR code that a phone camera can read; one tap uses the last answer. Save, share or copy the code as a picture (PNG, JPG, SVG, PDF).",
-        "যেকোনো লেখা বা লিংক লিখুন বা পেস্ট করুন, ফোনের ক্যামেরায় পড়ার মতো কিউআর কোড পাবেন; এক চাপে শেষ উত্তর নেওয়া যায়। কোডটি ছবি হিসেবে (PNG, JPG, SVG, PDF) সেভ, শেয়ার বা কপি করা যায়।",
+        "Make: choose what the code is for from the menu and fill the boxes; the picture changes while you type. Design: dots, eyes, colours, the picture in the middle, frame, size and how much damage the code can bear. Print: many stickers on one A4 page, or a different code for every line of a list. My QR: the codes and designs you saved. The app reads its own picture and says whether a phone can read it. Codes are made on this phone and never expire.",
+        "তৈরি: তালিকা থেকে বেছে নিন কিসের QR, তারপর ঘরগুলো পূরণ করুন; লেখার সঙ্গে সঙ্গে ছবি বদলায়। ডিজাইন: বিন্দু, চোখ, রং, মাঝের ছবি, ফ্রেম, মাপ ও কতটা নষ্ট হলেও পড়া যাবে। ছাপা: এক A4 পাতায় অনেক স্টিকার, বা তালিকার প্রতি লাইনে আলাদা QR। আমার QR: সেভ করা কোড ও ডিজাইন। অ্যাপ নিজে ছবিটা পড়ে দেখে, ফোনে পড়া যাবে কি না বলে দেয়। কোড এই ফোনেই তৈরি হয়, মেয়াদ শেষ হয় না।",
     )
     "graph" -> t(
         "Type up to three functions of X in the Functions tab and press Graph. Drag to move, pinch (or + and −) to zoom, tap to read values. Root, Min and Max search the chosen function (Y1, Y2 or Y3) in the window; Y1∩Y2 finds where two graphs cross. Tap a found number to use it. The chips above the boxes switch to polar r(θ), parametric x(t), y(t), implicit f(x, y) = 0 and a 3D surface z = f(x, y) (drag to turn). A − / A + change the letter A inside the functions; Area measures between Y1 and Y2; The θ/t key changes how far the polar angle or the parameter t runs. Shade colours it (for an implicit f(x, y) it colours where f < 0).",
@@ -171,23 +171,16 @@ internal fun toolHelp(id: String): String = when (id) {
         "সমীকরণ মেলান: Fe + O2 -> Fe2O3-এর মতো সমীকরণ লিখলে সহগ বসে যায় (নিজে লেখা সংখ্যা ধরা হয় না)। মোলার ভর: Ca(OH)2 বা CuSO4·5H2O-এর মতো ফর্মুলা লিখুন। পদার্থ: PubChem-এ নাম খোঁজে, ইন্টারনেট লাগে। প্রথম দুটি ইন্টারনেট ছাড়া চলে।",
     )
     "currency" -> t(
-        "Type the amount, pick the two currencies and read the result. Rates come from the internet and are kept on the phone, so the last rates work offline. Without any rates, type a rate by hand. Tap the result to use it in the calculator.",
-        "পরিমাণ লিখে দুটি মুদ্রা বেছে নিন, ফলাফল দেখুন। রেট ইন্টারনেট থেকে আসে এবং ফোনে জমা থাকে, তাই শেষের রেট অফলাইনেও চলে। রেট একেবারেই না থাকলে নিজে রেট লিখুন। ফলাফলে ট্যাপ করলে ক্যালকুলেটরে বসে।",
+        "Convert: type the amount, choose the two currencies, and read the answer in figures and in words. Today: the rate of every currency you follow. You get: what reaches your hand from money sent home or from freelance work, after the fees. Chart: how a rate moved, and a rate alert that looks once a day. Rates come from the internet and the last ones stay on the phone with their date. They are middle rates: a bank or a money shop gives its own.",
+        "রূপান্তর: টাকার অঙ্ক লিখে দুই মুদ্রা বাছুন; উত্তর অঙ্কে ও কথায় দেখায়। আজকের রেট: আপনার বাছাই করা সব মুদ্রার রেট। হাতে কত: রেমিট্যান্স বা ফ্রিল্যান্সের টাকা থেকে ফি বাদে হাতে কত আসবে। গ্রাফ: রেট কীভাবে বদলেছে, আর রেট অ্যালার্ট (দিনে একবার দেখে)। রেট আসে ইন্টারনেট থেকে; নেট না থাকলে শেষ রেট ও তার তারিখ দেখায়। এগুলো গড় বাজারদর, ব্যাংক বা মানি এক্সচেঞ্জের রেট আলাদা হয়।",
     )
     "notebook" -> t(
-        "Short notes kept on the phone. New note starts one; Add the calculation puts the calculator's line into the note. Done saves it; going back saves it too.",
-        "ফোনে জমা থাকা ছোট নোট। নতুন নোট দিয়ে শুরু করুন; হিসাবটি যোগ করুন চাপলে ক্যালকুলেটরের লাইন নোটে যায়। সম্পন্ন চাপলে সেভ হয়; ফিরে গেলেও সেভ হয়।",
+        "The round plus starts a note in six ways or from a template. In a calculation note the answer stands at the right of each line, with the total, the discount and the sum in words below. In a checklist you tick, drag to put in order, and can start afresh every week. The menu of a note holds reminder, folder, lock, calendar, PDF or picture, and older texts. Notes save by themselves and stay on this phone; deleted ones wait in the Recycle Bin.",
+        "গোল যোগ চিহ্নে ছয়ভাবে বা টেমপ্লেট থেকে নোট শুরু করা যায়। হিসাবের নোটে প্রতি লাইনের ডানে উত্তর বসে, নিচে যোগফল, ছাড় ও কথায় টাকা। কাজের তালিকায় টিক দিন, টেনে সাজান, চাইলে প্রতি সপ্তাহে নতুন করে শুরু করুন। নোটের মেনুতে আছে রিমাইন্ডার, ফোল্ডার, তালা, ক্যালেন্ডার, PDF বা ছবি, আর আগের লেখা। নোট নিজে সেভ হয়, এই ফোনেই থাকে; মুছে ফেলা নোট রিসাইকেল বিনে থাকে।",
     )
     "measure" -> t(
         "Camera: aim the ring at a surface, tap the round button to pin the start, move and pin again; every pin starts the next side. Length gives the total, Area (3 or more corners) gives area and perimeter, Height pins the bottom then the top. Walk (GPS): long distances outdoors. Photo: a picture with a known object (a bank card is 8.56 cm wide) beside the thing. Tilt: height or distance from the phone's tilt. Results are usually within a few percent, never exact. The default unit is set in Settings.",
         "ক্যামেরা: রিংটা কোনো তলে তাক করে গোল বাটনে চেপে শুরু বসান, সরে আবার বসান; প্রতিটি পিন পরের বাহু শুরু করে। দৈর্ঘ্যে মোট, ক্ষেত্রফলে (৩+ কোণ) ক্ষেত্রফল ও পরিসীমা, উচ্চতায় আগে গোড়া তারপর মাথা বসান। হাঁটা (জিপিএস): খোলা জায়গায় লম্বা দূরত্ব। ছবি: পাশে জানা মাপের জিনিস (ব্যাংক কার্ড ৮.৫৬ সেমি) রেখে তোলা ছবি। টিল্ট: ফোনের কোণ থেকে উচ্চতা বা দূরত্ব। ফল সাধারণত কয়েক শতাংশের মধ্যে ঠিক, হুবহু নয়। ডিফল্ট একক সেটিংসে ঠিক করা যায়।",
-    )
-    "scan" -> if (!Features.draw) t(
-        "Scan photo: take or choose a picture of a printed or written expression; the text is read on the phone and can be corrected. Always check the reading before you use it.",
-        "ছবি স্ক্যান: ছাপা বা লেখা অঙ্কের ছবি তুলুন বা বেছে নিন; লেখা ফোনেই পড়া হয়, ভুল থাকলে ঠিক করা যায়। ব্যবহারের আগে পাঠটি মিলিয়ে নিন।",
-    ) else t(
-        "Scan photo: take or choose a picture of a printed or written expression; the text is read on the phone and can be corrected. Draw: write the expression with your finger (English or Bengali digits; pick Auto, English or Bengali); the first time, a small handwriting model is downloaded. Always check the reading before you use it.",
-        "ছবি স্ক্যান: ছাপা বা লেখা অঙ্কের ছবি তুলুন বা বেছে নিন; লেখা ফোনেই পড়া হয়, ভুল থাকলে ঠিক করা যায়। হাতে লিখুন: আঙুল দিয়ে অঙ্কটি লিখুন (ইংরেজি বা বাংলা সংখ্যা; অটো, English বা বাংলা বেছে নিন); প্রথমবার ছোট একটি হাতের লেখার মডেল ডাউনলোড হয়। ব্যবহারের আগে পাঠটি মিলিয়ে নিন।",
     )
     "saved" -> t(
         "Everything made or exported from the tools is listed here, newest first, with the time and what was done. Search by name or format. Tap an item to open it and export, share or copy it again.",
@@ -200,6 +193,26 @@ internal fun toolHelp(id: String): String = when (id) {
     "resultpic" -> t(
         "This is the result as a picture. Choose a white or black board and switch the stamp line on or off. Pinch to zoom. Use the buttons below to export, share or copy it.",
         "এটা ফলাফলের ছবি। সাদা বা কালো বোর্ড বেছে নিন, স্ট্যাম্প লাইন চালু বা বন্ধ করুন। দুই আঙুলে ছোট-বড় করা যায়। নিচের বাটন দিয়ে এক্সপোর্ট, শেয়ার বা কপি করুন।",
+    )
+    "scan" -> t(
+        "Choose the job in the row on top. Paper: many pages into one PDF. Math: sums in a photo, with steps, and whether a written answer is right. QR: any code. Text: words from a photo, in Bangla or English. Receipt: shop, items and total, ready for the Cashbook. ID copy: both sides on one A4 page in real size. Reading is done on the phone; a mistake can happen, so check before you use it. Google's scanning screen is fetched once, the first time, and needs the internet then. The three dots beside a scan change its name, share it or delete it; hold a scan to choose several. What you delete waits 30 days under Deleted scans and can be brought back.",
+        "ওপরের সারিতে কাজ বেছে নিন। কাগজ: অনেক পাতা মিলিয়ে এক PDF। অঙ্ক: ছবির হিসাব, ধাপসহ উত্তর, আর লেখা উত্তর ঠিক কি না। QR: যেকোনো কোড। লেখা: ছবি থেকে বাংলা বা ইংরেজি লেখা। রসিদ: দোকান, জিনিস ও মোট, ক্যাশবুকে তোলার জন্য তৈরি। আইডি: দুই পিঠ এক A4 পাতায় আসল মাপে। পড়ার কাজ ফোনেই হয়; ভুল হতে পারে, তাই মিলিয়ে নিন। স্ক্যানের পর্দাটা Google-এর, প্রথমবার ইন্টারনেট থেকে নামে। স্ক্যানের পাশের তিন ডটে নাম বদলানো, শেয়ার ও মোছা যায়; চেপে ধরলে একসাথে কয়েকটা বাছা যায়। মোছা স্ক্যান ৩০ দিন \"মুছে ফেলা স্ক্যান\" পেজে থাকে, সেখান থেকে ফিরিয়ে আনা যায়।",
+    )
+    "clock" -> t(
+        "Clock: the time here, sunrise and sunset, and the cities you add; Compare times finds a good hour to call. Alarm: your own alarms, and prayer alarms that move with the prayer times of your district. Timer: several at once, each with a name. Stopwatch: laps, with the fastest and the slowest marked. Alarms ring when the app is closed too; the phone asks for the permission once. Some phones stop apps to save battery: allow OneMate to run in the background.",
+        "ঘড়ি: এখানকার সময়, সূর্যোদয়-সূর্যাস্ত আর আপনার যোগ করা শহর; \"সময় মেলান\" কল করার ভালো সময় বলে দেয়। অ্যালার্ম: নিজের অ্যালার্ম, আর নামাজের অ্যালার্ম, যা আপনার জেলার ওয়াক্তের সাথে বদলায়। টাইমার: একসাথে কয়েকটি, প্রতিটির নাম দেওয়া যায়। স্টপওয়াচ: ল্যাপ, সবচেয়ে দ্রুত ও ধীর চিহ্ন দেওয়া। অ্যাপ বন্ধ থাকলেও অ্যালার্ম বাজে; অনুমতি একবার লাগে। কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ থামিয়ে দেয়: OneMate-কে ব্যাকগ্রাউন্ডে চলতে দিন।",
+    )
+    "weather" -> t(
+        "Today: the temperature now, the next hours and what to take along. Hourly: the line of the temperature and a list. 9 days: every day, with news of a cold wave. On a rainy day the page tells when the rain starts and how much will fall. Places holds the districts you follow and the notifications. The forecast comes from MET Norway; the last one stays on the phone. For this place rain is given in millimetres, not as a chance. Notifications use the last forecast that was fetched, so open the page now and then.",
+        "আজ: এখনকার তাপমাত্রা, পরের কয়েক ঘণ্টা আর আজকের পরামর্শ। ঘণ্টায়: তাপমাত্রার রেখা ও তালিকা। ৯ দিন: প্রতিদিনের আবহাওয়া, শৈত্যপ্রবাহের খবর। বৃষ্টির দিনে কখন শুরু হবে আর কত মিমি হবে তাও দেখায়। \"জায়গা\" থেকে জেলা যোগ ও নোটিফিকেশন চালু করা যায়। পূর্বাভাস আসে MET Norway থেকে; শেষটা ফোনে জমা থাকে। এখানে বৃষ্টি মিলিমিটারে দেওয়া হয়, সম্ভাবনার শতাংশে নয়। নোটিফিকেশন শেষ আনা পূর্বাভাস থেকে আসে, তাই মাঝে মাঝে পেজটা খুলুন।",
+    )
+    "torch" -> t(
+        "Tap the torch to switch the light on and off. Choose the kind (steady, SOS, flash, Morse), the brightness when the phone allows it, and when it goes off by itself. Screen light uses the screen in five colours. Flashing is never faster than three times a second.",
+        "টর্চে চাপলে আলো জ্বলে, আবার চাপলে নেভে। ধরন (স্থির, SOS, ঝলক, মোর্স), ফোনে সুবিধা থাকলে উজ্জ্বলতা, আর কতক্ষণ পরে নিজে নিভবে তা বেছে নিন। \"স্ক্রিনের আলো\" পর্দাকেই আলো বানায়, পাঁচ রঙে। ঝলক সেকেন্ডে তিনবারের বেশি হয় না।",
+    )
+    "qrscan" -> t(
+        "Choose what to scan and what happens after it, then press Scan. Before a link opens, its address is taken apart and looked over; that is a warning, not a promise that the site is safe. A product code keeps the price you write and shows how it changed. Many at once counts the goods of a shop and gives a list. A code in a saved photo can be read too. The three dots beside a code change its name, share it or delete it; what you delete waits 30 days and can be brought back. Everything stays on this phone.",
+        "কী স্ক্যান করবেন আর স্ক্যানের পর কী হবে তা বেছে নিয়ে স্ক্যান চাপুন। লিংক খোলার আগে ঠিকানাটা ভেঙে দেখানো হয় ও যাচাই হয়; এটা সতর্কতা, সাইট নিরাপদ হওয়ার নিশ্চয়তা নয়। পণ্যের কোডে আপনার লেখা দাম জমা থাকে, কত বদলেছে তাও দেখায়। \"একটানা\" দিয়ে দোকানের মাল গোনা যায়, শেষে তালিকা পাওয়া যায়। গ্যালারির ছবির কোডও পড়া যায়। কোডের পাশের তিন ডটে নাম বদলানো, শেয়ার ও মোছা যায়; মোছা কোড ৩০ দিন ফিরিয়ে আনা যায়। সব তথ্য এই ফোনেই থাকে।",
     )
     else -> ""
 }

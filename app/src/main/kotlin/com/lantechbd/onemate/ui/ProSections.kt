@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.lantechbd.onemate.engine.BoardKind
 import com.lantechbd.onemate.engine.BoardPart
@@ -53,7 +52,7 @@ internal fun LabEditPad(edit: LabEdit) {
         KeypadGuard.add(closer)
         onDispose { KeypadGuard.remove(closer) }
     }
-    Popup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
+    AppPopup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
         // v0.1.384: the light look draws its own sheet (rounded top, grip line) around the keypad
         Box(if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
             NumPadLook.Sheet(bleed = 0.dp, inner = 16.dp, bottom = 22.dp) { ToolKeypadCompact(
