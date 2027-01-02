@@ -125,23 +125,37 @@ internal object NumPadLook {
     /**
      * In the light look the keypad sits on a light sheet with round top corners, a soft shadow and a small grip line.
      * [bleed] widens the sheet past the page padding on both sides; [inner] is the side padding inside it.
-     * Outside the light look only [content] is drawn.
+     * Outside the light look only [content] is drawn. v0.1.457: [onClose] draws the arrow at the top right that puts the keypad away.
      */
     @Composable
-    fun Sheet(bleed: androidx.compose.ui.unit.Dp, inner: androidx.compose.ui.unit.Dp, bottom: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-        if (!WhiteLook.on) { content(); return }
+    fun Sheet(bleed: androidx.compose.ui.unit.Dp, inner: androidx.compose.ui.unit.Dp, bottom: androidx.compose.ui.unit.Dp, onClose: (() -> Unit)? = null, content: @Composable () -> Unit) {
+        if (!WhiteLook.on) {
+            if (onClose == null) content() else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) { CloseArrow(onClose); content() }
+            return
+        }
         val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.requiredWidth(maxWidth + bleed * 2)
                     .shadow(14.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
                     .clip(shape).background(WhiteLook.Page)
-                    .padding(start = inner, end = inner, top = 6.dp, bottom = bottom),
+                    .padding(start = inner, end = inner, top = if (onClose == null) 6.dp else 3.dp, bottom = bottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.padding(top = 2.dp, bottom = 8.dp).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Grip))
+                if (onClose == null) Box(Modifier.padding(top = 2.dp, bottom = 8.dp).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Grip))
+                else Box(Modifier.fillMaxWidth().padding(bottom = 3.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Grip))
+                    Box(Modifier.align(Alignment.CenterEnd)) { CloseArrow(onClose) }
+                }
                 content()
             }
+        }
+    }
+
+    @Composable
+    private fun CloseArrow(onClose: () -> Unit) {
+        Box(Modifier.size(width = 52.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClose).padding(end = 7.dp), contentAlignment = Alignment.CenterEnd) {
+            SvgIcon(listOf("M6 9.5l6 6 6-6"), 24.dp, if (WhiteLook.on) WhiteLook.BlueDeep else GColors.AmberText, 2.3f)
         }
     }
 }

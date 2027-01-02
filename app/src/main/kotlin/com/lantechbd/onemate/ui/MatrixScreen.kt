@@ -131,12 +131,15 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
             kText = change(kText)
         }
     }
+    val pad = rememberPadSwitch()
+    androidx.compose.runtime.LaunchedEffect(tab) { pad.open = false }
     fun next() {
-        if (tab !in 0..2) return
+        if (tab !in 0..2) { pad.open = false; return }
         if (activeC < colsOf(tab) - 1) activeC += 1
         else if (activeR < rowsOf(tab) - 1) { activeR += 1; activeC = 0 }
-        else { activeR = 0; activeC = 0 }
+        else { activeR = 0; activeC = 0; pad.open = false }
     }
+    fun lastBox(): Boolean = tab !in 0..2 || (activeC == colsOf(tab) - 1 && activeR == rowsOf(tab) - 1)
 
     fun answer(): MxAnswer {
         val k = parseToolNumber(kText) ?: BigDecimal.ZERO
@@ -247,8 +250,8 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                             val on = r == activeR && c == activeC
                             Box(
                                 Modifier.weight(1f).height(if (colsOf(tab) > 5) 40.dp else 48.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .chosen(on)
-                                    .clickable { activeR = r; activeC = c },
+                                    .chosen(pad.open && on)
+                                    .padBox(pad, on) { activeR = r; activeC = c },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 val own = cells[tab][r * 8 + c]
@@ -269,7 +272,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                 BasicText("k", modifier = Modifier.padding(start = 4.dp), style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily))
                 val shape = RoundedCornerShape(12.dp)
                 Box(
-                    Modifier.fillMaxWidth().height(60.dp).clip(shape).background(GColors.SurfaceHigh).chosen(true),
+                    Modifier.fillMaxWidth().height(60.dp).clip(shape).background(GColors.SurfaceHigh).chosen(pad.open).padBox(pad) { },
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(kText.ifEmpty { "0" }, modifier = Modifier.faint(kText.isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
@@ -336,7 +339,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
         }
 
         PicturePeek()
-        if (tab != 4) {
+        if (tab != 4) PadDock(pad) {
             ToolKeypad(
                 onDigit = { d -> edit { ToolEdit.digit(it, d) } },
                 onDot = { edit { ToolEdit.dot(it) } },
@@ -344,7 +347,7 @@ fun MatrixScreen(vector: Boolean, angle: Int, onBack: () -> Unit, onUse: (String
                 onSign = { edit { ToolEdit.sign(it) } },
                 onNext = { next() },
                 lastLabel = "=",
-                onLast = { tab = 4 },
+                onLast = { pad.open = false; tab = 4 }, last = lastBox(),
                 // AC empties every box of the matrix that is open (or the number k)
                 onClearAll = {
                     if (tab in 0..2) { for (j in 0 until 64) cells[tab][j] = ""; activeR = 0; activeC = 0 } else if (tab == 3) kText = ""

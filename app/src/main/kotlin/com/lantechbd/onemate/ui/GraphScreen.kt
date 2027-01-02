@@ -199,6 +199,7 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
         }
     }
 
+    val pad = rememberPadSwitch()
     fun search(kind: Int) {
         val lo = xMin
         val hi = xMax
@@ -238,14 +239,14 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 else -> listOf("Y1 =", "Y2 =", "Y3 =", "X min", "X max", "Y min", "Y max")
             }
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (i in 0..2) ExprBox(labels[i], texts[i], if (demoOn && sample[i].isNotEmpty()) sample[i] else if (gmode == 4 && i > 0 || gmode == 2 && i == 2) "—" else t("may stay empty", "না দিলেও চলে"), i == active, Modifier.fillMaxWidth(), demo = demoOn && sample[i].isNotEmpty()) { active = i }
+                for (i in 0..2) ExprBox(labels[i], texts[i], if (demoOn && sample[i].isNotEmpty()) sample[i] else if (gmode == 4 && i > 0 || gmode == 2 && i == 2) "—" else t("may stay empty", "না দিলেও চলে"), pad.open && i == active, Modifier.fillMaxWidth().keypadTouch(), demo = demoOn && sample[i].isNotEmpty()) { active = i; pad.open = true }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ExprBox(labels[3], texts[3], fmt(xMin), active == 3, Modifier.weight(1f)) { active = 3 }
-                    ExprBox(labels[4], texts[4], fmt(xMax), active == 4, Modifier.weight(1f)) { active = 4 }
+                    ExprBox(labels[3], texts[3], fmt(xMin), pad.open && active == 3, Modifier.weight(1f).keypadTouch()) { active = 3; pad.open = true }
+                    ExprBox(labels[4], texts[4], fmt(xMax), pad.open && active == 4, Modifier.weight(1f).keypadTouch()) { active = 4; pad.open = true }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ExprBox(labels[5], texts[5], fmt(yMin), active == 5, Modifier.weight(1f)) { active = 5 }
-                    ExprBox(labels[6], texts[6], fmt(yMax), active == 6, Modifier.weight(1f)) { active = 6 }
+                    ExprBox(labels[5], texts[5], fmt(yMin), pad.open && active == 5, Modifier.weight(1f).keypadTouch()) { active = 5; pad.open = true }
+                    ExprBox(labels[6], texts[6], fmt(yMax), pad.open && active == 6, Modifier.weight(1f).keypadTouch()) { active = 6; pad.open = true }
                 }
                 BasicText(
                     t("Type a function of X, for example X²−4 or sin(X). The window boxes are optional. Angles follow DEG/RAD: use RAD for the usual sine curve.",
@@ -259,15 +260,15 @@ fun GraphScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDecimal>, o
                 }
             }
             PicturePeek()
-            ExprPad(
+            PadDock(pad) { ExprPad(
                 onKey = { k -> texts[active] = ExprEdit.key(texts[active], k) },
                 onBack = { texts[active] = ExprEdit.back(texts[active]) },
                 onClear = { texts[active] = "" },
                 onClearAll = { for (i in texts.indices) texts[i] = "" },
-                onDone = { applyWindow(); traceX = null; found = emptyList(); info = ""; tab = 1 },
+                onDone = { pad.open = false; applyWindow(); traceX = null; found = emptyList(); info = ""; tab = 1 },
                 doneLabel = t("Graph", "গ্রাফ"),
                 allowEquals = false,
-            )
+            ) }
         } else if (gmode == 4) {
             if (demoOn) DemoLine(t("This is a sample. Type your own function on the Functions tab.", "এটি নমুনা। \"ফাংশন\" ঘরে নিজের ফাংশন লিখুন।"))
             Graph3D(

@@ -245,7 +245,7 @@ internal fun KPage(
         if (scroll) {
             val page = rememberChromePage()
             ChromePageHost(page, title, rootModifier = Modifier.imePadding().mouseRoom(), header = { onExport -> head(if (export) onExport else null) }) {
-                Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).padding(bottom = 24.dp), content = content)
+                Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).padding(bottom = if (KeypadGuard.shown) 275.dp else 24.dp), content = content)
                 bottom?.invoke()
             }
         } else Box(Modifier.fillMaxSize().background(GColors.Background).pointerInput(Unit) { /* the page covers the calculator: touches stop here */ }) {
@@ -741,35 +741,6 @@ internal fun KNum(value: String, demo: String, modifier: Modifier = Modifier, ta
 internal fun fit(text: String, top: Double, room: Double): Double {
     val wide = text.sumOf { c -> if (c.isDigit() || c in '০'..'৯') 0.62 else if (c in ".,:' ") 0.28 else 0.62 }
     return if (wide * top <= room) top else (room / wide).coerceAtLeast(11.0)
-}
-
-/** The keys of a number page: digits, delete, CE, AC and one large blue key. [onKey] gets "0".."9", ".", "<", "CE" or "AC". */
-@Composable
-internal fun KKeys(word: String, icon: List<String>, onBig: () -> Unit, onKey: (String) -> Unit) {
-    val view = LocalView.current
-    val key: @Composable (Modifier, String) -> Unit = { m, k ->
-        val grey = k == "<" || k == "CE" || k == "AC"
-        val round = RoundedCornerShape(14.dp)
-        Box(
-            m.height(46.dp).then(if (WhiteLook.on) Modifier.whiteSoft(round) else Modifier).clip(round).background(if (grey) (if (WhiteLook.on) Color(0xFFE4E6EA) else Kc.field) else Kc.card)
-                .clickable { view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); onKey(k) },
-            contentAlignment = Alignment.Center,
-        ) { if (k == "<") SvgIcon(listOf("M9 5h12v14H9l-6-7z", "M12 9.5l5 5M17 9.5l-5 5"), 22.dp, Kc.red, 1.9f) else Tx(k, if (grey) 15.0 else 22.0, if (grey) 600 else 400, if (grey) Kc.red else Kc.ink, lines = 1) }
-    }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val one = (maxWidth - 24.dp) / 4
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (row in listOf("7 8 9 <", "4 5 6 CE")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.split(' ').forEach { key(Modifier.width(one), it) } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (row in listOf("1 2 3", "0 . AC")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.split(' ').forEach { key(Modifier.width(one), it) } } }
-                Column(
-                    Modifier.size(width = one, height = 100.dp).then(if (WhiteLook.on) Modifier.whiteSoft(RoundedCornerShape(14.dp)) else Modifier).clip(RoundedCornerShape(14.dp)).background(Kc.blueBg)
-                        .clickable { view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); onBig() },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-                ) { SvgIcon(icon, 22.dp, Kc.blueInk, 2f); Tx(word, 13.0, 600, Kc.blueInk, lines = 1) }
-            }
-        }
-    }
 }
 
 /** What a key does to a typed number. */

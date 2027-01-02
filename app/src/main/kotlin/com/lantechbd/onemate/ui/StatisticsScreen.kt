@@ -158,6 +158,8 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
             2 -> if (estActive == 0) estX = change(estX) else estY = change(estY)
         }
     }
+    val pad = rememberPadSwitch()
+    LaunchedEffect(tab) { pad.open = false }
     fun next() {
         when (tab) {
             0 -> if (activeCol == 0) activeCol = 1 else {
@@ -165,7 +167,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                 activeRow += 1
                 activeCol = 0
             }
-            2 -> estActive = 1 - estActive
+            2 -> if (estActive == 0) estActive = 1 else pad.open = false
         }
     }
     fun pickKind(i: Int) {
@@ -227,8 +229,8 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                                 val on = r == activeRow && c == activeCol
                                 Box(
                                     Modifier.weight(1f).height(40.dp).clip(shape).background(GColors.SurfaceHigh)
-                                        .chosen(on)
-                                        .clickable { activeRow = if (own) r else 0; activeCol = c },
+                                        .chosen(pad.open && on)
+                                        .padBox(pad, on) { activeRow = if (own) r else 0; activeCol = c },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     // A frequency that is left empty counts as 1
@@ -295,8 +297,8 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                             val shape = RoundedCornerShape(12.dp)
                             Box(
                                 Modifier.fillMaxWidth().height(48.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .chosen(i == estActive)
-                                    .clickable { estActive = i },
+                                    .chosen(pad.open && i == estActive)
+                                    .padBox(pad, i == estActive) { estActive = i },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 BasicText(text.ifEmpty { if (!estDemo) "" else if (i == 0) "6" else estimate.firstOrNull()?.text.orEmpty() }, modifier = Modifier.faint(text.isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
@@ -309,7 +311,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
 
         PicturePeek()
         // The number keys are for typing data and estimates; the result tab has the whole screen
-        if (tab != 1 && tab != 3) {
+        if (tab != 1 && tab != 3) PadDock(pad) {
             ToolKeypad(
                 onDigit = { d -> edit { ToolEdit.digit(it, d) } },
                 onDot = { edit { ToolEdit.dot(it) } },
@@ -317,7 +319,7 @@ fun StatisticsScreen(onBack: () -> Unit, angle: Int = 0, onGraph: () -> Unit = {
                 onSign = { edit { ToolEdit.sign(it) } },
                 onNext = { next() },
                 lastLabel = t("Result", "ফল"),
-                onLast = { tab = 1 },
+                onLast = { pad.open = false; tab = 1 }, last = tab == 2 && estActive == 1,
                 // AC empties the whole table (or both estimate boxes)
                 onClearAll = {
                     if (tab == 2) { estX = ""; estY = "" } else { rows.clear(); rows.add(StatCell()); activeRow = 0; activeCol = 0 }

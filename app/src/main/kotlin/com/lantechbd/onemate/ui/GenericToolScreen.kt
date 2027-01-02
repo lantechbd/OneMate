@@ -769,7 +769,10 @@ internal fun GenericToolScreen(title: String, kinds: List<ToolKind>, onBack: () 
         // v0.1.448: the keypad never writes into a pick box; it starts on the first box that takes typing
         LaunchedEffect(kind, active) { if (active < count && !typeable(active)) (0 until count).firstOrNull { typeable(it) }?.let { active = it } }
         // v0.1.446.1: the whole keypad sheet (the gaps and the edge too) counts as part of the keypad, so a tap there does not close it
-        if (keyOpen || labEdit.key != null) Box(Modifier.fillMaxWidth().keypadTouch()) { NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp) { ToolKeypadCompact(
+        // v0.1.457: an arrow at the top right puts the keypad away, and on the last box the large key says Done
+        val lastBox = labEdit.key != null || (panelTool && (if (active >= count) splitSlot(active) == count - 1 else !isSplitBox(k, active, count) && (active + 1 until count).none { typeable(it) }))
+        if (keyOpen || labEdit.key != null) Box(Modifier.fillMaxWidth().keypadTouch()) { NumPadLook.Sheet(bleed = 16.dp, inner = 16.dp, bottom = 0.dp, onClose = { keyOpen = false; labEdit.key = null; labEdit.text = "" }) { ToolKeypadCompact(
+            last = lastBox,
             onDigit = { d -> edit { ToolEdit.digit(it, d) } },
             onDot = { edit { ToolEdit.dot(it) } },
             onBack = { edit { ToolEdit.back(it) } },

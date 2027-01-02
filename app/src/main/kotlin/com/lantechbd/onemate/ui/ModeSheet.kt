@@ -129,6 +129,7 @@ internal fun toolPageName(key: String): String {
     EVERY_TILES.firstOrNull { "ev_" + it.id == key }?.let { return t(it.full, it.fullBn) }
     return when (key) {
         "measure" -> t("Measure", "মাপ")
+        "ev_donate" -> t("Stay with us", "পাশে থাকুন")
         "cat" -> t("Calculator lists", "ক্যালকুলেটরের তালিকা")
         "eng" -> t("Engineering", "ইঞ্জিনিয়ারিং")
         "formulas" -> t("Math formulas", "গণিতের সূত্র")
@@ -367,7 +368,7 @@ private fun MarkMenuHost() {
             }
             // v0.1.455: the same three choices as in the three-dot menu of a page
             shortcutPlace(context, t.id)?.let { place ->
-                val on = Shortcuts.has(place.id) && place.id !in com.lantechbd.onemate.engine.ShortcutList.FIRST
+                val on = Shortcuts.has(place.id) && place.id !in com.lantechbd.onemate.engine.ShortcutList.PAGES
                 MarkMenuRow(SHORTCUT_ICON, if (on) tApp("Take the shortcut away", "শর্টকাট সরান") else tApp("Add a shortcut", "শর্টকাট যোগ করুন"), false) {
                     MarkMenu.target = null
                     if (on) dropShortcut(context, place) else openShortcutSheet(place)

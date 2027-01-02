@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,7 +125,7 @@ internal fun CurrencyScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
 // ---- convert (E1, E2) ----
 
 @Composable
-private fun CoinLine(code: String, value: String, ink: Color, faint: Boolean, caret: Boolean, onPick: () -> Unit) {
+private fun CoinLine(code: String, value: String, ink: Color, faint: Boolean, caret: Boolean, pad: PadSwitch? = null, onPick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onPick), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             Flag(code, 38)
@@ -133,7 +134,8 @@ private fun CoinLine(code: String, value: String, ink: Color, faint: Boolean, ca
                 Tx(Coins.of(code).let { if (calBn) it.bn else it.en }, 11.5, color = Kc.muted, line = 16.0, lines = 1)
             }
         }
-        Row(Modifier.faint(faint), verticalAlignment = Alignment.CenterVertically) {
+        // v0.1.457: a tap on the number brings the keypad; the page opens without it
+        Row((if (pad != null) Modifier.clip(RoundedCornerShape(10.dp)).padBox(pad) { } else Modifier).widthIn(min = 92.dp).faint(faint), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
             Tx(value, fit(value, 29.0, 168.0), 600, ink, line = 38.0, lines = 1)
             if (caret) Box(Modifier.padding(start = 3.dp).size(width = 2.dp, height = 27.dp).background(Kc.blue))
         }
@@ -159,14 +161,15 @@ private fun ConvertTab(text: String, onText: (String) -> Unit, rate: Double?, re
     val to = MoneyStore.to
     val demo = text.isEmpty()
     val value = result ?: rate?.let { 100.0 * it }?.takeIf { demo }
+    val pad = rememberPadSwitch()
     KCard(h = 0.0, v = 2.0, gap = 10.0) {
         Box {
             Column(Modifier.fillMaxWidth()) {
-                CoinLine(from, NumberWords.group(text.ifEmpty { "100" }, bn), Kc.ink, demo, true) { onPick("from") }
+                CoinLine(from, NumberWords.group(text.ifEmpty { "100" }, bn), Kc.ink, demo, pad.open, pad) { onPick("from") }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) { KLine() }
                 CoinLine(to, if (value != null) amount(value, to) else "–", Kc.blue, demo, false) { onPick("to") }
             }
-            KTurn(Modifier.align(Alignment.Center)) { MoneyStore.pair(context, to, from) }
+            KTurn(Modifier.align(Alignment.Center).keypadTouch()) { MoneyStore.pair(context, to, from) }
             if (demo) DemoTag(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 10.dp))
         }
     }
@@ -200,13 +203,13 @@ private fun ConvertTab(text: String, onText: (String) -> Unit, rate: Double?, re
     }
     val quick = listOf("1", "10", "100", "500", "1000")
     KPicks(quick.map { NumberWords.group(it, bn) }, quick.indexOf(text)) { onText(quick[it]) }
-    KKeys(t("Swap", "অদলবদল"), MoneyIc.swap, { MoneyStore.pair(context, to, from) }) { onText(typed(text, it)) }
     val made = MoneyStore.rates?.updated ?: 0L
     val old = System.currentTimeMillis() / 1000L - made > 36 * 3600L
     Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).clickable { context.openUrl("https://www.exchangerate-api.com") }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(if (made == 0L || old) Kc.amber else Kc.green))
         Tx(if (made == 0L) "exchangerate-api.com" else rateTime(made, bn) + " · exchangerate-api.com", 11.5, color = Kc.muted, lines = 1)
     }
+    PadPopup(pad) { PlainKeys(true, { pad.open = false }) { onText(typed(text, it)) } }
 }
 
 // ---- the rates of today (E3) ----

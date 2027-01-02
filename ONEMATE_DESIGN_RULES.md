@@ -74,3 +74,13 @@ A tap anywhere on a search box (not only on the words) puts the cursor in the fi
 - `Features.darkMode = false`. The app is always light, and **nothing that belongs to the dark look may be seen or pressed**: no switch, no dark skin, no dark side of a theme, no "Dark" tile. What was saved as dark earlier (phone, account, backup) is shown light.
 - The code of the dark look stays. It is switched on again only when the owner has a new dark design ready and says so.
 - Samples are made in the light look only.
+
+## 📌 PIN 12: no page opens with a keypad (approved 2027-01-02, v0.1.457)
+- A keypad comes **from the bottom edge only after a tap on a box**. It goes away with the arrow at its top right, the key শেষ, Back, or a tap beside it. Several boxes: the large key is পরের, on the last box শেষ. The box that is typed in always stays visible above the keypad.
+- Code: `NumberPadHost` for text fields; `PadSwitch` + `padBox` with `PadDock` or `PadPopup` for pages with boxes of their own (ui/NumberPad.kt). Never put keys into the page itself. Only Basic, Scientific, the calculator's Convert page and small windows made for typing have their keys at once.
+
+## 📌 PIN 13: "Add" never looks chosen (order of 2027-01-02 17:45, v0.1.458)
+- Among tiles the tile **যোগ করুন** is white like the ones beside it; only its plus and its word are blue. A soft blue tile among tiles means "this one is chosen" and nothing else. In the folder: `homeTile(...)`, on home: `EveryPlus`.
+
+## 📌 PIN 14: "সব টুল" and "আমার" turn with the finger (approved 2027-01-02, v0.1.458)
+- A stroke to the left or to the right over the EVERYDAY box brings the other one, round and round, no end on either side. The box goes with the finger, the blue bar goes along to the other word, a short pull goes back. Scrolling up and down, a tap, holding a tile and dragging a shortcut stay as they are. Code: `EveryRing` in ui/Everyday.kt, the arithmetic in engine/RingMath.kt (test `RingMathTest`).

@@ -13,6 +13,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -87,10 +89,6 @@ object HadithStore {
     var failed by mutableStateOf(false)
         private set
 
-    /** True while every topic is being downloaded one after the other. */
-    var allRunning by mutableStateOf(false)
-        private set
-
     var ready by mutableStateOf(false)
         private set
 
@@ -132,40 +130,76 @@ object HadithStore {
         return from[(Math.floorMod(epochDay * 7919L, from.size.toLong())).toInt()]
     }
 
-    /** Downloads one part; another download is stopped first. */
+    /** Downloads the part that is open; another part that was opened before is stopped first. */
     fun open(context: Context, part: Int) {
         if (busy == part || complete(part)) return
-        start(context, listOf(part), false)
-    }
-
-    /** Downloads every topic. */
-    fun downloadAll(context: Context) {
-        if (allRunning) return
-        start(context, TOPICS.flatMap { it.parts }.map { it.id }.filter { !complete(it) }, true)
-    }
-
-    fun stop() { job?.cancel() }
-
-    private fun start(context: Context, parts: List<Int>, all: Boolean) {
         val app = context.applicationContext
         val before = job
         job = scope.launch {
             before?.cancel()
             before?.join()
             ensure(app)
-            failed = false
-            allRunning = all
-            try {
-                for (p in parts) if (!load(app, p)) { failed = true; break }
-            } finally {
-                busy = -1
-                allRunning = false
+            one.withLock {
+                failed = false
+                try { if (!load(app, part)) failed = true } finally { busy = -1 }
             }
         }
     }
 
+    /** Only one download at a time: the page that is open, or the download page ([Offline]). */
+    private val one = Mutex()
+
+    fun topicReady(topic: HadithTopic): Boolean = topic.parts.all { complete(it.id) }
+
+    /** v0.1.457: fetches a topic for the download page; [onPart] is told how much is there and answers false when it may not go on. */
+    suspend fun bring(context: Context, topic: HadithTopic, onPart: (Int, Int) -> Boolean): Boolean {
+        ensure(context)
+        for (p in topic.parts) {
+            if (complete(p.id)) continue
+            val ok = one.withLock { try { load(context, p.id, onPart) } finally { busy = -1 } }
+            if (!ok) return false
+        }
+        return true
+    }
+
+    /** About how much room the hadith of a topic take on the phone; counted once for each state of the list. */
+    fun size(topic: HadithTopic): Long {
+        if (sizedFor !== items) { sizedFor = items; sized.clear() }
+        return sized.getOrPut(topic.key) {
+            topic.parts.flatMap { lists[it.id].orEmpty() }.distinct().sumOf { id -> items[id]?.let { h -> h.arabic.length * 2L + h.bangla.length * 3L + h.english.length + h.titleBn.length * 3L + 60L } ?: 0L }
+        }
+    }
+    private var sizedFor: Map<Int, Hadith>? = null
+    private val sized = HashMap<String, Long>()
+
+    /** Takes a topic off the phone (a hadith that another saved topic holds too stays); the answer brings it back. */
+    fun remove(context: Context, topic: HadithTopic): () -> Unit {
+        val app = context.applicationContext
+        val parts = topic.parts.map { it.id }
+        val oldLists = lists
+        val oldItems = items
+        val oldFetched = fetched
+        val stay = lists.filterKeys { it !in parts }.values.flatten().toSet() + FIRST_IDS
+        val go = parts.flatMap { lists[it].orEmpty() }.filter { it !in stay }.toSet()
+        fun keep(l: Map<Int, List<Int>>, i: Map<Int, Hadith>, f: Set<Int>) {
+            lists = l; items = i; fetched = f
+            prefs(app).edit().apply { parts.forEach { p -> val x = l[p]; if (x == null) remove("part_$p") else putString("part_$p", x.joinToString(",")) } }.apply()
+            scope.launch { one.withLock { withContext(Dispatchers.IO) {
+                try {
+                    val to = file(app)
+                    to.parentFile?.mkdirs()
+                    val fresh = File(to.path + ".new")
+                    fresh.writeText(items.values.filter { it.id in fetched }.joinToString("") { encode(it) + "\n" })
+                    fresh.renameTo(to)
+                } catch (e: java.io.IOException) { }
+            } } }
+        }
+        keep(lists.filterKeys { it !in parts }, items.filterKeys { it !in go }, fetched - go)
+        return { keep(lists + oldLists.filterKeys { it in parts }, items + oldItems.filterKeys { it in go }, fetched + oldFetched.filter { it in go }) }
+    }
+
     /** True when the whole part is saved afterwards. */
-    private suspend fun load(context: Context, part: Int): Boolean {
+    private suspend fun load(context: Context, part: Int, onPart: (Int, Int) -> Boolean = { _, _ -> true }): Boolean {
         busy = part
         done = 0
         total = 0
@@ -177,6 +211,7 @@ object HadithStore {
         val missing = ids.filter { it !in items && it !in rejected || it in FIRST_IDS && it !in fetched }
         done = total - missing.size
         for (some in missing.chunked(CHUNK)) {
+            if (!onPart(done, total)) return false
             val got = fetch(some) ?: return false
             val (good, out) = got
             withContext(Dispatchers.IO) {

@@ -107,7 +107,8 @@ internal fun ColumnScope.CashForm(d: CashDraft, b: CashBook, today: LocalDate, p
     val cats = CashStore.data.cats.filter { it.income == (type == 1) && !it.hidden }
     val noteFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
-    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    // v0.1.457: the form opens without keys; a tap on the amount brings them from the bottom edge
+    val pad = rememberPadSwitch()
 
     Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).padding(top = 4.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
     CashSegments(listOf(t("Expense", "খরচ"), t("Income", "আয়"), t("Transfer", "টাকা সরানো")), type) {
@@ -115,14 +116,14 @@ internal fun ColumnScope.CashForm(d: CashDraft, b: CashBook, today: LocalDate, p
         if (it == 2 && (to == 0L || to == wallet)) to = wallets.firstOrNull { w -> w.id != wallet }?.id ?: 0L
     }
     Row(
-        Modifier.fillMaxWidth().height(58.dp).calBox(RoundedCornerShape(16.dp)).clickable { focus.clearFocus() }.padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+        Modifier.fillMaxWidth().height(58.dp).calBox(RoundedCornerShape(16.dp)).padBox(pad) { focus.clearFocus() }.padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         CalTxt(UiSettings.currency, 23, CalInk.muted, FontWeight.Medium)
         val coins = CashMath.coins(amount)
         // The digits are grouped while the part after the point stays as it is typed
         val shown = if (coins == null) "0" else CashText.money(coins / 100L * 100L, bn) + (if ('.' in amount) "." + amount.substringAfter('.').map { if (bn) '০' + (it - '0') else it }.joinToString("") else "")
         CalTxt(shown, 30, if (coins == null) CalInk.muted else CashInk.typeInk(type), FontWeight.SemiBold, lines = 1)
-        Box(Modifier.width(2.dp).height(30.dp).background(CalInk.accent))
+        if (pad.open) Box(Modifier.width(2.dp).height(30.dp).background(CalInk.accent))
     }
     if (type != 2) CalCard {
         // The chosen one is always among the first eight
@@ -166,13 +167,15 @@ internal fun ColumnScope.CashForm(d: CashDraft, b: CashBook, today: LocalDate, p
             )
         }
     }
-    if (!keyboardOpen) ToolKeypadCompact(
-        onDigit = { amount = cashTyped(ToolEdit.digit(amount, it)) }, onDot = { amount = cashTyped(ToolEdit.dot(amount)) }, onBack = { amount = ToolEdit.back(amount) },
-        onNext = { noteFocus.requestFocus() }, onClearAll = { amount = ""; note = "" }, onClearField = { amount = "" },
-    )
     Spacer(Modifier.height(9.dp))
     CashWide(when (type) { 0 -> t("Save expense", "খরচ লিখে রাখুন"); 1 -> t("Save income", "আয় লিখে রাখুন"); else -> t("Save transfer", "সরানো লিখে রাখুন") }, type, Modifier.fillMaxWidth()) { save() }
     Spacer(Modifier.height(8.dp))
+    PadDock(pad) {
+        ToolKeypadCompact(
+            onDigit = { amount = cashTyped(ToolEdit.digit(amount, it)) }, onDot = { amount = cashTyped(ToolEdit.dot(amount)) }, onBack = { amount = ToolEdit.back(amount) },
+            onNext = { pad.open = false }, onClearAll = { amount = ""; note = "" }, onClearField = { amount = "" }, last = true,
+        )
+    }
 
     if (more) CalDialog({ more = false }) {
         CalTxt(t("Categories", "খাত"), 17, weight = FontWeight.SemiBold)

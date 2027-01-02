@@ -23,8 +23,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -100,7 +101,11 @@ internal class PageCollapse {
 }
 
 /** The block is as tall as its room plus the offset, and sits that much higher; what leaves the top is cut off. */
-internal fun Modifier.collapseHost(c: PageCollapse): Modifier = this.clipToBounds().layout { measurable, cons ->
+internal fun Modifier.collapseHost(c: PageCollapse): Modifier = this.drawWithContent {
+    // v0.1.457: only what leaves the top or the foot is cut off; the sheet of a keypad is 16 dp wider than the page on both sides
+    val side = 16.dp.toPx()
+    clipRect(left = -side, top = 0f, right = size.width + side, bottom = size.height) { this@drawWithContent.drawContent() }
+}.layout { measurable, cons ->
     val extra = Math.max(0, c.offset.toInt())
     val h = cons.maxHeight
     val p = measurable.measure(Constraints(cons.minWidth, cons.maxWidth, h + extra, h + extra))

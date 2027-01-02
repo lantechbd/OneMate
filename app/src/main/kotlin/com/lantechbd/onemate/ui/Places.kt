@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
+import com.lantechbd.onemate.engine.BookList
 import com.lantechbd.onemate.engine.Catalog
 
 /*
@@ -246,8 +247,10 @@ internal object Places {
         if (link.startsWith("ev_religion@")) {
             val at = link.substringAfter('@')
             if (!islamPart(at)) return null
-            val name = islamTitle(at)
+            // v0.1.458: a shortcut to a book bears the name of the book
+            val name = if (at.startsWith("bk:")) BookList.find(at.substringAfter(':'))?.let { if (calBn) it.shortBn else it.shortEn } ?: islamTitle(at) else islamTitle(at)
             val (icon, ink) = when (at.substringBefore(':')) {
+                "bk", "bs", "bw" -> IslamIcons.books to AMBER
                 "surah" -> IslamIcons.book to GREEN
                 "name" -> IslamIcons.star to GREEN
                 "settings", "reading" -> CalIcons.sliders to TEAL

@@ -79,6 +79,13 @@ internal object Shortcuts {
     }
 
     fun has(id: String): Boolean = list.any { it.id == id }
+
+    /** True the first four times the folder is opened: it then tells how a tile is moved or taken away. */
+    fun hint(context: Context): Boolean {
+        val n = prefs(context).getInt("folderOpened", 0)
+        if (n < 4) prefs(context).edit().putInt("folderOpened", n + 1).apply()
+        return n < 4
+    }
     fun put(context: Context, id: String, own: String = "") = keep(context, ShortcutList.put(list, id, own))
     fun remove(context: Context, id: String) = keep(context, ShortcutList.without(list, id))
 
@@ -123,6 +130,7 @@ private fun Folder(onPick: (String) -> Unit) {
     val bn = UiSettings.shownBangla
     val edit = ShortcutUi.edit
     DisposableEffect(Unit) { onDispose { ShortcutUi.edit = false } }
+    val hint = remember { Shortcuts.hint(context) }
     // The phone's Back key ends the editing first, then closes the folder
     BackHandler { if (edit) ShortcutUi.edit = false else PageChooser.open = false }
     val items = Shortcuts.list.filter { Places.find(context, it.id) != null }
@@ -134,7 +142,7 @@ private fun Folder(onPick: (String) -> Unit) {
             .windowInsetsPadding(WindowInsets.systemBars),
         contentAlignment = Alignment.Center,
     ) {
-        val rows = (items.size + (if (edit) 0 else 1) + 2) / 3
+        val rows = (items.size + 3) / 3
         // Few rows have tall tiles, as in the sample of the start; more rows are a little lower, and lower again while they are edited
         val cell = if (edit) 92.dp else if (rows <= 3) 112.dp else 100.dp
         val scroll = rememberScrollState()
@@ -142,10 +150,11 @@ private fun Folder(onPick: (String) -> Unit) {
             Modifier.width(318.dp).heightIn(max = maxHeight - 48.dp).clip(RoundedCornerShape(26.dp)).background(sheetBack())
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
         ) {
-            Box(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = if (edit) 14.dp else 0.dp)) {
+            // v0.1.458: room for the shadow of the last row; the lines below give it back
+            Box(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = if (edit) 14.dp else 10.dp)) {
                 DragGrid(
                     items, { it.id }, 3, cell, 10.dp, 10.dp, hold = if (edit) 160L else 0L, corner = if (edit) 26.dp else 0.dp, scroll = scroll, onLift = { ShortcutUi.edit = true },
-                    tail = if (edit) null else ({ m -> PlusTile(m, 28, 18) { ShortcutUi.adding = 1 } }),
+                    tail = { m -> PlusTile(m, 28, 18) { ShortcutUi.adding = 1 } },
                     onOrder = { next -> Shortcuts.keep(context, next + Shortcuts.list.filter { old -> next.none { it.id == old.id } }) },
                 ) { item, m ->
                     val place = Places.find(context, item.id) ?: return@DragGrid
@@ -156,9 +165,13 @@ private fun Folder(onPick: (String) -> Unit) {
                 }
             }
             if (edit) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillBtn(t("Reset", "রিসেট"), Modifier.weight(1f)) { ResetAsk.open(context, Resets.folder) }
+                PillBtn(t("Reset", "আগের মতো করুন"), Modifier.weight(1f)) { ResetAsk.open(context, Resets.folder) }
                 PillBtn(t("Done", "শেষ"), Modifier.weight(1f), main = true) { ShortcutUi.edit = false }
-            } else Tx(t("Press and hold to remove or move", "চেপে ধরলে সরানো ও সাজানো যাবে"), 11.5, 500, Kc.muted, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 11.dp), line = 16.0, align = TextAlign.Center)
+            } else {
+                // v0.1.457: the hint is shown the first few times only; after that the line for donations stands alone at the foot
+                if (hint) Tx(t("Press and hold to remove or move", "চেপে ধরলে সরানো ও সাজানো যাবে"), 11.5, 500, Kc.muted, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = if (DonateSetup.shown) 0.dp else 11.dp), line = 16.0, align = TextAlign.Center, lines = 1)
+                if (DonateSetup.shown) DonateLine(if (hint) 14 else 4) { PageChooser.open = false; onPick("tool:ev_donate") } else if (!hint) Spacer(Modifier.height(4.dp))
+            }
         }
     }
 }
@@ -180,11 +193,11 @@ private fun FolderTile(name: String, place: Place, modifier: Modifier, on: Boole
     }
 }
 
-/** The tile with the plus; it always stays. */
+/** The tile with the plus; it always stays. v0.1.458: white like the others, because soft blue means the page that is open now. */
 @Composable
 internal fun PlusTile(modifier: Modifier, icon: Int, round: Int, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(round.dp)).background(Kc.blueBg).clickable(onClick = onClick),
+        homeTile(round, modifier).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically),
     ) { SvgIcon(Ki.plus, icon.dp, Kc.blueInk, 2.2f); Tx(t("Add", "যোগ করুন"), 13.0, 600, Kc.blueInk, line = 18.0, lines = 1) }
 }
@@ -319,7 +332,7 @@ private fun ColumnScope.ShortcutSheet(place: Place, close: () -> Unit) {
         KField(t("Name", "নাম"), name, place.name(), Modifier.weight(1f), white = true, tag = false) { name = it.take(40) }
     }
     Tx(t("Where to keep it", "কোথায় রাখবেন"), 13.0, 600, Kc.muted, Modifier.padding(start = 2.dp, top = 17.dp), line = 18.0, lines = 1)
-    val first = place.id in ShortcutList.FIRST
+    val first = place.id in ShortcutList.PAGES
     Where(
         ShortcutIcon, t("Inside OneMate", "OneMate-এর ভেতরে"),
         if (first) t("In the folder of shortcuts", "শর্টকাট ফোল্ডারে থাকবে") else t("In the “Mine” tab of Home and in the folder", "হোমের “আমার” ট্যাবে ও ফোল্ডারে থাকবে"), inside,
@@ -380,7 +393,7 @@ internal fun MarkLine(onDone: () -> Unit) {
             MarkCell(PIN_ICON, t("Pin", "পিন"), pin, Modifier.weight(1f)) { ModeMarks.togglePin(context, mark) }
         }
         // The pages the folder begins with are always there; for them the sheet opens, where the home screen of the phone can be chosen
-        val on = Shortcuts.has(place.id) && place.id !in ShortcutList.FIRST
+        val on = Shortcuts.has(place.id) && place.id !in ShortcutList.PAGES
         MarkCell(SHORTCUT_ICON, t("Shortcut", "শর্টকাট"), on, Modifier.weight(1f)) {
             onDone()
             if (on) dropShortcut(context, place) else openShortcutSheet(place)

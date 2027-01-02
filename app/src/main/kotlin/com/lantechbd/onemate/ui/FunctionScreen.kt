@@ -284,6 +284,7 @@ fun FunctionScreen(
         ReportResult(data)
     }
 
+    val pad = rememberPadSwitch()
     fun edit(change: (String) -> String) {
         current[active] = change(current[active])
     }
@@ -307,7 +308,7 @@ fun FunctionScreen(
                                 kind == K_TABLE && i == 1 -> t("may stay empty", "না দিলেও চলে")
                                 else -> ghost(i)
                             }
-                            ExprBox(labels[i], current[i], hint, i == active, Modifier.weight(1f), demo = demoOn && (i == 0 || group.size == 1)) { active = i }
+                            ExprBox(labels[i], current[i], hint, pad.open && i == active, Modifier.weight(1f).keypadTouch(), demo = demoOn && (i == 0 || group.size == 1)) { active = i; pad.open = true }
                         }
                     }
                 }
@@ -337,16 +338,16 @@ fun FunctionScreen(
                 }
             }
             PicturePeek()
-            ExprPad(
+            PadDock(pad) { ExprPad(
                 onKey = { k -> edit { ExprEdit.key(it, k) } },
                 onBack = { edit { ExprEdit.back(it) } },
                 onClear = { edit { "" } },
                 onClearAll = { for (i in current.indices) current[i] = "" },
-                onDone = { tab = 1 },
+                onDone = { pad.open = false; tab = 1 },
                 doneLabel = "=",
                 allowEquals = kind == K_SOLVE,
                 extraVariables = if (kind == K_CALC) listOf("Y", "A", "B", "D", "F") else if (kind == K_VERIFY) listOf("=", "≠", "<", ">", "≤", "≥") else emptyList(),
-            )
+            ) }
         } else {
             if (demoOn) DemoLine(t("The answer of the sample. Type your own on the Input tab.", "এটি নমুনার ফল। \"ইনপুট\" ঘরে নিজেরটা লিখুন।"))
             Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).faint(demoOn), verticalArrangement = Arrangement.spacedBy(4.dp)) {

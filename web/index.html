@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OneMate: এক অ্যাপে সব হিসাব</title>
+<meta name="description" content="OneMate: হিসাব, কনভার্ট, ক্যালেন্ডার, নামাজের সময়, কুরআন-হাদিস, নোট, ক্যাশবুকসহ অনেক কিছু এক অ্যাপে। বিজ্ঞাপন নেই, একদম ফ্রি।">
+<meta property="og:title" content="OneMate: এক অ্যাপে সব হিসাব">
+<meta property="og:description" content="হিসাব থেকে নামাজের সময়, সব এক অ্যাপে। বিজ্ঞাপন নেই, একদম ফ্রি।">
+<meta property="og:image" content="https://lantechbd.com/onemate/img/icon.png">
+<meta name="theme-color" content="#F2F4F6">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* ===== CHANGE ONLY THESE LINES FOR A NEW VERSION ===== */
+const APP = {
+  version: "0.1.458",
+  file: "OneMate-v0.1.458.apk",   // the APK lies in the same folder as this page
+  sizeMB: "",                     // for example "31"; while empty no size is shown
+  date: ""                        // for example "5 January 2027"; while empty no date is shown
+};
+/* ===================================================== */
+</script>
+<style>
+:root{--ink:#1B1D21;--soft:#5B616B;--muted:#7D8490;--blue:#2F6FDB;--bluebg:#E3ECFD;--card:#FFFFFE;--page:#F2F4F6}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{background:var(--page);color:var(--ink);font-family:Inter,"Noto Sans Bengali",system-ui,sans-serif;font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+body.en .bn,body:not(.en) .en{display:none!important}
+a{color:var(--blue);text-decoration:none}main,header,footer{max-width:1060px;margin:0 auto;padding-left:20px;padding-right:20px}
+header{display:flex;align-items:center;height:70px;font-weight:700;font-size:23px}header b{color:var(--blue)}
+.lang{margin-left:auto;background:var(--bluebg);color:var(--blue);font:600 14px/34px Inter,"Noto Sans Bengali";height:34px;padding:0 16px;border-radius:17px;cursor:pointer;border:0}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:center;padding:26px 0 34px}
+.hero img.ic{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 26px rgba(30,50,90,.18)}
+h1{font-size:43px;line-height:1.28;font-weight:700;margin:20px 0 12px;letter-spacing:-.01em}
+.lead{font-size:18px;color:var(--soft);max-width:33em}
+.get{display:inline-flex;align-items:center;gap:11px;margin-top:24px;height:58px;padding:0 30px;border-radius:29px;background:linear-gradient(180deg,#3D7DE8,#2A66CF);color:#fff;font-weight:600;font-size:18px;box-shadow:0 10px 22px rgba(47,111,219,.30)}
+.get svg{width:23px;height:23px}.meta{margin-top:13px;color:var(--muted);font-size:14px}
+.phones{display:flex;justify-content:center;align-items:flex-start}
+.ph{background:#fff;border-radius:34px;padding:8px;box-shadow:0 18px 44px rgba(30,40,60,.17)}.ph img{display:block;width:100%;border-radius:27px}
+.hero .ph{width:230px}.hero .ph+.ph{margin:46px 0 0 -46px}
+section{padding:26px 0}h2{font-size:28px;line-height:1.35;font-weight:700;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--card);border-radius:22px;box-shadow:0 3px 12px rgba(30,40,60,.07);padding:20px 21px}
+.card svg{width:27px;height:27px;display:block;margin-bottom:10px}.card h3{font-size:17px;font-weight:600;line-height:1.5}.card p{color:var(--soft);font-size:15px;line-height:1.65}
+.shots{display:flex;gap:18px;overflow-x:auto;padding:8px 4px 26px;scroll-snap-type:x mandatory}.shots .ph{flex:0 0 232px;scroll-snap-align:start;box-shadow:0 8px 22px rgba(30,40,60,.12)}
+.steps{counter-reset:s;display:grid;gap:12px}.steps .card{display:grid;grid-template-columns:42px 1fr;gap:15px;align-items:start}
+.steps .n{width:42px;height:42px;border-radius:14px;background:var(--bluebg);color:var(--blue);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center}
+.note{background:#FDF6E7;border-radius:20px;padding:17px 20px;color:#6B5320;font-size:15px;margin-top:14px}
+details{background:var(--card);border-radius:20px;box-shadow:0 3px 12px rgba(30,40,60,.07);padding:0 20px;margin-bottom:10px}summary{cursor:pointer;font-weight:600;padding:15px 0;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"+";float:right;color:var(--blue);font-weight:600;font-size:20px;line-height:1.3}details[open] summary:after{content:"–"}details p{color:var(--soft);padding:0 0 17px}
+footer{color:var(--muted);font-size:14px;padding-top:26px;padding-bottom:46px;display:flex;flex-wrap:wrap;gap:8px 22px}
+@media(max-width:820px){.hero{grid-template-columns:1fr;gap:30px;padding-top:12px}h1{font-size:33px}.lead{font-size:17px}.grid{grid-template-columns:1fr 1fr}.get{width:100%;justify-content:center}.hero .ph{width:46%}.hero .ph+.ph{margin-left:-20px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.card{padding:17px 18px}h2{font-size:24px}}
+</style>
+</head>
+<body>
+<header><span>One<b>Mate</b></span><button class="lang" onclick="flip()"><span class="bn">English</span><span class="en">বাংলা</span></button></header>
+<main>
+<div class="hero">
+  <div>
+    <img class="ic" src="img/icon.png" alt="OneMate">
+    <h1><span class="bn">এক অ্যাপে সব হিসাব,<br>প্রতিদিনের সব দরকার</span><span class="en">Every sum and every<br>daily need in one app</span></h1>
+    <p class="lead"><span class="bn">ক্যালকুলেটর, কনভার্ট, ক্যালেন্ডার, নামাজের সময়, কুরআন ও হাদিস, নোট, ক্যাশবুক, স্ক্যান: সব এক জায়গায়। বিজ্ঞাপন নেই, অ্যাকাউন্ট ছাড়াই চলে, একদম ফ্রি।</span><span class="en">Calculator, converter, calendar, prayer times, Quran and hadith, notes, cashbook and scanner in one place. No ads, no account needed, free.</span></p>
+    <a class="get" id="get" href="#" download><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg><span class="bn">অ্যাপ ডাউনলোড করুন</span><span class="en">Download the app</span></a>
+    <p class="meta" id="meta"></p>
+  </div>
+  <div class="phones"><div class="ph"><img src="img/1-home.jpg" alt=""></div><div class="ph"><img src="img/2-islamic.jpg" alt=""></div></div>
+</div>
+
+<section>
+  <h2><span class="bn">যা যা আছে</span><span class="en">What is inside</span></h2>
+  <div class="grid">
+    <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#2F6FDB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v6M4 7h6M14 7h6M5 15l4 4M9 15l-4 4M14 15h6M14 19h6"/></svg><h3><span class="bn">হিসাব</span><span class="en">Calculations</span></h3><p><span class="bn">বেসিক ও সায়েন্টিফিক, সমীকরণ, গ্রাফ, সঙ্গে ইলেকট্রিক্যাল, মেকানিক্যাল, সিভিল ও কৃষির কয়েকশ হিসাব।</span><span class="en">Basic and scientific, equations, graphs, and hundreds of sums for electrical, mechanical, civil and farm work.</span></p></div>
+    <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#0E9F8E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M6 21v-7c0-3 3-4 6-7 3 3 6 4 6 7v7"/><path d="M10 21v-3a2 2 0 0 1 4 0v3"/><path d="M12 3v2"/></svg><h3><span class="bn">ইসলামিক</span><span class="en">Islamic</span></h3><p><span class="bn">নামাজের সময়, কিবলা, কুরআন, সহিহ হাদিস, দোয়া আর বই। একবার নামালে ইন্টারনেট ছাড়াই পড়া যায়।</span><span class="en">Prayer times, qibla, Quran, sahih hadith, duas and books. Download once and read without the internet.</span></p></div>
+    <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#7C4DDB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg><h3><span class="bn">ক্যালেন্ডার ও ঘড়ি</span><span class="en">Calendar and clock</span></h3><p><span class="bn">ইংরেজি, বাংলা ও হিজরি তারিখ এক পাতায়, সঙ্গে অ্যালার্ম, টাইমার আর ছুটির তালিকা।</span><span class="en">English, Bangla and Hijri dates on one page, with alarms, timers and holidays.</span></p></div>
+    <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM4 7l12-4v4"/><path d="M16 13h4"/></svg><h3><span class="bn">টাকার হিসাব</span><span class="en">Money</span></h3><p><span class="bn">ক্যাশবুক, দোকানের খাতা, বাজারের তালিকা আর আজকের মুদ্রার রেট।</span><span class="en">Cashbook, shop ledger, shopping list and the exchange rates of today.</span></p></div>
+    <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#E08600" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M4 12h16"/></svg><h3><span class="bn">স্ক্যান ও নোট</span><span class="en">Scan and notes</span></h3><p><span class="bn">কাগজ স্ক্যান করে PDF, ছবির লেখা পড়া, QR কোড, আর তালা দেওয়া যায় এমন নোট।</span><span class="en">Papers to PDF, text from a photo, QR codes, and notes that can be locked.</span></p></div>
+    <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#D93025" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.500-3 8-7 9.500C8 19 5 15.500 5 11V6z"/><path d="M9 12l2.200 2.200L15.200 10"/></svg><h3><span class="bn">আপনার তথ্য আপনার ফোনে</span><span class="en">Your data stays with you</span></h3><p><span class="bn">সাইন ইন না করলে হিসাব, নোট, ক্যাশবুক ও খাতা শুধু ফোনেই থাকে। সাইন ইন করা আপনার ইচ্ছা।</span><span class="en">Without signing in, sums, notes, cashbook and ledger stay on the phone only. Signing in is up to you.</span></p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="bn">দেখতে যেমন</span><span class="en">How it looks</span></h2>
+  <div class="shots"><div class="ph"><img loading="lazy" src="img/3-convert.jpg" alt=""></div><div class="ph"><img loading="lazy" src="img/4-calendar.jpg" alt=""></div><div class="ph"><img loading="lazy" src="img/5-cashbook.jpg" alt=""></div><div class="ph"><img loading="lazy" src="img/1-home.jpg" alt=""></div><div class="ph"><img loading="lazy" src="img/2-islamic.jpg" alt=""></div></div>
+</section>
+
+<section id="install">
+  <h2><span class="bn">কীভাবে বসাবেন</span><span class="en">How to install</span></h2>
+  <div class="steps">
+    <div class="card"><div class="n">1</div><div><h3><span class="bn">ডাউনলোড করুন</span><span class="en">Download</span></h3><p><span class="bn">ওপরের নীল বোতামে চাপুন। ব্রাউজার জিজ্ঞেস করলে ডাউনলোডে সম্মতি দিন।</span><span class="en">Press the blue button above. If the browser asks, allow the download.</span></p></div></div>
+    <div class="card"><div class="n">2</div><div><h3><span class="bn">ফাইলটা খুলুন</span><span class="en">Open the file</span></h3><p><span class="bn">ডাউনলোড শেষে ফাইলে চাপুন। ফোন বলবে, এই উৎস থেকে অ্যাপ বসানো বন্ধ আছে। "সেটিংস" চেপে শুধু এই ব্রাউজারের জন্য অনুমতি চালু করুন।</span><span class="en">Tap the file when it has come. The phone says that installing from this source is off. Press Settings and allow it for this browser only.</span></p></div></div>
+    <div class="card"><div class="n">3</div><div><h3><span class="bn">ইনস্টল চাপুন</span><span class="en">Press Install</span></h3><p><span class="bn">ফিরে এসে "ইনস্টল" চাপুন। কাজ শেষে চাইলে ২ নম্বর ধাপের অনুমতিটা আবার বন্ধ করে দিন।</span><span class="en">Go back and press Install. Afterwards you can switch the permission of step 2 off again.</span></p></div></div>
+  </div>
+  <div class="note"><span class="bn">অ্যাপটা শুধু এই পাতা থেকেই নিন। অন্য কেউ ফাইল পাঠালে সেটা আসল কি না নিশ্চিত হওয়া যায় না।</span><span class="en">Take the app from this page only. A file sent by somebody else cannot be trusted to be the real one.</span></div>
+</section>
+
+<section>
+  <h2><span class="bn">সাধারণ প্রশ্ন</span><span class="en">Questions</span></h2>
+  <details><summary><span class="bn">কোন ফোনে চলবে?</span><span class="en">Which phones?</span></summary><p><span class="bn">Android 8 বা তার পরের যেকোনো ফোনে। iPhone-এ চলবে না।</span><span class="en">Every phone with Android 8 or newer. Not on an iPhone.</span></p></details>
+  <details><summary><span class="bn">নতুন ভার্সন কীভাবে পাব?</span><span class="en">How do I get a new version?</span></summary><p><span class="bn">এই পাতায় এসে নতুন ফাইলটা নামিয়ে খুলুন, পুরোনোটার ওপরেই বসে যাবে। আগে আনইনস্টল করবেন না, তাহলে ফোনে রাখা নোট ও হিসাব মুছে যাবে।</span><span class="en">Come back to this page, download the new file and open it; it is put over the old one. Do not uninstall first, that would delete the notes and sums kept on the phone.</span></p></details>
+  <details><summary><span class="bn">টাকা লাগবে?</span><span class="en">Does it cost anything?</span></summary><p><span class="bn">না। সব ফিচার ফ্রি। ভালো লাগলে অ্যাপের ভেতর থেকে নিজের ইচ্ছায় ডোনেট করতে পারেন, না করলেও সব খোলা থাকবে।</span><span class="en">No. Every feature is free. If you like it you can donate inside the app, but nothing is closed without it.</span></p></details>
+</section>
+</main>
+<footer><span>© LanTechBD</span><a href="privacy-policy.html"><span class="bn">গোপনীয়তা নীতি</span><span class="en">Privacy policy</span></a><a href="terms.html"><span class="bn">শর্তাবলি</span><span class="en">Terms</span></a><a href="delete-account.html"><span class="bn">অ্যাকাউন্ট মোছা</span><span class="en">Delete account</span></a><a href="mailto:lantechbd.apps@gmail.com">lantechbd.apps@gmail.com</a></footer>
+<script>
+const bn = s => String(s).replace(/[0-9]/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+function fill(){
+  const en = document.body.classList.contains("en"), n = x => en ? x : bn(x);
+  document.documentElement.lang = en ? "en" : "bn";
+  document.getElementById("get").href = APP.file;
+  document.getElementById("meta").textContent = [(en ? "Version " : "ভার্সন ") + n(APP.version), APP.sizeMB ? n(APP.sizeMB) + " MB" : "", en ? "Android 8 or newer" : "Android ৮ বা তার পরের", APP.date].filter(Boolean).join("  ·  ");
+}
+function flip(){ document.body.classList.toggle("en"); try { localStorage.setItem("en", document.body.classList.contains("en") ? "1" : "") } catch (e) {} fill(); }
+try { if (localStorage.getItem("en")) document.body.classList.add("en") } catch (e) {}
+fill();
+</script>
+</body>
+</html>

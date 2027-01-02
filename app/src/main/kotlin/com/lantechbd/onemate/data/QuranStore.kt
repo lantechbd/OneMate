@@ -9,7 +9,6 @@ import com.lantechbd.onemate.engine.Json
 import com.lantechbd.onemate.engine.QuranInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,20 +41,15 @@ object QuranStore {
     var saved by mutableStateOf(listOf(0, 0))
         private set
 
+    /** v0.1.457: which surahs of each translation are on the phone. */
+    var savedSurahs by mutableStateOf(listOf<Set<Int>>(emptySet(), emptySet()))
+        private set
+
     /** The versions of the saved translations, "" while unknown. */
     var versions by mutableStateOf(listOf("", ""))
         private set
 
-    /** The translation that is being downloaded, or -1. */
-    var loading by mutableStateOf(-1)
-        private set
-
-    /** True when the last download stopped before the end. */
-    var failed by mutableStateOf(false)
-        private set
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var job: Job? = null
     private var loaded = false
     private val memory = HashMap<Int, List<AyahText>>()
 
@@ -69,6 +63,7 @@ object QuranStore {
         }
         if (!loaded) {
             loaded = true
+            withContext(Dispatchers.IO) { KEYS.indices.forEach { File(folder(context, it).path + ".gone").deleteRecursively() } }
             versions = KEYS.map { prefs(context).getString("version_$it", "") ?: "" }
             count(context)
         }
@@ -82,7 +77,9 @@ object QuranStore {
     }
 
     private suspend fun count(context: Context) {
-        saved = withContext(Dispatchers.IO) { KEYS.indices.map { l -> folder(context, l).list()?.count { it.endsWith(".txt") } ?: 0 } }
+        savedSurahs = withContext(Dispatchers.IO) { KEYS.indices.map { l -> folder(context, l).list().orEmpty().filter { it.endsWith(".txt") }.mapNotNull { it.removeSuffix(".txt").toIntOrNull() }.filter { it in 1..114 }.toSet() } }
+        saved = savedSurahs.map { it.size }
+        room = withContext(Dispatchers.IO) { KEYS.indices.map { l -> folder(context, l).listFiles()?.sumOf { it.length() } ?: 0L } }
     }
 
     /** The Arabic ayahs of a surah. */
@@ -108,6 +105,7 @@ object QuranStore {
             // Only a few surahs are kept in memory
             if (memory.size > 12) memory.clear()
             memory[at] = got
+            if (online && surah !in savedSurahs[lang]) count(context)
         }
         return got
     }
@@ -160,29 +158,46 @@ object QuranStore {
         for (l in KEYS.indices) if (versions[l].isEmpty()) withContext(Dispatchers.IO) { versionNow(l) }?.let { keepVersion(context, l, it) }
     }
 
-    /** Downloads what is missing of a translation; it goes on when the page is left. */
-    fun download(context: Context, lang: Int) {
-        val app = context.applicationContext
-        if (loading >= 0) return
-        loading = lang
-        failed = false
-        job = scope.launch {
-            try {
-                if (versions[lang].isEmpty()) withContext(Dispatchers.IO) { versionNow(lang) }?.let { keepVersion(app, lang, it) }
-                count(app)
-                for (n in 1..114) {
-                    val ok = withContext(Dispatchers.IO) { file(app, lang, n).exists() || fetch(app, lang, n) != null }
-                    if (!ok) { failed = true; break }
-                    if (n % 3 == 0 || n == 114) count(app)
-                }
-            } finally {
-                loading = -1
-                count(app)
-            }
+    /**
+     * v0.1.457: fetches what is missing of a translation for the download page ([Offline]); [onPart] is told how many surahs are there
+     * and answers false when the download may not go on. True when all 114 are saved.
+     */
+    suspend fun bring(context: Context, lang: Int, onPart: (Int, Int) -> Boolean): Boolean {
+        if (versions[lang].isEmpty()) withContext(Dispatchers.IO) { versionNow(lang) }?.let { keepVersion(context, lang, it) }
+        count(context)
+        for (n in 1..114) {
+            if (n in savedSurahs[lang]) continue
+            if (!onPart(saved[lang], 114)) return false
+            if (withContext(Dispatchers.IO) { fetch(context, lang, n) } == null) return false
+            savedSurahs = savedSurahs.toMutableList().also { it[lang] = it[lang] + n }
+            saved = savedSurahs.map { it.size }
         }
+        count(context)
+        return saved[lang] >= 114
     }
 
-    fun stop() { job?.cancel() }
+    /** One surah in the translations [langs]. */
+    suspend fun bringSurah(context: Context, surah: Int, langs: List<Int>): Boolean {
+        for (l in langs) if (surah !in savedSurahs[l]) { if (withContext(Dispatchers.IO) { fetch(context, l, surah) } == null) return false; count(context) }
+        learnVersion(context)
+        return true
+    }
+
+    /** How much room each translation takes on the phone. */
+    var room by mutableStateOf(listOf(0L, 0L))
+        private set
+
+    /** Takes a translation off the phone; the answer brings it back. */
+    fun remove(context: Context, lang: Int): () -> Unit {
+        val app = context.applicationContext
+        val from = folder(app, lang)
+        val gone = File(from.path + ".gone")
+        gone.deleteRecursively()
+        from.renameTo(gone)
+        memory.clear()
+        scope.launch { count(app) }
+        return { if (gone.exists()) { from.deleteRecursively(); gone.renameTo(from) }; memory.clear(); scope.launch { count(app) } }
+    }
 
     /** Looks for newer translations. Gives 0 = could not reach the site, 1 = nothing newer, 2 = a newer one is being downloaded. */
     suspend fun update(context: Context): Int {
@@ -198,7 +213,7 @@ object QuranStore {
             keepVersion(context, l, now)
         }
         count(context)
-        if (result == 2) KEYS.indices.firstOrNull { saved[it] == 0 }?.let { download(context, it) }
+        if (result == 2) Offline.add(context, KEYS.indices.filter { saved[it] == 0 }.map { "quran:$it" })
         return result
     }
 

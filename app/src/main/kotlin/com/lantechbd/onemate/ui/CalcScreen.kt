@@ -1168,6 +1168,7 @@ fun CalcContent(
                 else if (toolOpen == "ev_emergency") EmergencyScreen(onTorch = { torchStart = "sos"; nav.go(tool = "ev_torch") }, onBack = { nav.back() })
                 else if (toolOpen == "ev_torch") TorchScreen(start = torchStart, onBack = { torchStart = ""; nav.back() })
                 else if (toolOpen == "ev_qrscan") QrScanScreen(onMake = { nav.go(tool = "qr") }, onBack = { nav.back() })
+                else if (toolOpen == "ev_donate") DonateScreen(onBack = { nav.back() })
                 else if (toolOpen != "ev_pdf") EverydayToolScreen(key = toolOpen, onBack = { nav.back() })
             }
 

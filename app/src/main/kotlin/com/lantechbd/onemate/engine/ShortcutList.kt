@@ -8,8 +8,17 @@ object ShortcutList {
     /** One shortcut: the link it opens (see Places) and a name of the user's own, empty when it has the name of its page. */
     data class Item(val id: String, val own: String = "")
 
-    /** The pages the folder begins with. */
-    val FIRST = listOf("page:basic", "page:sci", "page:conv", "page:elec", "page:elcn", "page:cnc", "page:khata", "page:theme")
+    /**
+     * What the folder begins with after the app is installed (v0.1.457, the owner's own choice; before, it was the eight pages of the
+     * calculator). Every one of them can be taken away; Reset brings them back.
+     */
+    val FIRST = listOf(
+        "page:basic", "page:sci", "page:conv", "tool:ev_religion", "tool:ev_torch", "tool:notebook", "tool:scan", "tool:ev_bazaar", "tool:ev_clock",
+        "tool:ev_religion@qibla", "tool:ev_cashbook",
+    )
+
+    /** The three pages of the calculator: they stand in the folder only, not in the "Mine" tab of the home page. */
+    val PAGES = listOf("page:basic", "page:sci", "page:conv")
     val start: List<Item> get() = FIRST.map { Item(it) }
 
     /** More than this is never kept, so a folder stays quick to draw. */
@@ -17,7 +26,7 @@ object ShortcutList {
 
     fun encode(list: List<Item>): String = list.joinToString("\n") { clean(it.id) + "\t" + clean(it.own) }
 
-    /** Null or a text from before v0.1.455 gives the eight pages of the start; an empty text is a folder the user has emptied. */
+    /** Null or a text from before v0.1.455 gives the start set; an empty text is a folder the user has emptied. */
     fun decode(text: String?): List<Item> = if (text == null) start else text.split('\n').mapNotNull { line ->
         val at = line.indexOf('\t')
         val id = (if (at < 0) line else line.substring(0, at)).trim()
@@ -32,17 +41,17 @@ object ShortcutList {
 
     fun without(list: List<Item>, id: String): List<Item> = list.filter { it.id != id }
 
-    /** The user's own shortcuts: all but the eight pages of the start. */
-    fun mine(list: List<Item>): List<Item> = list.filter { it.id !in FIRST }
+    /** The shortcuts of the "Mine" tab: all but the pages of the calculator. */
+    fun mine(list: List<Item>): List<Item> = list.filter { it.id !in PAGES }
 
-    /** The user's own shortcuts in a new order; the pages of the start keep their places in the folder. */
+    /** The shortcuts of the "Mine" tab in a new order; the pages of the calculator keep their places in the folder. */
     fun orderMine(list: List<Item>, mine: List<Item>): List<Item> {
         val next = ArrayDeque(mine.filter { m -> list.any { it.id == m.id } })
-        return list.map { if (it.id in FIRST) it else next.removeFirstOrNull() ?: it }.distinctBy { it.id }.let { l -> if (l.size == list.size) l else list }
+        return list.map { if (it.id in PAGES) it else next.removeFirstOrNull() ?: it }.distinctBy { it.id }.let { l -> if (l.size == list.size) l else list }
     }
 
-    /** Reset: the eight pages are all back, in front and in their order; the user's own shortcuts stay behind them. */
-    fun reset(list: List<Item>): List<Item> = start + mine(list)
+    /** Reset: the start set is back, in front and in its order; what the user added stays behind it. */
+    fun reset(list: List<Item>): List<Item> = start + list.filter { it.id !in FIRST }
 
     /** Is there anything that [reset] would change? The ones in [hidden] are not on the screen, so they do not count. */
     fun changed(list: List<Item>, hidden: Set<String> = emptySet()): Boolean = reset(list).filter { it.id !in hidden } != list.filter { it.id !in hidden }

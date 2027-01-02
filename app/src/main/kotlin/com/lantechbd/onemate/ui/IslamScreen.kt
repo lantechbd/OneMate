@@ -64,10 +64,13 @@ import com.lantechbd.onemate.data.Geo
 import com.lantechbd.onemate.data.HadithStore
 import com.lantechbd.onemate.data.IslamStore
 import com.lantechbd.onemate.data.KhataAlerts
+import com.lantechbd.onemate.data.Offline
 import com.lantechbd.onemate.data.PrayerAlerts
 import com.lantechbd.onemate.data.PrayerOnline
 import com.lantechbd.onemate.data.QuranStore
 import com.lantechbd.onemate.engine.AllahNames
+import com.lantechbd.onemate.engine.Book
+import com.lantechbd.onemate.engine.BookList
 import com.lantechbd.onemate.engine.Districts
 import com.lantechbd.onemate.engine.HadithBooks
 import com.lantechbd.onemate.engine.IslamDays
@@ -99,18 +102,23 @@ internal fun IslamScreen(start: String, onBack: () -> Unit) {
     val s = IslamStore.settings
     // v0.1.455: a shortcut can open any part at once
     var stack by remember { mutableStateOf(listOf(ToolPick.take()?.takeIf { islamPart(it) } ?: if (start == "ev_prayer") "prayers" else "home")) }
-    val at = if (s.ready) stack.last() else "first"
-    PagePart(if (at == "home") "" else at)
+    // v0.1.457: once, before the opening page, the app offers to fetch everything that can be read without the internet
+    remember { Offline.ensure(context); true }
+    val at = if (!s.ready) "first" else if (stack.last() == "home" && !Offline.seen) "welcome" else stack.last()
+    PagePart(if (at == "home" || at == "welcome") "" else at)
     val kept = rememberSaveableStateHolder()
     fun go(part: String) { stack = stack + part }
-    fun back() { if (!s.ready || stack.size < 2) onBack() else stack = stack.dropLast(1) }
-    BackHandler(enabled = s.ready && stack.size > 1) { back() }
+    fun back() { if (at == "welcome") Offline.sawFirst(context) else if (!s.ready || stack.size < 2) onBack() else stack = stack.dropLast(1) }
+    BackHandler(enabled = s.ready && (stack.size > 1 || at == "welcome")) { back() }
+    // The book that is open for reading lies over the page; what is ticked on the download page
+    var book by remember { mutableStateOf<Book?>(null) }
+    val pick = remember { OfflinePick() }
 
     // The clock of the place, for the next prayer
     var now by remember { mutableStateOf(IslamStore.now()) }
     LaunchedEffect(s) { while (true) { now = IslamStore.now(); delay(10_000L) } }
     LaunchedEffect(s.ready, s.district, s.asr + s.method * 10) { if (s.ready) PrayerOnline.refresh(context, s, false) }
-    LaunchedEffect(Unit) { QuranStore.ensure(context); HadithStore.ensure(context) }
+    LaunchedEffect(Unit) { QuranStore.ensure(context); HadithStore.ensure(context); Offline.goOn(context) }
 
     val notifyAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) islamToast(context, t("Notifications are off for OneMate, so reminders cannot be shown.", "OneMate-এর নোটিফিকেশন বন্ধ, তাই রিমাইন্ডার দেখানো যাবে না।"))
@@ -127,8 +135,15 @@ internal fun IslamScreen(start: String, onBack: () -> Unit) {
     val long = at == "quran" || at == "search" || at == "names" || at.startsWith("surah:") || at.startsWith("topic:") || at.startsWith("chapter:") || at.startsWith("group:")
     ChromePageHost(page, title, rootModifier = Modifier.imePadding().mouseRoom(), header = { onExport ->
         ToolHeader(
-            title, { back() }, null, onSearch = if (at == "first" || at == "search") null else ({ go("search") }), refIcon = false, onExport = onExport, onPages = pages, menu = true,
+            islamHead(at, title), { back() }, null, onSearch = if (at == "first" || at == "welcome" || at == "search") null else ({ go("search") }), refIcon = false, onExport = onExport, onPages = pages, menu = true,
+            // v0.1.457: where there is something to fetch, its sign stands in the header
+            extra = if (at == "quran" || at == "hadith" || at == "books") ({ KIcon(BookIcons.load, Kc.blue, 21, 24, 2f) { go("offline") } }) else if (at.startsWith("bk:")) ({
+                val mark = "b:" + at.substringAfter(':')
+                val on = mark in IslamStore.marks
+                KIcon(IslamIcons.mark, if (on) Kc.blue else Kc.ink, 21, 32, if (on) 3f else 2f) { IslamStore.toggleMark(context, mark) }
+            }) else null,
             more = if (at == "first") emptyList() else listOf(
+                HeaderAction(t("Read without the internet", "অফলাইনে পড়ুন"), BookIcons.load) { if (at != "offline") { Offline.sawFirst(context); go("offline") } },
                 HeaderAction(t("Reading settings", "পড়ার সেটিংস"), IslamIcons.letters) { if (at != "reading") go("reading") },
                 HeaderAction(t("Islamic settings", "ইসলামিক সেটিংস"), CalIcons.sliders) { if (at != "settings") go("settings") },
             ),
@@ -147,6 +162,10 @@ internal fun IslamScreen(start: String, onBack: () -> Unit) {
             } else Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page).padding(top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (at) {
                     "first" -> FirstPage(locate) { askNotify() }
+                    "welcome" -> OfflineFirstPage(
+                        onAll = { Offline.sawFirst(context); Offline.add(context, Offline.essentials()); go("offline") }, onChoose = { Offline.sawFirst(context); go("offline") }, onLater = { Offline.sawFirst(context) },
+                    )
+                    "offline" -> OfflinePage(pick)
                     "prayers" -> PrayersPage(now, locate, askNotify) { go(it) }
                     "qibla" -> QiblaPage(locate)
                     "zikr" -> ZikrPage()
@@ -156,19 +175,21 @@ internal fun IslamScreen(start: String, onBack: () -> Unit) {
                     "days" -> DaysPage(now.toLocalDate())
                     "month" -> MonthPage(now.toLocalDate(), locate)
                     "settings" -> IslamSettingsPage(locate, askNotify) { go(it) }
-                    "reading" -> ReadingPage { go("signs") }
+                    "reading" -> ReadingPage({ go("signs") }) { go("offline") }
                     "signs" -> SignsPage()
                     "learn", "wudu", "night", "hajj" -> LessonPage(at, now) { go(it) }
                     "hadith" -> HadithHomePage(now.toLocalDate()) { go(it) }
                     "book:B" -> HadithBookPage('B') { go(it) }
                     "book:M" -> HadithBookPage('M') { go(it) }
-                    "books" -> BooksPage()
-                    else -> if (at.startsWith("name:")) NamePage(at.substringAfter(':').toInt(), { go(it) }) { next -> stack = stack.dropLast(1) + next } else IslamHome(now, locate) { go(it) }
+                    "books" -> BooksPage({ go(it) }) { book = it }
+                    else -> if (at.startsWith("bk:")) BookList.find(at.substringAfter(':'))?.let { b -> BookPage(b) { book = it } } else if (at.startsWith("bs:")) SubjectPage(at.substringAfter(':'), { go(it) }) { book = it } else if (at.startsWith("bw:")) WriterPage(at.substringAfter(':')) { go(it) } else if (at.startsWith("name:")) NamePage(at.substringAfter(':').toInt(), { go(it) }) { next -> stack = stack.dropLast(1) + next } else IslamHome(now, locate) { go(it) }
                 }
             }
         }
         if (at.startsWith("surah:")) key(at) { shown() } else kept.SaveableStateProvider(at) { shown() }
     }
+    if (at == "offline") Box(Modifier.fillMaxSize()) { OfflineFoot(pick) }
+    book?.let { b -> key(b.id) { BookReader(b) { book = null } } }
 }
 
 /** v0.1.455: may a shortcut open this part? The numbers in it are looked at too, so a wrong one cannot close the app. */
@@ -176,7 +197,10 @@ internal fun islamPart(at: String): Boolean {
     val p = at.split(':')
     fun n(i: Int): Int = p.getOrNull(i)?.toIntOrNull() ?: -1
     return when (p[0]) {
-        "prayers", "qibla", "zikr", "names", "learn", "wudu", "night", "hajj", "signs", "duas", "ramadan", "zakat", "days", "month", "settings", "reading", "books", "search", "quran", "hadith" -> p.size == 1
+        "prayers", "qibla", "zikr", "names", "learn", "wudu", "night", "hajj", "signs", "duas", "ramadan", "zakat", "days", "month", "settings", "reading", "books", "search", "quran", "hadith", "offline" -> p.size == 1
+        "bk" -> p.size == 2 && BookList.find(p[1]) != null
+        "bs" -> p.size == 2 && BookList.subject(p[1]) != null
+        "bw" -> p.size == 2 && BookList.person(p[1]) != null
         "name" -> p.size == 2 && n(1) in AllahNames.all.indices
         "surah" -> p.size == 3 && n(1) in 1..QuranInfo.surahs.size && n(2) in 0..QuranInfo.surahs[n(1) - 1].ayahs
         "book" -> p.size == 2 && (p[1] == "B" || p[1] == "M")
@@ -209,6 +233,11 @@ internal fun islamTitle(at: String): String {
         "settings" -> t("Islamic settings", "ইসলামিক সেটিংস")
         "reading" -> t("Reading settings", "পড়ার সেটিংস")
         "books" -> t("Books and answers", "বই ও প্রশ্নোত্তর")
+        "bk" -> t("Book", "বই")
+        "bs" -> BookList.subject(p[1])?.let { if (bn) it.bn else it.en } ?: ""
+        "bw" -> BookList.person(p[1])?.first?.let { if (bn) it.shortBn else it.shortEn } ?: ""
+        "offline" -> t("Download", "ডাউনলোড")
+        "welcome" -> t("Read offline", "অফলাইনে পড়ুন")
         "search" -> t("Search", "খুঁজুন")
         "quran" -> t("Al-Quran", "আল-কুরআন")
         "surah" -> QuranInfo.surahs[p[1].toInt() - 1].let { if (bn) it.bn else it.en }
@@ -218,6 +247,21 @@ internal fun islamTitle(at: String): String {
         "topic" -> HadithStore.TOPICS.firstOrNull { it.key == p[1] }?.let { if (bn) it.bn else it.en } ?: ""
         "group" -> if (p[1] == "both") t("In both books", "দুই কিতাবেই আছে") else if (p[1] == "saved") t("Saved hadith", "সংরক্ষিত হাদিস") else t("Other books", "অন্য কিতাব")
         else -> t("Islamic", "ইসলামিক")
+    }
+}
+
+/**
+ * v0.1.458: what stands in the header. A long name of a subject or a writer does not fit beside its signs, so the short word stands there
+ * (the whole name is on the page and in the PDF). The vowel signs of Bangla take no room of their own and are not counted.
+ */
+private fun islamHead(at: String, title: String): String {
+    val bn = calBn
+    val letters = title.count { it.category != CharCategory.NON_SPACING_MARK && it.category != CharCategory.COMBINING_SPACING_MARK }
+    return when {
+        at == "books" -> t("Books", "বই ও প্রশ্নোত্তর")
+        at.startsWith("bs:") && letters > (if (bn) 13 else 15) -> BookList.subject(at.substringAfter(':'))?.let { if (bn) it.wordBn else it.wordEn } ?: title
+        at.startsWith("bw:") && letters > (if (bn) 14 else 15) -> t("Writer", "লেখক")
+        else -> title
     }
 }
 

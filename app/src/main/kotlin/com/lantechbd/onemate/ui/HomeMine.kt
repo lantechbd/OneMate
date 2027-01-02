@@ -92,9 +92,11 @@ private fun dayWord(at: ZonedDateTime, now: ZonedDateTime, bn: Boolean): String 
 @Composable
 internal fun MineTab(ready: Boolean, onPick: (String) -> Unit) {
     val bn = UiSettings.bangla
-    OnNow(ready, bn, onPick)
-    MyShortcuts(bn, onPick)
-    MyFavorites(bn, onPick)
+    EveryBox(gap = 16) {
+        OnNow(ready, bn, onPick)
+        MyShortcuts(bn, onPick)
+        MyFavorites(bn, onPick)
+    }
 }
 
 // ---- on now ----
@@ -131,7 +133,7 @@ private val BILL = Place("", "", "", icon = listOf("M6 3h12v18l-2-1.5-2 1.5-2-1.
 private fun OnNow(ready: Boolean, bn: Boolean, onPick: (String) -> Unit) {
     val context = LocalContext.current
     val n = if (ready) liveCount() else 0
-    EveryCard(tApp("On now", "এখন চালু"), Places.BLUE, if (n == 0) "" else if (bn) "${dg(n, true)}টি" else n.toString()) {
+    EveryPart(tApp("On now", "এখন চালু"), Places.BLUE, if (n == 0) "" else if (bn) "${dg(n, true)}টি" else n.toString()) {
         if (n == 0) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TileBox(placeOf("alarm"), 42, 13, 22, Modifier.alpha(0.5f))
@@ -140,7 +142,7 @@ private fun OnNow(ready: Boolean, bn: Boolean, onPick: (String) -> Unit) {
                     Tx(tApp("An alarm, a timer or the torch shows up here while it is on.", "অ্যালার্ম, টাইমার বা টর্চ চালু করলে এখানে দেখাবে।"), 12.0, 500, Kc.muted, line = 18.0)
                 }
             }
-            return@EveryCard
+            return@EveryPart
         }
         val counting = ClockStore.timers.any { it.end > 0L } || ClockStore.watch.start > 0L
         val ms = rememberNow(if (counting) 1000L else 20_000L)
@@ -220,7 +222,7 @@ private fun Bills(today: LocalDate, bn: Boolean, onPick: (String) -> Unit) {
 private fun MyShortcuts(bn: Boolean, onPick: (String) -> Unit) {
     val context = LocalContext.current
     val mine = ShortcutList.mine(Shortcuts.list).mapNotNull { s -> Places.find(context, s.id)?.let { s to it } }
-    EveryCard(tApp("Shortcuts", "শর্টকাট"), Places.TEAL, if (mine.isEmpty()) tApp("Demo", "ডেমো") else if (mine.size > 1) tApp("Hold and drag to order", "টেনে সাজানো যাবে") else "") {
+    EveryPart(tApp("Shortcuts", "শর্টকাট"), Places.TEAL, if (mine.isEmpty()) tApp("Demo", "ডেমো") else if (mine.size > 1) tApp("Hold and drag to order", "টেনে সাজানো যাবে") else "") {
         if (mine.isEmpty()) {
             // Before the first shortcut faint samples show what will stand here
             Row(Modifier.fillMaxWidth()) {
@@ -231,7 +233,7 @@ private fun MyShortcuts(bn: Boolean, onPick: (String) -> Unit) {
                 tApp("Open any page, press the three dots and then Shortcut.", "যেকোনো পেজ খুলে ৩ ডট, তারপর শর্টকাট চাপুন।"), 12.0, 500, Kc.muted,
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 9.dp), line = 18.0, align = TextAlign.Center,
             )
-            return@EveryCard
+            return@EveryPart
         }
         DragGrid(
             mine, { it.first.id }, 4, 86.dp, 0.dp, 9.dp, onHeld = { (item, place) -> ShortcutMenu.target = item to place },
@@ -248,7 +250,7 @@ private fun MyFavorites(bn: Boolean, onPick: (String) -> Unit) {
     remember { ModeMarks.ensure(context); true }
     val order = EVERY_ORDER.map { id -> EVERY_TILES.first { it.id == id }.markId }
     val favs = ModeMarks.favs.toList().mapNotNull { mark -> markPlace(context, mark)?.let { mark to it } }.sortedBy { order.indexOf(it.first).let { i -> if (i < 0) 999 else i } }
-    EveryCard(tApp("Favorites", "পছন্দের"), Places.AMBER, if (favs.isEmpty()) tApp("Demo", "ডেমো") else tApp("Hold to take away", "চেপে ধরলে সরানো যাবে")) {
+    EveryPart(tApp("Favorites", "পছন্দের"), Places.AMBER, if (favs.isEmpty()) tApp("Demo", "ডেমো") else tApp("Hold to take away", "চেপে ধরলে সরানো যাবে")) {
         // Before the first favorite faint samples show what will stand here
         val shown: List<Pair<String, Place>> = favs.ifEmpty { listOf("khata", "calendar", "weather").map { "" to placeOf(it) } }
         (shown + null).chunked(4).forEachIndexed { r, row ->

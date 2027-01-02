@@ -60,6 +60,7 @@ internal fun FunctionsScreen(angle: Int, ans: BigDecimal?, memory: Map<String, B
     val texts = remember { mutableStateListOf(FunctionStore.shownText(context, UserFunctions.NAMES[0]), "2") }
     var saved by remember { mutableStateOf("") }
 
+    val pad = rememberPadSwitch()
     fun select(i: Int) {
         slot = i; active = 0; saved = ""
         texts[0] = FunctionStore.shownText(context, UserFunctions.NAMES[i])
@@ -90,8 +91,8 @@ internal fun FunctionsScreen(angle: Int, ans: BigDecimal?, memory: Map<String, B
         ToolHeader(t("My functions", "আমার ফাংশন"), onBack, toolHelp("funcs"), onPages = if (WhiteLook.on) ({ PageChooser.show() }) else null, menu = WhiteLook.on)
         ToolChips(UserFunctions.NAMES, slot) { select(it) }
         Column(Modifier.weight(1f).fillMaxWidth().pageScroll(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ExprBox("$name(X) =", texts[0], "X²+2×X+1", active == 0, Modifier.fillMaxWidth(), demo = true) { active = 0 }
-            ExprBox("X =", texts[1], "2", active == 1, Modifier.fillMaxWidth()) { active = 1 }
+            ExprBox("$name(X) =", texts[0], "X²+2×X+1", pad.open && active == 0, Modifier.fillMaxWidth().keypadTouch(), demo = true) { active = 0; pad.open = true }
+            ExprBox("X =", texts[1], "2", pad.open && active == 1, Modifier.fillMaxWidth().keypadTouch()) { active = 1; pad.open = true }
             if (demoOn) DemoLine(t("The faint formula is a sample. Type your own.", "আবছা সূত্রটি নমুনা। নিজের সূত্র লিখুন।"))
             if (test != null) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp).faint(demoOn)) { ToolResultLine(test, { }, big = true) }
@@ -102,17 +103,18 @@ internal fun FunctionsScreen(angle: Int, ans: BigDecimal?, memory: Map<String, B
                 style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontFamily = InterFamily),
             )
         }
-        ExprPad(
+        PadDock(pad) { ExprPad(
             onKey = { k -> texts[active] = ExprEdit.key(texts[active], k) },
             onBack = { texts[active] = ExprEdit.back(texts[active]) },
             onClear = { texts[active] = "" },
             onClearAll = { for (i in texts.indices) texts[i] = "" },
             onDone = {
                 FunctionStore.save(context, name, texts[0], ExprEdit.closed(texts[0]))
+                pad.open = false
                 saved = t("Saved as $name", "$name হিসেবে সেভ হলো")
             },
             doneLabel = "=",
             allowEquals = false,
-        )
+        ) }
     }
 }

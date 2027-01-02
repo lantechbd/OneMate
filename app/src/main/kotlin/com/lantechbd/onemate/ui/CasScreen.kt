@@ -288,6 +288,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
 
     var shown by remember { mutableStateOf<List<EqRow>>(emptyList()) }
     fun paramsNow(): List<String> = m.params.indices.map { i -> texts[i + 1].ifEmpty { m.defaults.getOrElse(i) { "" } } }
+    val pad = rememberPadSwitch()
     fun compute() { shown = runMode(mode, texts[0], paramsNow(), angle, ans, memory) }
     // v0.1.454: until an expression is typed the page shows a sample with its answer, faint
     val demoOn = texts[0].isEmpty() && shown.isEmpty()
@@ -315,10 +316,10 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
         ToolChips(casModes.map { it.title }, mode, compact = true) { selectMode(it); shown = emptyList() }
         Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val exprLabel = when (mode) { 8 -> "Y′ ="; 9, 15, 16, 17 -> "f(X, Y) ="; 26 -> "f(X, Y, A) ="; 18 -> "(p);(q)"; 19 -> "matrix"; 22 -> "Y′ ="; 23 -> "0"; 25 -> "x(n) ="; 11 -> "(top)÷(bottom)"; else -> "f(X) =" }
-            ExprBox(exprLabel, texts[0], if (texts[0].isEmpty()) casSamples.getOrElse(mode) { "" } else "", active == 0, Modifier.fillMaxWidth(), demo = true) { active = 0 }
+            ExprBox(exprLabel, texts[0], if (texts[0].isEmpty()) casSamples.getOrElse(mode) { "" } else "", pad.open && active == 0, Modifier.fillMaxWidth().keypadTouch(), demo = true) { active = 0; pad.open = true }
             if (m.params.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    m.params.forEachIndexed { i, label -> ExprBox(label, texts[i + 1], m.defaults.getOrElse(i) { "" }, active == i + 1, Modifier.weight(1f)) { active = i + 1 } }
+                    m.params.forEachIndexed { i, label -> ExprBox(label, texts[i + 1], m.defaults.getOrElse(i) { "" }, pad.open && active == i + 1, Modifier.weight(1f).keypadTouch()) { active = i + 1; pad.open = true } }
                 }
             }
             if (mode == 7) {
@@ -346,7 +347,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
                 }
             }
         }
-        ExprPad(
+        PadDock(pad) { ExprPad(
             userFunctions = false,
             onKey = { k ->
                 // Only the plain value boxes take the infinity text; the pad keys edit normally
@@ -355,7 +356,7 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
             onBack = { texts[active] = if (texts[active] == "∞" || texts[active] == "−∞") "" else ExprEdit.back(texts[active]) },
             onClear = { texts[active] = "" },
             onClearAll = { for (i in texts.indices) texts[i] = "" },
-            onDone = { compute() },
+            onDone = { compute(); pad.open = false },
             doneLabel = "=",
             allowEquals = false,
             extraVariables = when (mode) {
@@ -365,6 +366,6 @@ internal fun CasScreen(angle: Int, ans: BigDecimal?, memory: Map<String, BigDeci
                 26 -> listOf("Y", "A")
                 else -> emptyList()
             },
-        )
+        ) }
     }
 }

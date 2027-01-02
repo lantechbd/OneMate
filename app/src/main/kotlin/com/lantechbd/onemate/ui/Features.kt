@@ -30,6 +30,12 @@ internal object Features {
     /** The whole Measure tool (camera, walk, photo, tilt). */
     val measure: Boolean get() = BuildConfig.FEATURE_MEASURE
 
+    /**
+     * v0.1.457: the donation line in the shortcut folder and its page (bKash, Nagad, Rocket, or the page of the website). On: this app is
+     * given outside the Play Store. A build for the Play Store must have false here until Google's own billing is built in.
+     */
+    const val donate: Boolean = true
+
     /** v0.1.455: outlines of the mouse pad and the switch for them (off: no outline anywhere in the app). */
     const val padOutline: Boolean = false
 

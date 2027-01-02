@@ -9,21 +9,21 @@ import org.junit.Test
 
 /** v0.1.455: the list behind the shortcut folder, the "Mine" tab and the phone's home screen. */
 class ShortcutListTest {
-    private val eight = ShortcutList.FIRST.map { Item(it) }
+    private val first = ShortcutList.FIRST.map { Item(it) }
 
-    @Test fun aNewPhoneHasTheEightPages() {
-        assertEquals(eight, ShortcutList.decode(null))
-        assertEquals(8, ShortcutList.start.size)
+    @Test fun aNewPhoneHasTheStartSet() {
+        assertEquals(first, ShortcutList.decode(null))
+        assertEquals(11, ShortcutList.start.size)
         assertFalse(ShortcutList.changed(ShortcutList.start))
     }
 
     /** v0.1.456: the switch of the look stays in the list while it is not shown, and taking it away is no change that Reset offers to undo. */
     @Test fun aHiddenPageDoesNotCount() {
-        val hidden = setOf("page:theme")
+        val hidden = setOf("tool:scan")
         assertFalse(ShortcutList.changed(ShortcutList.start, hidden))
-        assertFalse(ShortcutList.changed(ShortcutList.without(ShortcutList.start, "page:theme"), hidden))
-        assertTrue(ShortcutList.changed(ShortcutList.without(ShortcutList.start, "page:theme")))
-        assertTrue(ShortcutList.changed(ShortcutList.without(ShortcutList.start, "page:cnc"), hidden))
+        assertFalse(ShortcutList.changed(ShortcutList.without(ShortcutList.start, "tool:scan"), hidden))
+        assertTrue(ShortcutList.changed(ShortcutList.without(ShortcutList.start, "tool:scan")))
+        assertTrue(ShortcutList.changed(ShortcutList.without(ShortcutList.start, "tool:ev_torch"), hidden))
     }
 
     @Test fun anEmptiedFolderStaysEmpty() {
@@ -33,16 +33,16 @@ class ShortcutListTest {
     }
 
     @Test fun theSavedListReadsBackTheSame() {
-        val list = ShortcutList.put(ShortcutList.put(eight, "tool:ev_religion@qibla", "কিবলা\tদিক\nএখন"), "Medical")
+        val list = ShortcutList.put(ShortcutList.put(first, "tool:ev_age", "কিবলা\tদিক\nএখন"), "Medical")
         val back = ShortcutList.decode(ShortcutList.encode(list))
         assertEquals(list, back)
         // A tab or a new line inside a name can never break the line of the list
-        assertEquals("কিবলা দিক এখন", back.first { it.id == "tool:ev_religion@qibla" }.own)
+        assertEquals("কিবলা দিক এখন", back.first { it.id == "tool:ev_age" }.own)
         assertEquals("", back.last().own)
     }
 
     @Test fun nothingStandsInItTwice() {
-        val once = ShortcutList.put(eight, "tool:ev_age", "বয়স")
+        val once = ShortcutList.put(first, "tool:ev_age", "বয়স")
         val again = ShortcutList.put(once, "tool:ev_age", "আমার বয়স")
         assertEquals(once.size, again.size)
         assertEquals("আমার বয়স", again.last().own)
@@ -50,14 +50,15 @@ class ShortcutListTest {
         assertEquals(listOf("a", "b"), ShortcutList.decode("a\t1\na\t2\n\nb").map { it.id })
     }
 
-    @Test fun anyOfThemCanBeTakenAwayAndResetBringsTheEightBack() {
-        var list = ShortcutList.put(eight, "tool:ev_note")
-        list = ShortcutList.without(ShortcutList.without(list, "page:cnc"), "page:basic")
-        assertEquals(7, list.size)
-        assertEquals(listOf("tool:ev_note"), ShortcutList.mine(list).map { it.id })
+    @Test fun anyOfThemCanBeTakenAwayAndResetBringsThemBack() {
+        var list = ShortcutList.put(first, "tool:ev_note")
+        list = ShortcutList.without(ShortcutList.without(list, "tool:ev_clock"), "page:basic")
+        assertEquals(10, list.size)
+        // The "Mine" tab shows the tools of the start set too, only not the pages of the calculator
+        assertEquals(first.map { it.id }.drop(3).filter { it != "tool:ev_clock" } + "tool:ev_note", ShortcutList.mine(list).map { it.id })
         assertTrue(ShortcutList.changed(list))
         val reset = ShortcutList.reset(list)
-        assertEquals(eight.map { it.id } + "tool:ev_note", reset.map { it.id })
+        assertEquals(first.map { it.id } + "tool:ev_note", reset.map { it.id })
         assertFalse(ShortcutList.changed(reset))
     }
 

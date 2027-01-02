@@ -37,6 +37,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- v0.1.457: the donation page can open the wallet app that the user has -->
+        <package android:name="com.bKash.customerapp" />
+        <package android:name="com.konasl.nagad" />
+        <package android:name="com.dbbl.mbs.apps.main" />
     </queries>
 
     <application
@@ -132,6 +136,11 @@
         <!-- v0.1.454: the daily look at the rates for the alerts of the Currency page -->
         <service
             android:name="com.lantechbd.onemate.data.RateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- v0.1.457: goes on with the downloads of the Islamic pages when the internet is back -->
+        <service
+            android:name="com.lantechbd.onemate.data.OfflineJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- v0.1.454: the reminders of the Weather page -->

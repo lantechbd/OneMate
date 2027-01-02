@@ -215,7 +215,7 @@ private fun ColumnScope.UnitLines(g: PageGroup, at: PageUnit, onPick: (PageUnit)
 @Composable
 private fun UnitRow(g: PageGroup, u: PageUnit, value: String, ink: Color, faint: Boolean = false, caret: Boolean = false, top: Double = 28.0, pad: Double = 13.0, under: String? = null, groups: List<Pair<PageGroup, String>>? = null, onValue: (() -> Unit)? = null, onPick: (PageGroup, PageUnit) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().then(if (onValue != null) Modifier.clickable(onClick = onValue) else Modifier).padding(horizontal = 14.dp, vertical = pad.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().then(if (onValue != null) Modifier.keypadTouch().clickable(onClick = onValue) else Modifier).padding(horizontal = 14.dp, vertical = pad.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f)) {
             Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -265,15 +265,16 @@ private fun OnePart(g: PageGroup, answer: androidx.compose.runtime.MutableState<
     LaunchedEffect(y, demo) { answer.value = if (demo) null else y }
     // A pair that was really used goes into the list of the last ones
     LaunchedEffect(typed, from.key, to.key) { if (typed.isNotEmpty()) { delay(1500L); UnitStore.used(context, UnitStore.Pair3(g.title, from.key, to.key)) } }
+    val pad = rememberPadSwitch()
     fun swap() { val a = from.key; UnitStore.put(context, g.title + ".from", to.key); UnitStore.put(context, g.title + ".to", a) }
     KCard(h = 0.0, v = 2.0, gap = 10.0) {
         Box {
             Column(Modifier.fillMaxWidth()) {
-                UnitRow(g, from, NumberWords.group(typed.ifEmpty { "5" }, bn), Kc.ink, demo, true) { _, u -> if (u.key == to.key) swap() else UnitStore.put(context, g.title + ".from", u.key) }
+                UnitRow(g, from, NumberWords.group(typed.ifEmpty { "5" }, bn), Kc.ink, demo, pad.open, onValue = { pad.open = true }) { _, u -> if (u.key == to.key) swap() else UnitStore.put(context, g.title + ".from", u.key) }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) { KLine() }
                 UnitRow(g, to, shown(y, bn), Kc.blue, demo) { _, u -> if (u.key == from.key) swap() else UnitStore.put(context, g.title + ".to", u.key) }
             }
-            KTurn(Modifier.align(Alignment.Center)) { swap() }
+            KTurn(Modifier.align(Alignment.Center).keypadTouch()) { swap() }
             if (demo) DemoTag(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 10.dp))
         }
     }
@@ -297,7 +298,7 @@ private fun OnePart(g: PageGroup, answer: androidx.compose.runtime.MutableState<
             ) { short(a, b, bn).let { (x1, x2) -> Tx("$x1 → $x2", 13.0, 500, lines = 1) } }
         }
     }
-    KKeys(t("Swap", "অদলবদল"), MoneyIc.swap, { swap() }) { typed = typed(typed, it) }
+    PadPopup(pad) { PlainKeys(true, { pad.open = false }) { typed = typed(typed, it) } }
     RecordHistory(t("Convert", "কনভার্ট"), if (bn) g.bn else g.en, if (demo) "" else "$typed ${from.key}", if (demo || y == null) "" else UnitPage.text(y, 10) + " " + to.key)
     KeepTyped.value = typed
 }
@@ -347,6 +348,7 @@ private fun AddPart(g: PageGroup, answer: androidx.compose.runtime.MutableState<
     var one by remember(g.title) { mutableStateOf("") }
     var two by remember(g.title) { mutableStateOf("") }
     var at by remember(g.title) { mutableStateOf(0) }
+    val pad = rememberPadSwitch()
     var minus by remember { mutableStateOf(false) }
     val a = unitOf(g, "add1").let { if (UnitStore.units[g.title + ".add1"] == null && g.title == "Length") g.unit("km")!! else it }
     val b = UnitStore.units[g.title + ".add2"]?.let { g.unit(it) } ?: if (g.title == "Length") g.unit("m")!! else UnitPage.partner(g, a)
@@ -355,12 +357,12 @@ private fun AddPart(g: PageGroup, answer: androidx.compose.runtime.MutableState<
     val y = if (demo) UnitPage.add(g, 5.0, a, 300.0, b, minus, to) else UnitPage.add(g, num(one) ?: 0.0, a, num(two) ?: 0.0, b, minus, to)
     LaunchedEffect(y, demo) { answer.value = if (demo) null else y }
     KCard(h = 0.0, v = 2.0, gap = 10.0) {
-        UnitRow(g, a, NumberWords.group(one.ifEmpty { if (demo) "5" else "0" }, bn), Kc.ink, one.isEmpty(), at == 0, top = 26.0, pad = 11.0, onValue = { at = 0 }) { _, u -> UnitStore.put(context, g.title + ".add1", u.key) }
+        UnitRow(g, a, NumberWords.group(one.ifEmpty { if (demo) "5" else "0" }, bn), Kc.ink, one.isEmpty(), pad.open && at == 0, top = 26.0, pad = 11.0, onValue = { at = 0; pad.open = true }) { _, u -> UnitStore.put(context, g.title + ".add1", u.key) }
         Box(Modifier.padding(horizontal = 14.dp)) { KPicks(listOf(t("+ Add", "+ যোগ"), t("− Subtract", "− বিয়োগ")), if (minus) 1 else 0, gap = 0.0) { minus = it == 1 } }
-        UnitRow(g, b, NumberWords.group(two.ifEmpty { if (demo) "300" else "0" }, bn), Kc.ink, two.isEmpty(), at == 1, top = 26.0, pad = 11.0, onValue = { at = 1 }) { _, u -> UnitStore.put(context, g.title + ".add2", u.key) }
+        UnitRow(g, b, NumberWords.group(two.ifEmpty { if (demo) "300" else "0" }, bn), Kc.ink, two.isEmpty(), pad.open && at == 1, top = 26.0, pad = 11.0, onValue = { at = 1; pad.open = true }) { _, u -> UnitStore.put(context, g.title + ".add2", u.key) }
     }
     KCard(h = 0.0, v = 2.0) { UnitRow(g, to, shown(y, bn), Kc.blue, demo, under = t("The answer in this unit", "উত্তর এই এককে")) { _, u -> UnitStore.put(context, g.title + ".add3", u.key) } }
-    KKeys(t("Next box", "পরের ঘর"), listOf("M5 12h14", "M13 6l6 6-6 6"), { at = 1 - at }) { k -> if (k == "AC") { one = ""; two = ""; at = 0 } else if (at == 0) one = typed(one, k) else two = typed(two, k) }
+    PadPopup(pad) { PlainKeys(at == 1, { if (at == 0) at = 1 else pad.open = false }) { k -> if (k == "AC") { one = ""; two = ""; at = 0 } else if (at == 0) one = typed(one, k) else two = typed(two, k) } }
     RecordHistory(t("Convert", "কনভার্ট"), t("Add or subtract", "যোগ বা বিয়োগ"), if (demo) "" else "${one.ifEmpty { "0" }} ${a.key} ${if (minus) "−" else "+"} ${two.ifEmpty { "0" }} ${b.key}", if (demo) "" else UnitPage.text(y, 10) + " " + to.key)
 }
 
@@ -373,6 +375,7 @@ private fun TimesPart(g: PageGroup, answer: androidx.compose.runtime.MutableStat
     var one by remember(g.title) { mutableStateOf("") }
     var two by remember(g.title) { mutableStateOf("") }
     var at by remember(g.title) { mutableStateOf(0) }
+    val pad = rememberPadSwitch()
     var wish by remember(g.title) { mutableStateOf(true) }
     // Some measures can only be multiplied, others only divided
     val divide = if (UnitPage.partners(g.title, wish).isEmpty()) !wish else wish
@@ -388,16 +391,16 @@ private fun TimesPart(g: PageGroup, answer: androidx.compose.runtime.MutableStat
     val y = UnitPage.times(if (demo) 60.0 else num(one) ?: 0.0, a, if (demo) 2.0 else num(two) ?: 0.0, b, divide, g.title, g2.title, made, to)
     LaunchedEffect(y, demo) { answer.value = if (demo) null else y }
     KCard(h = 0.0, v = 2.0, gap = 10.0) {
-        UnitRow(g, a, NumberWords.group(one.ifEmpty { if (demo) "60" else "0" }, bn), Kc.ink, one.isEmpty(), at == 0, top = 26.0, pad = 11.0, onValue = { at = 0 }) { _, u -> UnitStore.put(context, g.title + ".m1", u.key) }
+        UnitRow(g, a, NumberWords.group(one.ifEmpty { if (demo) "60" else "0" }, bn), Kc.ink, one.isEmpty(), pad.open && at == 0, top = 26.0, pad = 11.0, onValue = { at = 0; pad.open = true }) { _, u -> UnitStore.put(context, g.title + ".m1", u.key) }
         Box(Modifier.padding(horizontal = 14.dp)) { KPicks(listOf(t("× Multiply", "× গুণ"), t("÷ Divide", "÷ ভাগ")), if (divide) 1 else 0, gap = 0.0) { i -> if (UnitPage.partners(g.title, i == 1).isNotEmpty()) wish = i == 1 else islamToast(context, t("This measure has no such sum", "এই মাপে এই হিসাব হয় না")) } }
         // The list of the second box holds every measure that gives an answer with the first
         UnitRow(
-            g2, b, NumberWords.group(two.ifEmpty { if (demo) "2" else "0" }, bn), Kc.ink, two.isEmpty(), at == 1, top = 26.0, pad = 11.0,
-            groups = list.mapNotNull { (x, m) -> UnitPage.group(x)?.let { gx -> gx to (UnitPage.group(m)?.let { "= " + if (bn) it.bn else it.en } ?: "") } }, onValue = { at = 1 },
+            g2, b, NumberWords.group(two.ifEmpty { if (demo) "2" else "0" }, bn), Kc.ink, two.isEmpty(), pad.open && at == 1, top = 26.0, pad = 11.0,
+            groups = list.mapNotNull { (x, m) -> UnitPage.group(x)?.let { gx -> gx to (UnitPage.group(m)?.let { "= " + if (bn) it.bn else it.en } ?: "") } }, onValue = { at = 1; pad.open = true },
         ) { x, u -> UnitStore.put(context, g.title + (if (divide) ".by" else ".x"), x.title); UnitStore.put(context, x.title + ".m2", u.key) }
     }
     KCard(h = 0.0, v = 2.0) { UnitRow(made, to, shown(y, bn), Kc.blue, demo, under = (if (bn) made.bn else made.en) + t(", in this unit", ", এই এককে")) { _, u -> UnitStore.put(context, made.title + ".m3", u.key) } }
-    KKeys(t("Next box", "পরের ঘর"), listOf("M5 12h14", "M13 6l6 6-6 6"), { at = 1 - at }) { k -> if (k == "AC") { one = ""; two = ""; at = 0 } else if (at == 0) one = typed(one, k) else two = typed(two, k) }
+    PadPopup(pad) { PlainKeys(at == 1, { if (at == 0) at = 1 else pad.open = false }) { k -> if (k == "AC") { one = ""; two = ""; at = 0 } else if (at == 0) one = typed(one, k) else two = typed(two, k) } }
     RecordHistory(t("Convert", "কনভার্ট"), t("Multiply or divide", "গুণ বা ভাগ"), if (demo) "" else "${one.ifEmpty { "0" }} ${a.key} ${if (divide) "÷" else "×"} ${two.ifEmpty { "0" }} ${b.key}", if (demo || y == null) "" else UnitPage.text(y, 10) + " " + to.key)
 }
 

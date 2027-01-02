@@ -44,9 +44,11 @@ import com.lantechbd.onemate.data.AyahText
 import com.lantechbd.onemate.data.Hadith
 import com.lantechbd.onemate.data.HadithStore
 import com.lantechbd.onemate.data.IslamStore
+import com.lantechbd.onemate.data.Offline
 import com.lantechbd.onemate.data.QuranStore
 import com.lantechbd.onemate.engine.AllahNames
 import com.lantechbd.onemate.engine.BanglaFind
+import com.lantechbd.onemate.engine.BookList
 import com.lantechbd.onemate.engine.HadithBooks
 import com.lantechbd.onemate.engine.IslamText
 import com.lantechbd.onemate.engine.IslamTexts
@@ -188,11 +190,16 @@ internal fun QuranListPage(go: (String) -> Unit) {
                 }
             }
         }
+        // v0.1.457 (sample OneMate-Offline-2): the translations can be fetched all at once or surah by surah
+        item {
+            val langs = Offline.langs()
+            OfflineCard(t("Translation offline", "অনুবাদ অফলাইনে"), (1..114).count { n -> langs.all { n in QuranStore.savedSurahs[it] } }, 114, "surahs", "সূরার", langs.map { "quran:$it" })
+        }
         item { IslamChips(listOf(t("Surah", "সূরা"), t("Para", "পারা"), t("Saved", "সংরক্ষিত")), tab) { tab = it } }
         when (tab) {
             0 -> items(114) { i ->
                 val x = QuranInfo.surahs[i]
-                QuranRow(CalText.num(x.number, bn), name(x.number), CalText.num(x.ayahs, bn) + t(" ayahs", " আয়াত") + " · " + if (x.meccan) t("Makki", "মাক্কি") else t("Madani", "মাদানি"), x.arabic) { go("surah:${x.number}:1") }
+                QuranRow(CalText.num(x.number, bn), name(x.number), CalText.num(x.ayahs, bn) + t(" ayahs", " আয়াত") + " · " + if (x.meccan) t("Makki", "মাক্কি") else t("Madani", "মাদানি"), x.arabic, "surah:${x.number}") { go("surah:${x.number}:1") }
             }
             1 -> items(30) { i ->
                 val p = QuranInfo.paras[i]
@@ -209,7 +216,7 @@ internal fun QuranListPage(go: (String) -> Unit) {
 }
 
 @Composable
-private fun QuranRow(number: String, name: String, under: String, arabic: String, onClick: () -> Unit) {
+private fun QuranRow(number: String, name: String, under: String, arabic: String, load: String = "", onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().calBox(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
@@ -220,6 +227,7 @@ private fun QuranRow(number: String, name: String, under: String, arabic: String
             if (under.isNotEmpty()) CalTxt(under, 12, CalInk.muted, lines = 1)
         }
         if (arabic.isNotEmpty()) ArabicText(arabic, 18, true)
+        if (load.isNotEmpty()) LoadSign(load, 32)
     }
 }
 
@@ -369,28 +377,10 @@ private fun HadithCard(h: Hadith, open: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** What is being downloaded, with a stop button; or the button that starts it. */
+/** How many topics are on the phone, and the button that fetches the rest. */
 @Composable
 private fun DownloadCard() {
-    val context = LocalContext.current
-    val bn = calBn
-    if (HadithStore.allComplete()) return
-    CalCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f)) {
-                CalTxt(t("Read without the internet", "ইন্টারনেট ছাড়া পড়ুন"), 14, weight = FontWeight.SemiBold)
-                CalTxt(
-                    when {
-                        HadithStore.allRunning -> t("Downloading, ", "নামছে, ") + CalText.num(HadithStore.items.size, bn) + t(" hadith saved", "টি হাদিস সংরক্ষিত")
-                        HadithStore.failed -> t("It stopped. What is saved stays; press again to go on.", "থেমে গেছে। যা নেমেছে তা আছে, আবার চাপলে বাকিটা নামবে।")
-                        else -> t("All topics once, better on Wi-Fi. ", "সব বিষয় একবারে, ওয়াই-ফাইয়ে ভালো। ") + CalText.num(HadithStore.items.size, bn) + t(" saved.", "টি আছে।")
-                    },
-                    12, CalInk.muted,
-                )
-            }
-            if (HadithStore.allRunning) CalButton(t("Stop", "থামান")) { HadithStore.stop() } else CalButton(t("Download", "নামান")) { HadithStore.downloadAll(context) }
-        }
-    }
+    OfflineCard(t("Hadith offline", "হাদিস অফলাইনে"), HadithStore.TOPICS.count { HadithStore.topicReady(it) }, HadithStore.TOPICS.size, "topics", "বিষয়ের", HadithStore.TOPICS.map { "hadith:" + it.key })
 }
 
 /** The opening page of the hadith: the two Sahih books first, then the topics. */
@@ -438,7 +428,7 @@ internal fun HadithHomePage(today: LocalDate, go: (String) -> Unit) {
         HadithStore.TOPICS.forEachIndexed { i, x ->
             if (i > 0) CalDivider()
             val (icon, ink) = looks[x.key] ?: (IslamIcons.book to CalInk.accent)
-            CalLine(icon, ink, if (bn) x.bn else x.en, if (bn) x.underBn else x.underEn, onClick = { go("topic:" + x.key) }) { SvgIcon(CalIcons.right, 17.dp, CalInk.muted, 2.2f) }
+            CalLine(icon, ink, if (bn) x.bn else x.en, if (bn) x.underBn else x.underEn, onClick = { go("topic:" + x.key) }) { LoadSign("hadith:" + x.key, 32) }
         }
     }
     IslamNote(t("Only hadith graded sahih. Source: HadeethEnc.com", "শুধু সহিহ মানের হাদিস। সূত্র: HadeethEnc.com"))
@@ -491,7 +481,7 @@ internal fun HadithListPage(at: String) {
     var part by rememberSaveable { mutableStateOf(0) }
     var open by rememberSaveable { mutableStateOf(0) }
     val partId = topic?.parts?.get(part)?.id ?: -1
-    LaunchedEffect(partId, HadithStore.ready) { if (partId > 0 && HadithStore.ready && !HadithStore.allRunning) HadithStore.open(context, partId) }
+    LaunchedEffect(partId, HadithStore.ready) { if (partId > 0 && HadithStore.ready) HadithStore.open(context, partId) }
     val marks = IslamStore.marks
     val list: List<Hadith> = when {
         topic != null -> HadithStore.inPart(partId)
@@ -509,12 +499,12 @@ internal fun HadithListPage(at: String) {
                 CalTxt(
                     when {
                         busy && HadithStore.total > 0 -> t("Coming from HadeethEnc.com: ", "HadeethEnc.com থেকে আসছে: ") + CalText.num(HadithStore.done, bn) + " / " + CalText.num(HadithStore.total, bn)
-                        busy || HadithStore.allRunning -> t("Coming from HadeethEnc.com…", "HadeethEnc.com থেকে আসছে…")
+                        busy || HadithStore.busy > 0 -> t("Coming from HadeethEnc.com…", "HadeethEnc.com থেকে আসছে…")
                         else -> t("This topic needs the internet once.", "এই বিষয়ের জন্য একবার ইন্টারনেট লাগবে।")
                     },
-                    12, if (busy || HadithStore.allRunning) CalInk.muted else CalInk.red, modifier = Modifier.weight(1f),
+                    12, if (busy || HadithStore.busy > 0) CalInk.muted else CalInk.red, modifier = Modifier.weight(1f),
                 )
-                if (!busy && !HadithStore.allRunning) CalButton(t("Try again", "আবার চেষ্টা")) { HadithStore.open(context, partId) }
+                if (!busy && HadithStore.busy <= 0) CalButton(t("Try again", "আবার চেষ্টা")) { HadithStore.open(context, partId) }
             }
         }
         items(list.size, key = { list[it].id }) { i -> HadithCard(list[i], open == list[i].id || (chapter != null && open == 0 && i == 0)) { open = if (open == list[i].id || (chapter != null && open == 0 && i == 0)) -1 else list[i].id } }
@@ -555,6 +545,7 @@ internal fun IslamSearchPage(go: (String) -> Unit) {
     val surahs = remember(q) { if (q.isEmpty()) emptyList() else QuranInfo.surahs.filter { it.number.toString() == plain || (surahKey.length > 1 && (surahKey in BanglaFind.name(it.bn) || it.number == 93 && surahKey in BanglaFind.name("আদ-দুহা"))) || BanglaFind.has(it.en, key) } }
     val names = remember(q) { if (key.length < 2) emptyList() else AllahNames.all.indices.filter { i -> AllahNames.all[i].let { n -> surahKey.length > 1 && (surahKey in BanglaFind.name(n.bn) || BanglaFind.said(n.exact).any { surahKey in it }) } || AllahNames.all[i].let { BanglaFind.has(it.meanBn, key) || BanglaFind.has(it.en, key) || BanglaFind.has(it.meanEn, key) } }.take(8) }
     val texts = remember(q) { if (q.length < 2) emptyList() else (IslamTexts.duas + IslamTexts.zikr).filter { d -> listOf(d.bn, d.en, d.sayBn, d.sayEn, d.meanBn, d.meanEn).any { BanglaFind.has(it, key) } || (surahKey.length > 2 && BanglaFind.said(d.sayBn).any { surahKey in it }) } }
+    val books = remember(q) { if (q.length < 2) emptyList() else BookList.look(q).take(8) }
     val hadith = remember(q, HadithStore.items) { if (q.length < 3) emptyList() else HadithStore.items.values.filter { BanglaFind.has(it.bangla, key) || BanglaFind.has(it.english, key) }.take(40) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CalField(query, t("A word, a surah, or 2:255", "একটি শব্দ, সূরা, বা ২:২৫৫")) { query = it.take(60) }
@@ -566,6 +557,8 @@ internal fun IslamSearchPage(go: (String) -> Unit) {
             items(surahs.size) { i -> surahs[i].let { x -> QuranRow(CalText.num(x.number, bn), if (bn) x.bn else x.en, CalText.num(x.ayahs, bn) + t(" ayahs", " আয়াত"), x.arabic) { go("surah:${x.number}:1") } } }
             if (texts.isNotEmpty()) item { CalHead(t("DUAS AND ZIKR", "দোয়া ও জিকির")) }
             items(texts.size) { i -> Column(Modifier.fillMaxWidth().calBox(RoundedCornerShape(14.dp)).padding(horizontal = 12.dp)) { DuaLine(texts[i], open == texts[i].id) { open = if (open == texts[i].id) "" else texts[i].id } } }
+            if (books.isNotEmpty()) item { CalHead(t("BOOKS", "বই")) }
+            items(books.size) { i -> Box(Modifier.fillMaxWidth().calBox(RoundedCornerShape(14.dp))) { books[i].let { b -> CardRow(if (bn) b.bn else b.en, if (bn) b.writerBn else b.writerEn, 58, { go("bk:" + b.id) }, { BookCover(b, 28.dp) }) { LoadSign("book:" + b.id, 32) } } } }
             if (ayahs.isNotEmpty()) item { CalHead(t("QURAN", "কুরআন")) }
             items(ayahs.size) { i ->
                 val (surah, ayah, text) = ayahs[i]
@@ -577,7 +570,7 @@ internal fun IslamSearchPage(go: (String) -> Unit) {
             if (hadith.isNotEmpty()) item { CalHead(t("HADITH", "হাদিস")) }
             items(hadith.size) { i -> HadithCard(hadith[i], open == "h" + hadith[i].id) { open = if (open == "h" + hadith[i].id) "" else "h" + hadith[i].id } }
             item {
-                val none = q.length >= 3 && place == null && surahs.isEmpty() && texts.isEmpty() && ayahs.isEmpty() && hadith.isEmpty()
+                val none = q.length >= 3 && place == null && surahs.isEmpty() && texts.isEmpty() && books.isEmpty() && ayahs.isEmpty() && hadith.isEmpty()
                 IslamNote((if (none) t("Nothing found.", "কিছু পাওয়া যায়নি।") + "\n" else "") + t("The Quran translation and hadith are searched as far as they are saved on the phone.", "কুরআনের অনুবাদ ও হাদিস ফোনে যতটুকু সংরক্ষিত, ততটুকুতেই খোঁজা হয়।"))
                 Spacer(Modifier.height(24.dp))
             }
@@ -587,7 +580,7 @@ internal fun IslamSearchPage(go: (String) -> Unit) {
 
 /** What is shown, how large, and what is saved for reading without the internet. */
 @Composable
-internal fun ReadingPage(onSigns: () -> Unit) {
+internal fun ReadingPage(onSigns: () -> Unit, onOffline: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val bn = calBn
@@ -621,26 +614,9 @@ internal fun ReadingPage(onSigns: () -> Unit) {
     CalHead(t("WITHOUT THE INTERNET", "ইন্টারনেট ছাড়া পড়া"))
     CalCard {
         IslamRow(t("Quran, Arabic", "কুরআন, আরবি"), t("Always in the app", "অ্যাপের ভেতরেই থাকে")) { SavedSign() }
-        listOf(t("Quran, Bangla", "কুরআন, বাংলা"), t("Quran, English", "কুরআন, ইংরেজি")).forEachIndexed { l, name ->
-            CalDivider()
-            val n = QuranStore.saved[l]
-            IslamRow(name, "QuranEnc.com " + QuranStore.versions[l] + if (n in 1..113) " · " + CalText.num(n, bn) + " / " + CalText.num(114, bn) else "") {
-                when {
-                    n >= 114 -> SavedSign()
-                    QuranStore.loading == l -> CalButton(t("Stop", "থামান")) { QuranStore.stop() }
-                    else -> CalButton(t("Download", "নামান")) { if (QuranStore.loading >= 0) islamToast(context, t("One download at a time.", "একবারে একটি নামানো যাবে।")) else QuranStore.download(context, l) }
-                }
-            }
-        }
         CalDivider()
-        IslamRow(t("Hadith, Bangla and English", "হাদিস, বাংলা ও ইংরেজি"), "HadeethEnc.com · " + CalText.num(HadithStore.items.size, bn) + t(" saved", "টি সংরক্ষিত")) {
-            when {
-                HadithStore.allComplete() -> SavedSign()
-                HadithStore.allRunning -> CalButton(t("Stop", "থামান")) { HadithStore.stop() }
-                else -> CalButton(t("Download", "নামান")) { HadithStore.downloadAll(context) }
-            }
-        }
-        if (QuranStore.failed || HadithStore.failed) CalTxt(t("The download stopped. Check the internet and press Download again.", "নামানো থেমে গেছে। ইন্টারনেট দেখে আবার নামান চাপুন।"), 12, CalInk.red, modifier = Modifier.padding(bottom = 6.dp))
+        val things = Offline.everything()
+        IslamRow(t("Translations, hadith and books", "অনুবাদ, হাদিস ও বই"), t("${things.count { Offline.has(it) }} of ${things.size} on the phone", "${CalText.num(things.size, true)}টির ${CalText.num(things.count { Offline.has(it) }, true)}টি ফোনে আছে"), onClick = onOffline) { SvgIcon(CalIcons.right, 17.dp, CalInk.muted, 2.2f) }
     }
     CalButton(if (busy) t("Looking…", "দেখা হচ্ছে…") else t("Look for a newer version", "নতুন সংস্করণ আছে কি না দেখুন"), Modifier.fillMaxWidth(), height = 42) {
         if (!busy) {

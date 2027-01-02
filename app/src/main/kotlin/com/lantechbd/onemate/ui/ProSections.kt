@@ -55,7 +55,8 @@ internal fun LabEditPad(edit: LabEdit) {
     AppPopup(popupPositionProvider = BottomEdgePosition, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
         // v0.1.384: the light look draws its own sheet (rounded top, grip line) around the keypad
         Box(if (WhiteLook.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().background(GColors.Background).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp)) {
-            NumPadLook.Sheet(bleed = 0.dp, inner = 16.dp, bottom = 22.dp) { ToolKeypadCompact(
+            NumPadLook.Sheet(bleed = 0.dp, inner = 16.dp, bottom = 22.dp, onClose = { edit.key = null; edit.text = "" }) { ToolKeypadCompact(
+                last = true,
                 onDigit = { d -> edit.text = ToolEdit.digit(edit.text, d) },
                 onDot = { edit.text = ToolEdit.dot(edit.text) },
                 onBack = { edit.text = ToolEdit.back(edit.text) },

@@ -70,6 +70,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         histRows?.joinToString(";  ") { it.label + " = " + it.text } ?: "",
     )
 
+    val pad = rememberPadSwitch()
     fun edit(f: (String) -> String) {
         if (active == 0) textA = f(textA) else textB = f(textB)
     }
@@ -146,8 +147,8 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                         val shape = RoundedCornerShape(12.dp)
                         Box(
                             Modifier.fillMaxWidth().height(52.dp).then(if (lightLook) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(if (lightLook) Color.White else GColors.SurfaceHigh)
-                                .chosen(i == active)
-                                .clickable { active = i }.padding(horizontal = 12.dp),
+                                .chosen(pad.open && i == active)
+                                .padBox(pad, i == active) { active = i }.padding(horizontal = 12.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             val shown = if (demoOn) BaseN.grouped(BaseN.format(value ?: 0, base), base) else if (text.isEmpty()) "0" else BaseN.grouped(text, base)
@@ -172,7 +173,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             // Keypad: hexadecimal letters, digits and the right-hand column
             // v0.1.438: the light look uses the app's standard tool keypad (the Electrical page one) under the A to F row:
             // 00 in place of the dot, a long press on CE changes the sign, the Result tab takes the place of the equals key
-            if (lightLook) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PadDock(pad) { if (lightLook) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     "ABCDEF".forEach { ch ->
                         val ok = BaseN.allowed(ch, base)
@@ -183,7 +184,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     onDigit = { d -> if (d.isNotEmpty() && BaseN.allowed(d[0], base)) digit(d[0]) },
                     onDot = { if (BaseN.allowed('0', base)) { digit('0'); digit('0') } },
                     onBack = { edit { it.dropLast(1) } },
-                    onNext = { active = 1 - active },
+                    onNext = { if (active == 0) active = 1 else pad.open = false }, last = active == 1,
                     onClearAll = { textA = ""; textB = "" },
                     onClearField = { edit { "" } },
                     dotLabel = "00",
@@ -206,7 +207,7 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                         when (r) {
                             0 -> SplitClearKey(1f, 50.dp, 12.dp, onClearAll = { textA = ""; textB = "" }, onBack = { edit { it.dropLast(1) } }, onClearField = { edit { "" } })
                             1 -> ToolKey("±", opBg, NumPadLook.signInk(), 24) { negate() }
-                            else -> ToolKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { active = 1 - active }
+                            else -> ToolKey(if (active == 1) t("Done", "শেষ") else t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { if (active == 0) active = 1 else pad.open = false }
                         }
                     }
                 }
@@ -215,13 +216,13 @@ fun BaseNScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     val zeros = BaseN.allowed('0', base)
                     ToolKey("00", NumPadLook.digitBg(), NumPadLook.digitInk(), 24) { if (zeros) { digit('0'); digit('0') } }
                     // The old C key is gone (AC lives in the split key above), so the equals key spans two cells
-                    Key(modifier = Modifier.weight(2f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { tab = 1 }) {
+                    Key(modifier = Modifier.weight(2f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { pad.open = false; tab = 1 }) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).chosen(true), contentAlignment = Alignment.Center) {
                             KeyLabel("=", 20, FontWeight.Bold, NumPadLook.doneInk())
                         }
                     }
                 }
-            }
+            } }
         } else {
             ToolChips(opTitles(), op, compact = true) { op = it }
             if (demoOn) DemoLine(t("The answer of the sample. Type your numbers on the Input tab.", "এটি নমুনার ফল। \"ইনপুট\" ঘরে নিজের সংখ্যা লিখুন।"))

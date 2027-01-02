@@ -495,7 +495,7 @@ internal fun RowScope.ToolKey(label: String, container: Color, color: Color, siz
 internal fun ToolKeypad(
     onDigit: (String) -> Unit, onDot: () -> Unit, onBack: () -> Unit, onSign: () -> Unit, onNext: () -> Unit,
     lastLabel: String, onLast: () -> Unit,
-    onClearAll: (() -> Unit)? = null, onClearField: (() -> Unit)? = null,
+    onClearAll: (() -> Unit)? = null, onClearField: (() -> Unit)? = null, last: Boolean = false,
 ) {
     val ambText = NumPadLook.clearInk()
     val opBg = NumPadLook.opBg(Color(0xFF2A2A2A))
@@ -516,7 +516,8 @@ internal fun ToolKeypad(
                             }
                         }
                     1 -> ToolKey("±", opBg, NumPadLook.signInk(), 24, onSign)
-                    2 -> ToolKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(GColors.AmberText), 16, onNext)
+                    // v0.1.457: on the last box the key puts the keypad away
+                    2 -> ToolKey(if (last) t("Done", "শেষ") else t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(GColors.AmberText), 16, onNext)
                     else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = onLast) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).chosen(true), contentAlignment = Alignment.Center) {
                             KeyLabel(lastLabel, 16, FontWeight.Bold, NumPadLook.doneInk())
@@ -536,7 +537,7 @@ internal fun ToolKeypad(
 @Composable
 internal fun ToolKeypadCompact(
     onDigit: (String) -> Unit, onDot: () -> Unit, onBack: () -> Unit, onNext: () -> Unit,
-    onClearAll: () -> Unit, onClearField: () -> Unit, dotLabel: String = ".", onSign: (() -> Unit)? = null,
+    onClearAll: () -> Unit, onClearField: () -> Unit, dotLabel: String = ".", onSign: (() -> Unit)? = null, last: Boolean = false,
 ) {
     val light = WhiteLook.on
     val ambText = NumPadLook.clearInk()
@@ -589,10 +590,14 @@ internal fun ToolKeypadCompact(
             }
             // Next: as tall as two keys and the gap between them
             Key(modifier = Modifier.fillMaxWidth(), container = if (light) NumPadLook.NextSoft else GColors.Amber, shape = shape, height = keyHeight * 2 + gap, onClick = onNext) {
-                if (light) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                // v0.1.457: [last] = there is no box after this one: the key puts the keypad away and says so
+                if (light && last) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SvgIcon(listOf("M5 12.5l4.5 4.5L19 7.5"), 22.dp, WhiteLook.BlueDeep, 2.2f)
+                    KeyLabel(t("Done", "শেষ"), 15, FontWeight.SemiBold, WhiteLook.BlueDeep)
+                } else if (light) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     KeyLabel(t("Next", "পরের"), 16, FontWeight.SemiBold, WhiteLook.BlueDeep)
                     SvgIcon(listOf("M5 12h14", "M13 6l6 6-6 6"), 16.dp, WhiteLook.BlueDeep, 2f)
-                } else KeyLabel(t("Next", "পরের"), 16, FontWeight.Bold, GColors.Ink)
+                } else KeyLabel(if (last) t("Done", "শেষ") else t("Next", "পরের"), 16, FontWeight.Bold, GColors.Ink)
             }
         }
     }

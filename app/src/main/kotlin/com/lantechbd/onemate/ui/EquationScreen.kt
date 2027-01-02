@@ -147,10 +147,12 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
     fun dot() = edit { text -> if (text.contains('.')) text else if (text.isEmpty() || text == MINUS_SIGN) "${text}0." else "$text." }
     fun sign() = edit { text -> if (text.startsWith(MINUS_SIGN)) text.removePrefix(MINUS_SIGN) else MINUS_SIGN + text }
     fun back() = edit { text -> text.dropLast(1) }
-    fun next() { active = (active + 1) % count }
+    val pad = rememberPadSwitch()
+    fun next() { if (active < count - 1) active += 1 else pad.open = false }
     fun solveNow() { for (i in 0 until count) if (parseField(current[i]) == null) current[i] = "0" }
 
     fun pickKind(i: Int) {
+        pad.open = false
         kind = i
         active = 0
     }
@@ -162,9 +164,32 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
         // The chips move up with the page (v0.1.258)
         ToolChips(kindTitles(), kind, compact = true) { pickKind(it) }
 
-        // The answer takes all the free room between the header and the number boxes
+        // The boxes and under them the answer
         Column(Modifier.weight(1f).fillMaxWidth().chromeScroll(page), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (demoOn) DemoLine()
+            // v0.1.457: the number boxes stand under the note, so the keypad never covers them
+            val columns = KIND_COLUMNS[kind]
+            val labels = fieldLabels(kind)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (rowStart in 0 until count step columns) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (i in rowStart until minOf(rowStart + columns, count)) {
+                            Column(Modifier.weight(1f)) {
+                                BasicText(labels[i], style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+                                val shape = RoundedCornerShape(12.dp)
+                                Box(
+                                    Modifier.fillMaxWidth().height(if (count > 12) 36.dp else if (count > 6) 42.dp else 52.dp).clip(shape).background(GColors.SurfaceHigh)
+                                        .chosen(pad.open && i == active)
+                                        .padBox(pad, i == active) { active = i },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    BasicText(filled[i], modifier = Modifier.faint(current[i].isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             BasicText(equationText(kind, filled), modifier = Modifier.faint(demoOn), style = TextStyle(color = GColors.TextSecondary, fontSize = 17.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
             if (result == null) {
                 BasicText(t("Type all the numbers", "সব সংখ্যা লিখুন"), style = TextStyle(color = GColors.TextSecondary, fontSize = 15.sp, fontFamily = InterFamily))
@@ -194,34 +219,9 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
             }
         }
 
-        // The picture arrow sits above the value boxes
         PicturePeek()
-        // Number boxes
-        val columns = KIND_COLUMNS[kind]
-        val labels = fieldLabels(kind)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (rowStart in 0 until count step columns) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (i in rowStart until minOf(rowStart + columns, count)) {
-                        Column(Modifier.weight(1f)) {
-                            BasicText(labels[i], style = TextStyle(color = GColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = InterFamily), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
-                            val shape = RoundedCornerShape(12.dp)
-                            Box(
-                                Modifier.fillMaxWidth().height(if (count > 12) 36.dp else if (count > 6) 42.dp else 52.dp).clip(shape).background(GColors.SurfaceHigh)
-                                    .chosen(i == active)
-                                    .clickable { active = i },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                BasicText(filled[i], modifier = Modifier.faint(current[i].isEmpty()), maxLines = 1, style = TextStyle(color = GColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, fontFamily = InterFamily))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Small keypad
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // v0.1.457: the keys come from the bottom edge when a box is tapped
+        PadDock(pad) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val rows = listOf(listOf("7", "8", "9"), listOf("4", "5", "6"), listOf("1", "2", "3"), listOf("0", ".", "00"))
             rows.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -231,8 +231,8 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     when (r) {
                         0 -> SplitClearKey(1f, 50.dp, 12.dp, onClearAll = { for (i in current.indices) current[i] = "" }, onBack = { back() }, onClearField = { edit { "" } })
                         1 -> EqKey("±", opBg, NumPadLook.signInk(), 24) { sign() }
-                        2 -> EqKey(t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { next() }
-                        else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { solveNow() }) {
+                        2 -> EqKey(if (active == count - 1) t("Done", "শেষ") else t("Next", "পরের"), NumPadLook.nextBg(opBg), NumPadLook.nextInk(ambText), 16) { next() }
+                        else -> Key(modifier = Modifier.weight(1f), container = if (WhiteLook.on) WhiteLook.Num else GColors.Surface, shape = RoundedCornerShape(12.dp), height = 50.dp, onClick = { solveNow(); pad.open = false }) {
                             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).chosen(true), contentAlignment = Alignment.Center) {
                                 KeyLabel(t("Solve", "সমাধান"), 16, FontWeight.Bold, NumPadLook.doneInk())
                             }
@@ -240,7 +240,7 @@ fun EquationScreen(onBack: () -> Unit, onUse: (String) -> Unit) {
                     }
                 }
             }
-        }
+        } }
     }
 }
 

@@ -21,10 +21,17 @@ android {
         applicationId = "com.lantechbd.onemate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 651
-        versionName = "0.1.456.1"
+        versionCode = 653
+        versionName = "0.1.458"
         buildConfigField("boolean", "FEATURE_MEASURE", measureOn.toString())
         buildConfigField("boolean", "FEATURE_DRAW", drawOn.toString())
+        // v0.1.457: where the donations go (donate.properties in the project root; it stays out of GitHub)
+        val donateFile = rootProject.file("donate.properties")
+        val donate = Properties().apply { if (donateFile.exists()) donateFile.inputStream().use { load(it) } }
+        for (name in listOf("bkash", "nagad", "rocket", "link", "linkAbroad")) {
+            val value = (donate.getProperty(name) ?: "").trim().replace("\\", "").replace("\"", "")
+            buildConfigField("String", "DONATE_" + name.uppercase(), "\"" + value + "\"")
+        }
     }
 
     // Release signing: create keystore.properties in the project root (see PLAY-STORE-GUIDE-BN.md).

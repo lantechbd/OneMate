@@ -1,8 +1,13 @@
 package com.lantechbd.onemate.ui
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,20 +21,40 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.lantechbd.onemate.engine.RingMath
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * One tile of the EVERYDAY block (v0.1.450). [name] is the short name under the icon, [full] the name inside the page.
@@ -155,12 +180,36 @@ internal val EVERY_ORDER: List<String> = EVERY_GROUPS.flatMap { it.ids }
 internal fun EveryCard(title: String, ink: Int, right: String = "", content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(Kc.card).padding(start = 4.dp, end = 4.dp, top = 13.dp, bottom = 12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 4.dp, height = 14.dp).clip(RoundedCornerShape(2.dp)).background(placeInk(ink)))
-            Tx(title, 13.0, 600, modifier = Modifier.padding(start = 7.dp).weight(1f), line = 18.0, lines = 1)
-            if (right.isNotEmpty()) Tx(right, 11.5, 500, Kc.muted, line = 16.0, lines = 1)
-        }
+        EveryHead(title, ink, right)
         content()
+    }
+}
+
+/** v0.1.457 (chosen sample 2): the one white box that holds everything of the EVERYDAY block. */
+@Composable
+internal fun EveryBox(gap: Int = 9, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(Kc.card).padding(start = 4.dp, end = 4.dp, top = 13.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(gap.dp), content = content,
+    )
+}
+
+/** v0.1.457: one part of an [EveryBox] with its heading, for the tab "Mine". */
+@Composable
+internal fun EveryPart(title: String, ink: Int, right: String = "", content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        EveryHead(title, ink, right)
+        content()
+    }
+}
+
+@Composable
+private fun EveryHead(title: String, ink: Int, right: String) {
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 4.dp, height = 14.dp).clip(RoundedCornerShape(2.dp)).background(placeInk(ink)))
+        Tx(title, 13.0, 600, modifier = Modifier.padding(start = 7.dp).weight(1f), line = 18.0, lines = 1)
+        if (right.isNotEmpty()) Tx(right, 11.5, 500, Kc.muted, line = 16.0, lines = 1)
     }
 }
 
@@ -185,19 +234,24 @@ internal fun EveryTileView(place: Place, name: String, modifier: Modifier = Modi
     }
 }
 
-/** The tile with the plus at the end of a row of tiles. */
+/** The tile with the plus at the end of a row of tiles; white with a soft shadow since v0.1.458. */
 @Composable
 internal fun EveryPlus(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Kc.blueBg), contentAlignment = Alignment.Center) { SvgIcon(Ki.plus, 22.dp, Kc.blueInk, 2.2f) }
+        val shape = RoundedCornerShape(15.dp)
+        Box(
+            Modifier.size(48.dp).then(if (WhiteLook.on) Modifier.whiteTile(shape) else Modifier).clip(shape).background(if (WhiteLook.on) Color(0xFFFFFFFE) else GColors.Surface),
+            contentAlignment = Alignment.Center,
+        ) { SvgIcon(Ki.plus, 22.dp, Kc.blueInk, 2.2f) }
         Spacer(Modifier.height(6.dp))
         Tx(tApp("Add", "যোগ করুন"), 12.0, 500, Kc.blue, line = 17.0, lines = 1)
     }
 }
 
 /**
- * v0.1.455 (approved samples A1 to A3 and B3): the EVERYDAY block. Two tabs: "All tools", three cards of eight tiles, four in a row, with
- * the colours of their kinds, and "Mine": what is on now, the shortcuts and the favorites. The number beside "Mine" counts what is on.
+ * v0.1.455, v0.1.457: the EVERYDAY block. Two tabs: "All tools", one box with every tile, four in a row, with
+ * the colours of their kinds, and "Mine", also one box: what is on now, the shortcuts and the favorites. The number beside "Mine" counts what is on.
+ * v0.1.458: a finger drawn to either side over the box turns from one to the other, round and round (see [EveryRing]).
  * [onPick] is told the link of what was pressed, an empty one for a tool that is not built yet.
  */
 @Composable
@@ -207,47 +261,136 @@ internal fun EverydayBlock(onPick: (String) -> Unit) {
     val hidden = EverydayFold.hidden
     val bn = UiSettings.bangla
     val live = rememberLiveReady()
+    val scope = rememberCoroutineScope()
+    // How far the box was drawn to the side, in pixels; one step is the width of the screen, so the box that goes is gone when the other one stands
+    val pull = remember { Animatable(0f) }
+    val step = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }.coerceAtLeast(1f)
+    val lit by remember(step) { derivedStateOf { if (abs(pull.value) < step / 2f) EverydayFold.tab else 1 - EverydayFold.tab } }
+    var wide by remember { mutableStateOf(listOf(0, 0)) }
     Row(Modifier.fillMaxWidth().padding(start = 3.dp, top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
         Tx(tApp("Everyday", "প্রতিদিনের"), 13.0, 600, Kc.muted, Modifier.weight(1f), line = 18.0, lines = 1)
         if (!hidden) {
-            val shape = RoundedCornerShape(17.dp)
-            Row(Modifier.padding(end = 9.dp).then(if (WhiteLook.on) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(Kc.card).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            // v0.1.457: the words look like All, Favorite, Pin and Top above them: blue with a bar under it, no white ground
+            Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 listOf(tApp("All tools", "সব টুল"), tApp("Mine", "আমার")).forEachIndexed { i, word ->
-                    val on = EverydayFold.tab == i
-                    Row(
-                        Modifier.height(28.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Kc.blueBg else Color.Transparent).clickable { EverydayFold.put(context, open = i) }.padding(horizontal = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Tx(word, 13.0, 600, if (on) Kc.blueInk else Kc.soft, line = 18.0, lines = 1)
-                        val n = if (i == 1 && live) liveCount() else 0
-                        if (n > 0) Box(Modifier.heightIn(min = 17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(9.dp)).background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                            Tx(dg(n, bn), 11.0, 600, if (WhiteLook.on) Color.White else GColors.Ink, line = 17.0, lines = 1)
+                    val on = lit == i
+                    Box(Modifier.onSizeChanged { s -> if (wide[i] != s.width) wide = wide.mapIndexed { n, w -> if (n == i) s.width else w } }) {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(10.dp)).clickable { scope.launch { pull.snapTo(0f); EverydayFold.put(context, open = i) } }.height(34.dp).padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Tx(word, 13.5, if (on) 600 else 500, if (on) Kc.blueInk else Kc.soft, line = 19.0, lines = 1)
+                            val n = if (i == 1 && live) liveCount() else 0
+                            if (n > 0) Box(Modifier.heightIn(min = 17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(9.dp)).background(if (WhiteLook.on) WhiteLook.BlueDeep else GColors.Amber).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                                Tx(dg(n, bn), 11.0, 600, if (WhiteLook.on) Color.White else GColors.Ink, line = 17.0, lines = 1)
+                            }
                         }
+                        // The bar keeps the width of its word; while the box is drawn to the side it goes along to the other word
+                        if (EverydayFold.tab == i) Box(
+                            Modifier.matchParentSize().wrapContentHeight(Alignment.Bottom).padding(horizontal = 5.dp).graphicsLayer {
+                                val part = (abs(pull.value) / step).coerceIn(0f, 1f)
+                                val own = wide[i] - 10.dp.toPx()
+                                val other = wide[1 - i] - 10.dp.toPx()
+                                if (part > 0f && own > 1f && other > 1f) {
+                                    translationX = part * (wide[0] + 3.dp.toPx()) * (if (i == 0) 1f else -1f)
+                                    transformOrigin = TransformOrigin(0f, 0.5f)
+                                    scaleX = 1f + (other / own - 1f) * part
+                                }
+                            }.height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(if (WhiteLook.on) Color(0xFF4D8DF7) else GColors.Amber),
+                        )
                     }
                 }
             }
         }
-        Box(Modifier.size(30.dp).clip(CircleShape).background(Kc.blueBg).clickable { EverydayFold.toggle(context) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(Kc.blueBg).clickable { scope.launch { pull.snapTo(0f) }; EverydayFold.toggle(context) }, contentAlignment = Alignment.Center) {
             SvgIcon(listOf(if (hidden) "M7 10l5 5 5-5" else "M7 14l5-5 5 5"), 18.dp, Kc.blueInk, 2.4f)
         }
     }
     if (hidden) return
-    if (EverydayFold.tab == 1) { MineTab(live, onPick); return }
-    EVERY_GROUPS.forEach { g ->
-        EveryCard(tApp(g.en, g.bn), g.ink) {
-            g.ids.map { id -> EVERY_TILES.first { it.id == id } }.chunked(4).forEachIndexed { r, row ->
-                Row(Modifier.fillMaxWidth().padding(top = if (r > 0) 9.dp else 0.dp)) {
-                    row.forEach { tile -> EveryTileView(tilePlace(tile), if (bn) tile.bn else tile.name, Modifier.weight(1f).markHold(tile.markId, if (bn) tile.bn else tile.name)) { onPick(tile.pick) } }
+    EveryRing(pull, step, scope, { EverydayFold.put(context, open = 1 - EverydayFold.tab) }) { tab -> if (tab == 1) MineTab(live, onPick) else AllTools(bn, onPick) }
+}
+
+/**
+ * v0.1.458 (sample OneMate-Home-Swipe-2): the box that is open and, while a finger draws it to the side, the other one beside it. It comes in from
+ * the side the finger leaves, so there is no end to the left or to the right. More than a third of the way, or a quick stroke, turns it; less lets it
+ * go back. The page under it follows with the height between the two. Scrolling up and down, holding a tile and moving a shortcut stay as they were:
+ * the touch is taken only once it has clearly gone to the side and nobody else has taken it.
+ */
+@Composable
+private fun EveryRing(pull: Animatable<Float, AnimationVector1D>, step: Float, scope: CoroutineScope, onTurn: () -> Unit, box: @Composable (Int) -> Unit) {
+    val moves by remember { derivedStateOf { pull.value != 0f } }
+    val tab = EverydayFold.tab
+    Layout(
+        content = { (if (moves) listOf(tab, 1 - tab) else listOf(tab)).forEach { i -> key(i) { Box { box(i) } } } },
+        modifier = Modifier.fillMaxWidth().zIndex(if (moves) 1f else 0f).pointerInput(step) {
+            val slop = viewConfiguration.touchSlop
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var sum = Offset.Zero
+                var mine = false
+                var at = 0f
+                var time = down.uptimeMillis
+                var speed = 0f
+                var lost = false
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val c = ev.changes.firstOrNull { it.id == down.id }
+                    if (c == null || !c.pressed) {
+                        // The system can take a touch away: then nothing turns. A finger that rested before it was lifted has no speed any more
+                        lost = c == null || c.isConsumed
+                        if (c != null && c.uptimeMillis - time > 80L) speed = 0f
+                        if (mine) c?.consume()
+                        break
+                    }
+                    val d = c.positionChange()
+                    if (!mine) {
+                        if (c.isConsumed || ev.changes.size > 1) return@awaitEachGesture
+                        sum += d
+                        when (RingMath.sideways(sum.x, sum.y, slop)) { null -> continue; false -> return@awaitEachGesture; true -> mine = true }
+                        at = pull.value
+                    }
+                    c.consume()
+                    at = (at + d.x).coerceIn(-step, step)
+                    speed = speed * 0.5f + d.x / (c.uptimeMillis - time).coerceAtLeast(1L) * 0.5f
+                    time = c.uptimeMillis
+                    val to = at
+                    scope.launch { pull.snapTo(to) }
+                }
+                if (!mine) return@awaitEachGesture
+                val to = at
+                val turns = !lost && RingMath.turns(at, speed, step, slop)
+                scope.launch {
+                    if (turns) { pull.animateTo(sign(to) * step, tween((90 + 170 * (1f - abs(to) / step)).toInt())); onTurn(); pull.snapTo(0f) }
+                    else pull.animateTo(0f, tween(200))
                 }
             }
+        },
+    ) { boxes, room ->
+        val loose = room.copy(minHeight = 0)
+        val one = boxes[0].measure(loose)
+        val two = boxes.getOrNull(1)?.measure(loose)
+        val part = (abs(pull.value) / step).coerceIn(0f, 1f)
+        layout(one.width, if (two == null) one.height else RingMath.height(one.height, two.height, part)) {
+            val x = pull.value
+            one.placeWithLayer(x.roundToInt(), 0)
+            two?.placeWithLayer((x - sign(x) * step).roundToInt(), 0)
         }
     }
-    // The tools that are still being made stand in one quiet line
-    val soon = HOME_TILES.filter { it.pick.isEmpty() }
-    if (soon.isNotEmpty()) {
-        val shape = RoundedCornerShape(20.dp)
-        Row(
-            Modifier.fillMaxWidth().then(if (WhiteLook.on) Modifier.whiteSoft(shape) else Modifier).clip(shape).background(Kc.card).clickable { onPick("") }.padding(horizontal = 14.dp, vertical = 11.dp),
+}
+
+/** v0.1.457 (chosen sample 2): all tools in one box, without headings; the tools that are still being made stand at its foot. */
+@Composable
+private fun AllTools(bn: Boolean, onPick: (String) -> Unit) {
+    EveryBox {
+        EVERY_ORDER.map { id -> EVERY_TILES.first { it.id == id } }.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { tile -> EveryTileView(tilePlace(tile), if (bn) tile.bn else tile.name, Modifier.weight(1f).markHold(tile.markId, if (bn) tile.bn else tile.name)) { onPick(tile.pick) } }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        val soon = HOME_TILES.filter { it.pick.isEmpty() }
+        if (soon.isNotEmpty()) Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick("") }.padding(start = 12.dp, end = 12.dp, top = 5.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(15.dp),
         ) {
             Tx(tApp("Coming soon", "শিগগির আসছে"), 12.5, 500, Kc.muted, Modifier.weight(1f), lines = 1)

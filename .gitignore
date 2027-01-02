@@ -10,3 +10,6 @@
 keystore.properties
 app/google-services.json
 feedback-backend/Code.gs
+
+# The numbers and addresses for donations
+donate.properties
